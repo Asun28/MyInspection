@@ -19,6 +19,7 @@ import nz.myinspection.core.report.TextLanguage
 import nz.myinspection.core.report.TextMetricSnapshot
 import nz.myinspection.core.report.TextRun
 import nz.myinspection.core.report.TextStyle
+import nz.myinspection.core.report.requireFitsLineBox
 
 /**
  * A1, A2 and A3 for the translation itself. The builder is the only place in this card that reads a plan,
@@ -75,6 +76,97 @@ class PdfRenderProgramBuilderTest {
     private fun testMetric(style: TextStyle, language: TextLanguage) = TextMetricSnapshot(
         style, language, ReportTestFixtures.typography.roleFor(language), 2.0, 8.0, -8.0, 3.0,
     )
+
+    @Test
+    fun `a placed run forwards its supplied signed snapshot and baseline from converted y origin`() {
+        val snapshot = TextMetricSnapshot(
+            TextStyle.BODY, TextLanguage.EN, ReportTestFixtures.typography.roleFor(TextLanguage.EN),
+            2.0, 3.25, -2.0, 2.0,
+        )
+        val op = builder.build(
+            DocumentPlan(Audience.LANDLORD, DATA_HASH, listOf(PagePlan(1, listOf(placedText("metric", 10, 2, 20, metric = snapshot))))),
+            "insp-0001", fingerprint, PdfExportQuality.MEDIUM,
+        ).pages.single().ops.single() as PdfTextOp
+
+        assertEquals(6, op.yPt)
+        assertEquals(9.25, op.baselineYPt)
+        assertEquals(snapshot, op.metricSnapshot)
+        assertEquals(-2.0, op.metricSnapshot.glyphTopPt)
+    }
+
+    private fun buildMetricOp(metric: TextMetricSnapshot, heightMm: Int = 4): PdfTextOp {
+        val block = placedText(
+            "metric", 10, 2, 20, heightMm = heightMm, runHeightMm = heightMm, metric = metric,
+        )
+        val plan = DocumentPlan(Audience.LANDLORD, DATA_HASH, listOf(PagePlan(1, listOf(block))))
+        return builder.build(plan, "insp-0001", fingerprint, PdfExportQuality.MEDIUM)
+            .pages.single().ops.single() as PdfTextOp
+    }
+
+    @Test
+    fun `each nonfinite metric field is refused after a valid control`() {
+        val valid = testMetric(TextStyle.BODY, TextLanguage.EN)
+        assertEquals(valid, buildMetricOp(valid).metricSnapshot)
+        for (value in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            val invalidSnapshots = listOf(
+                valid.copy(fontSizePt = value),
+                valid.copy(baselineOffsetPt = value),
+                valid.copy(glyphTopPt = value),
+                valid.copy(glyphBottomPt = value),
+            )
+            invalidSnapshots.forEach { invalid ->
+                assertFailsWith<IllegalArgumentException>("nonfinite snapshot: $invalid") {
+                    buildMetricOp(invalid)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `metric signs and actual line edges are checked for direct runs`() {
+        val valid = testMetric(TextStyle.BODY, TextLanguage.EN)
+        assertEquals(valid, buildMetricOp(valid).metricSnapshot)
+        val invalidSnapshots = listOf(
+            valid.copy(fontSizePt = 0.0),
+            valid.copy(fontSizePt = -1.0),
+            valid.copy(baselineOffsetPt = -1.0),
+            valid.copy(glyphTopPt = 1.0),
+            valid.copy(glyphBottomPt = -1.0),
+            valid.copy(baselineOffsetPt = 1.0, glyphTopPt = -2.0),
+            valid.copy(baselineOffsetPt = 10.0, glyphBottomPt = 3.0),
+        )
+        invalidSnapshots.forEach { invalid ->
+            assertFailsWith<IllegalArgumentException>("out-of-box snapshot: $invalid") {
+                buildMetricOp(invalid)
+            }
+        }
+    }
+
+    @Test
+    fun `style and language mismatches are each refused for direct runs`() {
+        val valid = testMetric(TextStyle.BODY, TextLanguage.EN)
+        assertEquals(valid, buildMetricOp(valid).metricSnapshot)
+        assertFailsWith<IllegalArgumentException> {
+            buildMetricOp(valid.copy(style = TextStyle.CAPTION))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            buildMetricOp(valid.copy(language = TextLanguage.NEUTRAL))
+        }
+    }
+
+    @Test
+    fun `six point glyph extent fits abstract two mm but not the actual rounded placed box`() {
+        val sixPointExtent = testMetric(TextStyle.BODY, TextLanguage.EN).copy(
+            baselineOffsetPt = 3.0, glyphTopPt = -3.0, glyphBottomPt = 3.0,
+        )
+        assertEquals(6, PdfGeometry.mmToPt(2))
+        sixPointExtent.requireFitsLineBox(6)
+        assertEquals(5, PdfGeometry.mmToPt(4) - PdfGeometry.mmToPt(2))
+        assertEquals(sixPointExtent, buildMetricOp(sixPointExtent, heightMm = 3).metricSnapshot)
+        assertFailsWith<IllegalArgumentException> {
+            buildMetricOp(sixPointExtent, heightMm = 2)
+        }
+    }
 
     // --- A1 -----------------------------------------------------------------------------------------
 
@@ -226,7 +318,8 @@ class PdfRenderProgramBuilderTest {
 
         assertEquals(
             listOf(
-                PdfTextOp("row", TextLanguage.EN, TextStyle.BODY, xPt = 28, yPt = 57, widthPt = 170, heightPt = 11),
+                PdfTextOp("row", TextLanguage.EN, TextStyle.BODY, xPt = 28, yPt = 57, widthPt = 170, heightPt = 11,
+                    baselineYPt = 65.0, metricSnapshot = testMetric(TextStyle.BODY, TextLanguage.EN)),
                 PdfTextOp(
                     "cap",
                     TextLanguage.NEUTRAL,
@@ -235,6 +328,8 @@ class PdfRenderProgramBuilderTest {
                     yPt = 125,
                     widthPt = 85,
                     heightPt = 11,
+                    baselineYPt = 133.0,
+                    metricSnapshot = testMetric(TextStyle.CAPTION, TextLanguage.NEUTRAL),
                 ),
                 // 30 x 24 mm is the picture box; the slot is 30 mm tall in total because its caption follows.
                 PdfImageOp(
@@ -302,11 +397,14 @@ class PdfRenderProgramBuilderTest {
         widthMm: Int,
         runWidthMm: Int = widthMm,
         runXMm: Int = 0,
+        heightMm: Int = 4,
+        runHeightMm: Int = heightMm,
+        metric: TextMetricSnapshot = testMetric(TextStyle.BODY, TextLanguage.EN),
     ): PlacedBlock = PlacedBlock(
         xMm,
         yMm,
         widthMm,
-        4,
+        heightMm,
         ItemRowBlock(
             "item-$text",
             BilingualText(text, text),
@@ -314,8 +412,7 @@ class PdfRenderProgramBuilderTest {
             null,
             null,
             listOf(
-                TextRun(text, TextLanguage.EN, TextStyle.BODY, runXMm, 0, runWidthMm, 4,
-                    testMetric(TextStyle.BODY, TextLanguage.EN)),
+                TextRun(text, TextLanguage.EN, TextStyle.BODY, runXMm, 0, runWidthMm, runHeightMm, metric),
             ),
         ),
     )

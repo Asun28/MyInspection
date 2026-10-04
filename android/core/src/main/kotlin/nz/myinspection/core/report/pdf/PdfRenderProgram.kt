@@ -5,6 +5,7 @@ import nz.myinspection.core.report.A4_WIDTH_MM
 import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.ImagePurpose
 import nz.myinspection.core.report.TextLanguage
+import nz.myinspection.core.report.TextMetricSnapshot
 import nz.myinspection.core.report.TextStyle
 
 /** Millimetres to PDF points (1/72 inch), the one conversion this module performs. */
@@ -48,6 +49,8 @@ data class PdfTextOp(
     val yPt: Int,
     val widthPt: Int,
     val heightPt: Int,
+    val baselineYPt: Double,
+    val metricSnapshot: TextMetricSnapshot,
 ) : PdfDrawOp, PdfDrawSemantics {
     override val semantics: PdfDrawSemantics get() = this
 }
