@@ -26,26 +26,17 @@ class DraftRecheckTest {
         db = MyInspectionDatabase(driver)
         templateId = DbTestFixtures.insertTemplateVersion(db, uuid)
     }
-
-    @AfterTest
-    fun tearDown() = driver.close()
-
+    @AfterTest fun tearDown() = driver.close()
     private fun property() = DbTestFixtures.insertProperty(db, uuid)
-
     private fun tenancy(propertyId: String): String = uuid.next().also {
         db.tenancyQueries.insert(it, propertyId, NOW, null, null, null, null, NOW, NOW)
     }
-
-    private fun draft(propertyId: String, tenancyId: String? = null) = DbTestFixtures.insertDraftInspection(
-        db, uuid, propertyId, templateId, tenancyId,
-    )
-
+    private fun draft(propertyId: String, tenancyId: String? = null) =
+        DbTestFixtures.insertDraftInspection(db, uuid, propertyId, templateId, tenancyId)
     private fun softDelete(table: String, id: String) =
         driver.execute(null, "UPDATE $table SET deleted_at = $NOW WHERE id = '$id'", 0)
-
     private fun scalar(sql: String): Long =
         driver.executeQuery(null, sql, { c -> c.next(); QueryResult.Value(c.getLong(0)!!) }, 0).value
-
     /** Row counts of the four tables the recheck reads, then the connection's total changed rows. */
     private fun snapshot() = listOf("inspection", "property", "tenancy", "room_instance")
         .map { scalar("SELECT COUNT(*) FROM $it") } + scalar("SELECT total_changes()")
