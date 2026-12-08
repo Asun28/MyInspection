@@ -70,8 +70,16 @@ dependencies {
     testImplementation(libs.kotlin.test.testng)
 }
 
+// Repository files that :app JVM tests read at run time (T0-APP-TEST-SOURCE-INPUTS): declared so an edit reruns them.
+val repositoryRoot = layout.projectDirectory.dir("../..")
+
 tasks.withType<Test>().configureEach {
     useTestNG()
+    inputs.files(
+        layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt"),
+        layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
+        repositoryRoot.file("data/templates/routine-v2.json"),
+    ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // 合并清单 + 备份/D2D 排除规则回归检查（隐私硬边界，见 res/xml/{data_extraction_rules,backup_rules}.xml 注释）。
