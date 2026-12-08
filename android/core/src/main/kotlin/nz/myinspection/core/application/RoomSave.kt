@@ -5,11 +5,12 @@ import nz.myinspection.core.capture.InspectionRepository
 /** The answer to one check item of a room: its stable id, its status and an optional note. */
 data class ItemAnswer(val stableId: String, val status: String, val note: String?)
 
-/** Saves [answers] for room [roomInstanceId] of inspection [inspectionId]: at least one answer, one per stable id. */
-data class RoomSave(val inspectionId: String, val roomInstanceId: String, val answers: List<ItemAnswer>) {
+/** Saves [answers] for room [roomInstanceId] of inspection [inspectionId]: its own non-empty copy, one per stable id. */
+class RoomSave(val inspectionId: String, val roomInstanceId: String, answers: List<ItemAnswer>) {
+    val answers: List<ItemAnswer> = answers.toList()
     init {
-        require(answers.isNotEmpty()) { "a room save needs at least one answer" }
-        require(answers.distinctBy { it.stableId }.size == answers.size) { "a room save has one answer per stable id" }
+        require(this.answers.isNotEmpty()) { "a room save needs at least one answer" }
+        require(this.answers.distinctBy { it.stableId }.size == this.answers.size) { "a room save has one answer per stable id" }
     }
 }
 
@@ -35,6 +36,7 @@ fun interface RoomSaver {
 /**
  * Runs the draft recheck and then setItemStatus for every answer inside one transaction. Each setItemStatus
  * transaction joins that outer transaction, so a capture rule failure on any answer rolls back the whole save.
+ * Only that failure becomes a rejection; a failure after the commit, such as in a query listener, propagates.
  */
 internal class RoomSaveUseCase(private val assembly: ApplicationAssembly) : RoomSaver {
     private val db = assembly.database
@@ -43,9 +45,7 @@ internal class RoomSaveUseCase(private val assembly: ApplicationAssembly) : Room
     override fun save(command: RoomSave): SaveOutcome {
         val write = try {
             assembly.gatedWrite { db.transactionWithResult<SaveOutcome> { saveInTransaction(command) } }
-        } catch (e: IllegalArgumentException) {
-            return SaveOutcome.Rejected(SaveRejection.InvalidAnswer)
-        } catch (e: IllegalStateException) { // setItemStatus reports an unknown stable id this way
+        } catch (e: AnswerRejected) {
             return SaveOutcome.Rejected(SaveRejection.InvalidAnswer)
         }
         return when (write) {
@@ -58,11 +58,14 @@ internal class RoomSaveUseCase(private val assembly: ApplicationAssembly) : Room
         recheckDraft(db, command.inspectionId, command.roomInstanceId)?.let {
             return SaveOutcome.Rejected(SaveRejection.Draft(it))
         }
-        for (answer in command.answers) {
+        for (answer in command.answers) try {
             repository.setItemStatus(command.inspectionId, command.roomInstanceId, answer.stableId, answer.status, answer.note)
-        }
+        } catch (e: IllegalArgumentException) { throw AnswerRejected(e) } catch (e: IllegalStateException) { throw AnswerRejected(e) }
         return SaveOutcome.Saved
     }
+
+    /** setItemStatus failed a capture rule (require) or found no such stable id (checkNotNull). */
+    private class AnswerRejected(cause: RuntimeException) : RuntimeException(cause)
 }
 
 fun ApplicationAssembly.roomSaver(): RoomSaver = RoomSaveUseCase(this)

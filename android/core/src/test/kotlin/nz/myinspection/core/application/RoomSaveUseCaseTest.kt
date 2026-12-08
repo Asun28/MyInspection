@@ -75,8 +75,18 @@ class RoomSaveUseCaseTest {
     }
 
     @Test
-    fun `a room save needs at least one answer and one answer per stable id`() {
+    fun `a room save needs at least one answer, one answer per stable id, and keeps its own copy`() {
         assertFailsWith<IllegalArgumentException> { RoomSave(inspection, room, emptyList()) }
         assertFailsWith<IllegalArgumentException> { RoomSave(inspection, room, List(2) { ItemAnswer("wall.paint", "GOOD", null) }) }
+        val answers = mutableListOf(ItemAnswer("wall.paint", "GOOD", null))
+        val command = RoomSave(inspection, room, answers).also { answers.clear() }
+        assertEquals(listOf(ItemAnswer("wall.paint", "GOOD", null)), command.answers)
+    }
+
+    @Test
+    fun `a failure after the commit propagates and is not reported as a rejection`() {
+        db.inspectionItemQueries.selectByInspection(inspection).addListener { throw IllegalStateException("listener") }
+        assertFailsWith<IllegalStateException> { save(ItemAnswer("wall.paint", "GOOD", null)) }
+        assertEquals(listOf(Triple("wall.paint", "GOOD", null)), rows())
     }
 }
