@@ -72,10 +72,54 @@ It runs `android/gradlew.bat -p android --offline --no-daemon -q` through `child
   filtered run must exit non-zero with `There were failing tests`. A `finally` block restores the original bytes.
 - An interrupted DoD can leave the leading space in a target. `git status` shows it; `git checkout -- <file>` removes it.
 
-## Evidence (filled during the run)
-| Item | Command | Exit | Task outcome |
-| --- | --- | --- | --- |
-| A1 | | | |
-| A2 | | | |
-| A4 | | | |
-| A5 | | | |
+## Attempt evidence
+Worktree D:\wt\MyInspection\T0-APP-TEST-SOURCE-INPUTS, base 1350f1a1, 2026-12-09. Gradle runs use
+`android\gradlew.bat -p android --offline --no-daemon`; the evidence rows add `--console=plain` to read the task outcome.
+Each filtered run is `:app:testDebugUnitTest --tests nz.myinspection.app.export.pdf.<Test>`. Each edit is one space at
+byte 0 of the file, restored byte for byte after the run.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| RED | the DoD on 1350f1a1, before the declaration | exit 1: `[DOD-FAIL] a leading space in android/app/src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt left AndroidPdfImagePortTest unrun, rc=0` |
+| A1 | before the declaration: AndroidPdfImagePortTest, plain, after the edit | exit 0, `:app:testDebugUnitTest UP-TO-DATE` |
+| A1 | before the declaration: the same edit with `--rerun-tasks --no-build-cache` | exit 1, task executed, the pin failed |
+| A2 | after the declaration: DoD arm 3, plain run after the edit, both targets | `[DOD-RERUN] AndroidPdfImagePortTest rc=1`, `[DOD-RERUN] PdfDeviceFixtureTest rc=1`, DoD exit 0 |
+| A2 | after the declaration: plain filtered run after the restore, each target | AndroidPdfImagePortTest exit 0 FROM-CACHE; PdfDeviceFixtureTest exit 0 FROM-CACHE |
+| A3 | the search table above, read again on 1350f1a1 | two targets, both in the `inputs.files` statement |
+| A4 | after the declaration: edit PdfImageBridge.kt (compiled, not read as text), plain AndroidPdfImagePortTest | exit 0, `:app:testDebugUnitTest UP-TO-DATE` |
+| A5 | the DoD with the `inputs.files` statement deleted | exit 1: `[DOD-FAIL] a leading space in android/app/src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt left AndroidPdfImagePortTest unrun, rc=0` (arm 3 plain run exit 0) |
+
+Guard sweep. The change adds one guard: the `inputs.files` statement.
+| Loosened form | Check that failed |
+| --- | --- |
+| statement deleted (A5) | DoD arm 3, AndroidPdfImagePortTest, exit 1 |
+| the routine-v2.json line deleted | DoD arm 3, PdfDeviceFixtureTest, exit 1: `[DOD-FAIL] a leading space in data/templates/routine-v2.json left PdfDeviceFixtureTest unrun, rc=0` |
+| `PathSensitivity.RELATIVE` changed to `NONE` or `ABSOLUTE` | equivalent: the DoD runs in one checkout, so content changes rerun the task under each setting. RELATIVE only keeps cache entries valid across checkout paths. |
+
+## PR summary
+### What
+The :app JVM test task now declares two repository files as inputs. They are the PDF image adapter source and the routine-v2 template.
+
+### Why / Intent
+Two :app tests read these files at run time. Gradle did not know this, so an edit could leave the tests UP-TO-DATE and green.
+
+### How / Behaviour
+One `inputs.files` statement in `android/app/build.gradle.kts` names the two files with relative path sensitivity. An edit to either file now reruns the tests.
+
+### System impact
+Only the Gradle test task of :app changes. The app, its sources and its tests do not change.
+
+### Security
+No security impact. The change adds no dependency, permission or network access.
+
+### Tests and review
+The DoD builds :app, runs every :app JVM test, and checks that an edit to each file reruns its test. Codex agreed the card before the run.
+
+### Risk
+Low. A later move of either file needs the same path change in the declaration. A new test that reads a repository file needs its own line.
+
+### Ownership
+Card T0-APP-TEST-SOURCE-INPUTS, run through the aidlc loop.
+
+### Docs
+No document changes. The card records the search and the evidence.
