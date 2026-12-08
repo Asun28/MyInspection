@@ -11,6 +11,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 /** The room save command on a real in-memory SQLite database, through the assembly. */
@@ -33,8 +34,7 @@ class RoomSaveUseCaseTest {
         FinalizeTestFixtures.insertCheckItemDef(db, uuid, template, "door.lock", sort = 2, allowedStatusesOverride = listOf("GOOD"))
         inspection = DbTestFixtures.insertDraftInspection(db, uuid, DbTestFixtures.insertProperty(db, uuid), template)
         room = DbTestFixtures.insertRoomInstance(db, uuid, inspection)
-        val ready = ApplicationAssembly.assemble(emptyList(), { db }, ClockMs { NOW }, uuid)
-        assembly = assertIs<AssemblyResult.Ready>(ready).assembly
+        assembly = assertIs<AssemblyResult.Ready>(ApplicationAssembly.assemble(emptyList(), { db }, ClockMs { NOW }, uuid)).assembly
     }
     @AfterTest fun tearDown() = driver.close()
 
@@ -72,5 +72,11 @@ class RoomSaveUseCaseTest {
         assembly.retire()
         assertEquals(SaveOutcome.Unavailable, saver.save(RoomSave(inspection, room, listOf(ItemAnswer("wall.paint", "GOOD", null)))))
         assertEquals(emptyList(), rows())
+    }
+
+    @Test
+    fun `a room save needs at least one answer and one answer per stable id`() {
+        assertFailsWith<IllegalArgumentException> { RoomSave(inspection, room, emptyList()) }
+        assertFailsWith<IllegalArgumentException> { RoomSave(inspection, room, List(2) { ItemAnswer("wall.paint", "GOOD", null) }) }
     }
 }

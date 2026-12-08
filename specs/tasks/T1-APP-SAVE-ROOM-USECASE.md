@@ -68,3 +68,34 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New room save command in `:core`: `ItemAnswer`, `RoomSave`, `SaveOutcome`, `SaveRejection`, `RoomSaver` and `ApplicationAssembly.roomSaver()`.
+### Why / Intent
+The UI must save all answers of one room, or none. `setItemStatus` saves one item for each transaction. This is card 4 of 11 from `T1-APP-BOUNDARY-ASSEMBLY`.
+### How / Behaviour
+The command runs through the assembly gate. One transaction runs `recheckDraft` and then `setItemStatus` for each answer. A capture rule failure rolls back the whole save and returns `Rejected(InvalidAnswer)`.
+### System impact
+No caller uses the command yet. T1-APP-COMMAND-BOUNDARY and T2-CAPTURE-UI use it later. No file under `core/capture`, `core/finalize` or `core/db` changes.
+### Security
+The command writes only through `InspectionRepository.setItemStatus`. It adds no SQL, no schema change and no new connection.
+### Tests and review
+`RoomSaveUseCaseTest` has five tests on an in-memory SQLite database with the full schema. Seven hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The file is new and nothing calls it yet.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-SAVE-ROOM-USECASE.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a save of two answers writes both and returns Saved` | pass |
+| A2 | `a save on a finalized inspection is rejected and changes no row` | pass |
+| A3 | `an invalid second answer is rejected and the first answer is not written`: a status outside `allowed_statuses`, and an unknown stable id | pass |
+| A4 | `a retired assembly returns Unavailable and writes nothing` | pass |
+| A5 | `git diff --name-only 1beb9b9a` lists only `RoomSave.kt`, `RoomSaveUseCaseTest.kt` and this card | pass |
+| A6 | RED on base 1beb9b9a: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.RoomSaveUseCaseTest](--tests filter)`. With the test and a stub that returns Saved at 2b1d38e4: DoD exit 1, `4 tests completed, 4 failed`, each an assertion failure such as `expected [Unavailable] but found [Saved]` | pass |
+| Guards | Unmutated rewrite passes. Each mutant fails the DoD on the named test: each answer in its own transaction (A3 test); catch the IllegalArgumentException per answer and continue (A3 test); return Saved on FINALIZED (A2 test); ignore the gate result (A4 test); drop the IllegalStateException catch (A3 test); drop the non-empty check and drop the distinct stable id check (`a room save needs at least one answer and one answer per stable id`) | pass |
