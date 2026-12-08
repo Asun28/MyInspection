@@ -13,7 +13,7 @@ forbid:
   - Changing any test, production source or the tests' file lookup (the DoD edits two files for one run each and restores their bytes)
 non_goals:
   - Moving the pinned sources to classpath resources
-  - The same audit for android/core, already done by T0-GRADLE-RUNTIME-FILE-INPUTS (PR #188)
+  - The same audit for android/core, already done by T0-GRADLE-RUNTIME-FILE-INPUTS (PR 188)
 acceptance:
   - "A1 RED first: before the declaration, one space inserted at the start of android/app/src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt followed by :app:testDebugUnitTest --tests nz.myinspection.app.export.pdf.AndroidPdfImagePortTest without --rerun-tasks exits 0 with the task UP-TO-DATE or FROM-CACHE; the same edit with --rerun-tasks --no-build-cache exits 1. Both exit codes and the task outcome are recorded in the card (DoD arm 3 on master exits 1 with [DOD-FAIL])"
   - "A2 After the declaration the same edit without either flag exits 1, and restoring the file returns exit 0; the same holds for data/templates/routine-v2.json and PdfDeviceFixtureTest (DoD arm 3; the restore exit codes are recorded in the card)"
@@ -27,6 +27,7 @@ review_gate: codex {verdict:pass}
 budget: 40
 tdd: true
 hygiene: one single-statement deletion mutant for the declaration (A5); no new plugin or test framework
+sweep: "aidlc cards impact on 8c24cd31 (2026-12-09) lists no test file and four other cards that declare android/app/build.gradle.kts. T1-APP-TEMPLATE-ASSETS depends on this card. T1-SHARE-SCREEN-PRIVACY, T6-TEMPLATES-REST and T7-LOCAL-HEALTH-RELEASE are todo with unmet dependencies; this card only adds one inputs.files statement inside the existing Test configureEach block, which their later edits keep."
 doc_sync: None after merge. The aidlc loop does not run post-merge.ps1 r5 or update docs/TASK-BOARD.md.
 ---
 
