@@ -63,3 +63,32 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New `recheckDraft` in `:core` and the public `DraftRejection` enum. The function rechecks the ownership chain of a draft inspection.
+### Why / Intent
+The save and finalize commands must recheck property, tenancy and draft state at the transaction boundary. This is card 3 of 11 from `T1-APP-BOUNDARY-ASSEMBLY`.
+### How / Behaviour
+The function reads the inspection, its active property, its active tenancy and an optional room instance. It returns the first broken check as a `DraftRejection`, or null when all checks hold.
+### System impact
+No caller uses it yet. T1-APP-SAVE-ROOM-USECASE and T1-APP-FINALIZE-USECASE call it inside their transactions.
+### Security
+The function only reads through existing generated queries. It adds no SQL, no schema change and no write.
+### Tests and review
+`DraftRecheckTest` has seven tests on an in-memory SQLite database with the full schema. Each call runs in a transaction and must leave row counts and `total_changes()` unchanged. Seven hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The file is new and nothing calls it yet.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-DRAFT-RECHECK.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a room of an inspection on another property is not in the inspection`, `a soft-deleted property is inactive`, `a tenancy of another property is a mismatch` | pass |
+| A2 | `an absent inspection is not found`, `a finalized inspection is rejected as finalized`, `a soft-deleted tenancy is a mismatch` | pass |
+| A3 | `a draft with an active property, its own tenancy and its own room passes`; every call in A1 to A3 runs in a transaction and asserts unchanged row counts of inspection, property, tenancy and room_instance and unchanged `total_changes()` | pass |
+| A4 | RED on base a596c91a: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.DraftRecheckTest](--tests filter)`. With the test and a stub that returns null at cfa4d036: DoD exit 1, `7 tests completed, 6 failed`, each an assertion failure such as `expected [NOT_FOUND] but found [null]` | pass |
+| Guards | Unmutated rewrite passes. Each mutant fails the DoD on the named test: skip the property check (`a soft-deleted property is inactive`); tenancy through `selectAnyById` (`a soft-deleted tenancy is a mismatch`); drop the room-instance inspection check (`a room of an inspection on another property ...`); treat a finalized inspection as a draft (`a finalized inspection ...`); accept a tenancy of another property (`a tenancy of another property ...`); absent inspection returns null (`an absent inspection ...`); a write inside the recheck (`a draft with ... passes`). The two null checks on `tenancy_id` and `roomInstanceId` are equivalent: without them the call does not compile | pass |
