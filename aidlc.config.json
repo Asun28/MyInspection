@@ -8,7 +8,7 @@
   "worktreeRoot": "D:\\wt\\MyInspection",
   "base": "master",
   "mode": "remote",
-  "shipPath": "scaffold",
+  "shipPath": "github",
   "reviewPool": "default",
   "reviewPolicyVersion": "REVIEW.md@5",
   "reviewer": "reviewer",
@@ -16,7 +16,9 @@
   "family": "claude",
   "provider": "mock",
   "github": {
-    "requiredChecks": [],
+    "requiredChecks": [
+      "required"
+    ],
     "requireVerdict": true
   },
   "ci": {
@@ -45,11 +47,7 @@
     "frozen": []
   },
   "preReview": {
-    "command": [
-      "deepseek",
-      "--model",
-      "deepseek-v4-pro"
-    ],
+    "command": [],
     "reviewer": "deepseek-v4-pro",
     "rounds": 1,
     "timeoutMs": 1200000,

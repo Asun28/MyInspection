@@ -103,3 +103,47 @@ pwsh -NoProfile -File scripts/check-cards.ps1 && node D:/Projects/AIDLC/bin/aidl
   payload holds no `$`, no backtick and no double quote. It reads the base block with `git show` from the pinned commit,
   so a pass does not depend on the branch base.
 - RED (2026-12-09, a scratch clone at f9a47d3e): the node check exits 1 with `[DOD-FAIL] missing docs/DELIVERY-LOG.md`.
+
+## PR summary
+
+### What
+The aidlc loop now ships cards through the github ship path. The per-card delivery history moves from CLAUDE.md to docs/DELIVERY-LOG.md.
+
+### Why / Intent
+The owner asked to commit the uncommitted edits of 2026-11-18 if all checks pass. The owner also asked to use the aidlc loop, not the old task.ps1 workflow.
+
+### How / Behaviour
+aidlc.config.json sets shipPath github, requires the CI check required and clears the R2 pre-review command. The history block moves verbatim, and two English lines point to it.
+
+### System impact
+Every session loads about 640 fewer lines of CLAUDE.md. The implementer agent runs on the sonnet model. The formal R3 review is unchanged.
+
+### Security
+No secret, credential or network rule changes. The github ship path still needs a passing R3 verdict bound to the candidate.
+
+### Tests and review
+The DoD runs check-cards, aidlc cards validate and a content check against pinned commit f9a47d3e. Sixteen hand mutants each make the content check fail.
+
+### Risk
+Low. Only documentation and configuration change. A wrong config would stop the next ship, and a revert of this commit restores the scaffold path.
+
+### Ownership
+The repository owner owns the change. The aidlc loop delivered it as card T0-AIDLC-GITHUB-SHIP-DELIVERY-LOG.
+
+### Docs
+CLAUDE.md and docs/DELIVERY-LOG.md change. The old workflow sections of CLAUDE.md stay, and a follow-up issue covers them.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | DoD arm 3: block of f9a47d3e found once, verbatim, after the agreed introduction, nothing after it | pass |
+| A2 | DoD arm 3: CLAUDE.md equals f9a47d3e with the block restored and item 26 removed; pointer and item 26 equal the agreed strings | pass |
+| A3 | DoD arm 3 pins the three texts; none names TASK-BOARD or post-merge | pass |
+| A4 | DoD arm 3: config deep-equals f9a47d3e with three keys changed | pass |
+| A5 | DoD arm 3: implementer.md equals f9a47d3e with model sonnet | pass |
+| A6 | DoD arm 1 check-cards exit 0; arm 2 cards validate exit 0 | pass |
+
+- RED: commit 2ae9c7b3 (card only, on f9a47d3e): arms 1 and 2 pass, arm 3 exits 1 with `[DOD-FAIL] missing docs/DELIVERY-LOG.md`.
+- Mutants (hygiene), each alone on a scratch copy of the candidate, all make arm 3 exit 1: edit one historical entry; append after the block; put a block line back into CLAUDE.md; TASK-BOARD in the pointer; Chinese pointer; item 26 removed; another CLAUDE.md edit; requiredChecks plus verify; formalReview.secondPass; shipPath scaffold; model inherit; post-merge in the introduction; introduction deleted; one word changed in the introduction, the pointer and item 26.
+- Extra evidence, not DoD: `scripts/selftest.ps1 -Only 3,4,5,8,11,14,16` on the candidate commit (result below).
