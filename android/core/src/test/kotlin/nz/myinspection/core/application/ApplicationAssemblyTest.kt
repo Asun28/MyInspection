@@ -16,24 +16,20 @@ class ApplicationAssemblyTest {
     private val calls = mutableListOf<String>()
     private val drivers = mutableListOf<JdbcSqliteDriver>()
     private val opened = mutableListOf<MyInspectionDatabase>()
-    private val clock = ClockMs { 1_700_000_000_000L }
 
-    @AfterTest
-    fun tearDown() = drivers.forEach { it.close() }
+    @AfterTest // TestNG keeps one instance for all methods, so each test starts from empty records.
+    fun tearDown() { drivers.forEach { it.close() }; listOf(calls, drivers, opened).forEach { it.clear() } }
 
     private fun task(name: String, status: RecoveryStatus = RecoveryStatus.COMPLETED) = object : StartupRecoveryTask {
         override val name = name
         override fun run(): RecoveryStatus = status.also { calls += name }
     }
 
-    private fun openDatabase(): MyInspectionDatabase {
-        calls += "open"
-        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { drivers += it }
-        return MyInspectionDatabase(driver).also { opened += it }
-    }
+    private fun openDatabase() = MyInspectionDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { drivers += it })
+        .also { calls += "open"; opened += it }
 
     private fun assemble(vararg tasks: StartupRecoveryTask) =
-        ApplicationAssembly.assemble(tasks.toList(), ::openDatabase, clock, Uuid7Generator(clock))
+        ApplicationAssembly.assemble(tasks.toList(), ::openDatabase, ClockMs { 1_700_000_000_000L }, Uuid7Generator())
 
     @Test
     fun `every recovery task runs in order before the database opens once`() {
