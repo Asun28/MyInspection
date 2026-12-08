@@ -67,6 +67,9 @@ class TemplateBootstrapTest {
     @Test
     fun `a reader failure returns unavailable with no version id on an empty and on an installed database`() {
         assertEquals(TemplateCatalog.Unavailable("routine-v2.json", CatalogProblem.MISSING), run(real - "routine-v2.json"))
+        val v1 = real.getValue("routine-v1.json")
+        assertEquals(TemplateCatalog.Unavailable("routine-v2.json", CatalogProblem.WRONG_VERSION), run(real + ("routine-v2.json" to v1)))
+        assertEquals(TemplateCatalog.Unavailable("routine-v1.json", CatalogProblem.INVALID), run(real + ("routine-v1.json" to byteArrayOf(-1))))
         assertEquals(0L, count("template_version"))
         assertNull(store.currentRoutineVersionId())
         assertIs<TemplateCatalog.Ready>(run())
@@ -79,6 +82,7 @@ class TemplateBootstrapTest {
     fun `a retired assembly returns maintenance and writes no row`() {
         assembly.retire()
         assertEquals(TemplateCatalog.Unavailable(null, CatalogProblem.MAINTENANCE), run())
+        assertEquals(TemplateCatalog.Unavailable(null, CatalogProblem.MAINTENANCE), run(real - "routine-v2.json"))
         assertEquals(listOf(0L, 0L, 0L), counts())
     }
 }
