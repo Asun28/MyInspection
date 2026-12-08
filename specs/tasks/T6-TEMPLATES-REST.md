@@ -1,7 +1,7 @@
 ---
 id: T6-TEMPLATES-REST
 title: Ingoing / Exit / Annual 三模板内容 + Exit wear/damage 触发 + Ingoing↔Exit 配对约束
-depends_on: [T2-ROUTINE-CONTENT, T3-HISTORY-COMPARE, T1-APP-BOUNDARY-ASSEMBLY]
+depends_on: [T2-ROUTINE-CONTENT, T3-HISTORY-COMPARE, T1-APP-ASSET-DEVICE-PROBE]
 parallelizable_with: [T6-HHC]
 status: todo
 branch: T6-TEMPLATES-REST

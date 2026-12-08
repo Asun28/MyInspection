@@ -2,6 +2,7 @@
 id: T1-APP-BOUNDARY-ASSEMBLY
 title: 生产装配入口与巡检用例边界
 status: todo
+superseded_by: T1-APP-ASSET-DEVICE-PROBE
 depends_on: [T1-LOCAL-DATA-SECURITY, T1-APP-STORAGE-ANDROID, T2-CAPTURE-CORE, T3-FINALIZE, T2-ROUTINE-CONTENT, T2-ROUTINE-CONTEXT-V2, T2-PHRASELIB]
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/
@@ -33,3 +34,5 @@ review_gate: codex {verdict:pass}
 装配提供一致性快照/维护协调的注册口：T5 IO 与擦除/恢复卡各自接入；它们准备完成前，相应能力返回不可用，不能伪造恢复成功。生产导航接入仍由 Capture UI 拥有。
 
 验证实现：本卡在 app Gradle 提供 verifyPackagedTemplateAssets，解开实际 assembled APK 并将每个模板/短语 entry 的字节/hash 对 data/templates 锁定白名单；缺失、额外未批准模板或错版本均失败。真正 AssetManager 调用走真机证据，JVM 用窄端口验状态，不引入 Robolectric/仪器测试。此 Gradle task 是本卡将实现的验收，不宣称当前已存在。
+
+Split on 2026-12-09 into T1-APP-TEMPLATE-ASSETS, T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK, T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE, T1-APP-COMMAND-BOUNDARY, T1-APP-PACKAGED-ASSET-READ, T1-APP-TEMPLATE-BOOTSTRAP, T1-APP-TEMPLATE-DRIFT-GUARD, T1-APP-COMPOSITION-ANDROID and T1-APP-ASSET-DEVICE-PROBE; each new card names the old acceptance clause it carries.

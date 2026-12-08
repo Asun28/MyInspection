@@ -2,7 +2,7 @@
 id: T5-PROPERTY-RESTORE-INTEGRATION
 title: 物业包导出、隔离替换与启动恢复接线
 status: todo
-depends_on: [T5-PROPERTY-SNAPSHOT-CLOSURE, T5-LOCAL-DATA-ERASURE, T1-APP-BOUNDARY-ASSEMBLY]
+depends_on: [T5-PROPERTY-SNAPSHOT-CLOSURE, T5-LOCAL-DATA-ERASURE, T1-APP-ASSET-DEVICE-PROBE]
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/backup/restore/
   - android/core/src/test/kotlin/nz/myinspection/core/backup/restore/
