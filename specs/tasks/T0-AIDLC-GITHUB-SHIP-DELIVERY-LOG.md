@@ -146,4 +146,4 @@ CLAUDE.md and docs/DELIVERY-LOG.md change. The old workflow sections of CLAUDE.m
 
 - RED: commit 2ae9c7b3 (card only, on f9a47d3e): arms 1 and 2 pass, arm 3 exits 1 with `[DOD-FAIL] missing docs/DELIVERY-LOG.md`.
 - Mutants (hygiene), each alone on a scratch copy of the candidate, all make arm 3 exit 1: edit one historical entry; append after the block; put a block line back into CLAUDE.md; TASK-BOARD in the pointer; Chinese pointer; item 26 removed; another CLAUDE.md edit; requiredChecks plus verify; formalReview.secondPass; shipPath scaffold; model inherit; post-merge in the introduction; introduction deleted; one word changed in the introduction, the pointer and item 26.
-- Extra evidence, not DoD: `scripts/selftest.ps1 -Only 3,4,5,8,11,14,16` on the candidate commit (result below).
+- Extra evidence, not DoD: `scripts/selftest.ps1 -Only 3,4,5,8,11,14,16` on commit f4cc7605 exits 0 with `[SELFTEST-ONLY-PASS] gates=3,4,5,8,11,14,16` and `failed=none ran=7 wall=266.4s`. The full 17-gate run was not made; CI job `required` runs on the PR.
