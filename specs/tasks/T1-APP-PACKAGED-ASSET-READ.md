@@ -65,3 +65,32 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New asset read in `:core` `nz.myinspection.core.application`: the `TemplateAssetSource` port, the `AssetProblem` enum and an internal reader. The reader opens only the whitelisted names `routine-v1.json`, `routine-v2.json` and `phrases-v1.json`.
+### Why / Intent
+A missing or wrong-version asset must block the use cases that need it. This is card 7 of 11 from `T1-APP-BOUNDARY-ASSEMBLY`. This card detects the problem; T1-APP-TEMPLATE-BOOTSTRAP acts on it.
+### How / Behaviour
+The reader opens each whitelisted name through the source and closes each stream. It loads templates with `TemplateLoader` and phrases with `PhraseLoader`. It returns the first failure as the asset name and `MISSING`, `INVALID` or `WRONG_VERSION`. A type or version other than the file name states is `WRONG_VERSION`.
+### System impact
+No caller uses the reader yet. No file under `core/template`, `core/phrase` or `core/db` changes. The reader does not touch the database.
+### Security
+The reader opens no file path. It reads only the fixed names in one internal list.
+### Tests and review
+`PackagedAssetReaderTest` reads the real classpath bytes of the three assets through a fake source, in three tests. Seven hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The files are new and nothing calls them yet.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-PACKAGED-ASSET-READ.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `the real packaged bytes load as routine v1, routine v2 and the phrase library`: ROUTINE v1 83 items, ROUTINE v2 92 items, 66 phrases | pass |
+| A2 | `a missing, invalid or wrong-version asset is named with its problem`: no routine-v2.json gives MISSING; routine-v1 bytes as routine-v2.json give WRONG_VERSION; half of routine-v1 and a 0xFF byte give INVALID; phrases with version 2 give WRONG_VERSION; routine-v2 with type INGOING gives WRONG_VERSION | pass |
+| A3 | `a successful read requests exactly the three whitelisted names`: the requested names equal the literal list and `PACKAGED_ASSETS`, and each stream is closed | pass |
+| A4 | RED on base 996cba74: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.PackagedAssetReaderTest](--tests filter)`. Test commit 58c1fb1f with a stub reader that returns `Failed("", MISSING)`: DoD exit 1, `3 tests completed, 3 failed` | pass |
+| Guards | Each mutant ran alone under the DoD and failed one named test. Version check dropped, and type check dropped: A2 test, `expected Failed(routine-v2.json, WRONG_VERSION)` but found `Loaded`. Loader exception mapped to MISSING: A2 test, `found Failed(routine-v1.json, MISSING)`. A name outside the whitelist requested: A3 test, `found [extra.json, ...]`. Absent asset read as an empty stream: A2 test, `found Failed(routine-v2.json, INVALID)`. IOException catch dropped: A2 test, `MalformedInputException`. Stream not closed: A3 test, `found []`. Equivalent: `checkNotNull(phrases)`; the whitelist always holds the phrase library, so no input reaches it | pass |
