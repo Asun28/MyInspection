@@ -69,3 +69,33 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New finalize command in `:core`: `FinalizeCommandOutcome`, the `InspectionFinalizer` interface and `ApplicationAssembly.finalizer()`. The command takes only an inspection id.
+### Why / Intent
+The UI must not supply the final hash or time. This is card 5 of 11 from `T1-APP-BOUNDARY-ASSEMBLY` (old A2, normal completion and finalize rollback).
+### How / Behaviour
+The command runs `recheckDraft` and then `FinalizeInspectionUseCase` with `DbCompletenessChecker` in one transaction on the assembly database and clock. A recheck rejection leaves the transaction by a private exception. NOT_FOUND and FINALIZED map to the existing finalize outcomes. A retired assembly returns `Unavailable`.
+### System impact
+No caller uses the command yet. T1-APP-COMMAND-BOUNDARY and T1-APP-COMPOSITION-ANDROID use it later. No file under `core/finalize`, `core/capture` or `core/db` changes.
+### Security
+The command adds no SQL and no schema change. It writes only through the existing finalize rule.
+### Tests and review
+`FinalizeCommandUseCaseTest` has four tests on an in-memory SQLite database with the full schema. Three hand mutants fail a named test; the fourth is equivalent, with the reason in Attempt evidence. R3 review is by Codex.
+### Risk
+Low. The files are new and nothing calls them yet.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-FINALIZE-USECASE.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a complete draft finalizes with the assembly clock and the stored hash` | pass |
+| A2 | `a write made before an incomplete verdict is rolled back with the whole transaction`: the port asserts its note update hit one row, then reports incomplete | pass |
+| A3 | `finalized and unknown ids keep their existing finalize outcomes` | pass |
+| A4 | `a retired assembly returns unavailable and the inspection stays a draft` | pass |
+| A5 | RED on base e2ec125f: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.FinalizeCommandUseCaseTest](--tests filter)`. Test commit 33833844 alone: DoD exit 1, compile errors such as `Unresolved reference 'FinalizeCommandOutcome'`. With a stub `finalize` that returns `Unavailable`: DoD exit 1, `4 tests completed, 3 failed`, each `Expected value to be of type FinalizeCommandOutcome$Ran` | pass |
+| Guards | SystemClockMs in place of the assembly clock fails A1 (`expected [1700000000500] but found [1796771014444]`). FINALIZED mapped to `Rejected(FINALIZED)` fails A3. `Closed` mapped to `Ran(rule.finalize(id))` fails A4. Equivalent: catching the rule's `RollbackException` inside the command transaction and returning its value. SQLDelight 2.3.2 sets `childrenSuccessful = false` on the outer transaction when a nested one rolls back, so the outer transaction still rolls back; the DoD passes 4 of 4 and no input can tell the two apart | pass |
