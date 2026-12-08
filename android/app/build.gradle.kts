@@ -1,8 +1,11 @@
 // :app — Android 薄壳：Compose UI · CameraX · SAF · 听写 · PdfDocument 渲染 · WorkManager（见 CLAUDE.md 架构大图）。
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
 import java.io.StringReader
+import java.security.MessageDigest
+import java.util.zip.ZipFile
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -80,6 +83,48 @@ tasks.withType<Test>().configureEach {
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
         repositoryRoot.file("data/templates/routine-v2.json"),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// T1-APP-TEMPLATE-ASSETS: the one whitelist of data/templates files that the APK packages under assets/templates/.
+// The sync task copies exactly these files; the verify task requires exactly these entries with the source SHA-256.
+// T1-APP-PACKAGED-ASSET-READ names the same files in :core; T6-TEMPLATES-REST adds Ingoing, Exit and Annual here.
+val packagedTemplateNames = listOf("routine-v1.json", "routine-v2.json", "phrases-v1.json")
+val templateSourceFiles = packagedTemplateNames.map { repositoryRoot.file("data/templates/$it") }
+
+// Copies the whitelisted files into <outputDir>/templates/; AGP adds outputDir as a generated assets directory.
+abstract class SyncTemplateAssets : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val templates: ConfigurableFileCollection
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction fun sync() {
+        val target = outputDir.get().asFile.also { it.deleteRecursively() }.resolve("templates")
+        target.mkdirs()
+        templates.files.forEach { it.copyTo(target.resolve(it.name)) }
+    }
+}
+
+// Opens the built APK and fails, naming each asset, on a missing, unlisted or changed entry under assets/templates/.
+abstract class VerifyPackagedTemplateAssets : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val sources: ConfigurableFileCollection
+    @get:InputFiles abstract val apkDirectory: DirectoryProperty
+    @get:Internal abstract val apkLoader: Property<BuiltArtifactsLoader>
+
+    @TaskAction fun verify() {
+        fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        val prefix = "assets/templates/"
+        val expected = sources.files.associate { it.name to sha256(it.readBytes()) }
+        val apk = apkLoader.get().load(apkDirectory.get())!!.elements.single().outputFile
+        val actual = ZipFile(apk).use { zip ->
+            zip.entries().asSequence().filter { !it.isDirectory && it.name.startsWith(prefix) }
+                .associate { it.name.removePrefix(prefix) to sha256(zip.getInputStream(it).readBytes()) }
+        }
+        val problems = (expected.keys - actual.keys).map { "missing $prefix$it" } +
+            (actual.keys - expected.keys).map { "unlisted $prefix$it" } +
+            expected.filter { (name, hash) -> actual[name] != null && actual[name] != hash }
+                .map { "SHA-256 differs from data/templates: $prefix${it.key}" }
+        check(problems.isEmpty()) { "Packaged template assets in $apk do not match the whitelist: $problems" }
+    }
 }
 
 // 合并清单 + 备份/D2D 排除规则回归检查（隐私硬边界，见 res/xml/{data_extraction_rules,backup_rules}.xml 注释）。
@@ -202,5 +247,18 @@ androidComponents {
             }
         }
         tasks.named("check") { dependsOn(manifestCheck) }
+
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val syncTemplates = tasks.register<SyncTemplateAssets>("sync${variantName}TemplateAssets") {
+            templates.from(templateSourceFiles)
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(syncTemplates, SyncTemplateAssets::outputDir)
+        if (variant.name == "debug") {
+            tasks.register<VerifyPackagedTemplateAssets>("verifyPackagedTemplateAssets") {
+                sources.from(templateSourceFiles)
+                apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
+                apkLoader.set(variant.artifacts.getBuiltArtifactsLoader())
+            }
+        }
     }
 }
