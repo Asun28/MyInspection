@@ -70,3 +70,33 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New `ApplicationAssembly` in `:core` holds the one database, clock and id source. It runs startup recovery before the database opens.
+### Why / Intent
+`specs/android-module-boundaries.md` requires recovery before business assembly, and a rebuild after a restore. This is card 2 of 11 from `T1-APP-BOUNDARY-ASSEMBLY`.
+### How / Behaviour
+`assemble` runs each recovery task in order. A task that is not COMPLETED gives `Maintenance`, and the database factory does not run. `retire()` closes the internal write gate for good.
+### System impact
+No caller uses it yet. Later cards add commands as extension functions and the Android wiring.
+### Security
+The database, clock and id source are Kotlin `internal`. No public member returns the database, a driver or a path.
+### Tests and review
+`ApplicationAssemblyTest` has three tests on an in-memory SQLite driver. Five hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The file is new and nothing calls it yet.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-ASSEMBLY-ROOT.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `every recovery task runs in order before the database opens once` | pass |
+| A2 | `a task that is not completed yields maintenance with no database and no later task` (PENDING and FAILED) | pass |
+| A3 | `a retired assembly refuses gated writes and a new assemble opens a new database` | pass |
+| A4 | Diff: `database`, `clock`, `ids` and `gatedWrite` are `internal`; public members return no database, driver, File or Path | reviewer |
+| A5 | RED on base a3ac1905: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.ApplicationAssemblyTest]`; with the test at 9ec469de: compile fails, `Unresolved reference 'RecoveryStatus'` | pass |
+| Guards | Each mutant fails the DoD: open the database before the loop (A1, A2); Ready on PENDING (A2); gated write runs after retire (A3); reuse the first database (A1, A3); run the task after a failed one (A2) | pass |
