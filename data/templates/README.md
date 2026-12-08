@@ -11,7 +11,14 @@
 
 v2 显式声明全部 8 个房间键，只有 BEDROOM 可重复。旧版未声明 rooms 的兼容行为不变。单份模板的重复 ID、缺失翻译等仍由现有 loader 校验；本卡的字面跨版本测试负责约束内容漂移。
 
-新建和导入草稿使用已定的 Routine v2，不按已安装版本的最大数值选取，也不在缺失 v2 时回退到 v1。APK 资产打包、锁定内容 hash 核验、空库安装和恢复后的装配由 `T1-APP-BOUNDARY-ASSEMBLY` 实现；本目录的 JSON 与 JVM 测试资源本身不证明 APK 已完成这些接线。
+新建和导入草稿使用已定的 Routine v2，不按已安装版本的最大数值选取，也不在缺失 v2 时回退到 v1。
+
+APK packaging: `T1-APP-TEMPLATE-ASSETS` packages the files that the whitelist in `android/app/build.gradle.kts` names under `assets/templates/` of the debug APK.
+`:app:verifyPackagedTemplateAssets` checks that the APK holds exactly those files with the SHA-256 of their source here.
+A new template file reaches the APK only after it is added to that whitelist.
+Install: `T1-APP-TEMPLATE-BOOTSTRAP` installs the packaged routine templates into an empty database.
+`T1-APP-TEMPLATE-DRIFT-GUARD` checks the locked content hash, and `T1-APP-ASSEMBLY-ROOT` assembles after startup recovery.
+The JSON files and JVM test resources of this directory do not by themselves prove this APK wiring.
 
 ## 文件形态
 
