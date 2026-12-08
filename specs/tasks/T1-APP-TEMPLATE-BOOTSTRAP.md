@@ -8,7 +8,7 @@ allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/TemplateBootstrap.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/TemplateBootstrapTest.kt
   - specs/tasks/T1-APP-TEMPLATE-BOOTSTRAP.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN the bootstrap runs and the database holds no active row of a packaged template, the bootstrap shall persist that template through TemplateStore, with all rows of one run in one transaction.
   - R2. WHEN the database already holds an active row of the same type and version, the bootstrap shall insert no second row.

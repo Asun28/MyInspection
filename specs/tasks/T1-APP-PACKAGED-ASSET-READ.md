@@ -8,7 +8,7 @@ allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/PackagedAssets.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/PackagedAssetReaderTest.kt
   - specs/tasks/T1-APP-PACKAGED-ASSET-READ.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. The reader shall open assets only through a TemplateAssetSource by plain file name, and only the names routine-v1.json, routine-v2.json and phrases-v1.json.
   - R2. WHEN every asset opens and parses, the reader shall return the two LoadedTemplate values from TemplateLoader and the LoadedPhraseLibrary from PhraseLoader.

@@ -8,7 +8,7 @@ allow_paths:
   - android/app/build.gradle.kts
   - data/templates/README.md
   - specs/tasks/T1-APP-TEMPLATE-ASSETS.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN `:app:assembleDebug` builds the debug APK, the build shall package each whitelisted file of data/templates under assets/templates/ with bytes equal to its source file.
   - R2. IF the debug APK lacks a whitelisted template asset, holds an unlisted file under assets/templates/, or holds an asset whose SHA-256 differs from its data/templates source, THEN `:app:verifyPackagedTemplateAssets` shall fail and name that asset.

@@ -8,7 +8,7 @@ allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/RoomSave.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/RoomSaveUseCaseTest.kt
   - specs/tasks/T1-APP-SAVE-ROOM-USECASE.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN the UI saves a room, the save command shall run recheckDraft and then InspectionRepository.setItemStatus for every answer inside one database transaction.
   - R2. IF recheckDraft returns a rejection or any answer fails the capture rules, THEN the save command shall return a typed rejection and no answer of that save shall stay written.

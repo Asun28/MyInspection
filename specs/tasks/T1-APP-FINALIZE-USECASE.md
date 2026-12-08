@@ -8,7 +8,7 @@ allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/InspectionFinalize.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/FinalizeCommandUseCaseTest.kt
   - specs/tasks/T1-APP-FINALIZE-USECASE.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN the UI finalizes an inspection, the finalize command shall take only the inspection id and shall run FinalizeInspectionUseCase with DbCompletenessChecker on the assembly database and clock.
   - R2. WHEN the finalize transaction starts, the finalize command shall run recheckDraft in the same transaction as the finalize rule.

@@ -10,7 +10,7 @@ allow_paths:
   - android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AssetTemplateSourceTest.kt
   - android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppCompositionTest.kt
   - specs/tasks/T1-APP-COMPOSITION-ANDROID.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN the app composes, AppComposition shall call ApplicationAssembly.assemble once with the registered startup recovery tasks and a factory that opens one AndroidSqliteDriver on the existing app database name.
   - R2. WHEN the assembly is Ready, AppComposition shall return AppServices that hold the room save command, the finalize command and the template catalog, and no database, driver, context, asset manager, file or path.

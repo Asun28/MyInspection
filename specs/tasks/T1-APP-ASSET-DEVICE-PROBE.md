@@ -8,7 +8,7 @@ allow_paths:
   - android/app/src/debug/kotlin/nz/myinspection/app/platform/composition/TemplateAssetProbeActivity.kt
   - android/app/src/debug/AndroidManifest.xml
   - specs/tasks/T1-APP-ASSET-DEVICE-PROBE.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN adb starts the probe, the probe shall compose through AppComposition with the production AssetTemplateSource and a probe-only database name, and shall never open the production database.
   - R2. WHEN the composition is Ready, the probe shall start one Routine inspection with the catalog id for a made-up property, read Routine v1 and v2 back, compose a second time on the same probe database, and log one line with the fixed tag TEMPLATE-PROBE.

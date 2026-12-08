@@ -8,7 +8,7 @@ allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/ApplicationAssembly.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/ApplicationAssemblyTest.kt
   - specs/tasks/T1-APP-ASSEMBLY-ROOT.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. The assembly shall hold one database instance, one clock and one id generator, and shall keep the database internal to the core module.
   - R2. WHEN the app assembles, the assembly shall run every registered startup recovery task in list order before it opens the database.

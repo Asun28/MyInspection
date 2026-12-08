@@ -8,7 +8,7 @@ allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/DraftRecheck.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/DraftRecheckTest.kt
   - specs/tasks/T1-APP-DRAFT-RECHECK.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN a command calls the recheck inside its transaction, the recheck shall read the inspection, its property, its tenancy and an optional room instance on the database of that transaction and shall write nothing.
   - R2. IF the inspection is absent, is finalized, belongs to a soft-deleted property, names a tenancy that is soft-deleted or belongs to another property, or the given room instance belongs to another inspection, THEN the recheck shall return the matching typed rejection.

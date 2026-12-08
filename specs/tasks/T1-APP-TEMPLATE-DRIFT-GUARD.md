@@ -8,7 +8,7 @@ allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/TemplateBootstrap.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/TemplateDriftGuardTest.kt
   - specs/tasks/T1-APP-TEMPLATE-DRIFT-GUARD.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. WHEN the database already holds an active row of the same type and version as a packaged template, the bootstrap shall compare the stored content_hash with the SHA-256 of the asset bytes.
   - R2. IF a stored content_hash differs from the asset hash, THEN the bootstrap shall return Unavailable naming the asset with problem HASH_MISMATCH, and every template_version, template_room_def and check_item_def row inserted in that run shall be rolled back.

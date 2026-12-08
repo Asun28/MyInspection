@@ -7,7 +7,7 @@ parallelizable_with: []
 allow_paths:
   - android/core/src/test/kotlin/nz/myinspection/core/application/CommandBoundaryTest.kt
   - specs/tasks/T1-APP-COMMAND-BOUNDARY.md
-plan_ref: specs/android-module-boundaries.md
+plan_ref: plans/app-boundary-assembly.md
 requirements:
   - R1. The room save command and the finalize command of one assembly shall operate on the same database instance.
   - R2. WHEN either command runs, the command shall run the reads of recheckDraft while the transaction that holds its writes is open.
