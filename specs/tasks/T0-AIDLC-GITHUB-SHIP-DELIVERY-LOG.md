@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-GITHUB-SHIP-DELIVERY-LOG
 title: Cards ship through the aidlc github ship path, and the per-card delivery history moves from CLAUDE.md to docs/DELIVERY-LOG.md
-status: todo
+status: merged
 branch: T0-AIDLC-GITHUB-SHIP-DELIVERY-LOG
 worktree: D:\wt\MyInspection\T0-AIDLC-GITHUB-SHIP-DELIVERY-LOG
 depends_on: []
