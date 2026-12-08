@@ -1,7 +1,7 @@
 ---
 id: T0-APP-TEST-SOURCE-INPUTS
 title: Declare the repository files that :app JVM tests read at run time as Gradle test inputs
-status: todo
+status: merged
 depends_on: [T3-PDF-IMAGE-BRIDGE]
 parallelizable_with: []
 allow_paths:
