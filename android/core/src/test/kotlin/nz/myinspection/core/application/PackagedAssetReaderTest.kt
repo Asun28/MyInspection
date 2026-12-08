@@ -1,5 +1,6 @@
 package nz.myinspection.core.application
 
+import java.io.ByteArrayInputStream
 import java.io.InputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -7,12 +8,16 @@ import kotlin.test.assertIs
 
 /** readPackagedAssets on the real data/templates bytes, served through a fake TemplateAssetSource. */
 class PackagedAssetReaderTest {
-    /** Serves fixed bytes by name and records every name the reader requests. */
+    /** Serves fixed bytes by name and records every name the reader requests and every stream it closes. */
     private class FakeSource(private val bytes: Map<String, ByteArray>) : TemplateAssetSource {
         val requested = mutableListOf<String>()
+        val closed = mutableListOf<String>()
         override fun open(name: String): InputStream? {
             requested += name
-            return bytes[name]?.inputStream()
+            val data = bytes[name] ?: return null
+            return object : ByteArrayInputStream(data) {
+                override fun close() { closed += name }
+            }
         }
     }
 
@@ -38,6 +43,7 @@ class PackagedAssetReaderTest {
         assertEquals(failed("routine-v2.json", AssetProblem.MISSING), read(real - "routine-v2.json"))
         assertEquals(failed("routine-v2.json", AssetProblem.WRONG_VERSION), read(real + ("routine-v2.json" to v1)))
         assertEquals(failed("routine-v1.json", AssetProblem.INVALID), read(real + ("routine-v1.json" to v1.copyOf(v1.size / 2))))
+        assertEquals(failed("routine-v1.json", AssetProblem.INVALID), read(real + ("routine-v1.json" to byteArrayOf(-1))))
         assertEquals(
             failed("phrases-v1.json", AssetProblem.WRONG_VERSION),
             read(edited("phrases-v1.json", "\"version\": 1", "\"version\": 2")),
@@ -54,5 +60,6 @@ class PackagedAssetReaderTest {
         assertIs<PackagedAssetRead.Loaded>(readPackagedAssets(source))
         assertEquals(listOf("routine-v1.json", "routine-v2.json", "phrases-v1.json"), source.requested)
         assertEquals(source.requested, PACKAGED_ASSETS.map { it.name })
+        assertEquals(source.requested, source.closed)
     }
 }
