@@ -1,7 +1,7 @@
 ---
 id: T1-APP-PACKAGED-ASSET-READ
 title: The core reads the whitelisted template and phrase assets through a narrow source port and names any missing, invalid or wrong-version asset
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK]
 allow_paths:
