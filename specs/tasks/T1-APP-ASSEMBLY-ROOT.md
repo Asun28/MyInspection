@@ -1,7 +1,7 @@
 ---
 id: T1-APP-ASSEMBLY-ROOT
 title: ApplicationAssembly owns the single database, clock and id source, runs startup recovery first, and closes writes when retired
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T1-APP-DRAFT-RECHECK, T1-APP-PACKAGED-ASSET-READ]
 allow_paths:
