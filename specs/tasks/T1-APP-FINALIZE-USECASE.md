@@ -1,7 +1,7 @@
 ---
 id: T1-APP-FINALIZE-USECASE
 title: The finalize command takes only an inspection id and runs the existing finalize rule after the draft recheck in one transaction
-status: todo
+status: merged
 depends_on: [T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK]
 parallelizable_with: [T1-APP-SAVE-ROOM-USECASE]
 allow_paths:
