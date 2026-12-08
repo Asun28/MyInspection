@@ -1,7 +1,7 @@
 ---
 id: T1-APP-DRAFT-RECHECK
 title: One transaction-scoped recheck of inspection, property, tenancy and room ownership for the save and finalize commands
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T1-APP-ASSEMBLY-ROOT, T1-APP-PACKAGED-ASSET-READ]
 allow_paths:
