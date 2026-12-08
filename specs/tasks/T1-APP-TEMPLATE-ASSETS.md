@@ -1,7 +1,7 @@
 ---
 id: T1-APP-TEMPLATE-ASSETS
 title: The debug APK packages the whitelisted data/templates files as assets, and verifyPackagedTemplateAssets checks their bytes
-status: todo
+status: merged
 depends_on: [T0-APP-TEST-SOURCE-INPUTS]
 parallelizable_with: []
 allow_paths:
