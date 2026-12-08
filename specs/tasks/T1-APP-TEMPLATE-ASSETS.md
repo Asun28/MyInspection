@@ -72,3 +72,57 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## Attempt evidence
+Worktree D:\wt\MyInspection\T1-APP-TEMPLATE-ASSETS, base e2ec125f, code commit fb9903de, 2026-12-09.
+Every run is the DoD command with JAVA_HOME C:\Android\jdk-17. Each mutant ran in a scratch copy made by `git archive`.
+The scratch copy is outside the repository, and no mutant was committed. Messages are cut after `do not match the whitelist:`.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A5 | the DoD on base e2ec125f | exit 1: `Cannot locate tasks that match ':app:verifyPackagedTemplateAssets' as task 'verifyPackagedTemplateAssets' not found in project ':app'.` |
+| A1 | the DoD on fb9903de | exit 0; `unzip -l app-debug.apk` lists exactly phrases-v1.json, routine-v1.json and routine-v2.json under assets/templates/ |
+| A2 | mutant 1: the sync input leaves out phrases-v1.json | exit 1: `[missing assets/templates/phrases-v1.json]` |
+| A2 | mutant 2: the sync task also writes extra-v1.json | exit 1: `[unlisted assets/templates/extra-v1.json]` |
+| A2 | mutant 3: the sync task changes byte 10 of its routine-v2.json copy | exit 1: `[SHA-256 differs from data/templates: assets/templates/routine-v2.json]` |
+| A3 | `packagedTemplateNames` feeds `templateSourceFiles`, which both tasks take; `git ls-files android/app/src` piped to a templates/*.json filter | one list; 0 lines |
+| A4 | the data/templates/README.md diff | names T1-APP-TEMPLATE-ASSETS and T1-APP-TEMPLATE-BOOTSTRAP; T1-APP-BOUNDARY-ASSEMBLY removed |
+
+Guard sweep. The change adds these guards.
+| Guard, loosened form | Check that failed |
+| --- | --- |
+| `addGeneratedSourceDirectory` line deleted (hygiene mutant) | DoD exit 1: `[missing assets/templates/routine-v1.json, missing assets/templates/routine-v2.json, missing assets/templates/phrases-v1.json]` |
+| missing-entry check | mutant 1 above |
+| unlisted-entry check | mutant 2 above |
+| SHA-256 check | mutant 3 above |
+| `variant.name == "debug"` changed to `true` | DoD exit 1: `Cannot add task 'verifyPackagedTemplateAssets' as a task with that name already exists.` |
+| `!it.isDirectory` removed | equivalent: the built APK holds no directory entries (`unzip -l` lists 0), so no input tells the two forms apart |
+| `actual[name] != null` removed from the hash filter | equivalent for the exit code: a missing entry already fails; only a second message line differs |
+
+## PR summary
+### What
+The app build now copies three template files from data/templates into the APK under assets/templates/. A new Gradle task checks the debug APK.
+
+### Why / Intent
+No build put a template into the APK, so the app could not load one at run time. This is the first of eleven cards split from T1-APP-BOUNDARY-ASSEMBLY.
+
+### How / Behaviour
+One literal whitelist in `android/app/build.gradle.kts` names routine-v1.json, routine-v2.json and phrases-v1.json. A sync task for each variant copies these files into a generated assets directory. `:app:verifyPackagedTemplateAssets` opens the debug APK and fails, naming the asset, on a missing, unlisted or changed entry.
+
+### System impact
+Every variant packages the three files, about 57 KB of JSON. Only the debug APK is checked. No code reads the assets yet. The repository keeps one copy of each template.
+
+### Security
+No security impact. The change adds no dependency, plugin, permission or network access.
+
+### Tests and review
+The DoD builds the debug APK and runs the verify task. Three recorded mutants and one deletion mutant each make it fail with the asset name. R3 reviews the candidate.
+
+### Risk
+Low. A new template file reaches the APK only after it is added to the whitelist. T1-APP-PACKAGED-ASSET-READ must name the same files.
+
+### Ownership
+Card T1-APP-TEMPLATE-ASSETS, run through the aidlc loop.
+
+### Docs
+data/templates/README.md names the new owners of APK packaging and install in place of T1-APP-BOUNDARY-ASSEMBLY.
