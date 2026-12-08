@@ -77,6 +77,7 @@ tasks.withType<Test>().configureEach {
     useTestNG()
     inputs.files(
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt"),
+        layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
         repositoryRoot.file("data/templates/routine-v2.json"),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
