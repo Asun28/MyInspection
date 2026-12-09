@@ -71,3 +71,33 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+Both photo pipelines now decide reuse through one internal helper, `planPhotoAsset`. Its probe, `MediaFileStore.photoAssetExists`, does not follow an alias.
+### Why / Intent
+The old probe was `resolve(mediaRoot, relPath).exists()`. It followed a junction, so a new photo row could point at another property's bytes. It also accepted a directory.
+### How / Behaviour
+`planPhotoAsset` runs `PhotoIngest.plan`, then `PhotoIngest.verifyReuseExists` with the new probe. The probe needs a photo-shaped path, `NoFollowLeafDeletion.isSafe`, and a regular file read without following links. Any other candidate gives `WriteNewAsset` at the derived path.
+### System impact
+The camera and import pipelines each replace six lines with one call. No core source changes. The strings that `PhotoStreamingWiringTest` and `PhotoOrphanCleanupWiringTest` assert stay the same.
+### Security
+A parent alias, a directory, a traversal or a path of another property can no longer become a reuse target.
+### Tests and review
+`MediaReuseProbeTest` runs three tests in real temporary directories. The parent alias is a Windows junction made by `MediaTestDirs`. Five hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. A valid own photo file still gives reuse. A failed probe writes a new file, which costs storage only.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T2-MEDIA-REUSE-PROBE.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `reuses an existing regular photo file of the property`: `photos/own/i/q.jpg` exists; `planPhotoAsset` returns `ReuseExistingAsset(photos/own/i/q.jpg)` | pass |
+| A2 | `plans a new photo for another property, an absent path, a directory, a traversal and an unshaped path`: rows `photos/other/i/q.jpg`, `photos/own/i/absent.jpg`, `photos/own/i/d.jpg` (a directory), `photos/own/../q.jpg` (the file `photos/q.jpg` exists) and `photos/own/notes/q.txt` each give `WriteNewAsset(photos/own/i/new.jpg)` | pass |
+| A3 | `does not reuse a photo reached through a parent alias of another property`: `photos/own/i` is a junction to `photos/other/i` (this host cannot create a symbolic link); the result is `WriteNewAsset`. The DoD run reports `tests="3" skipped="0" failures="0"` | pass |
+| A4 | Both pipelines call `planPhotoAsset(mediaRoot, propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash))`; the lookup parameter type is unchanged. Local run: `PhotoStreamingWiringTest` 4 tests and `PhotoOrphanCleanupWiringTest` 2 tests, 0 failures; CI runs the full suite | pass |
+| A5 | RED on base 7b17c1d8: DoD exit 1, `No tests found for given includes: [nz.myinspection.app.media.MediaReuseProbeTest](--tests filter)`. Test commit 32abef15 (helper with the old probe): DoD exit 1, `3 tests completed, 2 failed`; A2 found `photo-named directory=ReuseExistingAsset`, A3 found `ReuseExistingAsset(photos/own/i/q.jpg)` | pass |
+| Guards | Each mutant ran alone under the DoD, then `git checkout` restored the file. `resolve(root, relPath).exists()`: A2 (directory row) and A3 fail. `isSafe` dropped: A3 fails. Shape check with `File(root, relPath).isFile`: A3 fails. `emptyList()` in place of the candidates: A1 fails. `PhotoIngest.plan` filter on shape only (scratch edit of core): A2 fails, `another property=ReuseExistingAsset`. Equivalent: `.isRegularFile` loosened to `true`, because `isSafe` already rejects a leaf that is not a regular file and an absent leaf throws; the shape check dropped, because `PhotoIngest.plan` passes only own photo-shaped candidates | pass |
