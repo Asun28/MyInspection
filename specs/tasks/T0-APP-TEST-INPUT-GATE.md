@@ -106,6 +106,31 @@ line in `android/app/build.gradle.kts`, 25 counted. Budget 35 (40% headroom). Th
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
 
+## Attempt evidence
+Worktree D:\wt\MyInspection\T0-APP-TEST-INPUT-GATE, base ecf8d3c2, 2026-12-09. Gradle runs use
+`android\gradlew.bat -p android --offline --no-daemon` with JDK 17 (`C:\Android\jdk-17`). The build script of commit
+66d80a04 and of the candidate is the same file (SHA-256 checked after each mutant).
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A6 (RED) | the DoD on base ecf8d3c2 | exit 1: `[DOD-FAIL] with its declaration removed, SensitiveSurfacePolicyTest did not fail the gate, rc=0` |
+| A1 | DoD arm 1 on the candidate | forced run exit 0 with the gate active |
+| A1 | `jfr print --events jdk.FileRead` of the forced-run recording, filtered by root and scratch paths | three reads: `android/app/src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt` (absolute) matches its declared file; `src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt` (relative to android/app) matches its declared file; `data/templates/routine-v2.json` matches its declared file. All other repository reads are under `_local` or `android/core/build`. |
+| A1 | mutant M4 (declared set empty) prints the same set | `[APP-TEST-INPUT-UNDECLARED] testDebugUnitTest read repository files that are not its inputs: [android/app/src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt, android/app/src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt, data/templates/routine-v2.json]` |
+| A2 | DoD arm 2 | `[DOD-GAP1] rc=1`, output holds the sentinel and the SensitiveSurfacePolicy.kt path |
+| A3 | DoD arm 3 | `[DOD-GAP2] rc=1`, output holds the sentinel and `data/templates/phrases-v1.json` |
+| A4 | the `jvmArgs` statement disabled in the worktree, then the forced run; file restored, SHA-256 matched | exit 1: `[APP-TEST-READS-MISSING] no file-read recording at D:\wt\MyInspection\T0-APP-TEST-INPUT-GATE\android\app\build\test-reads\testDebugUnitTest.jfr` |
+| A5 | first checkout D:\wt\MyInspection\T0-APP-TEST-INPUT-GATE, then second checkout D:\wt\a5-520 (detached at 66d80a04, no `android/app/build`), both with `android/gradlew.bat -p android --offline --no-daemon --console=plain :app:testDebugUnitTest --tests nz.myinspection.app.privacy.policy.SensitiveSurfacePolicyTest` and the shared local build cache | first: exit 0, `> Task :app:testDebugUnitTest` (executed); second: exit 0, `> Task :app:testDebugUnitTest FROM-CACHE`. The recording path in `jvmArgs` is `build/test-reads/$name.jfr`, relative to the working directory. |
+
+Guard sweep. Each mutant ran in the worktree, then the file was restored and its SHA-256 compared with the committed one.
+| Guard | Loosened form | Check that failed |
+| --- | --- | --- |
+| final `check(undeclared.isEmpty())` | M1: `if (false)` before it | DoD exit 1 at arm 2: `with its declaration removed, SensitiveSurfacePolicyTest did not fail the gate, rc=0` |
+| resolve against `workingDir` | M2: `File(it).canonicalFile` (Gradle process directory) | DoD exit 1 at arm 2, same line. The card expected arm 1. The relative path most likely resolves outside the repository root, so the root filter drops it (inference, not measured). |
+| scratch paths of R3 | M3: `"."` (the repository root) added to the list | DoD exit 1 at arm 2, same line. A first form with `""` failed configuration (`Cannot convert '' to File`) and was replaced. |
+| declared set from `inputs.files` | M4: `emptyList<File>()` | DoD exit 1 at arm 1: the forced run failed with the sentinel (row A1 above) |
+| missing-recording check | A4 above | forced run exit 1 with `[APP-TEST-READS-MISSING]` |
+
 ## PR summary
 ### What
 Every :app JVM test task now records the files its test JVM reads. It fails when a test reads an undeclared repository file.
