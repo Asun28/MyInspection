@@ -1,7 +1,7 @@
 ---
 id: T2-MEDIA-PUBLISH-PROOF
 title: Real-directory tests prove repeated publish, no-overwrite, rollback and the protection of a referenced photo file
-status: todo
+status: merged
 depends_on: [T2-MEDIA-OWNED-DISCARD, T2-MEDIA-DISCARD-OWNER]
 parallelizable_with: [T2-MEDIA-REUSE-PROBE]
 allow_paths:
