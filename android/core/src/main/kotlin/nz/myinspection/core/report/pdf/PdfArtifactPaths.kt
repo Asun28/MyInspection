@@ -1,5 +1,6 @@
 package nz.myinspection.core.report.pdf
 
+import nz.myinspection.core.media.PathSegments
 import nz.myinspection.core.report.Audience
 
 /**
@@ -52,10 +53,7 @@ object PdfArtifactPaths {
      * Both ids are UUIDv7 in practice; the guard is against a corrupt or hostile value smuggling a
      * separator or a traversal segment into a path a caller is about to write a file to.
      */
-    private fun requireSafeSegment(name: String, value: String) {
-        require(isSafeSegment(value)) { "$name is not a safe path segment: $value" }
-    }
+    private fun requireSafeSegment(name: String, value: String) = PathSegments.requireSafe(name, value)
 
-    private fun isSafeSegment(value: String): Boolean =
-        value.isNotBlank() && !value.contains('/') && !value.contains('\\') && value != "." && value != ".."
+    private fun isSafeSegment(value: String): Boolean = PathSegments.isSafe(value)
 }
