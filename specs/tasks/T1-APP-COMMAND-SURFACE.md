@@ -88,3 +88,33 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New test `CommandSurfaceTest` in `:core`. It walks the public JVM surface of the assembly, the room save command and the finalize command.
+### Why / Intent
+Screens in `:app` must not reach the database, a driver, arbitrary SQL, a file or a path. This test closes old acceptance A1 of `T1-APP-COMMAND-BOUNDARY` for that clause.
+### How / Behaviour
+The test uses Java reflection only. It starts from twelve roots, follows public nested classes and each `nz.myinspection` class that a checked type names. It checks constructors, methods and fields with every generic argument. Only parameter `openDatabase` of `ApplicationAssembly.assemble` is exempt.
+### System impact
+No production source changes. The test adds about one second to `:core:test`.
+### Security
+The test guards the boundary between the UI and storage. A future public member that exposes a database, driver, transacter, query, file or path fails the build.
+### Tests and review
+Two tests: the surface walk with its reach check, and two planted classes that check the walk. Five card mutants and two guard mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The change is one new test file.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-COMMAND-SURFACE.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `the assembly and command surface names no database, driver, transacter, query, file or path`: findings list is empty | pass |
+| A2 | Same test: the walked set holds `ApplicationAssembly.Companion`, `SaveRejection.Draft`, `SaveRejection.InvalidAnswer`, `DraftRejection`, `FinalizeOutcome.RejectedIncomplete`, `CompletenessResult`, `RoomSaveKt` and `InspectionFinalizeKt` | pass |
+| A3 | `the walk reports a public database property and skips an internal one`: one finding `PlantedPublic.getDatabase`, none for `PlantedInternal` | pass |
+| A4 | RED on base 1b5b502b: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.CommandSurfaceTest](--tests filter)` | pass |
+| Hygiene | Scratch copy, `--continue`, each file restored and its SHA-256 matched before the next mutant. `ApplicationAssembly.database` public: A1 test fails on `ApplicationAssembly.getDatabase`. Top-level `ApplicationAssembly.saveDatabase()` in `RoomSave.kt`: A1 test fails on `RoomSaveKt.saveDatabase`. `val source` on `SaveRejection.Draft`: A1 test fails on `SaveRejection$Draft.getSource`. Defaulted `db` parameter on `FinalizeOutcome.Finalized`: A1 test fails on `<init>` and `getDb`. The `$` skip widened to every method: A3 test fails, `PlantedPublic.getDatabase` missing | pass |
+| Guards | No transitive walk: A1 test fails, `walk stopped early: missing DraftRejection, CompletenessResult`. No exemption: A1 test fails on `ApplicationAssembly$Companion.assemble: Function0<? extends MyInspectionDatabase>`. Exemption widened to every parameter of `assemble`: equivalent on this code, because no other `assemble` parameter names a banned type | pass |
