@@ -1,7 +1,7 @@
 ---
 id: T2-MEDIA-DISCARD-OWNER
 title: The photo recorder discards a new asset only when its path belongs to the property of the target room
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-MEDIA-PATH-SEGMENTS, T2-MEDIA-OWNED-DISCARD]
 allow_paths:
