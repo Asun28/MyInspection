@@ -1,7 +1,7 @@
 ---
 id: T1-APP-ASSET-DEVICE-PROBE
 title: A debug probe runs the production composition on the Samsung phone and shows the APK templates and phrases load through AssetManager
-status: todo
+status: merged
 depends_on: [T1-APP-COMPOSITION-ANDROID, T1-APP-TEMPLATE-ASSETS]
 parallelizable_with: []
 allow_paths:
