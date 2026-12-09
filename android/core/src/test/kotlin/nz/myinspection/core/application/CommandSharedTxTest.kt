@@ -93,10 +93,11 @@ class CommandSharedTxTest {
     /** The property and tenancy recheck reads ran in the outermost transaction of the first write, the first before it. */
     private fun assertRecheckInWriteTransaction(command: String, statements: List<Statement>) {
         val firstWrite = statements.indexOfFirst { it.write }
+        val transaction = statements[firstWrite].transaction.also { assertTrue(it > 0, "$command first write outside a transaction") }
         val reads = statements.withIndex().filter { !it.value.write && recheckRead.containsMatchIn(it.value.sql) }
         val tables = reads.map { recheckRead.find(it.value.sql)!!.groupValues[1] }.toSet()
         assertEquals(setOf("property", "tenancy"), tables, "$command recheck reads")
-        assertTrue(reads.all { it.value.transaction == statements[firstWrite].transaction }, "$command recheck outside its write transaction")
+        assertTrue(reads.all { it.value.transaction == transaction }, "$command recheck outside its write transaction")
         assertTrue(reads.first().index < firstWrite, "$command wrote before its first recheck read")
     }
 
