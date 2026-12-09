@@ -75,3 +75,34 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+`PhotoImportPipeline.copySourceAndHash` now holds the import identity, and `ingest` calls it. The workflow tests compare digests with literals, not with `ContentHash`.
+### Why / Intent
+The old oracles used `ContentHash`, the code under test. No JVM test ran the production import identity, because `ingest` needs Android `BitmapFactory` and a database.
+### How / Behaviour
+The helper copies the source to the scratch file through a `DigestInputStream` and returns the SHA-256 of the source bytes. It takes no quality profile. The behaviour of `ingest` does not change.
+### System impact
+One internal function in `PhotoImportPipeline.kt`. No core source changes. The strings that `PhotoStreamingWiringTest` asserts stay in the file.
+### Security
+No change to file access. The import dedupe identity stays the digest of the original source bytes.
+### Tests and review
+`ImportIdentityTest` runs in real temporary directories. Literal digests come from `sha256sum` and Node `crypto`. Two hand mutants each fail named tests. R3 review is by Codex.
+### Risk
+Low. The change moves three lines into a helper. That `ingest` calls the helper is a source fact until the device run of T2-CAPTURE-UI.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T2-MEDIA-HASH-IDENTITY.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `camera mode derives its plan hash from the closed staged JPEG` expects `d9fb5c12...cda413`; `import mode records its precomputed original source hash not the staged JPEG digest` uses `5931e79c...2c104c90`; `sha256Of` uses `HexFormat.of().formatHex`; the file has no `ContentHash` reference. DoD run: `tests="13" failures="0"` | pass |
+| A2 | `copySourceAndHash returns the digest of the source bytes and leaves those bytes in the scratch file`: digest `5931e79c...2c104c90`, scratch bytes equal the source. Literals checked with `sha256sum` and `node` (`createHash('sha256')`), both equal | pass |
+| A3 | `a second import of the same source reuses the first asset only in the same property`: first plan `WriteNewAsset(photos/own/i/p1.jpg)`, file written; second digest equal; `ReuseExistingAsset(photos/own/i/p1.jpg)`; property `other` gives `WriteNewAsset(photos/other/i/p3.jpg)`; source `other-import-source` gives `30c27353...c825856a` and `WriteNewAsset(photos/own/i/p4.jpg)`. DoD run: `tests="2" failures="0"` | pass |
+| A4 | `PhotoStreamingWiringTest` unchanged, `tests="4" failures="0"` in the same DoD run | pass |
+| A5 | RED on base 5bd2b7f4: DoD exit 1, `No tests found for given includes: [nz.myinspection.app.media.ImportIdentityTest](--tests filter)`. Test commit ec6b314a: DoD exit 1, `Unresolved reference 'copySourceAndHash'` | pass |
+| Hygiene | Each mutant ran alone under the DoD with `--continue` on 8580a65d; an inverse `sed` restored the file and its SHA-256 matched. `ContentHash.hex` with `%02X`: on base 5bd2b7f4 the old ContentHash oracles pass (only the literal high entropy test fails, 13 tests, 1 failure); on the candidate the camera mode test (A1), the high entropy test and both `ImportIdentityTest` tests (A2, A3) fail. `copySourceAndHash` digesting `scratchRelPath`: both `ImportIdentityTest` tests (A2, A3) and `PhotoStreamingWiringTest` (asserted string) fail | pass |
+| Guards | The change adds no guard. Not covered by a JVM test: `ingest` keeping an inline digest and not calling the helper; this stays a source fact until T2-CAPTURE-UI | n/a |
