@@ -67,3 +67,36 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New package `nz.myinspection.app.platform.composition` in `:app`. It adds `AssetTemplateSource`, `AppServices`, `CompositionResult` and `AppComposition`, with two JVM test files.
+### Why / Intent
+Screens need the save and finalize commands and the template catalog. They must not get the database, a driver, a context or a file root.
+### How / Behaviour
+`AppComposition.compose(context)` calls `ApplicationAssembly.assemble` once with the registered recovery tasks. Its database factory opens one `AndroidSqliteDriver` on `PhotoRuntimeStorage.DATABASE_NAME`. A Ready assembly gives `AppServices` with `roomSaver`, `finalizer` and `templates`. A Maintenance assembly gives `CompositionResult.Maintenance` with the task name, and the database stays closed. `AssetTemplateSource` opens only `templates/<name>` for a plain name and maps an absent asset to null.
+### System impact
+No screen, navigation or `MainActivity` change. Nothing calls `compose` yet; T2-CAPTURE-UI wires it. The registered recovery list is empty.
+### Security
+The asset source refuses a name with a slash, a backslash or two dots before it opens anything. `AppServices` exposes no database, driver, context, asset manager, file or path.
+### Tests and review
+Five JVM tests pass. Three card mutants and three guard mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The code adds an unused entry point. The Ready path does not run on the JVM; T1-APP-ASSET-DEVICE-PROBE runs it on the phone.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-COMPOSITION-ANDROID.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `AssetTemplateSourceTest`: `a plain name opens the same name under templates`, `an absent asset is null`, `a name with a slash, a backslash or two dots is refused before the opener runs` | pass |
+| A2 | `AppCompositionTest`: `a pending recovery task yields Maintenance without opening the database` | pass |
+| A3 | `AppCompositionTest`: `AppServices and the composition result expose no database, driver, context, asset manager, file or path` (Java reflection over methods, constructors and fields of AppServices, CompositionResult, Ready and Maintenance; it also asserts that the walk saw RoomSaver, InspectionFinalizer, TemplateCatalog and AppServices) | pass |
+| A4 | `AppComposition.compose(context)` opens `AndroidSqliteDriver(MyInspectionDatabase.Schema, app, PhotoRuntimeStorage.DATABASE_NAME)`, the name that `PhotoOrphanCleanupWorker` uses (reviewer-verified) | pass |
+| A5 | RED on base 96c7ce49: DoD exit 1, `No tests found for given includes: [nz.myinspection.app.platform.composition.*](--tests filter)` | pass |
+| DoD | exit 0; AppCompositionTest 2 tests, AssetTemplateSourceTest 3 tests, 0 failures, 0 skipped | pass |
+| Size | 128 added lines, 0 deleted, outside this card; budget 130 | pass |
+| Hygiene | Scratch copy with `--continue`; each file restored and its SHA-256 matched before the next mutant. Plain-name check dropped: exit 1, A1 refusal test (`x/routine-v2.json. Expected an exception`). Database opened before the Maintenance branch: exit 1, A2 test (`the database opened during maintenance`). Public `AssetManager?` property on AppServices: exit 1, A3 test (`found [[class android.content.res.AssetManager]]`) | pass |
+| Guards | Each condition of the plain-name check dropped alone fails the A1 refusal test: slash (`x/routine-v2.json`), backslash (`x\routine-v2.json`), two dots (`..routine-v2.json`). The `FileNotFoundException` catch removed fails `an absent asset is null`; widened to `Exception` it is equivalent for these tests, because no test opener throws another exception | pass |
