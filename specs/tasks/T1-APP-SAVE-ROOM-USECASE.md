@@ -31,7 +31,7 @@ dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pk
 dod_exit: 0
 dod_assert: RoomSaveUseCaseTest passes - a valid room save writes every answer, a finalized inspection or an invalid answer writes nothing, and a retired assembly returns Unavailable. On base it exits 1 with no matching tests.
 review_gate: codex {verdict:pass}
-budget: 150
+budget: 165
 hygiene: R4 mutants, each must fail a named test - run each answer in its own transaction (A3); catch the IllegalArgumentException per answer and continue (A3); return Saved when the rejection reason is FINALIZED (A2); ignore the gate result (A4). The skipped-recheck and recheck-outside-the-transaction mutants are killed in T1-APP-COMMAND-BOUNDARY A2 and A3.
 doc_sync: TASK-BOARD row
 ---
