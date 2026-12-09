@@ -17,7 +17,7 @@ requirements:
 forbid:
   - Any change under android/app/src/main or android/core, or to build.gradle.kts
   - Real property, tenant or account data; adb uninstall, pm clear, or any adb call that does not name serial RFCW50M8MXA
-  - Committing a screenshot, a logcat capture or an APK, or writing one inside any worktree
+  - Committing a screenshot, a logcat capture or an APK; writing a screenshot, a logcat capture or a kept evidence APK inside any worktree (the ignored Gradle build output under android/app/build that the DoD writes is allowed)
 non_goals:
   - Production navigation and screens (T2-CAPTURE-UI)
   - The emulator, other phones and the release APK
