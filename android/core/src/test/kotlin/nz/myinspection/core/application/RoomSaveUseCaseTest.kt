@@ -78,9 +78,10 @@ class RoomSaveUseCaseTest {
     fun `a room save needs at least one answer, one answer per stable id, and keeps its own copy`() {
         assertFailsWith<IllegalArgumentException> { RoomSave(inspection, room, emptyList()) }
         assertFailsWith<IllegalArgumentException> { RoomSave(inspection, room, List(2) { ItemAnswer("wall.paint", "GOOD", null) }) }
-        val answers = mutableListOf(ItemAnswer("wall.paint", "GOOD", null))
+        val answers = mutableListOf(ItemAnswer("wall.paint", "GOOD", null), ItemAnswer("door.frame", "GOOD", null))
         val command = RoomSave(inspection, room, answers).also { answers.clear() }
-        assertEquals(listOf(ItemAnswer("wall.paint", "GOOD", null)), command.answers)
+        assertEquals(listOf("wall.paint", "door.frame"), command.answers.map { it.stableId })
+        assertFailsWith<UnsupportedOperationException> { (command.answers as MutableList<*>).clear() }
     }
 
     @Test

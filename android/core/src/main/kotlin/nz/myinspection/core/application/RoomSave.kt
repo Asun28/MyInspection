@@ -5,9 +5,9 @@ import nz.myinspection.core.capture.InspectionRepository
 /** The answer to one check item of a room: its stable id, its status and an optional note. */
 data class ItemAnswer(val stableId: String, val status: String, val note: String?)
 
-/** Saves [answers] for room [roomInstanceId] of inspection [inspectionId]: its own non-empty copy, one per stable id. */
+/** Saves [answers] for room [roomInstanceId] of inspection [inspectionId]: its own unmodifiable non-empty copy, one per stable id. */
 class RoomSave(val inspectionId: String, val roomInstanceId: String, answers: List<ItemAnswer>) {
-    val answers: List<ItemAnswer> = answers.toList()
+    val answers: List<ItemAnswer> = java.util.Collections.unmodifiableList(answers.toList())
     init {
         require(this.answers.isNotEmpty()) { "a room save needs at least one answer" }
         require(this.answers.distinctBy { it.stableId }.size == this.answers.size) { "a room save has one answer per stable id" }
