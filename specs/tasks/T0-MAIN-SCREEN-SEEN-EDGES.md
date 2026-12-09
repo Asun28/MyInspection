@@ -114,10 +114,10 @@ does not count.
 
 ## PR summary
 ### What
-The seen test of the verify-main-screen driver gains two crafted nodes: one above the window root, one past its right edge.
+The seen test of the verify-main-screen driver gains two crafted nodes. One lies above the window root, one past its right edge.
 
 ### Why / Intent
-GitHub issue 541: the top-edge and the right-edge root mutants passed the DoD of T0-MAIN-SCREEN-SEEN-API33.
+Closes #541. The top-edge and the right-edge root mutants passed the DoD of T0-MAIN-SCREEN-SEEN-API33.
 
 ### How / Behaviour
 The DoD runs `Check` on nine crafted nodes in pwsh. Each node fails at most one seen condition.
@@ -143,3 +143,34 @@ None. The verify-main-screen skill text already states the seen rule.
 ## Attempt evidence
 | Item | Proof | Result |
 |---|---|---|
+| A2 RED | Top-edge mutant of the base `eb3acef2` in a scratch copy of SKILL.md; both DoDs run from the copy root | This DoD: exit 1, `[DOD-FAIL] seen on Above is True, expected False`. DoD of T0-MAIN-SCREEN-SEEN-API33: exit 0, `[DOD-PASS] seen holds on 7 crafted nodes; the driver parses`. |
+| A2 base | This DoD on the unmutated base `eb3acef2` (the identity copy and the worktree) | exit 0, `[DOD-PASS] seen holds on 9 crafted nodes; the driver parses`. The base cannot be RED, because its driver already holds both conditions; the gap was in the test. |
+| A1 | DoD in the card worktree on the candidate | exit 0, `[DOD-PASS] seen holds on 9 crafted nodes; the driver parses` |
+| A3 | Guard sweep below, one runner, eight mutants and one unchanged copy | 8 of 8 mutants exit 1 and name the node of the Mutants table. The unchanged copy keeps the base sha256 and exits 0. The worktree SKILL.md sha256 is the same before and after. |
+| A4 | `git diff --name-only` from the base `eb3acef2` to the candidate | `specs/tasks/T0-MAIN-SCREEN-SEEN-EDGES.md` only |
+
+Guard sweep. Runner: `C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-541\sweep.mjs`. It only reads the
+worktree SKILL.md. It writes each copy to
+`C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-541\build\sweep\<mutant>\.claude\skills\verify-main-screen\SKILL.md`
+and runs each DoD under cmd.exe from that copy root. It refuses a change text that does not occur exactly once.
+The worktree SKILL.md and the base blob both have sha256 `3de51a63b16bcabd35f8c825ca1b46ef89c50bb86e46b5594a1043a4881bbbfb`,
+before and after the sweep.
+
+| Mutant | Copy sha256 | DoD of T0-MAIN-SCREEN-SEEN-API33 | This DoD |
+|---|---|---|---|
+| unchanged copy | `3de51a63b16bcabd35f8c825ca1b46ef89c50bb86e46b5594a1043a4881bbbfb` | exit 0, 7 crafted nodes | exit 0, 9 crafted nodes |
+| top edge | `e55733e96d17870210c9af54aedbdf4cf67d7b83efbf14c109aeca933d02ac67` | exit 0, 7 crafted nodes | exit 1, seen on Above is True |
+| right edge | `0cf8ac661a49ff39ee4b1ba0e6999527c6433f3cedfc8779462189bdbbc65acf` | exit 0, 7 crafted nodes | exit 1, seen on Wide is True |
+| left edge | `9fde2729fa0fb4c30421f749dc7ec89f81b778ab4b301470e84afa1ba1f33771` | exit 1, seen on Neg is True | exit 1, seen on Neg is True |
+| bottom edge | `f6b206c12975f15c774ed346ee0987a6a6ecfabde9dc087ca49a4bd3f2f41a09` | exit 1, seen on Off is True | exit 1, seen on Off is True |
+| Rect sign | `e42b3ae2d158baf023cae5683b36cf5df69d0fcccaa2918ef5f8060e0c36bb55` | exit 1, seen on Neg is True | exit 1, seen on Neg is True |
+| positive width | `e1edf9df40e0298ede424e243cc982893831005a9c4bb435b5f2331690d7ae7e` | exit 1, seen on Zero is True | exit 1, seen on Zero is True |
+| positive height | `e505de1ea22aabfb940787403426d0b21131ca564e6a76f53198a41fada4109b` | exit 1, seen on Flat is True | exit 1, seen on Flat is True |
+| not covered | `37304545e9b623dbd0c83b0920d897aab92fe8138301c0dbc0759629073fe42c` | exit 1, seen on Under is True | exit 1, seen on Under is True |
+
+Each `exit 1` line is `[DOD-FAIL] seen on <node> is True, expected False`. Each `exit 0` line is
+`[DOD-PASS] seen holds on <n> crafted nodes; the driver parses`. Full output:
+`C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-541\build\sweep.txt`.
+
+Processes: each DoD ran as a synchronous child (cmd.exe, node, pwsh) of the runner and ended before the next one. No
+device, emulator or adb call was made.
