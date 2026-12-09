@@ -4,6 +4,7 @@ import java.io.File
 import nz.myinspection.core.media.ImportBoundsResult
 import nz.myinspection.core.media.PhotoAssociationRecorder
 import nz.myinspection.core.media.PhotoAssociationResult
+import nz.myinspection.core.media.PhotoIngest
 import nz.myinspection.core.media.PhotoIngestPlan
 import nz.myinspection.core.media.PhotoSource
 import nz.myinspection.core.media.PhotoTarget
@@ -74,3 +75,22 @@ internal fun PhotoAssociationRecorder.recordLanded(
     mediaRoot: File,
 ): PhotoIngestOutcome =
     record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot)).toOutcome(exifTimeMs)
+
+/**
+ * The one reuse decision of both pipelines. [PhotoIngest.plan] keeps only a candidate of [propertyId];
+ * the candidate is reused only when [MediaFileStore.photoAssetExists] finds a regular photo file under [mediaRoot].
+ * Any other candidate gives [PhotoIngestPlan.WriteNewAsset] at the derived path of [photoId].
+ */
+internal fun planPhotoAsset(
+    mediaRoot: File,
+    propertyId: String,
+    inspectionId: String,
+    photoId: String,
+    contentHash: String,
+    candidates: List<String>,
+): PhotoIngestPlan = PhotoIngest.verifyReuseExists(
+    PhotoIngest.plan(propertyId, inspectionId, photoId, contentHash, candidates),
+    propertyId,
+    inspectionId,
+    photoId,
+) { relPath -> MediaFileStore.resolve(mediaRoot, relPath).exists() }
