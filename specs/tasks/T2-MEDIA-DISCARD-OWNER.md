@@ -61,3 +61,32 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+`PhotoAssociationRecorder` checks the owner property before it discards a new asset. New test class `PhotoDiscardOwnerTest` proves it on the real SQLite fixture.
+### Why / Intent
+On base the recorder passed any new-asset path to the discard. A path of another property could delete a file of that property. This is card 2 of 8 from `T2-MEDIA-ACCESS-BOUNDARY`.
+### How / Behaviour
+`compensate` takes the `PhotoTarget` and resolves the owner property with `resolvePathContext`. When `MediaPaths.isPhotoRelPathForProperty` refuses the plan path, it returns false and does not call the discard. The guard path then reports `orphanedFileRemains` true; the failure path adds the suppressed "compensation failed" cause.
+### System impact
+No public signature changes. No `:app` file, schema or `.sq` file changes. The reuse and same-photoId winner rules stay as they were.
+### Security
+A failed photo ingest can no longer delete a file in the folder of another property through the compensation.
+### Tests and review
+`PhotoDiscardOwnerTest` covers the guard path and the insert-failure path. `PhotoAssociationRecorderTest` passes unchanged. Three hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. A foreign path now stays on disk and is reported, which favours keeping a file over deleting one.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T2-MEDIA-DISCARD-OWNER.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a guard rejection never discards a new asset whose path belongs to another property` | pass |
+| A2 | `a failed insert never discards a new asset whose path belongs to another property` | pass |
+| A3 | Second DoD arm on fix commit 7568f848: `PhotoAssociationRecorderTest` 16 tests, 0 failures, 0 skipped; the file is unchanged | pass |
+| A4 | Base 45f12166: first arm exit 1, `No tests found for given includes: [nz.myinspection.core.media.PhotoDiscardOwnerTest](--tests filter)`. Test commit 000f4bc4, production unchanged: first arm exit 1, `2 tests completed, 2 failed`, each `expected [[]] but found [[photos/...jpg]]` on the discard calls | pass |
+| Guards | Each mutant ran alone under both arms, then the file was restored to its committed hash. Owner from `inspectionId` in place of `propertyId`: second arm exit 1, `a finalized inspection rejects the row and the just-landed bytes are discarded` and five other own-property tests fail. Owner check skipped on the insert-failure path only: first arm exit 1, A2 test fails. `true` in place of `false` for a foreign path: first arm exit 1, A1 and A2 tests fail. No mutant failed to compile. Equivalent: the liveness query runs before the owner check; when either throws the result is the same false | pass |
