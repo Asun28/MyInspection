@@ -1,7 +1,7 @@
 ---
 id: T0-APP-TEST-INPUT-GATE
 title: The :app JVM test task records the jdk.FileRead events of its test JVM and fails when a repository file read that way is not a declared input
-status: todo
+status: merged
 depends_on: [T0-APP-TEST-SOURCE-INPUTS]
 parallelizable_with: []
 allow_paths:
