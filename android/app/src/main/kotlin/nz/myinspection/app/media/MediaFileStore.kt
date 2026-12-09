@@ -26,8 +26,11 @@ object MediaFileStore {
     /**
      * @throws IllegalArgumentException 若 [relPath] 解析后逃出了 [root]（路径穿越/绝对路径注入）。
      * 与 `MediaPaths` 的命名空间形状闸是两道独立闸：那道防"在根内但不该被碰"，这道防"逃出根"。
+     * @throws IllegalArgumentException also, before any write, when [NoFollowLeafDeletion.isSafe] rejects [relPath]:
+     * a parent below [root] is an alias, or the leaf is a link or not a regular file. An absent leaf passes.
      */
-    fun resolve(root: File, relPath: String): File {
+    internal fun resolve(root: File, relPath: String): File {
+        require(NoFollowLeafDeletion.isSafe(root, relPath)) { "relPath reaches an alias or a non-regular file: $relPath" }
         val canonicalRoot = root.canonicalFile
         val candidate = File(canonicalRoot, relPath).canonicalFile
         require(candidate == canonicalRoot || candidate.path.startsWith(canonicalRoot.path + File.separator)) {
@@ -41,7 +44,7 @@ object MediaFileStore {
         publish(staged.file, resolve(root, relPath))
 
     /** 导入=复制，不移动用户原始文件（硬边界）。调用方负责关闭 [source]。 */
-    fun copyInto(source: InputStream, root: File, relPath: String): File =
+    internal fun copyInto(source: InputStream, root: File, relPath: String): File =
         copyInto(source, root, relPath, ::deleteIfPresent, SafeLog.android())
 
     internal fun copyInto(
@@ -76,7 +79,7 @@ object MediaFileStore {
      * 删除一个文件；**目标在调用后不存在即算成功**。先删、再看在不在——`exists()` 再 `delete()` 的两步写法
      * 会把"另一条清理链路抢先删掉了"这种并发情形误报成失败。
      */
-    fun deleteIfPresent(file: File): Boolean = file.delete() || !file.exists()
+    internal fun deleteIfPresent(file: File): Boolean = file.delete() || !file.exists()
 
     /**
      * The compensation of `PhotoAssociationRecorder`: removes the asset bytes this ingest wrote under [root].
