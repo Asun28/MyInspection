@@ -1,7 +1,7 @@
 ---
 id: T2-MEDIA-HASH-IDENTITY
 title: Camera and import keep their different hash identities, proved against literal digests that share no production hash code
-status: todo
+status: merged
 depends_on: [T2-MEDIA-REUSE-PROBE]
 parallelizable_with: [T2-MEDIA-STORE-SURFACE]
 allow_paths:
