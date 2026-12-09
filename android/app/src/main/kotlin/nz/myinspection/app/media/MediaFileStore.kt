@@ -89,11 +89,12 @@ object MediaFileStore {
     /**
      * The reuse probe of `planPhotoAsset`: true only for a regular file at a photo-shaped path under [root], reached
      * through parents that are real directories ([NoFollowLeafDeletion.isSafe]). The leaf itself is read without
-     * following a link. Any other path, or a read error, gives false.
+     * following a link. Any other path, or a read error in either check, gives false.
      */
     internal fun photoAssetExists(root: File, relPath: String): Boolean =
-        MediaPaths.isPhotoRelPathShape(relPath) && NoFollowLeafDeletion.isSafe(root, relPath) && try {
-            Files.readAttributes(File(root, relPath).toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS).isRegularFile
+        MediaPaths.isPhotoRelPathShape(relPath) && try {
+            NoFollowLeafDeletion.isSafe(root, relPath) &&
+                Files.readAttributes(File(root, relPath).toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS).isRegularFile
         } catch (_: IOException) {
             false
         }
