@@ -21,10 +21,16 @@ class TemplateAssetProbeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         deleteDatabase(PROBE_DATABASE)
-        val result = try { probe() } catch (failure: Throwable) { "error=${failure.javaClass.name}" } finally {
+        var result = try { probe() } catch (failure: Throwable) { "error=${failure.javaClass.name}" }
+        try {
             driver?.close()
+        } catch (failure: Throwable) {
+            result = "closeError=${failure.javaClass.name}"
+        } finally {
             deleteDatabase(PROBE_DATABASE)
         }
+        // A probe database file, journal or WAL left behind replaces the receipt.
+        if (databaseList().any { it.startsWith(PROBE_DATABASE) }) result = "cleanup=ProbeDatabaseRemains"
         Log.i(TAG, "${TAG}_$result")
         finish()
     }
