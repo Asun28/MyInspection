@@ -43,6 +43,16 @@ class MediaReuseProbeTest {
         }
 
     @Test
+    fun `plans a new photo when the probe cannot read the candidate path`() = MediaTestDirs.use { dirs ->
+        assertTrue(File(dirs.root, "photos/$OWN_PROPERTY").mkdirs())
+        val rows = mapOf(
+            "segment longer than a file name" to "photos/$OWN_PROPERTY/${"i".repeat(300)}/q.jpg",
+            "NUL in a segment" to "photos/$OWN_PROPERTY/i/q\u0000.jpg",
+        )
+        assertEquals(rows.mapValues { newPhoto }, rows.mapValues { (_, candidate) -> plan(dirs.root, candidate) })
+    }
+
+    @Test
     fun `does not reuse a photo reached through a parent alias of another property`() = MediaTestDirs.use { dirs ->
         val otherPhoto = dirs.write("photos/$OTHER_PROPERTY/i/q.jpg", "other")
         val ownProperty = File(dirs.root, "photos/$OWN_PROPERTY").also { assertTrue(it.mkdirs()) }

@@ -5,6 +5,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.attribute.BasicFileAttributes
 import nz.myinspection.app.platform.SafeLog
@@ -89,13 +90,15 @@ object MediaFileStore {
     /**
      * The reuse probe of `planPhotoAsset`: true only for a regular file at a photo-shaped path under [root], reached
      * through parents that are real directories ([NoFollowLeafDeletion.isSafe]). The leaf itself is read without
-     * following a link. Any other path, or a read error in either check, gives false.
+     * following a link. Any other path, a path the file system rejects, or a read error in either check gives false.
      */
     internal fun photoAssetExists(root: File, relPath: String): Boolean =
         MediaPaths.isPhotoRelPathShape(relPath) && try {
             NoFollowLeafDeletion.isSafe(root, relPath) &&
                 Files.readAttributes(File(root, relPath).toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS).isRegularFile
         } catch (_: IOException) {
+            false
+        } catch (_: InvalidPathException) {
             false
         }
 
