@@ -68,3 +68,13 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a repeated publish of the same bytes adopts the existing file and leaves no temporary file`: both calls return the same file, its bytes are `same` and the directory lists only `p.jpg` | pass |
+| A2 | `a publish of different bytes throws, keeps the existing bytes and leaves no temporary file`: `IllegalStateException`, the bytes stay `original` and the directory lists only `p.jpg` | pass |
+| A3 | `a rollback removes the published file and keeps the neighbour file`: `discardIn(root)` returns true, `p.jpg` is gone and `n.jpg` keeps `neighbour` | pass |
+| A4 | `a guard rejection removes the real new file and reports no orphan`; `a same-photoId retry and a rejected reuse keep the real file that an active row references`. The DoD run: `MediaPublishProofTest` tests="3", `PhotoAssociationRecorderTest` tests="18", each skipped="0" | pass |
+| A5 | RED on base 792e8cf8: DoD exit 1, `No tests found for given includes: [nz.myinspection.app.media.MediaPublishProofTest](--tests filter)` | pass |
+| Guards | The DoD ran with `--continue` once with the publish and winner-row mutants, which touch disjoint modules, and once with the temporary-file mutant alone; production files were restored to SHA-256 20e054dc (`MediaFileStore.kt`) and be213505 (`PhotoAssociation.kt`). Publish adopts different content (`check(true \|\| sameContent(...))`): the A2 test fails, no exception thrown. Temporary file deleted only on success: the A2 test fails, `found [[p.jpg, p.jpg-....tmp]]`. Winner-row check skipped (`else if (false)`): the A4 retry test fails with `FileNotFoundException`, and the two older same-photoId tests fail | pass |
