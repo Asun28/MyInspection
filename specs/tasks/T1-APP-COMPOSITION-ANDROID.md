@@ -2,7 +2,7 @@
 id: T1-APP-COMPOSITION-ANDROID
 title: The app composition root opens one Android database, assembles the core, and hands screens only the narrow commands and catalogs
 status: todo
-depends_on: [T1-APP-COMMAND-BOUNDARY, T1-APP-TEMPLATE-DRIFT-GUARD]
+depends_on: [T1-APP-COMMAND-SHARED-TX, T1-APP-COMMAND-SURFACE, T1-APP-TEMPLATE-DRIFT-GUARD]
 parallelizable_with: []
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AssetTemplateSource.kt

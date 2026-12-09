@@ -2,6 +2,7 @@
 id: T1-APP-COMMAND-BOUNDARY
 title: One test proves the save and finalize commands share one database, recheck inside their own transaction, and expose no database, SQL entry or path
 status: todo
+superseded_by: T1-APP-COMMAND-SHARED-TX
 depends_on: [T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE]
 parallelizable_with: []
 allow_paths:
@@ -70,3 +71,5 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+Split on 2026-12-09 into T1-APP-COMMAND-SHARED-TX and T1-APP-COMMAND-SURFACE after a Codex review of the merged code (budget headroom and four contract mismatches).

@@ -1,21 +1,21 @@
 ---
 slug: app-boundary-assembly
-title: Split of T1-APP-BOUNDARY-ASSEMBLY into eleven loop cards
+title: Split of T1-APP-BOUNDARY-ASSEMBLY into twelve loop cards
 spec: specs/android-module-boundaries.md
 size: T1
 status: approved
 created: 2026-12-08T21:31:58Z
 ---
 
-# Plan: Split of T1-APP-BOUNDARY-ASSEMBLY into eleven loop cards (from specs/android-module-boundaries.md)
+# Plan: Split of T1-APP-BOUNDARY-ASSEMBLY into twelve loop cards (from specs/android-module-boundaries.md)
 
 ## 1. Goal and boundaries
-Goal: deliver the production assembly root and the inspection command boundary of `T1-APP-BOUNDARY-ASSEMBLY` as eleven cards.
+Goal: deliver the production assembly root and the inspection command boundary of `T1-APP-BOUNDARY-ASSEMBLY` as twelve cards.
 Each card changes at most 150 lines and runs through the aidlc loop.
 The design source is `specs/android-module-boundaries.md`; the cards hold the requirements, acceptance and DoD.
 In scope: assembly root, draft recheck, save and finalize commands, command boundary test, packaged template assets, template bootstrap and drift guard, Android composition, device probe.
 Cut: the startup recovery tasks themselves (T5-BACKUP-IO, T5-LOCAL-DATA-ERASURE) and any new start-inspection command.
-Success: every old acceptance clause is owned by exactly one new card, and all eleven cards merge.
+Success: every old acceptance clause is owned by exactly one new card, and all twelve cards merge.
 
 ## 2. Minimal acceptable loop
 T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK and T1-APP-SAVE-ROOM-USECASE give one room save through the assembly on an in-memory database.
@@ -45,7 +45,8 @@ No card changes a `.sq` or `.sqm` file. TD10 keeps one database connection.
 - specs/tasks/T1-APP-PACKAGED-ASSET-READ.md
 - specs/tasks/T1-APP-SAVE-ROOM-USECASE.md
 - specs/tasks/T1-APP-FINALIZE-USECASE.md
-- specs/tasks/T1-APP-COMMAND-BOUNDARY.md
+- specs/tasks/T1-APP-COMMAND-SHARED-TX.md
+- specs/tasks/T1-APP-COMMAND-SURFACE.md
 - specs/tasks/T1-APP-TEMPLATE-BOOTSTRAP.md
 - specs/tasks/T1-APP-TEMPLATE-DRIFT-GUARD.md
 - specs/tasks/T1-APP-COMPOSITION-ANDROID.md
@@ -55,7 +56,7 @@ No card changes a `.sq` or `.sqm` file. TD10 keeps one database connection.
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
 1. T1-APP-TEMPLATE-ASSETS after T0-APP-TEST-SOURCE-INPUTS. The registration commit of the eleven cards already marked the old card superseded and moved the four downstream depends_on entries.
 2. T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK and T1-APP-PACKAGED-ASSET-READ, in parallel.
-3. T1-APP-SAVE-ROOM-USECASE and T1-APP-FINALIZE-USECASE in parallel, then T1-APP-COMMAND-BOUNDARY.
+3. T1-APP-SAVE-ROOM-USECASE and T1-APP-FINALIZE-USECASE in parallel, then T1-APP-COMMAND-SHARED-TX and T1-APP-COMMAND-SURFACE in parallel.
 4. T1-APP-TEMPLATE-BOOTSTRAP, then T1-APP-TEMPLATE-DRIFT-GUARD.
 5. T1-APP-COMPOSITION-ANDROID, then T1-APP-ASSET-DEVICE-PROBE.
 
@@ -69,14 +70,15 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T1-APP-PACKAGED-ASSET-READ | MUST | asset source port and named read failures | - | W1 | yes |
 | T1-APP-SAVE-ROOM-USECASE | MUST | room save command in one transaction | T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK | W2 | - |
 | T1-APP-FINALIZE-USECASE | MUST | finalize command after recheck in one transaction | T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK | W2 | - |
-| T1-APP-COMMAND-BOUNDARY | MUST | shared database, recheck placement, narrow surface test | T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE | - | - |
+| T1-APP-COMMAND-SHARED-TX | MUST | shared database, recheck inside the write transaction, rejections without writes | T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE | W3 | - |
+| T1-APP-COMMAND-SURFACE | MUST | reflection walk of the narrow command surface | T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE | W3 | - |
 | T1-APP-TEMPLATE-BOOTSTRAP | MUST | one-time template install, blocked catalog | T1-APP-ASSEMBLY-ROOT, T1-APP-PACKAGED-ASSET-READ | - | - |
 | T1-APP-TEMPLATE-DRIFT-GUARD | MUST | content hash mismatch refused and rolled back | T1-APP-TEMPLATE-BOOTSTRAP | - | - |
-| T1-APP-COMPOSITION-ANDROID | MUST | Android composition root with narrow commands | T1-APP-COMMAND-BOUNDARY, T1-APP-TEMPLATE-DRIFT-GUARD | - | - |
+| T1-APP-COMPOSITION-ANDROID | MUST | Android composition root with narrow commands | T1-APP-COMMAND-SHARED-TX, T1-APP-COMMAND-SURFACE, T1-APP-TEMPLATE-DRIFT-GUARD | - | - |
 | T1-APP-ASSET-DEVICE-PROBE | MUST | device probe on SM-A346E through AssetManager | T1-APP-COMPOSITION-ANDROID, T1-APP-TEMPLATE-ASSETS | - | - |
 
 Acceptance mapping from the old card (old item, clause -> new card item):
-- A1 shared database -> T1-APP-COMMAND-BOUNDARY A1; no database, SQL or root in the UI interface -> T1-APP-COMMAND-BOUNDARY A4.
+- A1 shared database -> T1-APP-COMMAND-SHARED-TX A1; no database, SQL or root in the UI interface -> T1-APP-COMMAND-SURFACE A1.
 - A2 normal save -> T1-APP-SAVE-ROOM-USECASE A1; write rejected after completion -> A2; save rollback -> A3; existing core behaviour tests kept -> A5.
 - A2 cross-property reference -> T1-APP-DRAFT-RECHECK A1.
 - A2 normal completion -> T1-APP-FINALIZE-USECASE A1; finalize rollback -> A2.
