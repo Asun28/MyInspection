@@ -1,7 +1,7 @@
 ---
 id: T0-MAIN-SCREEN-SEEN-EDGES
 title: Two crafted nodes make the verify-main-screen seen test fail when the top or the right root-edge condition is dropped
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
