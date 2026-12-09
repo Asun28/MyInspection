@@ -1,7 +1,7 @@
 ---
 id: T2-MEDIA-OWNED-DISCARD
 title: The photo compensation deletes only a regular file at a photo path, through parents that are real directories
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-MEDIA-PATH-SEGMENTS, T2-MEDIA-DISCARD-OWNER]
 allow_paths:
