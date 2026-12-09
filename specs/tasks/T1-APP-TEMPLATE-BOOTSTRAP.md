@@ -1,7 +1,7 @@
 ---
 id: T1-APP-TEMPLATE-BOOTSTRAP
 title: The assembly installs the packaged routine templates once, keeps v1 readable, and returns a blocked catalog when an asset is missing or wrong
-status: todo
+status: merged
 depends_on: [T1-APP-ASSEMBLY-ROOT, T1-APP-PACKAGED-ASSET-READ]
 parallelizable_with: []
 allow_paths:
