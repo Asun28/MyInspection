@@ -1,7 +1,7 @@
 ---
 id: T2-MEDIA-REUSE-PROBE
 title: Both ingest pipelines decide reuse through one helper that reuses only an existing regular photo file of the property, without following an alias
-status: todo
+status: merged
 depends_on: [T2-MEDIA-OWNED-DISCARD]
 parallelizable_with: [T2-MEDIA-PUBLISH-PROOF]
 allow_paths:
