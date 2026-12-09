@@ -1,7 +1,7 @@
 ---
 id: T2-MEDIA-STORE-SURFACE
 title: MediaFileStore refuses a write path through an alias, and its compiled classes show that only the media package reaches it
-status: todo
+status: merged
 depends_on: [T2-MEDIA-REUSE-PROBE]
 parallelizable_with: [T2-MEDIA-HASH-IDENTITY]
 allow_paths:
