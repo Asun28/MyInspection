@@ -1,7 +1,7 @@
 ---
 id: T1-APP-COMMAND-SHARED-TX
 title: One test proves the save and finalize commands of one assembly share one database and read recheckDraft inside the transaction of their writes
-status: todo
+status: merged
 depends_on: [T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE]
 parallelizable_with: [T1-APP-COMMAND-SURFACE]
 allow_paths:
