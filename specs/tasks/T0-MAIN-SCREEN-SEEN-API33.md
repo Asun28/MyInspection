@@ -109,3 +109,72 @@ Four changed lines of SKILL.md: the Drive paragraph (one line), the driver line 
   It writes the harness and the driver copy to a new directory under the system temporary directory and deletes it.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## PR summary
+### What
+The `seen` check of the verify-main-screen driver now rejects degenerate node bounds. A phone run on API 33 records the main screen.
+
+### Why / Intent
+GitHub issue 513 item 2: `seen` counted a zero-size or off-screen node as clear. Item 4 asked for a run below API 35.
+
+### How / Behaviour
+`Rect` reads signed integers. `seen` is true only for positive width and height, inside the first dump node, and clear of every bar.
+
+### System impact
+Only the skill file changes. No app code, script or CI file changes.
+
+### Security
+No secrets or real data. The phone run used made-up text only.
+
+### Tests and review
+The DoD runs `Check` on seven crafted nodes in pwsh. Five hygiene mutants each make the DoD fail. R3 reviews the candidate.
+
+### Risk
+Low. A driver run on API 35 replays True for the real rows, from the retained dumps.
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 513.
+
+### Docs
+The Drive section states the new rule. Not covered points to this card's phone run.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A6 | DoD on base `ecf8d3c2` | exit 1, `[DOD-FAIL] seen on Zero is True, expected False` |
+| A1 | DoD on the candidate | exit 0, `[DOD-PASS] seen holds on 7 crafted nodes; the driver parses` |
+| A2 | Candidate function lines replayed in pwsh on the T0-MAIN-SCREEN-INSETS dumps, bars `0,0,1080,128 0,2337,1080,2400` from each `run.log` | after (`ui.xml` sha256 `02fad6d1973f1284b1a8b9b76dad8d5539c57357e0f27774880fc93da1892db5`): seen:Walking skeleton=True, seen:Address=True, has:Sample wall=True, on:Export PDF=True; before (`ui.xml` sha256 `48bb114fac3f60fd082cac70967788b14d8a5ec7b92fedad7190b8d38509ff20`): seen:Walking skeleton=False (title `[42,42][471,116]` under the status bar). Output: `a2-replay.txt` |
+| A3 phone-visible | dump, `dumpsys window`, screencap after three settled dumps | Met. Status bar `[0,0][1080,75]`, navigation bar `[0,2205][1080,2340]`, root `[0,0][1080,2130]`. Title `[45,120][528,203]` and Address `[90,306][278,380]`: positive, inside the root, no bar overlap. No `action_bar_container`. |
+| A3 phone-keyboard | tap on the Address control, wait 2 s, dump, `dumpsys window`, screencap | Met. Visible `ITYPE_IME` frame `[0,1332][1080,2340]`, top 1332. Address control `[45,237][1035,425]` and Start inspection control `[45,459][490,594]` lie above it. |
+| A3 phone-end | flow: `1 Example Street`, Start inspection, Item, `Sample wall`, the first condition | Met. Fresh dumps show each typed string (`typed-address.xml`, `typed-item.xml`). The clickable Export PDF control `[45,1188][400,1323]` has `enabled=true`. |
+| A4 | runner log `phone-run.log`, `phone-processes.tsv`, `build-processes.tsv` | Serial RFCW50M8MXA, API 33, SM-A346E. Built and installed APK sha256 `ced7665ba7babc92e92f358e00ddde074bd19eca926b132e3b54a1a74803dbe8` (equal). adb server before and after: pid 32160, started 09:17:07, not started by this run. `git ls-files` lists no capture or APK. |
+| A5 | diff of `.claude/skills/verify-main-screen/SKILL.md` | Drive states the rule; Not covered points to this card. |
+
+Capture directory (outside the repository and every worktree):
+`C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-T0-MAIN-SCREEN-SEEN-API33\captures\`.
+
+SHA-256 of each row file:
+| Row | Dump | dumpsys window | Screenshot |
+|---|---|---|---|
+| phone-visible | `26c0d141b2384900e76f9b36ad163136e0383f5dad9a899691f18aac156829fb` | `07e344d12a85088ad66172cc08dad7b6878d25d1cfb95051145125a48fa6f34c` | `11f5d9fca556d554a467400e6dc41a90c5a47a1d0028721205d66cdc3300dee9` |
+| phone-keyboard | `331bf7244e9120c9cf35060e40a94f055dc977f071f5a68b647f372d3dc59c90` | `13837c9743765fa2c5d00c7b016f893623416319fd8f102a560fbdff72f0978a` | `82aaf2b8034950350ad0f4a06708028e4f03f1e6e4354d12bc036feb0797f5eb` |
+| phone-end | `41425578113cbfb2fdc9936e842b97acb01e4e1ba4006363c2154deadfa8771a` | `4a34868dcfbc4b035127829a2d783548830e402ff9597e373a33d4c321625a54` | `717d44a896faf8ea05f3225eb7905f91f1a23935bba3a489ecb659eeed2f604d` |
+
+Typed-string dumps: `typed-address.xml` `8f9076ac1de92afb467b845994813843a9db6430787c7d2ec33b2e99d09f9430`, `typed-item.xml` `ce338ecd0b5477430db9dc9e5440ecfa722243ff198dd2360efd48f50b4f9bbf`.
+
+An earlier phone run is kept in `captures\run1\`. Its keyboard row read Not Met because the runner regex did not allow the `visibleFrame=` field that API 33 prints for `ITYPE_IME`. The screenshot of that run showed the same layout. The runner regex was fixed and the full run repeated.
+
+Processes started (name, pid, check): build `cmd.exe` 38704, `java.exe` 14364, `java.exe` 4396, `conhost.exe` 38556; phone run 79 `adb.exe` client calls (each pid in `phone-processes.tsv`). Each was started by `Start-Process`, its descendants polled, and each pid checked absent (or reused by another start time) after the run. None needed a stop.
+
+Guard sweep (mutants in a scratch copy of SKILL.md; SHA-256 of the copy compared with the candidate file after each):
+| Guard | Loosened form | DoD result |
+|---|---|---|
+| `-?` in the `Rect` pattern | `\d+` | exit 1, Neg is True |
+| positive width | condition removed | exit 1, Zero is True |
+| positive height | condition removed | exit 1, Flat is True |
+| inside root (all four) | conditions removed | exit 1, Neg is True |
+| left edge inside root | removed | exit 1, Neg is True |
+| bottom edge inside root | removed | exit 1, Off is True |
+| top edge inside root | removed | exit 0: no crafted node has a top above the root |
+| right edge inside root | removed | exit 0: no crafted node has a right edge past the root |
+| not covered | `-not (Covered $r)` removed | exit 1, Under is True |
