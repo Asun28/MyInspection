@@ -1,9 +1,13 @@
 package nz.myinspection.app.media
 
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.attribute.BasicFileAttributes
 import nz.myinspection.app.platform.SafeLog
 import nz.myinspection.app.platform.SafeLogEvent
 import nz.myinspection.app.platform.SafeLogOperation
@@ -82,6 +86,21 @@ object MediaFileStore {
     internal fun discardIn(root: File): NewAssetDiscard = NewAssetDiscard { relPath ->
         MediaPaths.isPhotoRelPathShape(relPath) && NoFollowLeafDeletion.delete(root, relPath)
     }
+
+    /**
+     * The reuse probe of `planPhotoAsset`: true only for a regular file at a photo-shaped path under [root], reached
+     * through parents that are real directories ([NoFollowLeafDeletion.isSafe]). The leaf itself is read without
+     * following a link. Any other path, a path the file system rejects, or a read error in either check gives false.
+     */
+    internal fun photoAssetExists(root: File, relPath: String): Boolean =
+        MediaPaths.isPhotoRelPathShape(relPath) && try {
+            NoFollowLeafDeletion.isSafe(root, relPath) &&
+                Files.readAttributes(File(root, relPath).toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS).isRegularFile
+        } catch (_: IOException) {
+            false
+        } catch (_: InvalidPathException) {
+            false
+        }
 
     /** 临时文件名靠 [File.createTempFile] 取真随机唯一性并原子性建档，不用可能撞值的 `System.nanoTime()`。 */
     private fun createTempSibling(target: File): File = File.createTempFile("${target.name}-", ".tmp", target.parentFile)

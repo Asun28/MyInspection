@@ -5,7 +5,6 @@ import java.io.File
 import nz.myinspection.core.media.ImportBounds
 import nz.myinspection.core.media.MediaPaths
 import nz.myinspection.core.media.PhotoAssociationRecorder
-import nz.myinspection.core.media.PhotoIngest
 import nz.myinspection.core.media.PhotoIngestPlan
 import nz.myinspection.core.media.PhotoQualityProfileSource
 import nz.myinspection.core.media.PhotoSource
@@ -69,12 +68,7 @@ object CameraPhotoIngestPipeline {
                 plan = { staged ->
                     // 相机路径的 content_hash 是最终缩放 JPEG，不是源 Bitmap 的像素摘要。
                     val contentHash = staged.digest.sha256
-                    PhotoIngest.verifyReuseExists(
-                        PhotoIngest.plan(propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash)),
-                        propertyId,
-                        inspectionId,
-                        photoId,
-                    ) { relPath -> MediaFileStore.resolve(mediaRoot, relPath).exists() }
+                    planPhotoAsset(mediaRoot, propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash))
                 },
                 shouldPublish = { plan -> plan is PhotoIngestPlan.WriteNewAsset },
                 publicationLease = { plan ->

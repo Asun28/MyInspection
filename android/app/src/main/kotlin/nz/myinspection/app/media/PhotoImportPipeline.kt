@@ -14,7 +14,6 @@ import nz.myinspection.app.platform.SafeLogReason
 import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.media.ImportBounds
 import nz.myinspection.core.media.PhotoAssociationRecorder
-import nz.myinspection.core.media.PhotoIngest
 import nz.myinspection.core.media.PhotoIngestPlan
 import nz.myinspection.core.media.PhotoQualityProfileSource
 import nz.myinspection.core.media.PhotoSource
@@ -64,12 +63,7 @@ object PhotoImportPipeline {
                 MediaFileStore.copyInto(DigestInputStream(sourceStream, digest), tempDir, scratchRelPath)
                 val contentHash = ContentHash.hex(digest.digest())
                 val exifTimeMs = PhotoExifReader.readExifTimeMs(tempFile)
-                val plan = PhotoIngest.verifyReuseExists(
-                    PhotoIngest.plan(propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash)),
-                    propertyId,
-                    inspectionId,
-                    photoId,
-                ) { relPath -> MediaFileStore.resolve(mediaRoot, relPath).exists() }
+                val plan = planPhotoAsset(mediaRoot, propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash))
 
                 if (plan is PhotoIngestPlan.WriteNewAsset) {
                     val newAssetPlan = plan
