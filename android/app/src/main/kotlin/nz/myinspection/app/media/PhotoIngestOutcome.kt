@@ -93,4 +93,4 @@ internal fun planPhotoAsset(
     propertyId,
     inspectionId,
     photoId,
-) { relPath -> MediaFileStore.resolve(mediaRoot, relPath).exists() }
+) { relPath -> MediaFileStore.photoAssetExists(mediaRoot, relPath) }
