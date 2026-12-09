@@ -36,3 +36,5 @@ review_gate: codex {verdict:pass}
 验证实现：本卡在 app Gradle 提供 verifyPackagedTemplateAssets，解开实际 assembled APK 并将每个模板/短语 entry 的字节/hash 对 data/templates 锁定白名单；缺失、额外未批准模板或错版本均失败。真正 AssetManager 调用走真机证据，JVM 用窄端口验状态，不引入 Robolectric/仪器测试。此 Gradle task 是本卡将实现的验收，不宣称当前已存在。
 
 Split on 2026-12-09 into T1-APP-TEMPLATE-ASSETS, T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK, T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE, T1-APP-COMMAND-BOUNDARY, T1-APP-PACKAGED-ASSET-READ, T1-APP-TEMPLATE-BOOTSTRAP, T1-APP-TEMPLATE-DRIFT-GUARD, T1-APP-COMPOSITION-ANDROID and T1-APP-ASSET-DEVICE-PROBE; each new card names the old acceptance clause it carries.
+
+Closed on 2026-12-09: all twelve split cards merged (PRs 517-538); the last, T1-APP-ASSET-DEVICE-PROBE, merged in PR 538.
