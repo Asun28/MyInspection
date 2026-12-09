@@ -59,9 +59,7 @@ object PhotoImportPipeline {
             val tempFile = MediaFileStore.resolve(tempDir, scratchRelPath)
             var scratchPrimary: Throwable? = null
             try {
-                val digest = MessageDigest.getInstance("SHA-256")
-                MediaFileStore.copyInto(DigestInputStream(sourceStream, digest), tempDir, scratchRelPath)
-                val contentHash = ContentHash.hex(digest.digest())
+                val contentHash = copySourceAndHash(sourceStream, tempDir, scratchRelPath)
                 val exifTimeMs = PhotoExifReader.readExifTimeMs(tempFile)
                 val plan = planPhotoAsset(mediaRoot, propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash))
 
@@ -142,6 +140,18 @@ object PhotoImportPipeline {
                 failure.addSuppressed(closeFailure)
             }
         }
+    }
+
+    /**
+     * The import identity: copies [sourceStream] to [scratchRelPath] under [tempDir] and returns the SHA-256 of the
+     * original source bytes. It takes no quality profile, so the identity cannot depend on one. The caller closes
+     * [sourceStream].
+     */
+    internal fun copySourceAndHash(sourceStream: InputStream, tempDir: File, scratchRelPath: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        MediaFileStore.copyInto(DigestInputStream(sourceStream, digest), tempDir, scratchRelPath)
+        val contentHash = ContentHash.hex(digest.digest())
+        return contentHash
     }
 
     internal fun cleanupImportTemp(
