@@ -87,9 +87,9 @@ tasks.withType<Test>().configureEach {
         repositoryRoot.file("data/templates/routine-v2.json"),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
     // T0-APP-TEST-INPUT-GATE: JFR records the jdk.FileRead events of the test JVM; after the tests, a repository file
-    // read that way outside the scratch paths must be one of the declared inputs of this task.
+    // read that way outside the scratch paths must be one of the declared inputs of this task. maxsize=0 keeps every chunk.
     val reads = "build/test-reads/$name.jfr"
-    jvmArgs("-XX:StartFlightRecording:filename=$reads,settings=none,+jdk.FileRead#enabled=true,+jdk.FileRead#threshold=0ms")
+    jvmArgs("-XX:StartFlightRecording:filename=$reads,maxsize=0,settings=none,+jdk.FileRead#enabled=true,+jdk.FileRead#threshold=0ms")
     doFirst { workingDir.resolve(reads).run { delete(); parentFile.mkdirs() } }
     doLast {
         val recording = workingDir.resolve(reads)
@@ -97,8 +97,11 @@ tasks.withType<Test>().configureEach {
         val root = repositoryRoot.asFile.canonicalFile
         val declared = inputs.files.files.map { it.canonicalFile }
         val scratch = testReadScratch.map { it.canonicalFile }
-        val undeclared = RecordingFile.readAllEvents(recording.toPath()).filter { it.eventType.name == "jdk.FileRead" }
-            .mapNotNull { it.getString("path") }.map { workingDir.resolve(it).canonicalFile }
+        val paths = HashSet<String>()
+        RecordingFile(recording.toPath()).use { events ->
+            while (events.hasMoreEvents()) events.readEvent().takeIf { it.eventType.name == "jdk.FileRead" }?.getString("path")?.let(paths::add)
+        }
+        val undeclared = paths.map { workingDir.resolve(it).canonicalFile }
             .filter { f -> f.startsWith(root) && scratch.none { f.startsWith(it) } && declared.none { f.startsWith(it) } }
             .map { it.relativeTo(root).invariantSeparatorsPath }.toSortedSet()
         check(undeclared.isEmpty()) { "[APP-TEST-INPUT-UNDECLARED] $name read repository files that are not its inputs: $undeclared" }
