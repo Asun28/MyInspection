@@ -8,7 +8,9 @@ import nz.myinspection.app.platform.SafeLog
 import nz.myinspection.app.platform.SafeLogEvent
 import nz.myinspection.app.platform.SafeLogOperation
 import nz.myinspection.app.platform.SafeLogReason
+import nz.myinspection.core.media.MediaPaths
 import nz.myinspection.core.media.NewAssetDiscard
+import nz.myinspection.core.media.NoFollowLeafDeletion
 import nz.myinspection.core.media.StagedFile
 import nz.myinspection.core.media.StreamCompare
 
@@ -72,8 +74,14 @@ object MediaFileStore {
      */
     fun deleteIfPresent(file: File): Boolean = file.delete() || !file.exists()
 
-    /** `PhotoAssociationRecorder` 的补偿动作实现：撤销本次刚落在 [root] 下的那份资产字节。 */
-    fun discardIn(root: File): NewAssetDiscard = NewAssetDiscard { relPath -> deleteIfPresent(resolve(root, relPath)) }
+    /**
+     * The compensation of `PhotoAssociationRecorder`: removes the asset bytes this ingest wrote under [root].
+     * It deletes only a regular file at a photo-shaped path, through parents that are real directories
+     * ([NoFollowLeafDeletion]); for any other path it deletes nothing and returns false. An absent file counts as discarded.
+     */
+    internal fun discardIn(root: File): NewAssetDiscard = NewAssetDiscard { relPath ->
+        MediaPaths.isPhotoRelPathShape(relPath) && NoFollowLeafDeletion.delete(root, relPath)
+    }
 
     /** 临时文件名靠 [File.createTempFile] 取真随机唯一性并原子性建档，不用可能撞值的 `System.nanoTime()`。 */
     private fun createTempSibling(target: File): File = File.createTempFile("${target.name}-", ".tmp", target.parentFile)
