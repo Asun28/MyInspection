@@ -94,3 +94,34 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New test `CommandSharedTxTest` in `:core`. It adds no production code.
+### Why / Intent
+It closes old acceptance A1 of `T1-APP-COMMAND-BOUNDARY`, clause "share one database". It also proves that both commands run the draft recheck inside their write transaction.
+### How / Behaviour
+The database factory opens a new in-memory SQLite database on every call. A save and then a finalize of one assembly finalize the saved row. A recording driver numbers each outermost transaction. Both commands read the property and tenancy recheck in the transaction of their first write, before that write. A foreign room and an inactive property are rejected, and `total_changes()` stays the same.
+### System impact
+None. Only a test file and this card change.
+### Security
+Not applicable. The test adds no production SQL, no schema change and no connection.
+### Tests and review
+Three tests pass. Five hand mutants of the production code each fail a named test. R3 review is by Codex.
+### Risk
+Low. The change is test-only.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-COMMAND-SHARED-TX.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a save and then a finalize of one assembly operate on one database`: Saved, then `Ran(Finalized)`, factory ran once | pass |
+| A2 | `each command reads the recheck in the transaction of its first write and before that write` | pass |
+| A3 | `a recheck rejection of either command returns its typed rejection and changes no row` | pass |
+| A4 | RED on base 1b5b502b: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.CommandSharedTxTest](--tests filter)` | pass |
+| Size | Test file 128 added lines, 0 deleted; budget 145 | pass |
+| Hygiene | Scratch copy; each file restored and its SHA-256 matched the committed one before the next mutant. Second database for finalize: exit 1, A1 test (`Ran(RejectedNotFound)`), A2 and A3 tests also fail. Save recheck before `gatedWrite`: exit 1, A2 test (`save recheck outside its write transaction`). Finalize recheck in its own transaction: exit 1, A2 test (`finalize recheck outside its write transaction`). Save recheck call deleted: exit 1, A3 test (`Rejected(InvalidAnswer)`) and A2 test. Finalize recheck after `rule.finalize`: exit 1, A3 test (`Ran(RejectedAlreadyFinalized)`), A1 and A2 tests also fail | pass |
+| Guards | Factory count: a second `openDatabase()` result discarded fails only the A1 test (`expected [1] but found [2]`). Both recheck tables present: the tenancy read skipped fails the A2 test (`found [[property]]`). Same outermost transaction: the two transaction mutants above fail the A2 test. First read before first write: the save recheck moved after the writes fails the A2 test (`save wrote before its first recheck read`) and the A3 test. Unchanged `total_changes()`: no mutant isolates it, because each mutant that changes a row also changes the outcome | pass |
