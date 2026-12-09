@@ -1,7 +1,7 @@
 ---
 id: T1-APP-SAVE-ROOM-USECASE
 title: The room save command writes all answers of one room in one transaction through the existing capture rules, or nothing
-status: todo
+status: merged
 depends_on: [T1-APP-ASSEMBLY-ROOT, T1-APP-DRAFT-RECHECK]
 parallelizable_with: [T1-APP-FINALIZE-USECASE]
 allow_paths:
