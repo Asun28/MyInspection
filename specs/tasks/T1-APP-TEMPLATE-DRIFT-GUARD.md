@@ -1,7 +1,7 @@
 ---
 id: T1-APP-TEMPLATE-DRIFT-GUARD
 title: The template bootstrap refuses a packaged asset whose bytes differ from the installed version and rolls back every row of that run
-status: todo
+status: merged
 depends_on: [T1-APP-TEMPLATE-BOOTSTRAP]
 parallelizable_with: []
 allow_paths:
