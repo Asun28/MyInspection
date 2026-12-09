@@ -38,6 +38,7 @@ sealed interface PhotoAssociationResult {
      * 冻结守卫拒绝入库（父巡检已 FINALIZED，或 [PhotoTarget.inspectionItemId] 不属于该 room_instance），
      * 无行落库、本次新落的字节已撤销。[orphanedFileRemains] 为真 = 撤销本身失败，磁盘上留着一份没有任何
      * photo 行引用的文件——`photo.orphanedAssets()` 只找被软删的行，看不见它，只能靠这个返回值告知调用方。
+     * It is also true when the plan path belongs to another property: the recorder then keeps that file.
      */
     data class RejectedByGuard(val relPath: String, val orphanedFileRemains: Boolean) : PhotoAssociationResult
 }
@@ -102,7 +103,7 @@ class PhotoAssociationRecorder(
                 updated_at = now,
             ).value
         } catch (e: Exception) {
-            if (!compensate(plan, photoId, discard)) {
+            if (!compensate(plan, photoId, target, discard)) {
                 e.addSuppressed(IllegalStateException("compensation failed, ${plan.relPath} is now untracked"))
             }
             throw e
@@ -116,7 +117,7 @@ class PhotoAssociationRecorder(
         }
         return PhotoAssociationResult.RejectedByGuard(
             relPath = plan.relPath,
-            orphanedFileRemains = !compensate(plan, photoId, discard),
+            orphanedFileRemains = !compensate(plan, photoId, target, discard),
         )
     }
 
@@ -132,12 +133,25 @@ class PhotoAssociationRecorder(
      *    误删的 FINALIZED 证据不可恢复；
      *  - **liveness 查询或 [discard] 本身抛出异常**：两者共享同一个 try/catch——文件系统/DB 层的失败都不能
      *    变成 `record` 的异常出口（会顶掉真正的主异常，见 [record] 的 catch 块），一律记为"撤销失败"。
+     *
+     * The owner check runs first: the plan path must be a photo path of the property that
+     * [resolvePathContext] returns for the target room. A path of another property names a file this
+     * ingest does not own, so the recorder keeps it and reports a failed compensation. A missing room
+     * makes [resolvePathContext] throw, and the catch below also reports a failed compensation.
      */
-    private fun compensate(plan: PhotoIngestPlan, photoId: String, discard: NewAssetDiscard): Boolean = when (plan) {
+    private fun compensate(
+        plan: PhotoIngestPlan,
+        photoId: String,
+        target: PhotoTarget,
+        discard: NewAssetDiscard,
+    ): Boolean = when (plan) {
         is PhotoIngestPlan.ReuseExistingAsset -> true
         is PhotoIngestPlan.WriteNewAsset -> try {
+            val owner = resolvePathContext(target.roomInstanceId).propertyId
             val winner = db.photoQueries.selectById(photoId).executeAsOneOrNull()
-            if (winner != null && winner.deleted_at == null && winner.rel_path == plan.relPath) {
+            if (!MediaPaths.isPhotoRelPathForProperty(plan.relPath, owner)) {
+                false
+            } else if (winner != null && winner.deleted_at == null && winner.rel_path == plan.relPath) {
                 true
             } else {
                 discard.discard(plan.relPath)
