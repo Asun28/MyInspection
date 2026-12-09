@@ -70,3 +70,40 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+A debug-only `TemplateAssetProbeActivity` in `src/debug` and its manifest entry. It is exported with `android.permission.DUMP`, like the existing probes.
+### Why / Intent
+Old A3 of T1-APP-BOUNDARY-ASSEMBLY asks for the production AssetManager load. No JVM test can run it, so the probe runs it on the Samsung phone.
+### How / Behaviour
+adb starts the probe. It composes through the port-based `AppComposition.compose` with `AssetTemplateSource(assets)` on the database `probe-template-assets.db`. It adds a made-up property, starts one Routine inspection with the catalog id and reads Routine v1 and v2 back. It closes the driver, composes again and compares the template id and row count. It closes the driver and deletes the probe database, also after a close failure. A probe file left behind replaces the result with `cleanup=ProbeDatabaseRemains`. It logs one TEMPLATE-PROBE line.
+### System impact
+Debug APK only. No change under `src/main`, `android/core` or Gradle files. The probe never opens the production database.
+### Security
+The activity needs `android.permission.DUMP`, so only adb or the system can start it. The probe uses made-up data and logs counts only.
+### Tests and review
+The DoD builds the debug APK and checks the source tag and the device line in this card. The device run and two device mutants are in Attempt evidence. R3 decisions 1 to 3 found gaps in cleanup and process evidence; this candidate repairs them with one fully tracked run.
+### Risk
+Low. The code is debug-only and has no caller in the app.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-ASSET-DEVICE-PROBE.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+Device line of the candidate run, logcat prefix removed:
+TEMPLATE-PROBE_catalog=Ready_v1Items=83_v2Items=92_phrases=66_routineStarted=true_secondRunUnchanged=true
+
+Acceptance run: one tracked run by `scripts\run.ps1` in `C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-T1-APP-ASSET-DEVICE-PROBE\`, outside the repository and every worktree. It replaces the earlier runs. Captures: `captures\tracked-run\` (`run-log.txt` sha256 51fbb045693b2e4ef6ee35140002914ad6e8839eeebe682e9bd893c3eb58c815, `process-inventory.csv`, subfolders `candidate`, `mutant-cleanup`, `mutant-missing`).
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | Samsung SM-A346E, serial RFCW50M8MXA, API 33 (`candidate\model.txt`, `candidate\api.txt`). Debug APK built from a clean tree at 59ffe09b; the probe code is that of 0adc2d30, and later commits change only this card. APK sha256 b7e3df84199246b1e26229026e71e36dd6b643b92c93f3e667cc945ea709eed6; installed with `install -r`. Command: `adb -s RFCW50M8MXA shell am start -W -n nz.myinspection.app/.platform.composition.TemplateAssetProbeActivity` (Status: ok). Line above. Logcat capture `candidate\logcat.txt` sha256 69037a2cd5ad935a28872785ce987d1b6f36d83297ddf2538f2589a8f62916f3; no FATAL or AndroidRuntime line | pass |
+| A2 | Database name `probe-template-assets.db`. `deleteDatabase` runs before the probe and in a `finally` after the driver close, so a close failure still deletes. Any file whose name starts with the probe name afterwards replaces the line with `cleanup=ProbeDatabaseRemains`. `run-as nz.myinspection.app ls -la databases`: `candidate\databases-before.txt` and `databases-after.txt` list no file. So the probe deletes its database and opens no production database. Source in `src/debug` only; manifest entry exported with `android.permission.DUMP` | pass |
+| A3 | The runner is one `powershell.exe` (pid 35732). It starts each process with `Start-Process`, waits for its exit, and polls its descendants every 300 ms. `process-inventory.csv` (sha256 011fbd78618a56ea9cee81451af8f0e037138060d4528b54fc9191cdf3387f10) lists all 52 processes with name, pid, parent and creation time: 4 `cmd.exe` (20504, 2788, 33772, 10248), 8 `java.exe` (launchers 7648, 8476, 31956, 32248; daemons 25204, 31560, 9536, 20712), 4 `conhost.exe` (15568, 22948, 25976, 8132) and 36 `adb.exe` clients, one for each command in `run-log.txt`. At the end the runner checks each pid with its creation time through `Win32_Process`: all 52 are gone. `tasklist /FI "PID eq 35732"` then finds no task. An earlier runner, pid 24244, parsed no step and started nothing; it is gone too. Phone: app processes 27186, 27357 and 27535 were stopped with `adb -s RFCW50M8MXA shell run-as nz.myinspection.app kill <pid>`; `ps -p <pid>` then exits 1 with no row (`app-pid-check-<pid>.txt`). Each device shell command ends before its `adb.exe` client exits. No adb logcat stream ran (`logcat -d` only). The adb server (pid 32160, started 09:17, before this run) is not this run's process. The DoD and `aidlc card attempt` runs after this commit use the same runner; their inventory is `captures\tracked-attempt\process-inventory.csv`. `git ls-files` lists no capture or APK | pass |
+| A4 | RED on base 9e50de5e: DoD exit 1, `FINDSTR: Cannot open android\app\src\debug\kotlin\nz\myinspection\app\platform\composition\TemplateAssetProbeActivity.kt`. The tracked run repeats it on a `git archive` copy of the base outside the worktree: exit 1, same message (`err-1.txt`) | pass |
+| Hygiene | Device mutant in an uncommitted build: requests for `routine-v2.json` go to `routine-v2-moved.json` in the probe source. APK sha256 c40c6bf2...; device line `TEMPLATE-PROBE_catalog=Unavailable_asset=routine-v2.json_problem=MISSING`; capture `mutant-missing\logcat.txt` sha256 59197275...; source restored after the build, sha256 c1542ee1... matches the commit | pass |
+| Guards | Cleanup check: `deleteDatabase` in the `finally` replaced by `Unit` (uncommitted build, APK sha256 571ace86...). Device line `TEMPLATE-PROBE_cleanup=ProbeDatabaseRemains`; `mutant-cleanup\databases-after.txt` lists `probe-template-assets.db` and its journal; capture `mutant-cleanup\logcat.txt` sha256 ff5571d0.... `Unavailable` early return: the MISSING mutant line proves the branch. `routineStarted` and `secondRunUnchanged` comparisons loosened to `true`: equivalent on the healthy device run; no JVM test runs the probe | pass |
+| Repair paths | F2 repair hunk, each failure path: probe throws, line `error=<class>`, then close and delete still run (reasoned; no device input throws). Driver close throws, line `closeError=<class>`, delete still runs in `finally` (reasoned; no device input throws). Delete leaves the file, journal or WAL, line `cleanup=ProbeDatabaseRemains` (Guards row). Close and delete both succeed, the probe result stays (A1). F1 repair: A3 row. Repro of F2: `aidlc review repro` with `findstr` for the cleanup check (reviewed exit 1, current exit 0), text-level only | pass |
+| Size | 76 added lines, 0 deleted, outside this card; budget 100 | pass |
