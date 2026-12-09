@@ -59,3 +59,10 @@ node -e "<the check in dod_command>"
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2, A3 | dod_command through cmd.exe on the candidate | exit 0, [DOD-PASS] |
+| A4 | dod_command through cmd.exe on base a026e94c | exit 1, [DOD-FAIL] line 101 differs from the expected text |
+| Guard sweep | The change adds no guard; it edits three link targets | Not applicable |
