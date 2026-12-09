@@ -105,3 +105,75 @@ line in `android/app/build.gradle.kts`, 25 counted. Budget 35 (40% headroom). Th
   `UndeclaredReadProbeTest.kt` behind. `git status` shows both; restore the script from git and delete the file.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+Worktree D:\wt\MyInspection\T0-APP-TEST-INPUT-GATE, base ecf8d3c2, 2026-12-09. Gradle runs use
+`android\gradlew.bat -p android --offline --no-daemon` with JDK 17 (`C:\Android\jdk-17`). The build script of commit
+66d80a04 is the first candidate (ffaccb47 added only this card text). The R3 repair changes the recording options and
+the read loop; rows marked "repair" ran on it, the other rows on 66d80a04.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A6 (RED) | the DoD on base ecf8d3c2 | exit 1: `[DOD-FAIL] with its declaration removed, SensitiveSurfacePolicyTest did not fail the gate, rc=0` |
+| A1 | DoD arm 1 on the candidate | forced run exit 0 with the gate active |
+| A1 | `jfr print --events jdk.FileRead` of the forced-run recording, filtered by root and scratch paths | three reads: `android/app/src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt` (absolute) matches its declared file; `src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt` (relative to android/app) matches its declared file; `data/templates/routine-v2.json` matches its declared file. All other repository reads are under `_local` or `android/core/build`. |
+| A1 | mutant M4 (declared set empty) prints the same set | `[APP-TEST-INPUT-UNDECLARED] testDebugUnitTest read repository files that are not its inputs: [android/app/src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt, android/app/src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt, data/templates/routine-v2.json]` |
+| A2 | DoD arm 2 | `[DOD-GAP1] rc=1`, output holds the sentinel and the SensitiveSurfacePolicy.kt path |
+| A3 | DoD arm 3 | `[DOD-GAP2] rc=1`, output holds the sentinel and `data/templates/phrases-v1.json` |
+| A4 | the `jvmArgs` statement disabled in the worktree, then the forced run; file restored, SHA-256 matched | exit 1: `[APP-TEST-READS-MISSING] no file-read recording at D:\wt\MyInspection\T0-APP-TEST-INPUT-GATE\android\app\build\test-reads\testDebugUnitTest.jfr` |
+| A1 (repair) | DoD on the repaired candidate | arm 1 exit 0; `[DOD-GAP1] rc=1`, `[DOD-GAP2] rc=1`, `[DOD-PASS]` |
+| A5 | first checkout D:\wt\MyInspection\T0-APP-TEST-INPUT-GATE, then second checkout D:\wt\a5-520 (detached at 66d80a04, no `android/app/build`), both with `android/gradlew.bat -p android --offline --no-daemon --console=plain :app:testDebugUnitTest --tests nz.myinspection.app.privacy.policy.SensitiveSurfacePolicyTest` and the shared local build cache | first: exit 0, `> Task :app:testDebugUnitTest` (executed); second: exit 0, `> Task :app:testDebugUnitTest FROM-CACHE`. The recording path in `jvmArgs` is `build/test-reads/$name.jfr`, relative to the working directory. |
+
+R3 decision 1, finding F1 (jfr-retention-truncates-reads). Without `maxsize`, JDK 17 keeps a 250 MiB rolling recording
+and drops old chunks. The repair adds `maxsize=0`. It also reads the recording event by event into a set of distinct
+paths: `RecordingFile.readAllEvents` held 12,002,041 events in the 2 GB Gradle heap and did not finish in 18 minutes.
+The repro is a planted test that reads `data/templates/phrases-v1.json` and then makes 15,000,000 one-byte reads of a
+file under `android/app/build`. The script is outside the repository; it deletes the planted test after each run.
+`aidlc review repro` was not run: at the reviewed candidate, `readAllEvents` cannot finish this run.
+| Repro run | Result |
+| --- | --- |
+| repair, `maxsize=0` present | exit 1 `[APP-TEST-INPUT-UNDECLARED] ... [data/templates/phrases-v1.json]`; 15,002,041 events, 294,021,144 bytes, 1 min 11 s |
+| repair with `maxsize=0` removed (file restored, SHA-256 matched) | exit 0, gate missed the read; 12,995,272 events kept, 255,597,312 bytes |
+
+Input forms of the repair hunks: an event without a path is skipped (`?.`). A recording past 250 MiB keeps every chunk
+(repro above). A missing recording fails with `[APP-TEST-READS-MISSING]` before the read loop (A4). A corrupt recording
+makes `RecordingFile` throw, which fails the task; no run tested this.
+
+Guard sweep. Each mutant ran in the worktree, then the file was restored and its SHA-256 compared with the committed one.
+| Guard | Loosened form | Check that failed |
+| --- | --- | --- |
+| final `check(undeclared.isEmpty())` | M1: `if (false)` before it | DoD exit 1 at arm 2: `with its declaration removed, SensitiveSurfacePolicyTest did not fail the gate, rc=0` |
+| resolve against `workingDir` | M2: `File(it).canonicalFile` (Gradle process directory) | DoD exit 1 at arm 2, same line. The card expected arm 1. The relative path most likely resolves outside the repository root, so the root filter drops it (inference, not measured). |
+| scratch paths of R3 | M3: `"."` (the repository root) added to the list | DoD exit 1 at arm 2, same line. A first form with `""` failed configuration (`Cannot convert '' to File`) and was replaced. |
+| declared set from `inputs.files` | M4: `emptyList<File>()` | DoD exit 1 at arm 1: the forced run failed with the sentinel (row A1 above) |
+| missing-recording check | A4 above | forced run exit 1 with `[APP-TEST-READS-MISSING]` |
+| `maxsize=0` (repair) | removed | the repro run above: exit 0, the early read missed |
+| event-by-event read into a set (repair) | `readAllEvents`, the first candidate | equivalent in result for runs that fit the heap; the 12,000,000-read run did not finish in 18 minutes |
+
+## PR summary
+### What
+Every :app JVM test task now records the files its test JVM reads. It fails when a test reads an undeclared repository file.
+
+### Why / Intent
+Issue 520 names two gaps that PR 519 left open. No check kept SensitiveSurfacePolicy.kt declared. No check found a new test that reads a repository file.
+
+### How / Behaviour
+The Test task starts its JVM with a JDK Flight Recorder recording of `jdk.FileRead` events. After the tests, `doLast` resolves each recorded path against the working directory. A repository file outside the scratch paths that is not a task input fails the task with `[APP-TEST-INPUT-UNDECLARED]`. A missing recording fails it with `[APP-TEST-READS-MISSING]`. The recording has no size limit, so no early read is dropped.
+
+### System impact
+Only the :app Test tasks in `android/app/build.gradle.kts` change. The app, its sources and its tests do not change.
+
+### Security
+No security impact. The change adds no dependency, plugin, permission or network access. The recording stays under `android/app/build`.
+
+### Tests and review
+The DoD runs every :app test with the gate on a forced rerun. It removes the SensitiveSurfacePolicy.kt declaration and plants an undeclared read; each run fails with the sentinel. Four guard mutants, a second-checkout cache check and the repro of R3 finding F1 are in Attempt evidence.
+
+### Risk
+Low. A later test that reads a repository file must declare it, which is the purpose. Memory-mapped, native and child-process reads stay unseen.
+
+### Ownership
+Card T0-APP-TEST-INPUT-GATE, run through the aidlc loop.
+
+### Docs
+No document changes. The card records the design and the evidence.
