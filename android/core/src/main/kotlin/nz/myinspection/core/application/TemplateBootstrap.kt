@@ -3,8 +3,8 @@ package nz.myinspection.core.application
 import nz.myinspection.core.phrase.LoadedPhraseLibrary
 import nz.myinspection.core.template.TemplateStore
 
-/** Why the template catalog is unavailable: an asset problem, or MAINTENANCE for a retired assembly. */
-enum class CatalogProblem { MISSING, INVALID, WRONG_VERSION, MAINTENANCE }
+/** Why the template catalog is unavailable: an asset problem, HASH_MISMATCH for installed bytes that differ, or MAINTENANCE. */
+enum class CatalogProblem { MISSING, INVALID, WRONG_VERSION, HASH_MISMATCH, MAINTENANCE }
 
 /** The installed templates a new inspection may use. Only a Ready catalog carries a template version id. */
 sealed interface TemplateCatalog {
@@ -24,6 +24,8 @@ private fun AssetProblem.toCatalog(): CatalogProblem = when (this) {
 /**
  * Reads every packaged asset, then persists each template that has no active row of its type and version.
  * All rows of one run go into one transaction under the assembly gate. A read failure writes nothing.
+ * An active row whose content_hash differs from the asset bytes returns HASH_MISMATCH for that asset and
+ * rolls back every row of the run; the stored row stays as it is, because changed bytes need a new version.
  * The Routine version comes only from currentRoutineVersionId: never the highest number, never a v1 fallback.
  */
 internal fun bootstrapTemplates(assembly: ApplicationAssembly, source: TemplateAssetSource): TemplateCatalog {
@@ -33,9 +35,17 @@ internal fun bootstrapTemplates(assembly: ApplicationAssembly, source: TemplateA
         when (val read = readPackagedAssets(source)) {
             is PackagedAssetRead.Failed -> TemplateCatalog.Unavailable(read.name, read.problem.toCatalog())
             is PackagedAssetRead.Loaded -> db.transactionWithResult<TemplateCatalog> {
-                val installed = db.templateVersionQueries.selectActive().executeAsList().map { it.type to it.version }.toSet()
-                read.templates.filter { (it.template.type to it.template.version.toLong()) !in installed }
-                    .forEach { store.persist(it) }
+                val installed = db.templateVersionQueries.selectActive().executeAsList()
+                    .associate { (it.type to it.version) to it.content_hash }
+                for (loaded in read.templates) {
+                    val (type, version) = loaded.template.type to loaded.template.version
+                    when (installed[type to version.toLong()]) {
+                        null -> store.persist(loaded)
+                        loaded.contentHash -> Unit
+                        else -> rollback(TemplateCatalog.Unavailable(
+                            PACKAGED_ASSETS.first { it.type == type && it.version == version }.name, CatalogProblem.HASH_MISMATCH))
+                    }
+                }
                 val routineV2Id = checkNotNull(store.currentRoutineVersionId()) { "routine-v2.json loaded but not installed" }
                 TemplateCatalog.Ready(routineV2Id, read.phrases)
             }

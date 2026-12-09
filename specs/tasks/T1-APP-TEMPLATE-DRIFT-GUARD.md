@@ -58,3 +58,31 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+The template bootstrap now compares the stored `content_hash` of an installed template with the SHA-256 of the asset bytes. A difference returns `Unavailable(asset, HASH_MISMATCH)`.
+### Why / Intent
+An installed database that meets changed asset bytes under the same version must report the drift. It must never install over the stored version. This is card 9 of 11 from `T1-APP-BOUNDARY-ASSEMBLY`.
+### How / Behaviour
+The bootstrap walks the templates in whitelist order inside its one transaction. A template with no active row is persisted. A row with an equal hash is kept. A row with another hash rolls back the transaction, so every row of that run is removed. `CatalogProblem` gets the value `HASH_MISMATCH`.
+### System impact
+No caller uses the bootstrap yet. No file under `core/template` or `core/db` changes. No `.sq` or `.sqm` file changes.
+### Security
+The bootstrap does not overwrite, delete or soft-delete an installed `template_version` row.
+### Tests and review
+`TemplateDriftGuardTest` runs two tests on an in-memory database with the real classpath bytes. Four hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. A mismatch blocks the catalog until a new template version ships. That is the intended result.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-TEMPLATE-DRIFT-GUARD.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a stored routine v2 with another content hash yields hash mismatch and rolls back the v1 rows of that run`: `Unavailable(routine-v2.json, HASH_MISMATCH)`; template_version, template_room_def and check_item_def counts equal the counts before the call, `[1, 0, 0]` | pass |
+| A2 | `equal bytes return the stored v2 id and one changed whitespace byte yields hash mismatch with the row unchanged`: the second run returns the stored v2 id; routine-v2.json with one appended space gives `Unavailable(routine-v2.json, HASH_MISMATCH)`; the stored v2 content_hash is unchanged | pass |
+| A3 | RED on base 7e359d80: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.application.TemplateDriftGuardTest](--tests filter)`. Test commit 0764823f with only the `HASH_MISMATCH` enum value: DoD exit 1, `2 tests completed, 2 failed`, each `expected [Unavailable(asset=routine-v2.json, problem=HASH_MISMATCH)] but found [...Ready...]` | pass |
+| Guards | Each mutant ran alone under the DoD; the unmutated candidate passed. Skip the comparison (no rollback on a mismatch): A1 and A2 tests, `found [Ready]`. Persist outside the outer transaction, so v1 and v2 commit separately: A1 test, `expected [[1, 0, 0]] but found [[2, 0, 83]]`. Compare against the routine v1 asset hash: A2 test, `expected Ready` on the second run. Asset name looked up by type only: A1 and A2 tests, `found Unavailable(routine-v1.json, HASH_MISMATCH)`. TemplateBootstrapTest (4) and PackagedAssetReaderTest (3) also pass on the candidate | pass |
