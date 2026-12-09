@@ -70,3 +70,37 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+A debug-only `TemplateAssetProbeActivity` in `src/debug` and its manifest entry. It is exported with `android.permission.DUMP`, like the existing probes.
+### Why / Intent
+Old A3 of T1-APP-BOUNDARY-ASSEMBLY asks for the production AssetManager load. No JVM test can run it, so the probe runs it on the Samsung phone.
+### How / Behaviour
+adb starts the probe. It composes through the port-based `AppComposition.compose` with `AssetTemplateSource(assets)` on the database `probe-template-assets.db`. It adds a made-up property, starts one Routine inspection with the catalog id and reads Routine v1 and v2 back. It closes the driver, composes again and compares the template id and row count. It closes the driver, deletes the probe database and logs one TEMPLATE-PROBE line.
+### System impact
+Debug APK only. No change under `src/main`, `android/core` or Gradle files. The probe never opens the production database.
+### Security
+The activity needs `android.permission.DUMP`, so only adb or the system can start it. The probe uses made-up data and logs counts only.
+### Tests and review
+The DoD builds the debug APK and checks the source tag and the device line in this card. The device run and one device mutant are in Attempt evidence. R3 review is by Codex.
+### Risk
+Low. The code is debug-only and has no caller in the app.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T1-APP-ASSET-DEVICE-PROBE.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+Device line of the candidate run, logcat prefix removed:
+TEMPLATE-PROBE_catalog=Ready_v1Items=83_v2Items=92_phrases=66_routineStarted=true_secondRunUnchanged=true
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | Samsung SM-A346E, serial RFCW50M8MXA, API 33 (`getprop`). Debug APK built from f6598c1d (the code of this candidate; later commits change only this card), sha256 41b23c4ddd1897a5a40a0c49353b0843641ce5e9692842c0e90f3d91742456f2, installed with `install -r`. Command: `adb -s RFCW50M8MXA shell am start -W -n nz.myinspection.app/.platform.composition.TemplateAssetProbeActivity` (Status: ok). Line above. Logcat capture `logcat-probe-run.txt` sha256 8a41a728bf0f0033b8c71ba7409d47391ca1ea102ffa2126a2716d825e041b25, no FATAL or AndroidRuntime line | pass |
+| A2 | Database name `probe-template-assets.db`; `deleteDatabase` runs before the probe and in `finally` after both driver closes. `run-as nz.myinspection.app ls -la databases` lists no file before and after the run, so the probe database is gone and no production database was opened. Source in `src/debug` only; manifest entry exported with `android.permission.DUMP` | pass |
+| A3 | Captures in `C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-T1-APP-ASSET-DEVICE-PROBE\captures\` (subfolder `candidate-f6598c1d` for this run; screenshot `screen-after-probe.png` shows the launcher, no crash dialog). Processes: three Gradle `java.exe` builds ran with `--no-daemon` and in-process Kotlin, each ended with its command; `tasklist /FI "IMAGENAME eq java.exe"` shows none. No adb logcat stream ran (`logcat -d` dumps only). The adb server (pid 32160, started 09:17, before this run) is not this run's process and stays. `git ls-files` lists no capture or APK | pass |
+| A4 | RED on base 9e50de5e: DoD exit 1, `FINDSTR: Cannot open android\app\src\debug\kotlin\nz\myinspection\app\platform\composition\TemplateAssetProbeActivity.kt` | pass |
+| Hygiene | Device mutant in an uncommitted build: `routine-v2.json` requests redirected to `routine-v2-moved.json` in the probe source. APK sha256 779532a5...; device line `TEMPLATE-PROBE_catalog=Unavailable_asset=routine-v2.json_problem=MISSING`; capture `logcat-mutant-run.txt` sha256 4204be4e...; source restored, sha256 b058171b... matches the commit | pass |
+| Guards | `Unavailable` early return: removed, the mutant run would end in `check` with `error=IllegalStateException` instead of the named asset; the mutant line proves the branch. `routineStarted` and `secondRunUnchanged` comparisons: loosened to `true`, the healthy device run cannot tell them apart (equivalent on this input; no JVM test runs the probe) | pass |
+| Size | 70 added lines, 0 deleted, outside this card; budget 100 | pass |
