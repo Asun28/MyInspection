@@ -69,3 +69,33 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New internal `PathSegments` object in `nz.myinspection.core.media` holds the path segment guard. `MediaPaths` and `PdfArtifactPaths` delegate their private guards to it.
+### Why / Intent
+The two objects held the same five-clause guard twice. One copy cannot drift from the other. This is card 1 of 8 from `T2-MEDIA-ACCESS-BOUNDARY`.
+### How / Behaviour
+`isSafe` refuses a blank segment, a `/` or `\` in it, `.` and `..`. Each object keeps its own namespace pattern. `MediaPaths` keeps its property rule. No public signature, path layout or regex changes.
+### System impact
+No behaviour changes for any caller. No database, `:app` or report test file changes.
+### Security
+The guard still keeps separators and traversal segments out of every photo and report path.
+### Tests and review
+`PathSegmentMatrixTest` runs one legal and illegal matrix through the public functions of both objects. It passed before and after the extraction. Four hand mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The change moves code. `MediaPathsTest` and `PdfArtifactPathsTest` stay unchanged and pass.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T2-MEDIA-PATH-SEGMENTS.
+### Docs
+No document changes. The TASK-BOARD row follows at closure.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a legal segment derives a photo path in every slot that both photo recognisers accept`; `an illegal segment is refused by photo derivation and both photo recognisers in every slot`; `an illegal segment is refused as the owner of a photo path` | pass |
+| A2 | `a legal segment derives a report path in both slots that the report recogniser accepts`; `an illegal segment is refused by report derivation and recognition in both slots` | pass |
+| A3 | `each namespace keeps its own pattern and a photo path keeps its owner property` | pass |
+| A4 | Before: test commit b3192334 on the unextracted sources, DoD exit 0, 6 tests, 0 failures. After: extraction commit f01bf778, DoD exit 0, 6 tests, 0 failures. `MediaPathsTest` (9) and `PdfArtifactPathsTest` (5) also pass unchanged on f01bf778 | pass |
+| A5 | RED on base cb4121e6: DoD exit 1, `No tests found for given includes: [nz.myinspection.core.media.PathSegmentMatrixTest](--tests filter)` | pass |
+| Guards | Each mutant ran alone under the DoD, then the file was restored. Drop the backslash clause, drop the single-dot clause, `isNotEmpty` for `isNotBlank`: each exit 1, the three illegal-segment tests of A1 and A2 fail. `isPhotoRelPathForProperty` without the property comparison: exit 1, the A3 test fails. Equivalent: the `isSafeSegment(propertyId)` clause of `isPhotoRelPathForProperty`; the owner must equal group 1, which the guard already checks | pass |
