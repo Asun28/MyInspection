@@ -1,7 +1,7 @@
 ---
 id: T2-MEDIA-PATH-SEGMENTS
 title: MediaPaths and PdfArtifactPaths share one internal segment guard, proved by one legal and illegal matrix before and after the extraction
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-MEDIA-DISCARD-OWNER, T2-MEDIA-OWNED-DISCARD]
 allow_paths:
