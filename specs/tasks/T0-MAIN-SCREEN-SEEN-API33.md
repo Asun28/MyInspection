@@ -164,6 +164,14 @@ Typed-string dumps: `typed-address.xml` `8f9076ac1de92afb467b845994813843a9db643
 
 An earlier phone run is kept in `captures\run1\`. Its keyboard row read Not Met because the runner regex did not allow the `visibleFrame=` field that API 33 prints for `ITYPE_IME`. The screenshot of that run showed the same layout. The runner regex was fixed and the full run repeated.
 
+2026-12-09: the owner, asun28, accepted the corrected phone run in session ('1-6 yes', item 4). Reason: the Not Met
+keyboard row of run1 was a runner parser fault, not an app fault. `phone-keyboard.png` shows the keyboard top at
+1332 px, below the Address control and the Start inspection control. Run1 captures:
+`C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-T0-MAIN-SCREEN-SEEN-API33\captures\run1\`.
+Corrected-run captures:
+`C:\Users\Admin\AppData\Local\Temp\claude\s\788118187628\scratchpad\mi-T0-MAIN-SCREEN-SEEN-API33\captures\`.
+The goal deadline was extended to 2026-12-10T12:00:00Z (`aidlc goal extend`) so the card continues to R3.
+
 Processes started (name, pid, check): build `cmd.exe` 38704, `java.exe` 14364, `java.exe` 4396, `conhost.exe` 38556; phone run 79 `adb.exe` client calls (each pid in `phone-processes.tsv`). Each was started by `Start-Process`, its descendants polled, and each pid checked absent (or reused by another start time) after the run. None needed a stop.
 
 Guard sweep (mutants in a scratch copy of SKILL.md; SHA-256 of the copy compared with the candidate file after each):
@@ -178,3 +186,6 @@ Guard sweep (mutants in a scratch copy of SKILL.md; SHA-256 of the copy compared
 | top edge inside root | removed | exit 0: no crafted node has a top above the root |
 | right edge inside root | removed | exit 0: no crafted node has a right edge past the root |
 | not covered | `-not (Covered $r)` removed | exit 1, Under is True |
+
+Known gap: the top-edge and right-edge root mutants still pass the DoD. Closing them needs two crafted nodes in
+`dod_command`, a contract change. The owner did not approve a DoD amend, so the gap stays recorded here.
