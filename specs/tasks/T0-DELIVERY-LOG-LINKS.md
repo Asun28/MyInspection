@@ -1,7 +1,7 @@
 ---
 id: T0-DELIVERY-LOG-LINKS
 title: The three relative links of the moved history block in docs/DELIVERY-LOG.md resolve from docs/
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
