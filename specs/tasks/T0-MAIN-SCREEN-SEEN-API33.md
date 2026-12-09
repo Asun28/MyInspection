@@ -1,7 +1,7 @@
 ---
 id: T0-MAIN-SCREEN-SEEN-API33
 title: The verify-main-screen seen check rejects degenerate node bounds, and a phone run on API 33 shows the main screen clear of the system bars and the keyboard
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
