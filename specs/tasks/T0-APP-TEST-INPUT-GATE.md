@@ -105,3 +105,31 @@ line in `android/app/build.gradle.kts`, 25 counted. Budget 35 (40% headroom). Th
   `UndeclaredReadProbeTest.kt` behind. `git status` shows both; restore the script from git and delete the file.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## PR summary
+### What
+Every :app JVM test task now records the files its test JVM reads. It fails when a test reads an undeclared repository file.
+
+### Why / Intent
+Issue 520 names two gaps that PR 519 left open. No check kept SensitiveSurfacePolicy.kt declared. No check found a new test that reads a repository file.
+
+### How / Behaviour
+The Test task starts its JVM with a JDK Flight Recorder recording of `jdk.FileRead` events. After the tests, `doLast` resolves each recorded path against the working directory. A repository file outside the scratch paths that is not a task input fails the task with `[APP-TEST-INPUT-UNDECLARED]`. A missing recording fails it with `[APP-TEST-READS-MISSING]`.
+
+### System impact
+Only the :app Test tasks in `android/app/build.gradle.kts` change. The app, its sources and its tests do not change.
+
+### Security
+No security impact. The change adds no dependency, plugin, permission or network access. The recording stays under `android/app/build`.
+
+### Tests and review
+The DoD runs every :app test with the gate on a forced rerun. It removes the SensitiveSurfacePolicy.kt declaration and plants an undeclared read; each run fails with the sentinel. Four guard mutants and a second-checkout cache check are in Attempt evidence.
+
+### Risk
+Low. A later test that reads a repository file must declare it, which is the purpose. Memory-mapped, native and child-process reads stay unseen.
+
+### Ownership
+Card T0-APP-TEST-INPUT-GATE, run through the aidlc loop.
+
+### Docs
+No document changes. The card records the design and the evidence.

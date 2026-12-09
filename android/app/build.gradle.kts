@@ -1,6 +1,7 @@
 // :app — Android 薄壳：Compose UI · CameraX · SAF · 听写 · PdfDocument 渲染 · WorkManager（见 CLAUDE.md 架构大图）。
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
+import jdk.jfr.consumer.RecordingFile
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
 import java.io.StringReader
@@ -75,6 +76,8 @@ dependencies {
 
 // Repository files that :app JVM tests read at run time (T0-APP-TEST-SOURCE-INPUTS): declared so an edit reruns them.
 val repositoryRoot = layout.projectDirectory.dir("../..")
+val testReadScratch = listOf("android/app/build", "android/core/build", "android/build", "android/.gradle", "_local")
+    .map { repositoryRoot.dir(it).asFile }
 
 tasks.withType<Test>().configureEach {
     useTestNG()
@@ -83,6 +86,23 @@ tasks.withType<Test>().configureEach {
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
         repositoryRoot.file("data/templates/routine-v2.json"),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
+    // T0-APP-TEST-INPUT-GATE: JFR records the jdk.FileRead events of the test JVM; after the tests, a repository file
+    // read that way outside the scratch paths must be one of the declared inputs of this task.
+    val reads = "build/test-reads/$name.jfr"
+    jvmArgs("-XX:StartFlightRecording:filename=$reads,settings=none,+jdk.FileRead#enabled=true,+jdk.FileRead#threshold=0ms")
+    doFirst { workingDir.resolve(reads).run { delete(); parentFile.mkdirs() } }
+    doLast {
+        val recording = workingDir.resolve(reads)
+        check(recording.isFile) { "[APP-TEST-READS-MISSING] no file-read recording at $recording" }
+        val root = repositoryRoot.asFile.canonicalFile
+        val declared = inputs.files.files.map { it.canonicalFile }
+        val scratch = testReadScratch.map { it.canonicalFile }
+        val undeclared = RecordingFile.readAllEvents(recording.toPath()).filter { it.eventType.name == "jdk.FileRead" }
+            .mapNotNull { it.getString("path") }.map { workingDir.resolve(it).canonicalFile }
+            .filter { f -> f.startsWith(root) && scratch.none { f.startsWith(it) } && declared.none { f.startsWith(it) } }
+            .map { it.relativeTo(root).invariantSeparatorsPath }.toSortedSet()
+        check(undeclared.isEmpty()) { "[APP-TEST-INPUT-UNDECLARED] $name read repository files that are not its inputs: $undeclared" }
+    }
 }
 
 // T1-APP-TEMPLATE-ASSETS: the one whitelist of data/templates files that the APK packages under assets/templates/.
