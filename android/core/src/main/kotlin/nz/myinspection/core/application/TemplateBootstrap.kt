@@ -3,8 +3,8 @@ package nz.myinspection.core.application
 import nz.myinspection.core.phrase.LoadedPhraseLibrary
 import nz.myinspection.core.template.TemplateStore
 
-/** Why the template catalog is unavailable: an asset problem, or MAINTENANCE for a retired assembly. */
-enum class CatalogProblem { MISSING, INVALID, WRONG_VERSION, MAINTENANCE }
+/** Why the template catalog is unavailable: an asset problem, HASH_MISMATCH for installed bytes that differ, or MAINTENANCE. */
+enum class CatalogProblem { MISSING, INVALID, WRONG_VERSION, HASH_MISMATCH, MAINTENANCE }
 
 /** The installed templates a new inspection may use. Only a Ready catalog carries a template version id. */
 sealed interface TemplateCatalog {
