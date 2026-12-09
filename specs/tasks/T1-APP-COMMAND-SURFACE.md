@@ -1,7 +1,7 @@
 ---
 id: T1-APP-COMMAND-SURFACE
 title: One reflection walk proves the public types of the assembly, the room save command and the finalize command expose no database, driver, transacter, query, file or path
-status: todo
+status: merged
 depends_on: [T1-APP-SAVE-ROOM-USECASE, T1-APP-FINALIZE-USECASE]
 parallelizable_with: [T1-APP-COMMAND-SHARED-TX]
 allow_paths:
