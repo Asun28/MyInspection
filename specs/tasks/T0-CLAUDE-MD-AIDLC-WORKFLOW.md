@@ -349,6 +349,51 @@ deleted lines in CLAUDE.md, 146 changed lines. Budget 180 (23% headroom). The ca
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
 
+## Attempt evidence
+Attempt 1, goal g-20261210104251-9eb63a, worktree `D:\wt\MyInspection\T0-CLAUDE-MD-AIDLC-WORKFLOW`, branch base 0e4f40e5.
+
+- RED (A4): on 0e4f40e5, CLAUDE.md is the c4510781 file (SHA-256 2700b9af...0322). The node check of the DoD exits 1
+  with `[DOD-FAIL] CLAUDE.md line 6 differs from base c4510781 with the blocks of this card`.
+- GREEN: CLAUDE.md built from c4510781 and the 19 blocks, committed as 11e5da5e (SHA-256 b89390fa...c9a4).
+  `git diff --numstat 0e4f40e5 11e5da5e` gives 81 added and 65 deleted lines in CLAUDE.md: 146 changed lines, budget 180.
+- DoD: the full `dod_command` under cmd.exe in this worktree, with this evidence in the card file, exits 0 in 209 s:
+  `[DOD-PASS] CLAUDE.md equals base c4510781 with 19 blocks; block 252-323 is the aidlc template text; the selftest
+  15s(r) and 17z texts are present`, `[GATE-RESULT] 11 PASS 0.1s`, `[GATE-RESULT] 16 PASS 0.5s`,
+  `[GATE-RESULT] 14 PASS 201.4s`.
+- Gates 15 and 17post (A3), run in this worktree on 11e5da5e with `pwsh -NoProfile -File scripts/selftest.ps1 -Only <id>`:
+  - `-Only 15`: exit 0 in 702 s; `[GATE-RESULT] 15 PASS 698.9s`, `[SELFTEST-ONLY-PASS] gates=15`.
+  - `-Only 17post`: exit 0 in 1053 s; `17z R3 模型/档位钉在项目配置 ... OK`, `[GATE-RESULT] 17post PASS 1050.8s`,
+    `[SELFTEST-ONLY-PASS] gates=17post`.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | DoD node check on the candidate | `[DOD-PASS] CLAUDE.md equals base c4510781 with 19 blocks; block 252-323 is the aidlc template text; ...`, exit 0 |
+| A1b | the same node check, its 15s(r) and 17z text checks; mutants M9 and M10 below | pass on the candidate; M9 and M10 each exit 1 with their line |
+| A2 | the section Kept and dropped against `git diff 0e4f40e5 11e5da5e -- CLAUDE.md` | reviewer-verified at R3 |
+| A3 | DoD gates 11, 16 and 14; the gate 15 and 17post runs above | gates 11, 16 and 14 pass in the DoD; gate 15 PASS 698.9s and gate 17post PASS 1050.8s on 11e5da5e |
+| A4 | the RED run above | exit 1, `[DOD-FAIL] CLAUDE.md line 6 differs ...` |
+| A5 | guard sweep below | each of M1-M10 exits 1 with its line; the unchanged copy exits 0 |
+| A6 | `git diff --name-only 0e4f40e5 HEAD` | `CLAUDE.md` and `specs/tasks/T0-CLAUDE-MD-AIDLC-WORKFLOW.md` |
+
+Guard sweep: one copy per case under the scratchpad, outside the repository. Each copy starts from the candidate bytes,
+CLAUDE.md SHA-256 b89390fa...c9a4; the candidate files had the same SHA-256 before and after the sweep. `GIT_DIR` is the
+repository, so `git show` reads c4510781.
+
+| Case | Node check exit | Line |
+| --- | --- | --- |
+| unchanged | 0 | `[DOD-PASS] CLAUDE.md equals base c4510781 with 19 blocks; ...` |
+| RED (base CLAUDE.md) | 1 | `[DOD-FAIL] CLAUDE.md line 6 differs from base c4510781 with the blocks of this card` |
+| M1 | 1 | `[DOD-FAIL] CLAUDE.md line 156 differs ...` (candidate line of base line 152) |
+| M2 | 1 | `[DOD-FAIL] CLAUDE.md line 250 differs ...` |
+| M3 | 1 | `[DOD-FAIL] CLAUDE.md line 110 differs ...` |
+| M4 | 1 | `[DOD-FAIL] CLAUDE.md line 338 differs ...` |
+| M5 | 1 | `[DOD-FAIL] CLAUDE.md line 241 differs ...` |
+| M6 | 1 | `[DOD-FAIL] block 6-6 is not closed` |
+| M7 | 1 | `[DOD-FAIL] the block ranges are 6-6,...,221-222,..., expected 6-6,...,222-222,...` |
+| M8 | 1 | `[DOD-FAIL] block 252-323 is not the aidlc template text` |
+| M9 | 1 | `[DOD-FAIL] CLAUDE.md has no line with the [SHIP-MANUAL-RESUME] text that selftest 15s(r) reads` |
+| M10 | 1 | `[DOD-FAIL] CLAUDE.md does not name ReviewModel, which selftest 17z reads` |
+
 ## PR summary
 ### What
 CLAUDE.md now teaches the aidlc loop as the delivery workflow. It names the old scripts that no longer run for new cards, states the plan_ref rule, and carries the current aidlc section.
