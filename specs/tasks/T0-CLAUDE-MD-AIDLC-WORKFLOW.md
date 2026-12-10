@@ -351,6 +351,11 @@ deleted lines in CLAUDE.md, 146 changed lines. Budget 180 (23% headroom). The ca
 ## Attempt evidence
 Attempt 1, goal g-20261210104251-9eb63a, worktree `D:\wt\MyInspection\T0-CLAUDE-MD-AIDLC-WORKFLOW`, branch base 0e4f40e5.
 
+Attempt 2, after the owner amendment d2b609c3 (A1b folded into A1): ff20ca88 merges master into the branch. The merge
+changes only the acceptance list of this card file; CLAUDE.md keeps SHA-256 b89390fa...c9a4 of 11e5da5e. DoD: the full `dod_command` under cmd.exe exits 0 in 223 s
+(`[DOD-PASS] ...`, `[GATE-RESULT] 11 PASS 0.1s`, `[GATE-RESULT] 16 PASS 1s`, `[GATE-RESULT] 14 PASS 212.4s`), and
+`scripts/check-cards.ps1` prints `check-cards: PASS`.
+
 - RED (A4): on 0e4f40e5, CLAUDE.md is the c4510781 file (SHA-256 2700b9af...0322). The node check of the DoD exits 1
   with `[DOD-FAIL] CLAUDE.md line 6 differs from base c4510781 with the blocks of this card`.
 - GREEN: CLAUDE.md built from c4510781 and the 19 blocks, committed as 11e5da5e (SHA-256 b89390fa...c9a4).
@@ -366,8 +371,7 @@ Attempt 1, goal g-20261210104251-9eb63a, worktree `D:\wt\MyInspection\T0-CLAUDE-
 
 | Item | Proof | Result |
 | --- | --- | --- |
-| A1 | DoD node check on the candidate | `[DOD-PASS] CLAUDE.md equals base c4510781 with 19 blocks; block 252-323 is the aidlc template text; ...`, exit 0 |
-| A1b | the same node check, its 15s(r) and 17z text checks; mutants M9 and M10 below | pass on the candidate; M9 and M10 each exit 1 with their line |
+| A1 | DoD node check on the candidate, with its 15s(r) and 17z text checks; mutants M9 and M10 below | `[DOD-PASS] CLAUDE.md equals base c4510781 with 19 blocks; block 252-323 is the aidlc template text; the selftest 15s(r) and 17z texts are present`, exit 0; M9 and M10 each exit 1 with their line |
 | A2 | the section Kept and dropped against `git diff 0e4f40e5 11e5da5e -- CLAUDE.md` | reviewer-verified at R3 |
 | A3 | DoD gates 11, 16 and 14; the gate 15 and 17post runs above | gates 11, 16 and 14 pass in the DoD; gate 15 PASS 698.9s and gate 17post PASS 1050.8s on 11e5da5e |
 | A4 | the RED run above | exit 1, `[DOD-FAIL] CLAUDE.md line 6 differs ...` |
