@@ -3,13 +3,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> EN: The project's resident agent contract — the always-loaded index of file-placement and naming conventions, hard boundaries, key invariants, and the R1–R5 delivery workflow that every Claude Code session must follow; details live in `docs/` and `specs/`.
+> EN: This file is the resident agent contract that every Claude Code session loads. It indexes file placement, naming, hard boundaries, key invariants and the delivery workflow (the aidlc loop). Details live in `docs/` and `specs/`.
 
 **MyInspection** · MyInspection。**本文件是索引**：架构/契约/任务卡/验收细节见 `docs/` 与 `specs/`。
 
-> **首次到岗（入口指针）**：做新活时说出启动触发语「根据脚手架，…」，会命中 `UserPromptSubmit` 钩子
-> `route-new-work`（`.claude/hooks/route-new-work.ps1`）——它先和你确认规模档位（T0/T1/T2，见
-> `scripts/_config.ps1` 的 `ProjectTier`），再按深度路由到对应交付链，不默认一律上全套流程。
+> **Entry pointer**: new work starts with `aidlc goal new "<request>"`, which routes it by size and kind (section AI-native SDLC (aidlc) below).
+> The trigger phrase `根据脚手架` still fires the `UserPromptSubmit` hook `route-new-work` (`.claude/hooks/route-new-work.ps1`). Its size question (`ProjectTier` in `scripts/_config.ps1`) and its funnel skills can help shape an idea.
+> Its injected text still sends cards to `task-loop` and R1-R5. Run cards through the aidlc loop instead.
 
 ## 文件放置约定（强制）
 - **禁止在仓库根随意新建文件**；按用途归入对应目录（每个目录有 `README.md` 提示放什么）：
@@ -43,7 +43,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **复用 > 新造**：已有命名体系覆盖的场景，必须沿用；确需新增一类工件命名时，**先在本表登记一行 + 指明机检来源**，再使用。
 - **禁止新建顶层目录**：根目录条目白名单由 `scripts/selftest.ps1` 的 `$RootAllow` 机检；要加目录先改白名单并在上表/放置约定登记。
-- 分支名与 worktree 名**不另起**——一律由任务卡 id 派生（`task.ps1` 据 id 定位，卡内 branch/worktree 字段仅作展示，漂移会被 `check-cards.ps1` 拦）。
+- Branch and worktree names are never chosen by hand. Both come from the card id: branch `<ID>` and worktree `<worktreeRoot>\<ID>` (`worktreeRoot` in `aidlc.config.json`), as the aidlc PREPARE directive names them. A card's `branch` and `worktree` fields are display only, and `check-cards.ps1` rejects drift from the id.
 
 ### 代码与接口命名（下游业务码 · 每类只认一种，禁止混用）
 > 给 AI 编码 agent 的确定性契约：每个类别**只有一个**规范选择、沿用生态惯例，**不在同一项目里换着用**（命名随机漂移正是要根除的）。
@@ -72,16 +72,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lessons) is in `docs/DELIVERY-LOG.md`, newest first. Each card under `specs/tasks/` records its own status.
 
 ## 权威文档（按序读）
-1. `docs/DEVOPS-WORKFLOW.md` — worktree+TDD+Codex评审+文档同步 闭环（操作手册）
+1. `docs/DEVOPS-WORKFLOW.md`: operating manual of the scaffold workflow (`task.ps1`, `review.ps1`, `post-merge.ps1`). New cards follow the aidlc loop (section Delivery workflow). The manual still documents the scripts that stay as tools.
 2. `docs/LICENSE-POLICY.md` — 依赖许可硬规则
 3. `docs/SECURITY.md` — 机密/边界/评审闸门的安全约定
 4. `docs/LESSONS.md` — 自净化经验系统（三层 + 闭环；总账 `docs/lessons/LEDGER.md`，操作器 `scripts/lessons.ps1`，`lessons` skill）
 5. `specs/` — 任务卡（计划的可执行投影；`specs/README.md` 有格式与依赖图，**及「建新项目时评估外部 spec 套件」referral**：本项目需求若需更重的独立 spec 纪律，先评估 spec-kit / OpenSpec、取契合做法作可选叠加层，保持计划=唯一真相源）
 6. `docs/IDEA-TO-PLAN.md` — 想法→计划**前置漏斗**总览（3 步：1-brief 理需求 → 2-options 搜选型 → 3-plan 写计划；非技术也读得懂）+ **按规模档位表**（T0 极简/T1 标准/T2 完整，建议跳过哪些链；`_config.ps1` 的 `ProjectTier` 是软提示），配 `docs/SCOUT-OPTIONS.md`（第二步搜现成方案+评可行性+选 base，方法 harvest 自 Superpowers+gstack）；规划 harness（第三步引擎）细节见 `docs/PLAN-FORGE.md`（想法→审计→拆卡 多 Agent 流水线）
 7. `docs/HANDOFF.md` — 会话交接标准（planning-with-files 三件套 + 零歧义 HANDOFF 块；和 AI agent 跨 session 接力的硬契约）
-8. `docs/QUALITY-RUBRIC.md` — R3 Codex 评审的判定 rubric（反「自我夸奖/自我开脱」：不确定即 block、每条 reason 给证据）
+8. `docs/QUALITY-RUBRIC.md`: the R3 rubric of the scaffold workflow (`review.ps1`): block when unsure, and give evidence for every reason. The aidlc R3 reviews under `REVIEW.md`.
 9. `docs/HARNESS-REVIEW.md` — 随模型变强**给脚手架做减法**的仪式（逐闸门 stress-test 其假设）
-   - 配套解读：`docs/HARNESS-LIFECYCLE-AND-R3-DIAGNOSIS.md` — 本项目需求→设计/技术债→任务卡→R1–R5→PR/merge 的逐步说明，以及 PR #20 的 R3 耗时证据与改进点；**非第二真相源**，冲突时仍以本索引中的权威合同/脚本为准
+   - Companion reading: `docs/HARNESS-LIFECYCLE-AND-R3-DIAGNOSIS.md` walks through the scaffold workflow step by step (requirement, design and tech debt, card, R1-R5, PR and merge) and holds the R3 timing evidence of PR #20. It is a record, not a second source of truth. Where it conflicts, this index and the aidlc loop decide.
 10. `docs/references/` — 喂给 agent 的依赖文档层：**静态** `*-llms.txt` +（当前默认）**动态** Context7 MCP（按**实际 pinned 版本**取实时 API 文档，治「模型幻觉过时/错版本 API」；根 `.mcp.json` 已声明）；「不在上下文里=对 agent 不存在」。索引/用法见 `docs/references/README.md`；自带 `uv-llms.txt`
 11. `specs/tech-debt-tracker.md` — 技术债追踪（持续小额还债，非周期大修）
 12. `docs/PROJECT-BRIEF-TEMPLATE.md` — 产品简报模板（规划上游：what/why；由 `shape-idea` skill 即漏斗第一步产出，照 `docs/PLAN-TEMPLATE.md` 手工扩写成 PLAN）
@@ -102,26 +102,30 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 25. `docs/PREREVIEW-PROTOCOL.md` — PR review v2 阶段 1a **建议性发现包**的人读协议：规范顺序、进包内容与两个 worker 各自可见面、worker 命令契约、记录/覆盖形状（契约本体 = `specs/prereview-record.schema.json`）、发现分类 C1–C7、20 个 `[PRE-…]` 状态码表（与 schema 枚举双向锚定）、首次真跑清单、link-r3/recall 与 1a 检查点；1b 只留状态码行 + 指针段。codex R3 仍是唯一合并闸、包不进其提示词
 26. `docs/DELIVERY-LOG.md`: per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lessons), newest first, moved verbatim out of this file.
 
-## 开发工作流（每张任务卡，详见 docs/DEVOPS-WORKFLOW.md）
-单卡闭环：`scripts\task.ps1 -TaskId <ID> -Phase start|ship|cleanup`
-- **R1 worktree**：每卡建 `<WorktreeRoot>\<ID>` 隔离分支（.venv/node_modules 每树独立、gitignored）
-- **R2 TDD**：先写失败测试→实现到绿→重构；契约测试 mock 必 100% 过
-- **R3 pre-push + PR/Codex 评审代替人工**：ship 在 push 前依次强制 DoD、verify、范围、许可、防泄露与**真实 diff 预算闸**；随后 `review.ps1` 按 `docs/QUALITY-RUBRIC.md` 判（注入 rubric + 反自我开脱立场），出 `{verdict:pass|block}`→回贴 `codex-review` 状态；
-  规则集要求 `required`（CI fan-in）+`codex-review` 双绿；本项目 `ReviewGate='required'` 同时由 review.ps1 退出码本地强制；**阻断态可诊断**——「跑完了但读不出可用裁决」分四态各带 ASCII 状态码 + 恢复路由（见 rubric §5），拒答原文另存 `.review/(分支名).raw.txt`
-  - **评审者的模型/档位钉在 `scripts/_config.ps1`**（`ReviewModel`/`ReviewEffort`，留空=后端默认）：别让**用户级**
-    `~/.codex/config.toml`（GUI 可改）决定本项目合并闸的生死——它一旦被改成当前 CLI 不支持的模型，R3 对所有 PR 都会 fail-closed block
-- **CI 触发形态**：`ci.yml` 跑 `[main, master]` push+PR；必需检查 `required` 汇总 `verify` 等所有 CI 作业，`codex-review` 是独立 R3 状态。`scaffold-selftest.yml` 跑默认分支 push、每日定时和手动 canary，不在 PR 上运行；两种 OS 的分片及超时以该文件矩阵为准，并集覆盖完整 17 闸（8.2d/8.2e/8.2h 校验）。元层改动合并前仍须本地全量 selftest，另由卡 DoD + verify + R3 守门。
-  **push 侧是事后检测、不是 push 前强制**——提交落地后才跑；free+private 无可强制规则集时，它保证直推提交**败即显式变红**（防泄露闸尤需事后可见：发现了才能轮换密钥）。
-  push 前的真强制只有两层：`gh-bootstrap.ps1` 装的本地 pre-push 钩子（仅覆盖装了钩子的克隆）、服务端规则集（需 Pro/public）
-- **R4 测试卫生**：mutation-survivor 法剪枝冗余测试（每卡 `hygiene` 字段）
-- **R5 文档同步**：合并后立刻更新 CLAUDE.md/README/卡片 status（每卡 `doc_sync` 字段）；机械部分用 `scripts\post-merge.ps1 r5`（三段 prose 由调用方写成文件，脚本在 origin 新切的 worktree 里落位、开 PR、CI 通过即合并），PR 未合并就关闭的卡用 `post-merge.ps1 retire` 退役（同样 CI 通过即合并），卡分支用 `post-merge.ps1 prune` 清理
+## Delivery workflow (each card)
+Cards run through the aidlc loop: skill `.claude/skills/aidlc-loop/SKILL.md`, the commands of the section AI-native SDLC (aidlc) below, and the settings in `aidlc.config.json`.
+- **Not run for new cards**: `scripts\task.ps1 -Phase start|ship|cleanup`, `scripts\review.ps1`, and `scripts\post-merge.ps1 r5` and `retire`. `docs/DEVOPS-WORKFLOW.md` and `docs/DELIVERY-LOG.md` keep the record of that scaffold workflow. The other scripts stay as tools, for example `scripts\verify.ps1` (the CI E2E verify gate), `scripts\check-cards.ps1` (a CI step), `scripts\selftest.ps1` and `scripts\post-merge.ps1 prune` (deletes merged card branches; see section 执行边界).
+- **Tier S and scaffold-core cards**: the aidlc-loop skill rule "Tier S / scaffold-core => task-loop" (`card-loop.md` PREPARE, `arc.md`) does not apply here. Every new card runs through the aidlc loop and ships on the `github` path.
+- **Plans**: a card's `plan_ref` names a Markdown file under `plans/` or `docs/plans/`, the only plan sources the aidlc context pack reads (owner ruling, AIDLC issue 947). A card whose design lives elsewhere, such as `specs/`, `docs/adr/`, `context/DESIGN.md` or `docs/TASK-BOARD.md`, gets a plan under `plans/` that points to that design. `plans/app-boundary-assembly.md` is the example. `aidlc cards validate` refuses any other `plan_ref` on a card that is not merged or superseded (`[CARD-PLAN-REF]`).
+- **Worktree**: code changes happen in the card worktree, never in the main checkout.
+- **TDD**: write the failing test first, make it pass, then refactor; contract tests with mocks pass 100%. aidlc runs the card's `dod_command` through the platform shell (cmd.exe on Windows). `aidlc card attempt` records the RED and DoD receipts.
+- **R3 review**: `aidlc review r3 <ID>` runs `formalReview` of `aidlc.config.json` under `REVIEW.md`: Codex `gpt-6-astra`, and `claude-opus-5-5` only while Codex is held on quota. The argv pins the model, so a user-level `~/.codex/config.toml` cannot change it. A missing or malformed verdict blocks the ship. `preReview.command` is empty, so no R2 pre-review runs. `ReviewModel` and `ReviewEffort` in `scripts/_config.ps1` pin only the reviewer of `scripts\review.ps1`; aidlc does not read them.
+- **Ship**: on the `github` ship path aidlc pushes branch `<ID>` and opens the PR with the card's `## PR summary` as its text. It squash-merges the PR after the check `required` concludes success, every other reported check ends success, neutral or skipped, and the R3 verdict binds the candidate.
+- **Closure**: `aidlc card close <ID>` records the closure steps, and the session commits the card's `status: merged` on master. `aidlc card close --lesson` appends at most one line to `docs/LESSONS.md`, only when a review block or an incident taught a rule the playbook did not state; otherwise `--skip-lesson` records why. PREPARE reads `docs/LESSONS.md` once per card. Past lines are never rewritten.
+- **Old `doc_sync` steps**: closure does not update `docs/TASK-BOARD.md`. A `doc_sync` value that asks for the TASK-BOARD row, a CLAUDE.md current-stage line or `post-merge.ps1 r5` belongs to the scaffold workflow, and the session does not do it.
+- **CI**: `ci.yml` runs on push and pull request for `[main, master]`; a push that changes only `.md` files or `docs/` skips it. The required check `required` aggregates the `verify` job. `scaffold-selftest.yml` runs on a default-branch push to its paths, daily and as a manual canary, never on a pull request. Its matrix sets the shards and timeouts of both OSes, and their union covers all 17 gates (checks 8.2d, 8.2e and 8.2h). A meta-layer change still needs a full local selftest before merge, besides the card DoD, verify and R3.
+  The push trigger detects after the fact; it does not block a push. Without an enforceable ruleset (free private repository), a failing direct push turns red. This matters most for the secret-leak gate: a leaked key must be found before it can be rotated.
+  Only two layers enforce before a push: the local pre-push hook that `gh-bootstrap.ps1` installs (only in clones that have it) and a server-side ruleset (needs GitHub Pro or a public repository).
+- **Test hygiene (R4)**: prune redundant tests by surviving mutants (each card's `hygiene` field).
+- **Where this repository differs from the template**: the section AI-native SDLC (aidlc) is the generic aidlc text. Here a card's `dod_command` runs the checks that card names; it runs a typecheck only when the card names one. For a PR that `scripts/ci-docs-scope.ps1` classifies as docs-only, CI skips Pytest, the Gradle build, the license gate and E2E verify; the card checks and the secret-leak gate still run.
+- **Older text**: a Tier-1 lesson (section 经验铁律) or another section that names `task.ps1`, `review.ps1`, ship rounds or a review outside the configured gates describes the scaffold workflow. For new cards, the aidlc loop and the hard limits of the section AI-native SDLC (aidlc) decide.
 - 一次性建仓：`scripts\gh-bootstrap.ps1`（建仓 + main 规则集加固；**仅 `_config.ps1` 配置的个人账号**；推送前转调防泄露闸）
 - 变 public 前防泄露：`pwsh scripts\check-secrets.ps1 -Strict` 须全绿——核心数据库/密钥/凭据须既被 gitignore、又**未被 git 追踪**（已追踪 → `git rm --cached`，gitignore 救不了已追踪文件）。模式集单一真相源，`gh-bootstrap` 复用之；见 `docs/SECURITY.md`
 
-### 交付层（脚本 + Skill + Hook，详见 docs/DEVOPS-WORKFLOW.md §7）
-- **脚本**=确定性 substrate（CI/人/Claude 同闸门）；**`.claude/skills/task-loop`**=自动触发并驱动闭环（包装脚本）；
-  **`.claude/hooks/guard-frozen.ps1`**（PreToolUse）=拒绝编辑冻结物（见 `scripts/_config.ps1` FrozenPaths）；
-  **codex** 插件=唯一 R3 评审者。说「ship <ID> / 做下一张卡」即触发 task-loop skill。
+### Delivery layer (scripts, skills and hooks)
+- **Scripts** are deterministic, and CI, people and Claude run the same scripts. **`.claude/skills/aidlc-loop`** drives a card ("do or ship <ID>"). **`.claude/skills/task-loop`** drives the scaffold workflow and is not used for new cards.
+  **`.claude/hooks/guard-frozen.ps1`** (PreToolUse) refuses edits to frozen paths (`FrozenPaths` in `scripts/_config.ps1`).
+  **Codex** is the R3 reviewer that `aidlc review r3` calls; `formalReview` also names its quota fallback.
 - **`.claude/skills/shape-idea`**=想法→计划漏斗**第一步（1-brief）**：AI 自驱**发散→收敛**——发散(做加法：web 搜+社交/论坛 挖痛点/竞品/跨域/What-if → 机会地图)，收敛(做减法：KANO/MoSCoW 排序 → 砍伪需求 → MVP → 用户故事+验收标准) → 写 `_local/1-brief.md`。**适配 AI 不适配人**：AI 干活、人只在两个闸口定方向。说「我有个想法 / 帮我理需求 / brainstorm」即触发；批准后进第二步 `scout-options`。总览见 `docs/IDEA-TO-PLAN.md`。
 - **`.claude/skills/grill-design`**=漏斗**第三步写 PLAN 前**的设计决策交互式拷问:沿设计决策树**一次一问、每问给推荐、消解依赖**,把技术设计(数据模型/契约/状态机/模块边界/错误路径)敲定再落 `PLAN-TEMPLATE` → `plan-forge`。介于 shape-idea(需求层)与 plan-forge(自动审计)之间,减少 `fix-first` 往返。说「grill / 拷问设计 / 写计划前敲定设计」即触发。
 - **`.claude/skills/lessons`**=自净化经验系统（遇复发问题先查、解决后入账、自动提纯/封顶）；说「复盘/这个坑/经验」即触发。
@@ -151,7 +155,7 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 - **验收总闸门**：`scripts\verify.ps1`（确定性、无网络跑通最小闭环）
 - **工作流自检**：`pwsh -File scripts\selftest.ps1`；本地跑完整 17 闸，`-Parallel` 按矩阵分片并行；CI canary 用 2 OS × 5 片。任务卡可选定向检查作 DoD，但不能替代 Tier-S 完整验收。
   `-TaskId <id>` 按卡分级验收：卡从脚本自己探测的基线提交读取（`[SELFTEST-TASKID-BASE]`；脚本没有 `-Base` 参数），按卡的 tier 与 `[GATE-MAP]` 选闸：Tier S 跑全量；Tier 1 跑底座闸加改动路径命中的路由行（有 `.ps1` 改动再加闸 7），有改动路径没有路由行、或一条改动路径也取不到时升级为全量；Tier 0 恒为底座闸、不升级。Tier 0/1 的结论是 `[SELFTEST-TIER-PASS|FAIL]`，与 `-Only`/`-Parallel` 互斥。它测的是被调用那份脚本所在的检出，卡的证据须从卡 worktree 里那份跑（L344）。省略 TaskId 保持完整默认覆盖。
-- **范围检查**（核「改动 ∈ 卡 allow_paths」；与 ship 范围闸共用判定核 `scripts/_scope.ps1`，越界/不可判即非零退出，**不自动 fetch**）：**诊断式**（不承担绑定）`pwsh -NoProfile -File scripts\check-scope.ps1 -TaskId T1-FOO -Base master`（`-Local` 判本地那棵）；已推送状态的手工恢复可按 `docs/DEVOPS-WORKFLOW.md` 完整式做诊断和修复后自查，但最终交付不得裸跑 review/checks/merge，必须执行 `-NoAutoMerge` 打印的 `[SHIP-MANUAL-RESUME]` 命令，重新进入同一 `task.ps1 -Phase ship`，由 fresh R3、精确 CI workflow/run-attempt/PR/jobs 身份、终局 base/head/OID 快照和受保护合并腿共同裁决。
+- **Scope check** (changes within the card's `allow_paths`; decision core `scripts/_scope.ps1`; exits non-zero when out of scope or undecidable; never fetches): diagnostic `pwsh -NoProfile -File scripts\check-scope.ps1 -TaskId T1-FOO -Base master` (`-Local` checks the local tree). `aidlc review r3` refuses to dispatch a candidate that changes a path outside `allow_paths`. A scaffold-workflow card stopped by `-NoAutoMerge` finishes only through the `[SHIP-MANUAL-RESUME]` command it printed: the same `task.ps1 -Phase ship`, decided by fresh R3 and the exact CI workflow/run-attempt/PR/jobs identity (`docs/DEVOPS-WORKFLOW.md`).
 - 依赖许可扫描（加/升级依赖后必跑）：`pwsh -File scripts\check-licenses.ps1`
 
 ## 架构大图
@@ -160,7 +164,7 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 | 路径 | 职责 |
 |---|---|
 | `docs/inspection-app-requirements.md` | **需求真相源**（[定]=已决定 / [待]=需确认 / [验]=需 spike） |
-| `docs/adr/0001–0004`、`docs/adr/0006-offline-security-backup-hardening.md` + `docs/TASK-BOARD.md` | 设计决策 + 任务/模型路由总表（状态以卡为准） |
+| `docs/adr/0001–0004`, `docs/adr/0006-offline-security-backup-hardening.md`; `docs/TASK-BOARD.md` | Design decisions; the task and model routing table of the scaffold workflow, last changed 2026-11-27 (each card records its own status) |
 | `android/core/` | **纯 JVM 领域**：model / db(SQLDelight ★) / template / compliance / report / backup / canon ★ |
 | `android/app/` | Android 薄壳：Compose UI · CameraX · SAF · 听写（产品 V2）· PdfDocument 渲染 · WorkManager |
 | `configs/compliance/` | 可更新的 NZ 合规规则配置（不硬编码；schema 含 entryPurpose，ADR-0004） |
@@ -210,16 +214,16 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 - **完成与词义（防自评漂移）**：「完成」**只有一个定义 = 机检闸通过**（DoD / verify / selftest），自评「看起来好了」不算数；「清理/重构」= 行为不变且闸门前后皆绿；执行中偏离计划 → 取保守选项、记录缘由后继续；maker 与 checker（如 R3 评审）同一争点**两轮互不认可即停**、排队人裁，别无限迭代讨好评审。
 - **先停下确认（难逆或范围变更）**：删远端分支/仓库（例外：`post-merge.ps1 prune` 删唯一 PR 已 MERGED 且远端 tip 仍等于该 PR head 的分支，带 lease；用户 2026-09-25 裁定）、改仓库可见性（private→public）、改 GitHub 规则集、
   卡片 `allow_paths` 之外的批量删除、动 `FrozenPaths` 冻结物（走版本评审）；**新增运行时依赖**（先提案用途/许可/更简替代，过许可闸再落 lock）；**单次提交超大 diff**（约 >200 行）而任务未明示该规模。
-- **别的会话持有的工作（L218）**：开工、续接、拆卡或改卡前跑 `scripts/live-work.ps1 -TaskId <id>`，reset、clean 或删除 worktree 前跑 `scripts/live-work.ps1`；报出另一会话 48 小时内的改动就停下问用户由哪个会话持有，不接手、不重置、不拆它。`task.ps1 -Phase start` 遇重叠即停（`-TakeOver` 只在用户同意后用；探针失败时不放行）。PreToolUse 的 dirty-worktree 钩子（`.claude/hooks/guard-dirty-worktree.ps1`）在它认出的丢弃类 git 命令（reset --hard、checkout -f、restore、clean -f、stash 等，清单见其头注）落到有未提交改动的 worktree 前先问用户（clean -x/-X 连被忽略的文件也计入）；它只问不拒，与 guard-frozen 一样尽力而为，不是闸。
+- **Work held by another session (L218)**: before you start, resume, split or edit a card, run `scripts/live-work.ps1 -TaskId <id>`. Before a reset, a clean or a worktree deletion, run `scripts/live-work.ps1`. If it reports a change by another session in the last 48 hours, stop and ask the user which session holds the work. Do not take it over, reset it or split it. The PreToolUse dirty-worktree hook (`.claude/hooks/guard-dirty-worktree.ps1`) asks the user before a discarding git command that it recognizes runs in a worktree with uncommitted changes. Its header comment lists those commands (reset --hard, checkout -f, restore, clean -f, stash and others); for clean -x and -X, ignored files count too. The hook asks and never refuses; like guard-frozen, it is best effort, not a gate.
 - **反模式抑制（未经请求不做）**：不做防御性备份（`*.bak`/backup 分支/副本文件）；不重开用户已定的决策；
   任务外重构/清理见通用编码纪律 3/4。可逆且属原任务的动作直接做，别停下要许可。
-- **无 R3 直接合并的范围（用户 2026-09-25 裁定）**：post-merge.ps1 r5 开的 R5 文档同步 PR 只能改本卡卡片、本卡的 docs/TASK-BOARD.md 行、CLAUDE.md「当前阶段」节内的新增行；post-merge.ps1 retire 开的退役 PR（用户 2026-09-26 裁定）只能把指名卡片的 status 改为 merged 并在其后加一行 superseded_by、在该卡末尾追加一节、改该卡的 docs/TASK-BOARD.md 行；越界即 [POST-MERGE-SCOPE]，不推送。
+- **Merge without R3 (owner rulings 2026-09-25 and 2026-09-26)** covered only the r5 and retire PRs of `post-merge.ps1` (scope in its header comment, refusal `[POST-MERGE-SCOPE]`). The aidlc loop opens neither, and every card PR merges only after R3.
 
 ## 约定
 - 路径用 `pathlib` 绝对路径；subprocess 用参数列表 + 显式 UTF-8、禁拼 shell；错误分 retryable/non-retryable。
 - **调用第三方库 API 前，按实际 pinned 版本核验用法**（Context7 MCP 取该版本文档 / 或读 `docs/references/*-llms.txt`），别凭记忆写过时/幻觉 API；R3 评审维度 #15 查版本不符。工具无关（L26）：标准=按 pinned 版本核验，Context7 是当前默认取文档实现，可换。详见 `docs/references/README.md`「动态 reference」。
 - 提交前过 review 闸门；任务卡 DoD = 命令 + 退出码 + 断言。
-- **GitHub 操作仅限 `scripts/_config.ps1` 配置的个人账号**（禁组织账号）：`scripts/_guard.ps1` 在每次 gh 操作前校验。
+- **GitHub operations use only the personal account set in `scripts/_config.ps1`** (never an organization account). The scaffold scripts check it through `scripts/_guard.ps1` before each gh call. aidlc does not run that check; its gh calls use the active `gh` account.
 - 遇到反复出现/曾卡死的问题，先 `pwsh scripts\lessons.ps1 search <关键词>` 查经验；解决后 `add` 回总账。
 - **提交不加任何 `Co-Authored-By` / AI 署名**；commit message 只写改动本身（含敏感字样或多行走 `git commit -F`，见 L2）。
 - 不在仓库根/各处留生成物或临时文件：`.venv/`/`.pytest_cache/` 等已 gitignore；临时核验文件放 `.secrets/`（gitignored）用完即清。
@@ -229,12 +233,12 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 > 两个模型共用下面「工作准则 / 约定 / 经验铁律」，只是侧重不同——LLM 反复犯同样的错，靠这些规则拦住。
 - **Opus**（`claude-opus-5-5`）= 想 / 架构 / 评审：规划 · 难逆决策 · 硬调试 · pre-merge 判断。陷阱 = 过度构建 → 重「工作准则」的极简 / 可追溯两关。（**`claude-opus-4-8` 未退休 = 兜底席位**：Fable 5.1、Fable 5、Opus 5.5 与 Opus 5 都带安全分类器，被拒后官方默认回退**按类目**改道（无推荐兜底的类目拒答维持），四者共用的官方 refusals-and-fallback 页示例选中的就是它——映射按类目而定且会变，**读响应里的 `fallback` 块判断接手者、别写死**。别把 4.8 当废档删，也别把 Opus 5 篇当废档：它是 Opus 5.5 差异页的基线层。）
 - **Sonnet**（`claude-sonnet-5`）= 实现 / 验证：规格清晰的活 · 批量编辑 · 测试 · 机械重构 · 对真源核 API。陷阱 = 没读就写 → 重「先想后写」「目标驱动执行」。
-- **Fable 5**（`claude-fable-5`）= 长自主/多卡运行：独立子任务派并行子代理、主线继续干；ship 前 fresh-context 证据审计（见 task-loop 4.7）；经验一律落 lessons 链。**只在**多卡弧 / 耗时超单会话 / 需自主拆解的模糊 scoping 才上 Fable，规格清晰的例行活留 Sonnet（贵档，别拿它烧 Sonnet 稳做的活）；何时派/长命子代理复用见 docs/references/claude-fable-5-prompting-llms.txt。
+- **Fable 5** (`claude-fable-5`) = long autonomous or multi-card runs: it sends independent subtasks to parallel subagents while the main line continues, and every lesson goes into the lessons chain. Use Fable **only** for a multi-card arc, work longer than one session, or vague scoping that needs autonomous breakdown. Routine clear-spec work stays with Sonnet, because Fable costs more. When to dispatch and when to reuse a long-lived subagent: `docs/references/claude-fable-5-prompting-llms.txt`. The pre-ship evidence audit of task-loop step 4.7 does not run for new cards: the aidlc loop reviews a candidate only through its configured gates.
 - **大体量只读消化不进主上下文**（标准=上下文隔离，工具无关）：超长日志/构建输出/PDF/截图先在隔离上下文消化、只回传摘要/结论（**如**派子代理或第二便宜模型），别直接灌主上下文。
-- **effort 杠杆**：例行模型在环步骤跑低 effort（Fable 低 effort 常超旧模型 xhigh），最吃能力的活才 xhigh；**循环/重试体内封顶 high**——xhigh 只给一次性评审/最难单点，别放进 loop 反复烧。**Opus 5.5 做代码评审从 `medium` 起**（官方测试中它的 `medium` 在编码与知识工作 eval 上已追平或超过 Opus 5 的 `high`，早期测试者另报告其评审更强、误报更少；且同档想得更多）：Tier-S 或安全面改动可上 `high`，`xhigh`/`max` 只给测到收益的活（见 task-loop「回合何时结束」）；Codex R3 的档位另由 `_config.ps1` 的 `ReviewEffort*` 管。
+- **Effort**: routine model-in-the-loop steps run at low effort (Fable at low effort often beats older models at xhigh); only the most demanding work runs at xhigh. **Inside a loop or retry body the cap is high**: xhigh is for a one-off review or the hardest single point, never for a step a loop repeats. **Opus 5.5 code review starts at `medium`**: in official tests its `medium` matched or beat the `high` of Opus 5 on coding and knowledge-work evals. Early testers also report stronger reviews with fewer false positives, and at the same level it thinks more. A Tier-S or security-surface change may use `high`; `xhigh` and `max` are only for work with a measured gain (task-loop skill, section 回合何时结束). The Codex R3 effort is `formalReview.effort` in `aidlc.config.json` (default `medium`).
 - **交接**：Sonnet→Opus 遇真歧义 / 重大决策 / 两次没修好的 bug；Opus→Sonnet 计划已清、活变机械；Fable→Opus 撞真难逆架构判断、Fable→Sonnet 把规格清晰子任务派子代理，活长成多卡弧则 Opus/Sonnet→Fable 上交。solo 时先按 Opus 想、再按 Sonnet 做，活超单会话/多卡就升 Fable 自驱。
-- **独立评审闸仍是 codex R3**（第二独立模型，非 Opus 自评 · L26；实现见 `review.ps1`）。**子代理模型路由按任务性质选档，别一档到底**：`gpt-5.6-sol` = 商用级实现 · 架构决策 · 安全评审 · 终审（**R3 合并闸即钉此档**，安全面不降档）；`gpt-5.6-terra` = 仓库探索 · 文档通读 · 大体量只读消化（配合上条「只回传结论、不灌主上下文」）。**不设小模型快档**：小模型核验深度不适配闸门/安全面，小而明确的活留 Sonnet 低 effort，或仍走 `gpt-5.6-sol`。派工形态（含 Windows 上 `.ps1` shim 坑）见 `docs/DELIVERY-CHAINS.md`「Codex 子代理派工」。
-- **本项目执行舰队（性价比路由；每卡首选/备选/effort 的真相源 = `docs/TASK-BOARD.md`）**：DeepSeek V4 Pro = 默认工作马（规格清晰/机械卡，最高性价比）；Opus 5 = 设计重/新颖单点（相机、PDF composer、加密格式）；Sonnet 5（max effort）= 标准 Compose 界面/中档逻辑；GPT-5.6 Terra = 中档替补 + 大体量只读消化；GPT-5.6 Luna Max = 轻档内容/交叉复核；**GPT-5.6 Sol = R3 评审席（`_config.ps1` 已钉），原则上不作同卡作者，保评审独立**。执行时把卡内「上下文包」整段喂给执行模型。
+- **The independent review gate is still Codex R3** (a second, independent model, not Opus reviewing itself, L26), run by `aidlc review r3` with the model pinned in `formalReview` of `aidlc.config.json`. Only while Codex is held on quota does the `formalReview` fallback, Claude Opus 5.5, review instead. **Route subagents by the kind of task, not one tier for everything**: `gpt-5.6-sol` = production-grade implementation, architecture decisions, security review and final review (no lower tier on a security surface); `gpt-5.6-terra` = repository exploration, reading docs through and large read-only digestion (with the item above: return only conclusions, do not flood the main context). **No small fast tier**: a small model does not check deeply enough for gates or security surfaces. Small clear work stays with Sonnet at low effort, or still goes to `gpt-5.6-sol`. Dispatch forms, including the `.ps1` shim trap on Windows: `docs/DELIVERY-CHAINS.md`, section "Codex 子代理派工".
+- **Execution fleet of this project** (cost routing): DeepSeek V4 Pro is the default workhorse for clear-spec or mechanical cards, at the best cost. Opus 5 takes design-heavy or novel single points (camera, PDF composer, encryption format). Sonnet 5 at max effort takes standard Compose screens and mid-level logic. GPT-5.6 Terra is the mid-level backup and digests large read-only input. GPT-5.6 Luna Max takes light content and cross-checks. `docs/TASK-BOARD.md` holds the per-card first choice, backup and effort of the scaffold workflow, last changed 2026-11-27. The aidlc loop does not read that routing: the session builds a card, or an arc starts an `implementer` subagent with the `run-card` directive (`.claude/skills/aidlc-loop/arc.md`). **The R3 reviewer never writes the card it reviews**, so the review stays independent.
 - **模型专属提示词细则（按需 Read，非每轮常驻）**：给某个具体 Claude 模型调提示 / 写它面向的 skill·hook·rubric 时，**指名 Read** `docs/references/claude-<model>-prompting-llms.txt`（`opus-5-5`，连同其基线 `opus-5` 一起读 / `sonnet-5` / `fable-5`；`opus-4-8` = 回退兜底档，配回退链或排查换模型作答时读）+ 跨模型 `claude-prompting-best-practices-llms.txt`；Console 侧模板/改进器见 `claude-prompting-tools-llms.txt`。这是「动态按对应模型加载对应提示词」的落地——静态 vendored、按需取，随模型出新版刷新（索引见 `docs/references/README.md`）。会话式改 prompt 入口见 `.claude/skills/improve-prompt`（贴 prompt 即改）。
 
 ## 工作准则
@@ -243,7 +247,7 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 - **方法论/标准优先于工具**：定义能力/流程时写**方法论 + 标准**（工具无关），具体 skill/agent/工具作**举例 / 按需 / 当前默认**（如·若装·可选），可随时搜更优替代而不破坏定义、并把新选择记进经验库。自检：工具没了这条标准还成立吗？
 - **目标驱动执行**：把命令式任务改写成可验证目标（「修 bug」→先写能复现的失败测试再让它通过）；多步任务先列 `[步骤]→验证:[检查]` 再逐步推进。
 - **声明完成前先过两关**：① 每行改动可追溯到需求（顺手的无关编辑删掉）；② 资深工程师会不会嫌过度设计（会就简化）。
-- 默认走 R1–R5 闭环与 `task-loop` skill；编码在 worktree 内做，权威闸门是 `task.ps1`+`review.ps1`+`verify.ps1`。
+- Work runs through the aidlc loop (skill `aidlc-loop`), and code is written in the card worktree. The gates are the card DoD, `aidlc review r3` and the CI check `required`, which aggregates the `verify` job. Its E2E `scripts\verify.ps1` step runs unless `scripts/ci-docs-scope.ps1` reports the change as docs-only.
 - 并行工具调用时把只读诊断与写操作分批（L1）；触碰冻结契约会被 `guard-frozen` 钩子拒绝（需演进走版本评审）。
 
 ---
@@ -266,6 +270,8 @@ Skill: `.claude/skills/aidlc-loop/SKILL.md`. Review policy: `REVIEW.md`.
 - `aidlc audit verify --goal <id>`     journal chain, operations, manifest, level
 - `aidlc release start --goal <id>`     release attempt for the target set by `aidlc goal new --target`
 - `aidlc monitor check --bands bands.yaml --data <file>`  control bands -> intent
+- `aidlc orch`                         orchestrator directive: lanes, items, holds (skill `orch`)
+- No `aidlc` on PATH: run `node <aidlc checkout>/bin/aidlc.js` in its place, or `npm link` in that checkout; `aidlc init` prints the path.
 
 ### Artifact chain (each stage commits what the next consumes)
 intent/<slug>.md -> specs/<slug>.md -> plans/<slug>.md -> specs/tasks/<id>.md
@@ -275,16 +281,15 @@ projection. Findings from monitoring re-enter as intent.md.
 
 ### Verifying your work
 - Test: the card's `dod_command` runs the typecheck and the card's own
-  tests, all green; never skip or delete a failing test. The full suite and
-  the build run in CI on every candidate; run them locally only when the
-  change can break them in a way the card's tests cannot show.
+  tests, all green. The full suite and the build run in CI on every
+  candidate; run them locally only when the change can break them in a way
+  the card's tests cannot show.
 - Lint: zero warnings where a lint gate exists.
-Paste the DoD output before reporting a task complete. If a test fails, fix
-the code, not the test. The card machine refuses SHIP without a DoD
-receipt; the Stop hook only reminds.
+Paste the DoD output before reporting a task complete. The card machine
+refuses SHIP without a DoD receipt; the Stop hook only reminds.
 
-### Hard limits (no exceptions)
-- Never weaken, skip or delete tests to go green; that is a failure, not a fix.
+### Hard limits
+- Never weaken, skip or delete tests to go green; if a test fails, fix the code, not the test.
 - "Done" has exactly one definition: the machine gate passed (DoD, review,
   CI, integrated acceptance). Green cards alone do not deliver a goal.
 - No `--no-verify`; no force-push, reset --hard or history rewrite on shared
@@ -293,30 +298,41 @@ receipt; the Stop hook only reminds.
   production, tag/publish and data operations require recorded authority.
 - Maker/checker deadlock: after two rounds of mutual non-acceptance, stop
   for a human ruling; do not fan out reviewers or switch accounts.
+- A review ruling (`aidlc review rule`) is recorded only on the owner's instruction in the session.
+- Review a candidate only through the configured gates (`aidlc review r3`,
+  and `aidlc review pre` first where `preReview.command` is set); run no
+  other review of it.
+- After a card run starts, a session does not change the card's contract on
+  its own. The owner's amendment is recorded with `aidlc card amend` and a
+  stopped run continues with `aidlc card continue`, each only on the owner's
+  instruction in the session or under a delegation the owner gave and the
+  record names. A point the card does not cover and the owner does not amend
+  becomes a follow-up issue.
 - Never echo or commit secrets; never fabricate endpoints, keys or results.
-- Deadlines (3h/card, 12h/arc) and attempt limits persist across session changes.
+- Never feed a script to an interpreter on standard input (`python -`, a
+  heredoc into `node`): write it to a file outside the worktree and run the
+  file.
+- Leave no process running: before you report, find any process you started
+  that has not ended, check it is that process, stop its tree by pid (never
+  by name) and name it in the report.
 
-### Lessons, docs and companion skills
-- PREPARE reads `docs/LESSONS.md` once per card; CLOSE appends at most one
-  dated line to it, only when a review block or an incident taught a rule
-  the playbook did not state. Past lines are never rewritten.
-- When adding, removing or renaming files, commands or flags, grep `docs/`
-  and `README.md` for stale references and fix them in the same commit.
-- Companion skills are advisory and called by name: `tdd` (before any
-  test), `diagnose` (T0-bugfix, the card `diagnosis:` field), `grilling`
-  (T1/T2 intake questions), `merge-conflicts` (base moved). The loop's
-  gates decide; a skill never overrides `aidlc next`.
+### Docs
+When adding, removing or renaming files, commands or flags, grep `docs/` and
+`README.md` for stale references and fix them in the same commit.
 
-### Writing density (all text, at all times)
+### Writing density
 Applies to everything written in or about this repository: chat output,
 PR titles and bodies, commit messages, code comments, docs, cards, skill
 files, changelog entries.
 
-No mannered prose. Mannered prose substitutes metaphor and flourish for a
-direct statement: "a dial worth turning" for "a parameter worth varying",
-"this point earns its keep" for "this point still matters". The phrases
-exist to display the writer, not to convey the idea, and readers can tell;
-they make the reader work harder so the writer can perform. They are also
-imprecise: a metaphor drags in connotations the writer did not choose and
-cannot control. Say what you mean. When a literal phrase is available, use
-it. Remove mannered prose wherever you find it in text you are editing.
+No mannered prose: metaphor or flourish in place of a direct statement, such
+as "a dial worth turning" for "a parameter worth varying". It makes the
+reader work harder and carries connotations the writer did not choose. When
+a literal phrase is available, use it. Remove mannered prose wherever you
+find it in text you are editing.
+
+New card/doc prose, not chat/console output: STE-inspired targets. Result
+first. One action or fact per sentence. At most 25 words a sentence (literal
+= 1); 40 per EARS requirement. Name actors in active voice. One term per
+thing. No openers or recaps. Keep needed conditions, exceptions and exact
+terms over brevity. Targets, not gates or reason to rewrite old prose.
