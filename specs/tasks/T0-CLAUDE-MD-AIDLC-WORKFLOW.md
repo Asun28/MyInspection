@@ -1,7 +1,7 @@
 ---
 id: T0-CLAUDE-MD-AIDLC-WORKFLOW
 title: CLAUDE.md teaches the aidlc loop as the delivery workflow, names the old scripts that no longer run for new cards, and carries the current aidlc section
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
