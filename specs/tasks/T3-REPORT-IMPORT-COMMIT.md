@@ -4,6 +4,7 @@ title: Atomic staged-media commit of a reviewed legacy report as a native draft
 depends_on: [T3-REPORT-INTERCHANGE-SCHEMA, T3-REPORT-IMPORT-PLANNER, T2-REPEATABLE-ROOM-RUNTIME, T2-CAPTURE-CORE, T2-PHOTO-QUALITY-PROFILES, T3-FINALIZE]
 parallelizable_with: []
 status: todo
+superseded_by: T3-IMPORT-COMMIT-ANDROID-WIRING
 branch: T3-REPORT-IMPORT-COMMIT
 worktree: C:\wt\T3-REPORT-IMPORT-COMMIT
 allow_paths:
@@ -38,3 +39,5 @@ doc_sync: DATABASE-DESIGN + SECURITY + ADR-0007 + TASK-BOARD
 ## Deliverable
 
 Commit a fully reviewed plan as the same native DRAFT shape created by ordinary capture. The external source file is never moved or modified; v1 retains only its bounded immutable provenance and the native media selected for the draft.
+
+Split on 2026-12-11 into T3-IMPORT-COMMIT-PLAN, T3-IMPORT-COMMIT-LIVE-CHECK, T3-IMPORT-COMMIT-DRAFT-TX, T3-IMPORT-COMMIT-STAGING, T3-IMPORT-COMMIT-RECOVERY, T3-IMPORT-COMMIT-HISTORY, T3-IMPORT-COMMIT-ANDROID-ENCODER, T3-IMPORT-COMMIT-COMMITTER, T3-IMPORT-COMMIT-LOCK and T3-IMPORT-COMMIT-ANDROID-WIRING (plan plans/report-import-commit.md); the plan maps each old acceptance clause to one owning new card item.

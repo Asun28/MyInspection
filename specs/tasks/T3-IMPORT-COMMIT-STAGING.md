@@ -1,0 +1,70 @@
+---
+id: T3-IMPORT-COMMIT-STAGING
+title: Photo staging verifies each photo's bytes, writes a durable marker before any attempt file, and keeps every temporary file in the attempt directory
+status: todo
+depends_on: [T3-IMPORT-COMMIT-LIVE-CHECK]
+parallelizable_with: [T3-IMPORT-COMMIT-DRAFT-TX, T3-IMPORT-COMMIT-HISTORY]
+allow_paths:
+  - android/core/src/main/kotlin/nz/myinspection/core/report/importing/commit/ImportMediaStaging.kt
+  - android/core/src/test/kotlin/nz/myinspection/core/report/importing/commit/ImportMediaStagingTest.kt
+  - specs/tasks/T3-IMPORT-COMMIT-STAGING.md
+plan_ref: plans/report-import-commit.md
+requirements:
+  - R1. WHEN ImportMediaStaging.stage runs, the staging shall read each plan photo's bytes from the imageBytes source and shall throw ImportCommitRejected with IMAGE_MISSING or IMAGE_DIGEST_MISMATCH, before it writes any file, if the bytes are absent or their SHA-256 differs from the photo's source digest.
+  - R2. WHEN the bytes are verified, the staging shall write the whole marker (header, property id, inspection id, source SHA-256, every photo id) to <inspectionId>.import.tmp, force it and move it to <inspectionId>.import before it creates any other file of the attempt.
+  - R3. WHEN the marker is in place, the staging shall keep the source scratch and the staged JPEG temporary of each photo in the attempt directory <inspectionId>.parts, publish the staged JPEG through the publisher at MediaPaths.photoRelPath and delete the scratch, and shall write nothing under the media root itself.
+  - R4. IF a photo fails to encode, stage or publish, THEN the staging shall throw, keep the marker naming every photo and leave no scratch or temporary file.
+forbid:
+  - Any database access; any change to core media sources, MediaFileStore or PhotoImportPipeline
+  - A source DOCX copy, a source path or any source text in the marker
+non_goals:
+  - Discard and marker recovery (T3-IMPORT-COMMIT-RECOVERY); the Android encoder and publisher (T3-IMPORT-COMMIT-ANDROID-ENCODER, T3-IMPORT-COMMIT-ANDROID-WIRING)
+acceptance:
+  - "A1 [R2, R3] ImportMediaStagingTest in real temporary directories with a test encoder (a marker byte, then the source bytes) and a test publisher that creates the parent and moves without replace - a publisher spy at its first call reads exactly the marker lines and finds no file under the media root; after stage the photo path holds the encoder output and the marker directory holds only <inspectionId>.import (dod). Old A1, clause - stages all media and a durable recovery marker."
+  - "A2 [R4] A publisher that throws makes stage throw; the marker still names every photo, the marker directory holds no other file and the media root holds no file (dod)."
+  - "A3 [R1] Absent bytes throw IMAGE_MISSING and other bytes throw IMAGE_DIGEST_MISMATCH, and in both cases the marker directory and the media root hold no file (dod). Supports old A4, clause - each photo retains its source digest (verified before any write)."
+  - "A4 RED first - on base the DoD exits 1 because no test matches ImportMediaStagingTest; the exit code and the Gradle message are in Attempt evidence."
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.report.importing.commit.ImportMediaStagingTest"
+dod_exit: 0
+dod_assert: ImportMediaStagingTest passes in real temporary directories - bytes that are absent or differ from the source digest stop staging before any file, the marker names every photo before any other attempt file, nothing reaches the media root before the publisher, each photo holds the encoder output, and a failed publish keeps the marker and leaves no scratch or temporary file. On base it exits 1 with no matching tests.
+review_gate: codex {verdict:pass}
+budget: 150
+hygiene: R4 mutants, each must fail a named test - write the marker after the photo loop (A1 spy); stage the JPEG beside its media path instead of in the attempt directory (A1 spy, media root not empty); publish without StreamFileStager.useAndDiscard (A2); skip the digest comparison (A3 mismatch row)
+doc_sync: TASK-BOARD row
+---
+
+# T3-IMPORT-COMMIT-STAGING
+
+## Deliverable
+New `ImportPhotoEncoder`, `ImportPhotoPublisher`, `ImportCommitMarker` and internal `ImportMediaStaging` (with
+`markerFile` and `partsDir`) in `core/report/importing/commit/ImportMediaStaging.kt`, with `ImportMediaStagingTest`.
+
+## Why
+One of ten cards split from `T3-REPORT-IMPORT-COMMIT` on 2026-12-09 (plan `plans/report-import-commit.md`).
+ADR-0007: commit stages reviewed media with a recovery marker before the transaction. Every file an attempt creates
+must be named by, or sit beside, a durable marker, so recovery after a process death can find it.
+
+## Design notes
+- Marker format and states: plan sections 5 and 6. The marker holds ids and the source digest only.
+- File ownership: the marker temporary `<id>.import.tmp` exists only before the marker; the attempt directory
+  `<id>.parts` exists only after it and holds `<photoId>.src` and the `StreamFileStager` temporary of
+  `<photoId>.jpg`; the published photo is at its derived path. Recovery removes all three (T3-IMPORT-COMMIT-RECOVERY).
+- Staging the JPEG in the attempt directory keeps every write out of the media root until the publisher runs, so the
+  publisher's no-follow target check (T3-IMPORT-COMMIT-ANDROID-WIRING) runs before any byte lands there.
+- `ImportPhotoEncoder.encode(source: File, output)`: Android decodes a file. `ImportPhotoPublisher.publish(staged,
+  mediaRoot, relPath)` creates the parent and publishes without replace.
+- Marker write: `FileChannel` with `CREATE_NEW`, `force(true)`, then `Files.move` with `ATOMIC_MOVE`.
+- The test builds its plan and bytes with `ImportCommitFixture` (T3-IMPORT-COMMIT-LIVE-CHECK).
+- New comments and messages are in English.
+
+## Size estimate
+Measured revised sketch (scratch folder `sketch/r3`, `wc -l`): `ImportMediaStaging.kt` 72 lines with byte
+verification; `ImportMediaStagingTest.kt` 47 lines with the A3 rows. Total 119; budget 150. The card text is
+registered on base before the run; its PR summary and evidence sections do not count.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+```powershell
+cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.report.importing.commit.ImportMediaStagingTest"
+```
+- Expected exit code: 0
+- Assertion: see dod_assert.
