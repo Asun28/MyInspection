@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-ANDROID-ENCODER
 title: The Android import-photo encoder checks the memory bounds before decode, orients, downscales and writes a JPEG, and recycles every bitmap
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-STAGING]
 parallelizable_with: [T3-IMPORT-COMMIT-DRAFT-TX, T3-IMPORT-COMMIT-RECOVERY, T3-IMPORT-COMMIT-HISTORY, T3-IMPORT-COMMIT-COMMITTER, T3-IMPORT-COMMIT-LOCK]
 allow_paths:
@@ -101,3 +101,4 @@ No document changes. The plan defers the documents to the closure of T3-IMPORT-C
 | Size | 133 added lines, 0 deleted, outside this card file: `ImportPhotoEncoding.kt` 69, `ImportPhotoEncodingTest.kt` 64. Budget 135 | pass |
 | Hygiene | Each mutant ran alone under the DoD; an unchanged rewrite passed first, and the source SHA-256 matched after the batch. ImportBounds check after the decode: A2 test fails (`decode` called). Compress of the baked bitmap: A1 test fails. Recycle only on success: A3 test fails | pass |
 | Guards | Bounds rejection dropped: A2 test fails (no exception). Null decode not rejected (`!!`): A2 test fails (`NullPointerException`). Not covered: the identity checks `baked !== decoded` and `scaled !== baked` before recycle; both loosened forms pass, because the fakes always return a new bitmap. They are equivalent on Android, where `Bitmap.recycle` on a recycled bitmap does nothing | pass |
+| Closure | PR 550 merged as 4f372f82; CI `required` and `verify` pass; R3 decision 1 pass. `card close --cleanup` failed with `Filename too long` (AIDLC issue 1044). The coordinator checked the folder with a throwaway index against 7d83182f: 0 tracked files modified, 68 already deleted, 1776 untracked files all under `*/build/`. The coordinator removed the folder; the rerun of `--cleanup` passed | done |
