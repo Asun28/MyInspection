@@ -1,7 +1,7 @@
 ---
 id: T2-CAPTURE-UI
 title: Field Ledger Compose 走查：房间导航 + 状态/证据 + 备注/拍照
-depends_on: [T2-CAPTURE-CORE, T2-PHOTO-PIPELINE, T1-SPIKE-PLATFORM, T1-SHARE-SCREEN-PRIVACY, T2-FIELD-LEDGER-THEME-R3-CLOSURE, T2-REPEATABLE-ROOM-RUNTIME, T1-APP-BOUNDARY-ASSEMBLY, T2-MEDIA-ACCESS-BOUNDARY, T2-PHRASELIB]
+depends_on: [T2-CAPTURE-CORE, T2-PHOTO-PIPELINE, T1-SPIKE-PLATFORM, T1-SHARE-SCREEN-PRIVACY, T2-FIELD-LEDGER-THEME-R3-CLOSURE, T2-REPEATABLE-ROOM-RUNTIME, T1-APP-ASSET-DEVICE-PROBE, T2-MEDIA-SYMLINK-PROOF, T2-PHRASELIB]
 parallelizable_with: []
 status: todo
 branch: T2-CAPTURE-UI
@@ -13,6 +13,7 @@ allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/media/camera/
   - android/app/src/main/res/
   - android/app/src/test/kotlin/nz/myinspection/app/feature/capture/
+  - .claude/skills/verify-main-screen/SKILL.md
 forbid:
   - 业务判断写进 Composable/ViewModel（判定一律调 :core；UI 只呈现与转发）
   - 下拉框选状态（需求 §5：大按钮）

@@ -1,14 +1,20 @@
 package nz.myinspection.app.media
 
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.attribute.BasicFileAttributes
 import nz.myinspection.app.platform.SafeLog
 import nz.myinspection.app.platform.SafeLogEvent
 import nz.myinspection.app.platform.SafeLogOperation
 import nz.myinspection.app.platform.SafeLogReason
+import nz.myinspection.core.media.MediaPaths
 import nz.myinspection.core.media.NewAssetDiscard
+import nz.myinspection.core.media.NoFollowLeafDeletion
 import nz.myinspection.core.media.StagedFile
 import nz.myinspection.core.media.StreamCompare
 
@@ -20,8 +26,11 @@ object MediaFileStore {
     /**
      * @throws IllegalArgumentException 若 [relPath] 解析后逃出了 [root]（路径穿越/绝对路径注入）。
      * 与 `MediaPaths` 的命名空间形状闸是两道独立闸：那道防"在根内但不该被碰"，这道防"逃出根"。
+     * @throws IllegalArgumentException also, before any write, when [NoFollowLeafDeletion.isSafe] rejects [relPath]:
+     * a parent below [root] is an alias, or the leaf is a link or not a regular file. An absent leaf passes.
      */
-    fun resolve(root: File, relPath: String): File {
+    internal fun resolve(root: File, relPath: String): File {
+        require(NoFollowLeafDeletion.isSafe(root, relPath)) { "relPath reaches an alias or a non-regular file: $relPath" }
         val canonicalRoot = root.canonicalFile
         val candidate = File(canonicalRoot, relPath).canonicalFile
         require(candidate == canonicalRoot || candidate.path.startsWith(canonicalRoot.path + File.separator)) {
@@ -35,7 +44,7 @@ object MediaFileStore {
         publish(staged.file, resolve(root, relPath))
 
     /** 导入=复制，不移动用户原始文件（硬边界）。调用方负责关闭 [source]。 */
-    fun copyInto(source: InputStream, root: File, relPath: String): File =
+    internal fun copyInto(source: InputStream, root: File, relPath: String): File =
         copyInto(source, root, relPath, ::deleteIfPresent, SafeLog.android())
 
     internal fun copyInto(
@@ -70,10 +79,31 @@ object MediaFileStore {
      * 删除一个文件；**目标在调用后不存在即算成功**。先删、再看在不在——`exists()` 再 `delete()` 的两步写法
      * 会把"另一条清理链路抢先删掉了"这种并发情形误报成失败。
      */
-    fun deleteIfPresent(file: File): Boolean = file.delete() || !file.exists()
+    internal fun deleteIfPresent(file: File): Boolean = file.delete() || !file.exists()
 
-    /** `PhotoAssociationRecorder` 的补偿动作实现：撤销本次刚落在 [root] 下的那份资产字节。 */
-    fun discardIn(root: File): NewAssetDiscard = NewAssetDiscard { relPath -> deleteIfPresent(resolve(root, relPath)) }
+    /**
+     * The compensation of `PhotoAssociationRecorder`: removes the asset bytes this ingest wrote under [root].
+     * It deletes only a regular file at a photo-shaped path, through parents that are real directories
+     * ([NoFollowLeafDeletion]); for any other path it deletes nothing and returns false. An absent file counts as discarded.
+     */
+    internal fun discardIn(root: File): NewAssetDiscard = NewAssetDiscard { relPath ->
+        MediaPaths.isPhotoRelPathShape(relPath) && NoFollowLeafDeletion.delete(root, relPath)
+    }
+
+    /**
+     * The reuse probe of `planPhotoAsset`: true only for a regular file at a photo-shaped path under [root], reached
+     * through parents that are real directories ([NoFollowLeafDeletion.isSafe]). The leaf itself is read without
+     * following a link. Any other path, a path the file system rejects, or a read error in either check gives false.
+     */
+    internal fun photoAssetExists(root: File, relPath: String): Boolean =
+        MediaPaths.isPhotoRelPathShape(relPath) && try {
+            NoFollowLeafDeletion.isSafe(root, relPath) &&
+                Files.readAttributes(File(root, relPath).toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS).isRegularFile
+        } catch (_: IOException) {
+            false
+        } catch (_: InvalidPathException) {
+            false
+        }
 
     /** 临时文件名靠 [File.createTempFile] 取真随机唯一性并原子性建档，不用可能撞值的 `System.nanoTime()`。 */
     private fun createTempSibling(target: File): File = File.createTempFile("${target.name}-", ".tmp", target.parentFile)

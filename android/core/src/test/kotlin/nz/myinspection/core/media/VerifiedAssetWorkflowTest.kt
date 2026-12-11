@@ -6,6 +6,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.HexFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -222,7 +223,7 @@ class VerifiedAssetWorkflowTest {
             record = { it },
         )
 
-        val expectedFinalHash = ContentHash.sha256Hex(finalJpeg)
+        val expectedFinalHash = "d9fb5c12f7462db7f001b29b9c7476f4a43c2cd9f2d05d781a1f689a37cda413"
         assertEquals(expectedFinalHash, planHash)
         assertEquals(expectedFinalHash, recordedHash)
         assertFalse(target.exists(), "camera reuse leaves no unpublished staged file")
@@ -232,7 +233,7 @@ class VerifiedAssetWorkflowTest {
     fun `import mode records its precomputed original source hash not the staged JPEG digest`() = inTempDir { directory ->
         val target = File(directory, "import.jpg")
         val finalJpeg = "derived-final-jpeg".toByteArray(Charsets.US_ASCII)
-        val originalSourceHash = ContentHash.sha256Hex("original-import-source".toByteArray(Charsets.US_ASCII))
+        val originalSourceHash = "5931e79c9a36e39f44806d8b1e472813b1d883f066ee5ce0df4e861e2c104c90"
         var observedStagedHash: String? = null
 
         val recordedHash = VerifiedAssetWorkflow.encodeStagePublishRecord(
@@ -581,7 +582,7 @@ class VerifiedAssetWorkflowTest {
                 if (read > 0) digest.update(buffer, 0, read)
             }
         }
-        return ContentHash.hex(digest.digest())
+        return HexFormat.of().formatHex(digest.digest())
     }
 
     private fun assertNoPublishedOrTempFile(directory: File, target: File) {

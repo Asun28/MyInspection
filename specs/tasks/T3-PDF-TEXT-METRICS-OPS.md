@@ -19,7 +19,7 @@ acceptance:
   - "A1 PdfTextOp carries the supplied metric snapshot and baselineYPt; builder preserves the approved snapshot and adds only supplied baselineOffsetPt to the existing converted y origin"
   - "A2 builder rejects direct invalid metrics and validates the actual rounded placed line box, including a 2mm placement whose converted height differs from a local/abstract box"
   - "A3 signed snapshot and baseline forwarding are exact behavior, including valid negative glyphTopPt; no defaults, font metrics or sample/layout policy are recomputed"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.report.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:e2eTest
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.report.*" :core:e2eTest
 dod_exit: 0
 dod_assert: behavior tests prove direct invalid rejection, actual rounded-box rejection and literal baseline/snapshot forwarding; all core report and e2e tests remain green.
 review_gate: codex {verdict:pass}

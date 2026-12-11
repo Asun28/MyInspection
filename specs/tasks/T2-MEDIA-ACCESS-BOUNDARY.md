@@ -2,6 +2,7 @@
 id: T2-MEDIA-ACCESS-BOUNDARY
 title: 媒体能力收窄与路径校验复用
 status: todo
+superseded_by: T2-MEDIA-SYMLINK-PROOF
 depends_on: [T1-LOCAL-DATA-SECURITY, T2-PHOTO-PIPELINE, T2-PHOTO-PROPERTY-DEDUPE]
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/media/
@@ -30,3 +31,5 @@ review_gate: codex {verdict:pass}
 版本：V1。宽文件 API 是未来误用风险，本卡不宣称已经存在越权漏洞。优先用 internal/private 收窄 adapter，再提供 `EvidenceCommands` 所需能力。
 
 `MediaPaths` 与 `PdfArtifactPaths` 的公共片段校验可提取为内部工具；物业归属、照片/报告命名空间仍各自拥有。六条路径是单一媒体边界及其复用调用方，不扩大到整个报告重构。冻结 canonical/backup 代码不随相似 hash 代码改写；SafeLog 迁移由前置安全卡拥有。
+
+Split on 2026-12-09 into T2-MEDIA-PATH-SEGMENTS, T2-MEDIA-DISCARD-OWNER, T2-MEDIA-OWNED-DISCARD, T2-MEDIA-REUSE-PROBE, T2-MEDIA-PUBLISH-PROOF, T2-MEDIA-HASH-IDENTITY, T2-MEDIA-STORE-SURFACE and T2-MEDIA-SYMLINK-PROOF (plan plans/media-access-boundary.md); each new card names the old acceptance clause it carries.

@@ -1,7 +1,9 @@
 package nz.myinspection.core.media
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import java.io.File
 import java.io.IOException
+import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -387,6 +389,60 @@ class PhotoAssociationRecorderTest {
             "另一个房间必须解析到它自己的巡检，而不是上一个的",
         )
         assertFailsWith<IllegalStateException> { recorder.resolvePathContext("no-such-room") }
+    }
+
+    /**
+     * Runs [block] with a real temporary media root and a compensation that deletes through [NoFollowLeafDeletion].
+     * The production compensation, `MediaFileStore.discardIn` in `:app`, is built on the same primitive.
+     */
+    private fun withMediaRoot(block: (File, NewAssetDiscard) -> Unit) {
+        val root = createTempDirectory("core-media-test-").toFile()
+        try {
+            block(root, NewAssetDiscard { relPath -> NoFollowLeafDeletion.delete(root, relPath) })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    private fun land(root: File, relPath: String, text: String): File = File(root, relPath).also {
+        check(it.parentFile.mkdirs())
+        it.writeText(text)
+    }
+
+    @Test
+    fun `a guard rejection removes the real new file and reports no orphan`() = withMediaRoot { root, discard ->
+        val fixture = draftFixture()
+        finalize(fixture.inspectionId)
+        val photoId = uuid.next()
+        val plan = newPlan(fixture, photoId, "hash-a")
+        val file = land(root, plan.relPath, "new")
+
+        val result = recorder.record(plan, photoId, PhotoTarget(fixture.roomInstanceId), PhotoSource.IMPORTED, null, discard)
+
+        assertEquals(PhotoAssociationResult.RejectedByGuard(plan.relPath, orphanedFileRemains = false), result)
+        assertFalse(file.exists(), "the rejected ingest owns this file, so the compensation removes it")
+    }
+
+    @Test
+    fun `a same-photoId retry and a rejected reuse keep the real file that an active row references`() = withMediaRoot { root, discard ->
+        val fixture = draftFixture()
+        val photoId = uuid.next()
+        val plan = newPlan(fixture, photoId, "hash-a")
+        val file = land(root, plan.relPath, "winner")
+        recorder.record(plan, photoId, PhotoTarget(fixture.roomInstanceId), PhotoSource.IMPORTED, null, discard)
+
+        assertFailsWith<Exception> {
+            recorder.record(newPlan(fixture, photoId, "hash-b"), photoId, PhotoTarget(fixture.roomInstanceId), PhotoSource.IMPORTED, null, discard)
+        }
+        assertEquals("winner", file.readText(), "a same-photoId retry must keep the file of the active row")
+
+        val finalized = draftFixture(roomKey = "KITCHEN", propertyId = fixture.propertyId)
+        finalize(finalized.inspectionId)
+        val reuse = PhotoIngestPlan.ReuseExistingAsset(relPath = plan.relPath, contentHash = "hash-a")
+        val result = recorder.record(reuse, uuid.next(), PhotoTarget(finalized.roomInstanceId), PhotoSource.IMPORTED, null, discard)
+
+        assertEquals(PhotoAssociationResult.RejectedByGuard(plan.relPath, orphanedFileRemains = false), result)
+        assertEquals("winner", file.readText(), "a rejected reuse must keep the file of the active row")
     }
 
     private companion object {

@@ -1,0 +1,40 @@
+package nz.myinspection.app.platform.composition
+
+import android.content.Context
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import nz.myinspection.app.media.PhotoRuntimeStorage
+import nz.myinspection.core.application.*
+import nz.myinspection.core.db.MyInspectionDatabase
+import nz.myinspection.core.db.SystemClockMs
+import nz.myinspection.core.db.Uuid7Generator
+
+/** The narrow commands and catalog that screens get; no database, driver, context, asset manager, file or path. */
+class AppServices internal constructor(
+    val roomSaver: RoomSaver, val finalizer: InspectionFinalizer, val templates: TemplateCatalog)
+
+sealed interface CompositionResult {
+    class Ready internal constructor(val services: AppServices) : CompositionResult
+    /** Recovery task [task] did not complete; the database stays closed. */
+    data class Maintenance(val task: String) : CompositionResult
+}
+
+/** The app composition root: one assembly on the app database file that photo cleanup also uses. */
+object AppComposition {
+    /** The registered startup recovery tasks, in run order. Later cards add their tasks here. */
+    val startupRecovery: List<StartupRecoveryTask> = emptyList()
+
+    fun compose(context: Context, recovery: List<StartupRecoveryTask> = startupRecovery): CompositionResult {
+        val app = context.applicationContext
+        val driver = { AndroidSqliteDriver(MyInspectionDatabase.Schema, app, PhotoRuntimeStorage.DATABASE_NAME) }
+        return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets))
+    }
+
+    internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
+                         assets: TemplateAssetSource): CompositionResult =
+        when (val result = ApplicationAssembly.assemble(recovery, openDatabase, SystemClockMs, Uuid7Generator())) {
+            is AssemblyResult.Maintenance -> CompositionResult.Maintenance(result.task)
+            is AssemblyResult.Ready -> with(result.assembly) {
+                CompositionResult.Ready(AppServices(roomSaver(), finalizer(), templates(assets)))
+            }
+        }
+}

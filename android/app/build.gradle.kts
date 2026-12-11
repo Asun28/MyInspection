@@ -1,14 +1,17 @@
 // :app — Android 薄壳：Compose UI · CameraX · SAF · 听写 · PdfDocument 渲染 · WorkManager（见 CLAUDE.md 架构大图）。
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
+import jdk.jfr.consumer.RecordingFile
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
 import java.io.StringReader
+import java.security.MessageDigest
+import java.util.zip.ZipFile
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -71,15 +74,87 @@ dependencies {
     testImplementation(libs.kotlin.test.testng)
 }
 
+// Repository files that :app JVM tests read at run time (T0-APP-TEST-SOURCE-INPUTS): declared so an edit reruns them.
+val repositoryRoot = layout.projectDirectory.dir("../..")
+val testReadScratch = listOf("android/app/build", "android/core/build", "android/build", "android/.gradle", "_local")
+    .map { repositoryRoot.dir(it).asFile }
+
 tasks.withType<Test>().configureEach {
     useTestNG()
+    inputs.files(
+        layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt"),
+        layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
+        repositoryRoot.file("data/templates/routine-v2.json"),
+    ).withPathSensitivity(PathSensitivity.RELATIVE)
+    // T0-APP-TEST-INPUT-GATE: JFR records the jdk.FileRead events of the test JVM; after the tests, a repository file
+    // read that way outside the scratch paths must be one of the declared inputs of this task. maxsize=0 keeps every chunk.
+    val reads = "build/test-reads/$name.jfr"
+    jvmArgs("-XX:StartFlightRecording:filename=$reads,maxsize=0,settings=none,+jdk.FileRead#enabled=true,+jdk.FileRead#threshold=0ms")
+    doFirst { workingDir.resolve(reads).run { delete(); parentFile.mkdirs() } }
+    doLast {
+        val recording = workingDir.resolve(reads)
+        check(recording.isFile) { "[APP-TEST-READS-MISSING] no file-read recording at $recording" }
+        val root = repositoryRoot.asFile.canonicalFile
+        val declared = inputs.files.files.map { it.canonicalFile }
+        val scratch = testReadScratch.map { it.canonicalFile }
+        val paths = HashSet<String>()
+        RecordingFile(recording.toPath()).use { events ->
+            while (events.hasMoreEvents()) events.readEvent().takeIf { it.eventType.name == "jdk.FileRead" }?.getString("path")?.let(paths::add)
+        }
+        val undeclared = paths.map { workingDir.resolve(it).canonicalFile }
+            .filter { f -> f.startsWith(root) && scratch.none { f.startsWith(it) } && declared.none { f.startsWith(it) } }
+            .map { it.relativeTo(root).invariantSeparatorsPath }.toSortedSet()
+        check(undeclared.isEmpty()) { "[APP-TEST-INPUT-UNDECLARED] $name read repository files that are not its inputs: $undeclared" }
+    }
+}
+
+// T1-APP-TEMPLATE-ASSETS: the one whitelist of data/templates files that the APK packages under assets/templates/.
+// The sync task copies exactly these files; the verify task requires exactly these entries with the source SHA-256.
+// T1-APP-PACKAGED-ASSET-READ names the same files in :core; T6-TEMPLATES-REST adds Ingoing, Exit and Annual here.
+val packagedTemplateNames = listOf("routine-v1.json", "routine-v2.json", "phrases-v1.json")
+val templateSourceFiles = packagedTemplateNames.map { repositoryRoot.file("data/templates/$it") }
+
+// Copies the whitelisted files into <outputDir>/templates/; AGP adds outputDir as a generated assets directory.
+abstract class SyncTemplateAssets : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val templates: ConfigurableFileCollection
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction fun sync() {
+        val target = outputDir.get().asFile.also { it.deleteRecursively() }.resolve("templates")
+        target.mkdirs()
+        templates.files.forEach { it.copyTo(target.resolve(it.name)) }
+    }
+}
+
+// Opens the built APK and fails, naming each asset, on a missing, unlisted or changed entry under assets/templates/.
+abstract class VerifyPackagedTemplateAssets : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val sources: ConfigurableFileCollection
+    @get:InputFiles abstract val apkDirectory: DirectoryProperty
+    @get:Internal abstract val apkLoader: Property<BuiltArtifactsLoader>
+
+    @TaskAction fun verify() {
+        fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        val prefix = "assets/templates/"
+        val expected = sources.files.associate { it.name to sha256(it.readBytes()) }
+        val apk = apkLoader.get().load(apkDirectory.get())!!.elements.single().outputFile
+        val actual = ZipFile(apk).use { zip ->
+            zip.entries().asSequence().filter { !it.isDirectory && it.name.startsWith(prefix) }
+                .associate { it.name.removePrefix(prefix) to sha256(zip.getInputStream(it).readBytes()) }
+        }
+        val problems = (expected.keys - actual.keys).map { "missing $prefix$it" } +
+            (actual.keys - expected.keys).map { "unlisted $prefix$it" } +
+            expected.filter { (name, hash) -> actual[name] != null && actual[name] != hash }
+                .map { "SHA-256 differs from data/templates: $prefix${it.key}" }
+        check(problems.isEmpty()) { "Packaged template assets in $apk do not match the whitelist: $problems" }
+    }
 }
 
 // 合并清单 + 备份/D2D 排除规则回归检查（隐私硬边界，见 res/xml/{data_extraction_rules,backup_rules}.xml 注释）。
 // 两处均**解析**而非子串匹配（T0-TOOLCHAIN R3 finding #6a/#6b）：
 //   #6a：合并清单不再只查三个属性名是否在场（注释里出现同名字符串也会满足）——改解析 <application> 元素，
-//        断言三个属性的**精确值**（allowBackup=false、fullBackupContent=@xml/backup_rules、
-//        dataExtractionRules=@xml/data_extraction_rules），而不只是「存在」。
+//        断言四个属性的**精确值**（allowBackup=false、fullBackupContent=@xml/backup_rules、
+//        dataExtractionRules=@xml/data_extraction_rules，及 T1-PRIVACY-MANIFEST-MEDIA 加的 usesCleartextTraffic=false），而不只是「存在」。
 //   #6b：排除规则不再只查 domain 是否出现——改断言 domain **与** path 的精确配对（要求 path="."，即整个
 //        该域），把 27 个 path="." 收窄成任何更窄路径都会被判缺失。
 // non_goals 禁 Robolectric/仪器测试，改读文件断言，挂进 :app:check。
@@ -94,7 +169,15 @@ val requiredApplicationAttrs = mapOf(
     "android:allowBackup" to "false",
     "android:fullBackupContent" to "@xml/backup_rules",
     "android:dataExtractionRules" to "@xml/data_extraction_rules",
+    "android:usesCleartextTraffic" to "false",
 )
+// 全相册读取权限闸（T1-PRIVACY-MANIFEST-MEDIA A1）：照片导入只走系统 Photo Picker/SAF 单项选择，
+// 合并清单任一 uses-permission 或 uses-permission-sdk-23 声明下列权限即失败（含 maxSdkVersion 限定的声明）。
+val forbiddenPermissions = setOf(
+    "android.permission.READ_MEDIA_IMAGES",
+    "android.permission.READ_EXTERNAL_STORAGE",
+)
+val permissionTags = setOf("uses-permission", "uses-permission-sdk-23")
 
 fun excludedDomains(scope: Element): Set<BackupExclude> =
     (0 until scope.childNodes.length)
@@ -164,6 +247,15 @@ androidComponents {
                     "合并清单 <application> 属性值不符（期望 $requiredApplicationAttrs，未命中：$badAttrs）"
                 }
 
+                val declaredForbidden = (0 until manifestRoot.childNodes.length)
+                    .mapNotNull { manifestRoot.childNodes.item(it) as? Element }
+                    .filter { it.tagName in permissionTags }
+                    .map { it.getAttribute("android:name") }
+                    .filter { it in forbiddenPermissions }
+                check(declaredForbidden.isEmpty()) {
+                    "合并清单声明了禁用的读取权限（照片导入只走系统 Photo Picker/SAF）：$declaredForbidden"
+                }
+
                 val extractionRoot = dbf.newDocumentBuilder().parse(dataExtractionRules.asFile).documentElement
                 for (channel in listOf("cloud-backup", "device-transfer")) {
                     val found = excludedDomains(childElement(extractionRoot, channel))
@@ -178,5 +270,18 @@ androidComponents {
             }
         }
         tasks.named("check") { dependsOn(manifestCheck) }
+
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val syncTemplates = tasks.register<SyncTemplateAssets>("sync${variantName}TemplateAssets") {
+            templates.from(templateSourceFiles)
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(syncTemplates, SyncTemplateAssets::outputDir)
+        if (variant.name == "debug") {
+            tasks.register<VerifyPackagedTemplateAssets>("verifyPackagedTemplateAssets") {
+                sources.from(templateSourceFiles)
+                apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
+                apkLoader.set(variant.artifacts.getBuiltArtifactsLoader())
+            }
+        }
     }
 }

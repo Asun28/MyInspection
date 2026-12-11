@@ -35,10 +35,7 @@ object MediaPaths {
     }
 
     /** 三个入参本应恒为 UUIDv7，天然安全；这层校验防的是损坏/异常输入把 `/`、`\`、`.`、`..` 带进路径。 */
-    private fun requireSafeSegment(name: String, value: String) {
-        require(isSafeSegment(value)) { "$name is not a safe path segment: $value" }
-    }
+    private fun requireSafeSegment(name: String, value: String) = PathSegments.requireSafe(name, value)
 
-    private fun isSafeSegment(value: String): Boolean =
-        value.isNotBlank() && !value.contains('/') && !value.contains('\\') && value != "." && value != ".."
+    private fun isSafeSegment(value: String): Boolean = PathSegments.isSafe(value)
 }

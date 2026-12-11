@@ -2,7 +2,7 @@
 id: T2-BULK-PHOTO-ASSIGNMENT
 title: 批量照片选择、逐张分配与安全提交
 status: todo
-depends_on: [T7-SMOKE-POLISH, T2-MEDIA-ACCESS-BOUNDARY]
+depends_on: [T7-SMOKE-POLISH, T2-MEDIA-SYMLINK-PROOF]
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/media/bulk/
   - android/core/src/test/kotlin/nz/myinspection/core/media/bulk/

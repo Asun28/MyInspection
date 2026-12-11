@@ -14,7 +14,6 @@ import nz.myinspection.app.platform.SafeLogReason
 import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.media.ImportBounds
 import nz.myinspection.core.media.PhotoAssociationRecorder
-import nz.myinspection.core.media.PhotoIngest
 import nz.myinspection.core.media.PhotoIngestPlan
 import nz.myinspection.core.media.PhotoQualityProfileSource
 import nz.myinspection.core.media.PhotoSource
@@ -60,16 +59,9 @@ object PhotoImportPipeline {
             val tempFile = MediaFileStore.resolve(tempDir, scratchRelPath)
             var scratchPrimary: Throwable? = null
             try {
-                val digest = MessageDigest.getInstance("SHA-256")
-                MediaFileStore.copyInto(DigestInputStream(sourceStream, digest), tempDir, scratchRelPath)
-                val contentHash = ContentHash.hex(digest.digest())
+                val contentHash = copySourceAndHash(sourceStream, tempDir, scratchRelPath)
                 val exifTimeMs = PhotoExifReader.readExifTimeMs(tempFile)
-                val plan = PhotoIngest.verifyReuseExists(
-                    PhotoIngest.plan(propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash)),
-                    propertyId,
-                    inspectionId,
-                    photoId,
-                ) { relPath -> MediaFileStore.resolve(mediaRoot, relPath).exists() }
+                val plan = planPhotoAsset(mediaRoot, propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash))
 
                 if (plan is PhotoIngestPlan.WriteNewAsset) {
                     val newAssetPlan = plan
@@ -106,8 +98,7 @@ object PhotoImportPipeline {
                             // Import dedupe/DB semantics intentionally keep the source-byte hash computed above.
                             plan = { newAssetPlan },
                             shouldPublish = { true },
-                            publicationLease = { plan ->
-                                check(plan is PhotoIngestPlan.WriteNewAsset)
+                            publicationLease = {
                                 PhotoIngestPendingLease.acquire(targetFile, photoId, mediaRoot)
                             },
                             publish = { staged, planned ->
@@ -149,6 +140,18 @@ object PhotoImportPipeline {
                 failure.addSuppressed(closeFailure)
             }
         }
+    }
+
+    /**
+     * The import identity: copies [sourceStream] to [scratchRelPath] under [tempDir] and returns the SHA-256 of the
+     * original source bytes. It takes no quality profile, so the identity cannot depend on one. The caller closes
+     * [sourceStream].
+     */
+    internal fun copySourceAndHash(sourceStream: InputStream, tempDir: File, scratchRelPath: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        MediaFileStore.copyInto(DigestInputStream(sourceStream, digest), tempDir, scratchRelPath)
+        val contentHash = ContentHash.hex(digest.digest())
+        return contentHash
     }
 
     internal fun cleanupImportTemp(
