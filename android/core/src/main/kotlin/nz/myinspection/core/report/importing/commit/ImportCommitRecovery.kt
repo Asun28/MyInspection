@@ -40,13 +40,13 @@ internal class ImportCommitRecovery(private val db: MyInspectionDatabase, privat
         File(markerDir, "$inspectionId.parts").list().orEmpty().map { NoFollowLeafDeletion.delete(markerDir, "$inspectionId.parts/$it") }.all { it } &&
             deleteEmptyDirectory(root.resolve("$inspectionId.parts")) && NoFollowLeafDeletion.delete(markerDir, "$inspectionId.import")
 
-    /** Deletes an empty plain directory, never a link or junction nor one under an aliased marker directory; absent counts as deleted. */
+    /** Deletes an empty plain directory by its canonical path, as NoFollowLeafDeletion does: never a link or junction, never through
+     *  an alias (of the marker directory or above it). Absent counts as deleted; a directory that is not empty throws, so false. */
     private fun deleteEmptyDirectory(dir: Path): Boolean {
         val attributes = attributes(dir) ?: return true
-        if (!attributes.isPlain() || attributes(root)?.isPlain() != true || dir.toRealPath() != root.toRealPath().resolve(dir.fileName)) return false
-        return runCatching { Files.deleteIfExists(dir) }.isSuccess // a directory that is not empty throws
+        if (!attributes.isPlain() || attributes(root)?.isPlain() != true) return false
+        return root.toRealPath().resolve(dir.fileName).let { canonical -> dir.toRealPath() == canonical && runCatching { Files.deleteIfExists(canonical) }.isSuccess }
     }
-
     private fun attributes(path: Path) = try { Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS) } catch (_: NoSuchFileException) { null }
     private fun BasicFileAttributes.isPlain() = isDirectory && !isSymbolicLink && !isOther
     /** The marker in file [name], or null when it does not parse, holds an unsafe id or is named for another inspection. */

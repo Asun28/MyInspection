@@ -21,7 +21,6 @@ class ImportCommitRecoveryTest {
     @AfterTest fun tearDown() { f.close(); root.deleteRecursively() }
     private fun recovery() = ImportCommitRecovery(f.db, mediaRoot, markerDir)
     private fun markerNames() = markerDir.list()?.sorted().orEmpty()
-    /** A full stage through ImportMediaStaging: the marker, then the published photo; the attempt directory is gone. */
     private fun stage() = ImportMediaStaging(markerDir, root, mediaRoot, { source, out -> out.write(source.readBytes()) }) { staged, media, relPath ->
         File(media, relPath).toPath().let { Files.move(staged.toPath(), Files.createDirectories(it.parent).resolve(it.fileName)) }
     }.stage(f.plan(), id, listOf(photoId), f.imageBytes)
@@ -32,7 +31,6 @@ class ImportCommitRecoveryTest {
     /** A junction on Windows, which needs no privilege, and a symbolic link elsewhere; returns the exit code of mklink. */
     private fun alias(link: File, target: File) = if (File.separatorChar == '/') Files.createSymbolicLink(link.toPath(), target.toPath()).let { 0 }
         else ProcessBuilder("cmd", "/c", "mklink", "/J", link.path, target.path).redirectErrorStream(true).start().apply { inputStream.readBytes() }.waitFor()
-
     @Test fun `an attempt interrupted at the marker, during staging or after staging loses every file and is reported as discarded`() {
         val deaths = listOf({ interrupted("$photoId.src") }, { interrupted("$photoId.jpg-1.tmp") }, { stage(); assertTrue(photo.isFile) })
         deaths.forEachIndexed { death, interrupt ->
@@ -42,8 +40,7 @@ class ImportCommitRecoveryTest {
     }
 
     @Test fun `a committed attempt keeps its draft and photo and loses only its attempt files and marker`() {
-        stage()
-        ImportDraftWriter(f.db, f.uuid, { NOW }).write(f.plan(), ImportDraftIds(id, listOf(photoId)))
+        stage(); ImportDraftWriter(f.db, f.uuid, { NOW }).write(f.plan(), ImportDraftIds(id, listOf(photoId)))
         interrupted("$photoId.src")
         assertEquals(ImportRecoveryResult(committed = listOf(id)), recovery().run())
         assertContentEquals(f.photoBytes, photo.readBytes())
@@ -74,13 +71,16 @@ class ImportCommitRecoveryTest {
         }
     }
 
-    @Test fun `an absent marker directory is empty, a marker directory that is not one throws, and an aliased one is never deleted from`() {
+    @Test fun `an absent marker directory is empty, one that is not a directory throws, an aliased one keeps its files, and one below an alias is recovered`() {
         assertEquals(ImportRecoveryResult(), recovery().run())
         assertFailsWith<NotDirectoryException> { markerDir.writeText("a file, not a directory"); recovery().run() }
-        val real = File(root, "real-markers").apply { mkdir() }
+        val real = File(root, "holder/report-import").apply { mkdirs() }
         assertTrue(markerDir.delete() && alias(markerDir, real) == 0)
         interrupted(); File(real, "$id.parts").mkdir() // an empty attempt directory behind the alias
         assertEquals(ImportRecoveryResult(retained = listOf("$id.import")), recovery().run())
         assertEquals(listOf("$id.import", "$id.parts"), real.list()!!.sorted())
+        val above = File(root, "above").also { assertEquals(0, alias(it, real.parentFile)) } // a plain marker directory below an alias
+        assertEquals(ImportRecoveryResult(discarded = listOf(id)), ImportCommitRecovery(f.db, mediaRoot, File(above, "report-import")).run())
+        assertEquals(emptyList(), real.list()!!.toList())
     }
 }
