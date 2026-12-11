@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-PLAN
 title: A pure commit plan accepts only a current READY review, builds its receipt and holds detached copies of the rated items and reviewed photos
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
