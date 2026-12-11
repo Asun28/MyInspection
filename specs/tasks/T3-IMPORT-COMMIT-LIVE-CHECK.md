@@ -74,3 +74,37 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New internal `recheckImportContext(db, plan)` and enum `ImportLiveRejection` in `:core` package `report.importing.commit`, with `ImportLiveCheckTest` and the shared test fixture `ImportCommitFixture`.
+### Why / Intent
+Second of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). The commit plan is a snapshot; ADR-0007 says the commit rechecks the live context before it writes.
+### How / Behaviour
+The recheck only reads the database, inside the caller's transaction, and returns null when every live fact matches the plan. It returns `PROPERTY_INACTIVE` for an inactive property and `TENANCY_MISMATCH` for an inactive tenancy or a tenancy on another property. It returns `TEMPLATE_NOT_CURRENT` when the plan's template is not the single active Routine v2 that `TemplateStore.currentRoutineVersionId` returns, or when its content hash differs. It returns `SUPPRESSION_CHANGED` when the property's active suppressed stable ids differ, and `ROOM_PLAN_CHANGED` when `planRoomInstances` gives other room instances or another order. It returns `ACTIVE_DRAFT` for a DRAFT on the property and `SOURCE_ALREADY_IMPORTED` for an import receipt with the plan's source SHA-256.
+### System impact
+One new source file and two new test files. No change to the schema, `InspectionRepository`, `RoomInstancePlanning` or any caller. Nothing calls the recheck yet; T3-IMPORT-COMMIT-DRAFT-TX does.
+### Security
+Read-only queries through the generated SQLDelight API. The tests assert that `total_changes()` does not move during a recheck.
+### Tests and review
+Eight tests on real in-memory SQLite through `ImportCommitFixture`. The four card mutants and five guard mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The checks run in a fixed order, so a plan with several changed facts gets the first code: property, tenancy, template, suppression, room plan, draft, source.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-IMPORT-COMMIT-LIVE-CHECK.
+### Docs
+No document changes. The plan defers ADR-0007 and the other documents to the closure of T3-IMPORT-COMMIT-ANDROID-WIRING. The `doc_sync` TASK-BOARD row belongs to the scaffold workflow (CLAUDE.md, Delivery workflow).
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `an unchanged context passes`: the fixture plan against the fixture database gives null. Every recheck runs inside `transactionWithResult`, and `total_changes()` is the same before and after it | pass |
+| A2 | `another template hash, an inactive tenancy and an inactive property are refused`: a plan with binding hash `ddd...d` gives `TEMPLATE_NOT_CURRENT`; a soft-deleted tenancy gives `TENANCY_MISMATCH`; then a soft-deleted property gives `PROPERTY_INACTIVE`. `a tenancy on another property is refused`: `TENANCY_MISMATCH`. `a soft-deleted template is not current, also beside a new Routine v2 with the same hash`: `TEMPLATE_NOT_CURRENT` both times | pass |
+| A3 | `a restored item passes and a newly suppressed item is refused`: an override with `suppressed = 0` gives null; a suppressed `KIT-WALL-01` gives `SUPPRESSION_CHANGED`. `a room plan with an added room is refused`: a `BEDROOM` item def adds a room instance and gives `ROOM_PLAN_CHANGED` | pass |
+| A4 | `a draft on the property is refused`: `ACTIVE_DRAFT`. `an import receipt of another inspection with the same source digest is refused`: a receipt with source `aaa...a` gives null for a plan with source `999...9` and `SOURCE_ALREADY_IMPORTED` for the fixture plan | pass |
+| A5 | `ImportCommitFixture` in `ImportCommitFixtures.kt`: in-memory SQLite with the schema, a ROUTINE v2 `template_version` row with the 64-hex hash `ccc...c`, room defs KITCHEN and GENERAL, item defs KIT-BENCH-01, KIT-WALL-01 and GEN-SUMMARY-01 (GOOD, FAIR), a property and its tenancy. `plan(sourceSha256, bindingHash)` builds an `ImportCommitPlan` over a READY review with Bench rated FAIR and one TENANT_BELONGINGS photo. `photoBytes` and `imageBytes(part)` are the staging source. Every test of this card uses it | pass |
+| A6 | RED on base aae998c5: DoD exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.report.importing.commit.ImportLiveCheckTest](--tests filter)`. Behavioural RED at 96cbfa26 (recheck stub returns null): 7 tests, 6 failed, each with `did not expect to find [<code>] but found [null]` | pass |
+| DoD | Exit 0; `TEST-...ImportLiveCheckTest.xml` reports `tests="8" skipped="0" failures="0" errors="0"` | pass |
+| Size | 136 added lines, 0 deleted, outside this card file: `ImportLiveCheck.kt` 31, `ImportCommitFixtures.kt` 43, `ImportLiveCheckTest.kt` 62. Budget 140 | pass |
+| Hygiene | Each mutant ran alone under the DoD; the source was restored from a copy and compared with `cmp`. Drop the source receipt lookup (`takeIf { false }`): A4 test `an import receipt of another inspection with the same source digest is refused` fails. Drop the room plan comparison: A3 test `a room plan with an added room is refused` fails. Compare only the template id: A2 test `another template hash, an inactive tenancy and an inactive property are refused` fails. Drop the active draft check: A4 test `a draft on the property is refused` fails | pass |
+| Guards | Drop the property check: the A2 hash/tenancy/property test fails (`TENANCY_MISMATCH` for `PROPERTY_INACTIVE`). Tenancy check loosened to `tenancy == null`: `a tenancy on another property is refused` fails. Count every override row, not only `suppressed = 1`: `a restored item passes and a newly suppressed item is refused` fails. Drop the suppression comparison: the same test fails. Compare only the template hash, not its id: `a soft-deleted template is not current, also beside a new Routine v2 with the same hash` fails | pass |
