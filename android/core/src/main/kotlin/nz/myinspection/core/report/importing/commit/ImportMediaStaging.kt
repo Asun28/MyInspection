@@ -25,11 +25,16 @@ class ImportCommitMarker(val propertyId: String, val inspectionId: String, val s
     companion object { const val HEADER = "MYINSPECTION-IMPORT-MARKER-1" }
 }
 
-/** Stages one commit attempt: verified bytes, then the whole marker, then each photo in [partsDir] and the publisher. */
+/** Stages one commit attempt: verified bytes, the whole marker, then each photo in [partsDir] and the publisher.
+ *  durableRoot is a directory whose own entry is already durable; markerDir must lie inside it. */
 internal class ImportMediaStaging(
-    private val markerDir: File, private val mediaRoot: File,
+    private val markerDir: File, durableRoot: File, private val mediaRoot: File,
     private val encoder: ImportPhotoEncoder, private val publisher: ImportPhotoPublisher,
 ) {
+    private val root = durableRoot.toPath().toAbsolutePath().normalize()
+    private val dir = markerDir.toPath().toAbsolutePath().normalize()
+    init { require(dir.startsWith(root)) { "marker directory outside the durable root: $dir" } }
+
     fun markerFile(inspectionId: String) = File(markerDir, "$inspectionId.import")
     fun partsDir(inspectionId: String) = File(markerDir, "$inspectionId.parts")
 
@@ -65,20 +70,18 @@ internal class ImportMediaStaging(
         Files.deleteIfExists(path)
     }
 
-    /** Writes the marker to its temporary, forces it, moves it into place atomically and forces each changed directory. */
+    /** Writes, forces and atomically moves the marker, then forces its directory and each ancestor up to the durable root,
+     *  also existing ones: an earlier attempt may have created them and stopped before their force. */
     private fun writeMarker(marker: ImportCommitMarker) {
-        val dir = markerDir.toPath().toAbsolutePath()
-        val created = generateSequence(dir) { it.parent }.takeWhile { Files.notExists(it) }.toList()
         val temp = Files.createDirectories(dir).resolve("${marker.inspectionId}.import.tmp")
-        created.forEach { forceDirectory(it.parent) }
         val bytes = ByteBuffer.wrap(marker.lines().joinToString("\n", postfix = "\n").toByteArray(Charsets.US_ASCII))
         FileChannel.open(temp, CREATE_NEW, WRITE).use { channel ->
             while (bytes.hasRemaining()) channel.write(bytes)
             channel.force(true)
         }
         Files.move(temp, markerFile(marker.inspectionId).toPath(), ATOMIC_MOVE)
-        forceDirectory(dir)
+        generateSequence(dir) { it.parent }.takeWhile { it.startsWith(root) }.forEach(::forceDirectory)
     }
-    /** Forces a directory's entries to storage. Windows cannot open a directory as a channel; NTFS journals the entries. */
+    /** Forces a directory's entries on POSIX (Android). Windows, a test-only host, cannot open a directory as a channel. */
     private fun forceDirectory(dir: Path) { if (File.separatorChar == '/') FileChannel.open(dir, READ).use { it.force(true) } }
 }

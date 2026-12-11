@@ -4,19 +4,25 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.io.path.createTempDirectory
 import kotlin.test.*
+import nz.myinspection.core.media.ContentHash
+import nz.myinspection.core.report.importing.docx.extract.ExtractedImage
+import nz.myinspection.core.report.importing.plan.*
+import nz.myinspection.core.report.importing.plan.ImportSourceCategory as Category
 
 /** ImportMediaStaging in real temporary directories: bytes verified first, the marker before any other file, publish last. */
 class ImportMediaStagingTest {
     private lateinit var f: ImportCommitFixture
+    private lateinit var durableRoot: File
     private lateinit var markerDir: File
     private lateinit var mediaRoot: File
     private lateinit var inspectionId: String
     private lateinit var photoId: String
     @BeforeTest fun setUp() {
         f = ImportCommitFixture(); inspectionId = f.uuid.next(); photoId = f.uuid.next()
-        markerDir = createTempDirectory("import-markers").toFile(); mediaRoot = createTempDirectory("import-media").toFile()
+        durableRoot = createTempDirectory("import-root").toFile(); markerDir = File(durableRoot, "report-import")
+        mediaRoot = createTempDirectory("import-media").toFile()
     }
-    @AfterTest fun tearDown() { f.close(); markerDir.deleteRecursively(); mediaRoot.deleteRecursively() }
+    @AfterTest fun tearDown() { f.close(); durableRoot.deleteRecursively(); mediaRoot.deleteRecursively() }
 
     private fun markerNames() = markerDir.list()?.sorted().orEmpty()
     private fun mediaFiles() = mediaRoot.walk().filter { it.isFile }.toList()
@@ -27,11 +33,12 @@ class ImportMediaStagingTest {
         val target = File(root, relPath).toPath()
         Files.move(staged.toPath(), Files.createDirectories(target.parent).resolve(target.fileName))
     }
-    /** Stages with a test encoder that writes one marker byte, then the source bytes. */
-    private fun stage(publisher: ImportPhotoPublisher, imageBytes: (String) -> ByteArray? = f.imageBytes) {
-        val encoder = ImportPhotoEncoder { source, output -> output.write(0x4D); output.write(source.readBytes()) }
-        ImportMediaStaging(markerDir, mediaRoot, encoder, publisher).stage(f.plan(), inspectionId, listOf(photoId), imageBytes)
-    }
+    /** Test encoder: one marker byte, then the source bytes. */
+    private val encoder = ImportPhotoEncoder { source, output -> output.write(0x4D); output.write(source.readBytes()) }
+    private fun staging(publisher: ImportPhotoPublisher) = ImportMediaStaging(markerDir, durableRoot, mediaRoot, encoder, publisher)
+    private fun stage(publisher: ImportPhotoPublisher, imageBytes: (String) -> ByteArray? = f.imageBytes) =
+        staging(publisher).stage(f.plan(), inspectionId, listOf(photoId), imageBytes)
+    private fun photoBytes(id: String) = File(mediaRoot, "photos/${f.propertyId}/$inspectionId/$id.jpg").readBytes()
 
     @Test fun `the marker names every photo before the first publish, and each photo holds the encoder output`() {
         val seen = mutableListOf<Any>()
@@ -40,8 +47,7 @@ class ImportMediaStagingTest {
             publish(staged, root, relPath)
         })
         assertEquals(listOf<Any>(expectedMarker, emptyList<File>()), seen)
-        val photo = File(mediaRoot, "photos/${f.propertyId}/$inspectionId/$photoId.jpg")
-        assertContentEquals(byteArrayOf(0x4D) + f.photoBytes, photo.readBytes())
+        assertContentEquals(byteArrayOf(0x4D) + f.photoBytes, photoBytes(photoId))
         assertEquals(listOf("$inspectionId.import"), markerNames())
     }
 
@@ -61,5 +67,24 @@ class ImportMediaStagingTest {
             assertEquals(emptyList(), markerNames())
             assertEquals(emptyList(), mediaFiles())
         }
+    }
+
+    @Test fun `two photos read through one reused buffer each hold their own image`() {
+        val images = listOf("first-image".toByteArray(), "other-image".toByteArray())
+        val parts = listOf("word/media/p1.jpg", "word/media/p2.jpg")
+        val manifest = pManifest(listOf(pItem("Bench", 1)),
+            images = parts.zip(images) { part, bytes -> ExtractedImage(part, ContentHash.sha256Hex(bytes), 10, 10) })
+        val rated = ImportReview.start(pInput(manifest, f.propertyId, f.tenancyId, binding = pBinding(f.templateId, f.templateHash)))
+            .decide(pId(Category.ITEM), ImportDecision.Item(pBench, "FAIR"))
+        val review = (0..1).fold(rated) { r, i -> r.decide(pId(Category.IMAGE, i), ImportDecision.Photo(pBench, ImportPrivacy.TENANT_BELONGINGS)) }
+        val plan = ImportCommitPlan.create(review, ImportReviewPreview.capture(review), manifest, 4096)
+        val buffer = ByteArray(images[0].size)
+        val ids = listOf(photoId, f.uuid.next())
+        staging(::publish).stage(plan, inspectionId, ids) { part -> images[parts.indexOf(part)].copyInto(buffer) }
+        ids.forEachIndexed { i, id -> assertContentEquals(byteArrayOf(0x4D) + images[i], photoBytes(id)) }
+    }
+
+    @Test fun `a marker directory outside the durable root is refused`() {
+        assertFailsWith<IllegalArgumentException> { ImportMediaStaging(markerDir, mediaRoot, mediaRoot, encoder, ::publish) }
     }
 }
