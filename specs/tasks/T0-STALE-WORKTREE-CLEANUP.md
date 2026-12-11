@@ -228,6 +228,10 @@ The PR summary and Attempt evidence do not count against the budget.
 ## Attempt evidence
 Attempt 1, goal g-20261211084510-227cb6, worktree `D:\wt\MyInspection\T0-STALE-WORKTREE-CLEANUP`, branch base d07ac2e9.
 
+Attempt 2, after R3 decision 1 and the owner amendment ce64dd34: 2e95a103 merges master into the branch. The merge
+changes only the first forbid line of this card file. The repair adds the section R3 decision 1 and corrects point 3
+of the section Points the steps did not cover.
+
 | Item | Proof | Result |
 | --- | --- | --- |
 | A1 | the `dod_command` under cmd.exe from the card worktree root, with this evidence in the card file | `[DOD-PASS] 38 worktrees removed, 0 kept, every head held by a ref`, exit 0 |
@@ -304,7 +308,7 @@ The run removed row 01 alone at 2026-12-11T09:02:52Z. It removed rows 02 to 38 i
 | 38 | 6 | 6 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 6 of 6 | with --force, exit 0 |
 
 After the removals:
-- `git worktree list` prints two entries: the main checkout and the worktree of this card.
+- At 09:15:43Z, `git worktree list` printed two entries: the main checkout and the worktree of this card.
 - None of the 38 baseline paths exists on disk.
 - The archive root holds 38 numbered folders: 70,918 archived files (3,224 MB), 38 manifests and one `links.txt`.
 
@@ -320,8 +324,43 @@ After the removals:
    row 02, `git worktree remove` exited 0 and left the five junctions and 13 empty folders on disk. The run then deleted
    those five links and 13 folders. No regular file was left. Deleting a junction does not touch its target. No other
    baseline worktree held a link of any kind.
-3. Rehearsal. Before the first removal, the run script passed a rehearsal on a throwaway repository outside this
-   repository. It archived 51 of 51 files, removed two worktrees and kept both branches.
+3. Scratch experiments. Before the first baseline removal, the run removed three worktrees of two throwaway
+   repositories that it had made in the scratch folder of the session. The rehearsal of the run script archived 51 of
+   51 files, removed two worktrees and kept both branches. An earlier experiment removed one worktree. The first
+   forbid line of 324418d4 had no exception for them. The section R3 decision 1 gives the paths, the impact and the
+   owner's adjudication.
+
+### R3 decision 1 and the owner's adjudication (F1)
+R3 decision 1 on 324418d4 blocked with one finding, F1, class removal-outside-baseline.
+F1 says that the rehearsal removed worktrees outside the baseline block, which the forbid list did not allow.
+F1 holds for the forbid list of 324418d4: its first line had no exception for a test worktree.
+
+The removals outside the baseline block, all on 2026-12-11 and all before the first baseline removal:
+- 08:58:33Z, experiment `rmtest`. `git init` made the repository `rmtest\repo`. The run added one worktree,
+  `rmtest\wt1`, and removed it with `git worktree remove`. By 08:59:58Z it had deleted the two junctions and three
+  empty folders that git left.
+- 09:00:30Z to 09:00:44Z, rehearsal `rehearsal`. `git init` made the repository `rehearsal\repo`. The run added the
+  worktrees `rehearsal\wtA` and `rehearsal\wtB` and removed both with the run script.
+- Both folders are under `C:\Users\Admin\AppData\Local\Temp\claude\s\076792945177\scratchpad`, the scratch folder
+  of the session.
+
+Impact:
+- The run made both repositories and the three worktrees itself, at most two minutes before it removed them. They
+  held only files that the run wrote.
+- Neither repository shares an object or a ref with this repository. Neither is inside this repository or inside a
+  worktree of it.
+- The preflights of 08:51:46Z and 09:00:59Z each found all 38 baseline worktrees in `git worktree list` and on disk.
+  The experiments ran between them.
+- The run made no removal outside the baseline block after 09:00:44Z.
+
+Owner adjudication. The session put F1 to the owner with three replies: accept and amend, accept and keep the card
+text, or do not accept.
+The owner's choice at 2026-12-11T10:18:38Z was: `Accept and amend (Recommended)`
+The text of that choice was: `You accept the test. I change the forbid line to read 'a worktree of this repository outside the baseline block', as Codex asked, then send the card to its second and last review.`
+
+Amendment. Commit ce64dd34 on master changes the first forbid line to `Removing or moving a worktree of this
+repository outside the baseline block, ...`. `aidlc card amend` recorded it as revision 1 at 2026-12-11T10:20:40Z.
+Commit 2e95a103 merges it into this branch.
 
 ### Mutants (hygiene)
 The mutants ran at 2026-12-11T08:48:35Z, before the first removal, because mutant 6 needs a baseline worktree on disk.
@@ -357,10 +396,10 @@ The only tracked change is this card. The removals changed local worktree state 
 No secrets and no code. Archived `_local/` and `.review/` files stay on the local disk under the archive root.
 
 ### Tests and review
-The DoD node check and nine mutants. R3 reviews the candidate.
+The DoD node check and nine mutants. R3 decision 1 blocked on a rehearsal that removed three throwaway worktrees. The owner accepted the rehearsal and amended the forbid line.
 
 ### Risk
-A removal deletes ignored files. The checks, the verified archive and the owner ruling cover that risk. The section Points the steps did not cover names two cases the run met.
+A removal deletes ignored files. The checks, the verified archive and the owner ruling cover that risk. The section Points the steps did not cover names three cases the run met.
 
 ### Ownership
 The aidlc loop owns this card. The repository owner gives the rulings.
