@@ -9,6 +9,7 @@ import nz.myinspection.core.report.PagePlan
 import nz.myinspection.core.report.PlacedBlock
 import nz.myinspection.core.report.TextBearingBlock
 import nz.myinspection.core.report.TextRun
+import nz.myinspection.core.report.requireFitsLineBox
 
 /**
  * Translates a finished layout plan into the ordered draw operations an Android executor replays.
@@ -58,7 +59,16 @@ class PdfRenderProgramBuilder {
 
     private fun textOp(pageNumber: Int, label: String, placed: PlacedBlock, run: TextRun): PdfTextOp {
         val box = boxOf(pageNumber, label, placed.xMm + run.xMm, placed.yMm + run.yMm, run.widthMm, run.heightMm)
-        return PdfTextOp(run.text, run.language, run.style, box.xPt, box.yPt, box.widthPt, box.heightPt)
+        val snapshot = run.metricSnapshot
+        require(snapshot.style == run.style && snapshot.language == run.language) {
+            "text run metric snapshot disagrees with run"
+        }
+        snapshot.requireFitsLineBox(box.heightPt)
+        return PdfTextOp(
+            run.text, run.language, run.style, box.xPt, box.yPt, box.widthPt, box.heightPt,
+            baselineYPt = box.yPt + snapshot.baselineOffsetPt,
+            metricSnapshot = snapshot,
+        )
     }
 
     /**

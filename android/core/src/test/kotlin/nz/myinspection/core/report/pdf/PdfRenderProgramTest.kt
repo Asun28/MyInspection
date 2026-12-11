@@ -5,7 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import nz.myinspection.core.report.ImagePurpose
+import nz.myinspection.core.report.TextFontRole
 import nz.myinspection.core.report.TextLanguage
+import nz.myinspection.core.report.TextMetricSnapshot
 import nz.myinspection.core.report.TextStyle
 
 /** A2's conversion and A4's page bound, on the program types themselves rather than through the builder. */
@@ -40,7 +42,13 @@ class PdfRenderProgramTest {
 
     @Test
     fun `a page with no pictures needs no decode budget`() {
-        val text = PdfTextOp("x", TextLanguage.EN, TextStyle.BODY, 0, 0, 10, 10)
+        val text = PdfTextOp(
+            "x", TextLanguage.EN, TextStyle.BODY, 0, 0, 10, 10,
+            baselineYPt = 8.0,
+            metricSnapshot = TextMetricSnapshot(
+                TextStyle.BODY, TextLanguage.EN, TextFontRole.LATIN_SANS, 2.0, 8.0, -8.0, 2.0,
+            ),
+        )
         assertEquals(0L, PdfPageProgram(1, listOf(text)).decodedByteBound(emptyMap()))
     }
 
