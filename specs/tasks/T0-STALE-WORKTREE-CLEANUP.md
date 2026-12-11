@@ -1,7 +1,7 @@
 ---
 id: T0-STALE-WORKTREE-CLEANUP
 title: The 38 stale worktrees listed on 2026-12-11 are removed or kept by owner ruling, with every head held by a ref and every unsaved file archived and verified
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
