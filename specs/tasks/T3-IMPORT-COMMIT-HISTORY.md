@@ -65,9 +65,9 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ### What
 New test `ImportDraftHistoryTest` in `:core` package `report.importing.commit`. No production source changes.
 ### Why / Intent
-One of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). ADR-0007 says an imported draft follows the ordinary draft, completeness and finalize rules, and a commit never finalizes it or rewrites finalized history links.
+One of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). ADR-0007 says an imported draft follows the ordinary draft, completeness and finalize rules. A commit never finalizes it or rewrites finalized history links.
 ### How / Behaviour
-Both tests write the draft with `ImportDraftWriter` on real in-memory SQLite through `ImportCommitFixture`. They finalize through `FinalizeInspectionUseCase(db, DbCompletenessChecker(db))` and edit through `InspectionRepository.setItemStatus`. The second test builds a finalized INGOING that is the tenancy baseline and a finalized ROUTINE that names it as baseline. It compares their links and the tenancy baseline before the import, after it and after the finalize.
+Both tests write the draft with `ImportDraftWriter` on real in-memory SQLite through `ImportCommitFixture`. They finalize through `FinalizeInspectionUseCase(db, DbCompletenessChecker(db))` and edit through `InspectionRepository.setItemStatus`. The second test builds a finalized INGOING as the tenancy baseline. A finalized ROUTINE names that INGOING as baseline. The test compares their links and the tenancy baseline before the import, after it and after the finalize.
 ### System impact
 One new test file. No production, schema or fixture change.
 ### Security
