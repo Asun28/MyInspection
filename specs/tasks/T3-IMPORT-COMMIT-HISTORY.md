@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-HISTORY
 title: Tests prove the imported draft is editable, reaches history only through ordinary completeness and finalize, and changes no finalized link
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-DRAFT-TX]
 parallelizable_with: [T3-IMPORT-COMMIT-STAGING, T3-IMPORT-COMMIT-RECOVERY, T3-IMPORT-COMMIT-ANDROID-ENCODER]
 allow_paths:
