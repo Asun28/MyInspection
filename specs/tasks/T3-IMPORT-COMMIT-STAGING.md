@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-STAGING
 title: Photo staging verifies each photo's bytes, writes a durable marker before any attempt file, and keeps every temporary file in the attempt directory
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-LIVE-CHECK]
 parallelizable_with: [T3-IMPORT-COMMIT-DRAFT-TX, T3-IMPORT-COMMIT-HISTORY]
 allow_paths:
