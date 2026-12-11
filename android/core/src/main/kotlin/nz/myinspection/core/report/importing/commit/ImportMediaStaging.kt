@@ -7,8 +7,7 @@ import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.nio.file.StandardOpenOption.CREATE_NEW
-import java.nio.file.StandardOpenOption.WRITE
+import java.nio.file.StandardOpenOption.*
 import java.util.Collections.unmodifiableList
 import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.media.MediaPaths
@@ -16,7 +15,6 @@ import nz.myinspection.core.media.StreamFileStager
 
 /** Encodes one imported source image file into the JPEG bytes that are published. */
 fun interface ImportPhotoEncoder { fun encode(source: File, output: OutputStream) }
-
 /** Publishes a staged JPEG at relPath under mediaRoot: creates the parent and never replaces a file. */
 fun interface ImportPhotoPublisher { fun publish(staged: File, mediaRoot: File, relPath: String) }
 
@@ -27,10 +25,7 @@ class ImportCommitMarker(val propertyId: String, val inspectionId: String, val s
     companion object { const val HEADER = "MYINSPECTION-IMPORT-MARKER-1" }
 }
 
-/**
- * Stages the photos of one commit attempt. It verifies every photo's bytes, then writes the marker whole before any
- * other file. Source scratch and staged JPEG temporaries stay in [partsDir]; only the publisher writes under mediaRoot.
- */
+/** Stages one commit attempt: verified bytes, then the whole marker, then each photo in [partsDir] and the publisher. */
 internal class ImportMediaStaging(
     private val markerDir: File, private val mediaRoot: File,
     private val encoder: ImportPhotoEncoder, private val publisher: ImportPhotoPublisher,
@@ -40,7 +35,8 @@ internal class ImportMediaStaging(
 
     fun stage(plan: ImportCommitPlan, inspectionId: String, photoIds: List<String>, imageBytes: (String) -> ByteArray?) {
         val sources = plan.photos.map { photo ->
-            val bytes = imageBytes(photo.sourcePart) ?: throw ImportCommitRejected(ImportCommitRejection.IMAGE_MISSING)
+            // A copy: the source may reuse one buffer, which would overwrite a verified image.
+            val bytes = imageBytes(photo.sourcePart)?.copyOf() ?: throw ImportCommitRejected(ImportCommitRejection.IMAGE_MISSING)
             if (ContentHash.sha256Hex(bytes) != photo.sourceSha256) throw ImportCommitRejected(ImportCommitRejection.IMAGE_DIGEST_MISMATCH)
             bytes
         }
@@ -69,14 +65,20 @@ internal class ImportMediaStaging(
         Files.deleteIfExists(path)
     }
 
-    /** Writes the marker to its temporary, forces it to storage and moves it into place atomically. */
+    /** Writes the marker to its temporary, forces it, moves it into place atomically and forces each changed directory. */
     private fun writeMarker(marker: ImportCommitMarker) {
-        val temp = Files.createDirectories(markerDir.toPath()).resolve("${marker.inspectionId}.import.tmp")
+        val dir = markerDir.toPath().toAbsolutePath()
+        val created = generateSequence(dir) { it.parent }.takeWhile { Files.notExists(it) }.toList()
+        val temp = Files.createDirectories(dir).resolve("${marker.inspectionId}.import.tmp")
+        created.forEach { forceDirectory(it.parent) }
         val bytes = ByteBuffer.wrap(marker.lines().joinToString("\n", postfix = "\n").toByteArray(Charsets.US_ASCII))
         FileChannel.open(temp, CREATE_NEW, WRITE).use { channel ->
             while (bytes.hasRemaining()) channel.write(bytes)
             channel.force(true)
         }
         Files.move(temp, markerFile(marker.inspectionId).toPath(), ATOMIC_MOVE)
+        forceDirectory(dir)
     }
+    /** Forces a directory's entries to storage. Windows cannot open a directory as a channel; NTFS journals the entries. */
+    private fun forceDirectory(dir: Path) { if (File.separatorChar == '/') FileChannel.open(dir, READ).use { it.force(true) } }
 }
