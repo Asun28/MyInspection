@@ -17,7 +17,7 @@ requirements:
   - R8. The run shall remove a worktree only after each check of the section Checks before a removal has passed for it.
   - R9. The run shall take each ruling from the owner's words in the session.
 forbid:
-  - Removing or moving a worktree outside the baseline block, or changing a file in one, except this card's own worktree
+  - Removing or moving a worktree of this repository outside the baseline block, or changing a file in one, except this card's own worktree
   - Deleting or renaming a branch, a tag or a remote ref; git gc, git prune, git stash, git reset, git clean and git checkout -f anywhere
   - git worktree remove --force before check C7 has passed for that worktree; a second --force; git worktree unlock
   - Treating exit code 0, missing output, UNKNOWN or a timeout of scripts/live-work.ps1 as proof that a worktree is idle
