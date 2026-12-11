@@ -60,3 +60,34 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New test `ImportDraftHistoryTest` in `:core` package `report.importing.commit`. No production source changes.
+### Why / Intent
+One of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). ADR-0007 says an imported draft follows the ordinary draft, completeness and finalize rules, and a commit never finalizes it or rewrites finalized history links.
+### How / Behaviour
+Both tests write the draft with `ImportDraftWriter` on real in-memory SQLite through `ImportCommitFixture`. They finalize through `FinalizeInspectionUseCase(db, DbCompletenessChecker(db))` and edit through `InspectionRepository.setItemStatus`. The second test builds a finalized INGOING that is the tenancy baseline and a finalized ROUTINE that names it as baseline. It compares their links and the tenancy baseline before the import, after it and after the finalize.
+### System impact
+One new test file. No production, schema or fixture change.
+### Security
+No file access and no network access.
+### Tests and review
+Two tests. The two card hygiene mutants of `ImportDraftWriter` each fail a named test. R3 review is by Codex.
+### Risk
+Low. Test-only.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-IMPORT-COMMIT-HISTORY.
+### Docs
+No document changes. The plan defers ADR-0007 and the other documents to the closure of T3-IMPORT-COMMIT-ANDROID-WIRING. The `doc_sync` TASK-BOARD row belongs to the scaffold workflow.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `an imported draft is edited by setItemStatus and finalizes only after ordinary completeness passes`: after `write`, `inspection-import-1` is DRAFT with `finalized_at` and `data_hash` NULL. Finalize returns `RejectedIncomplete` with KIT-WALL-01 and GEN-SUMMARY-01 missing a status, and the row stays DRAFT with `finalized_at` NULL. `setItemStatus` changes KIT-BENCH-01 from FAIR to GOOD with the note `Edited after import` and rates the other two GOOD. Finalize then returns `Finalized`, and the row is FINALIZED with that data hash | pass |
+| A2 | `import and finalize leave every finalized link and the tenancy baseline unchanged`: the links map is INGOING -> (NULL, NULL), ROUTINE -> (NULL, INGOING), tenancy baseline INGOING, before the import, after it and after the finalize. The imported draft names the ROUTINE as previous and the INGOING as baseline | pass |
+| A3 | RED on base c0b7367f: DoD exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.report.importing.commit.ImportDraftHistoryTest](--tests filter)` | pass |
+| DoD | Exit 0; `TEST-...ImportDraftHistoryTest.xml` reports 2 tests, 0 failures | pass |
+| Size | 63 lines outside this card file: `ImportDraftHistoryTest.kt` 63 added. Budget 80 | pass |
+| Hygiene | Each mutant ran alone under the DoD in the card worktree's copy of `ImportDraftWriter.kt`; the source was restored from a scratch copy and its SHA-256 matched the base after each run. `finalizeIfDraft` at the end of the write: DoD exit 1, the A1 test fails on `expected [[DRAFT, null, null]] but found [[FINALIZED, ...]]` (the A2 test also fails, at `setItemStatus`). The tenancy baseline pointed at the imported inspection by a raw `UPDATE tenancy` inside the write: DoD exit 1, only the A2 test fails, at the links map after the import | pass |
+| Guards | The card adds no production guard. Each mutant fails the assertion its acceptance item names: the DRAFT check (A1) and the links map after the import (A2). The other assertions were not mutated: the incomplete list, the edited KIT-BENCH-01, `Finalized` and the imported draft's previous and baseline links | pass |
