@@ -11,7 +11,7 @@ allow_paths:
 plan_ref: plans/report-import-commit.md
 requirements:
   - R1. WHEN ImportMediaStaging.stage runs, the staging shall read each plan photo's bytes from the imageBytes source and shall throw ImportCommitRejected with IMAGE_MISSING or IMAGE_DIGEST_MISMATCH, before it writes any file, if the bytes are absent or their SHA-256 differs from the photo's source digest.
-  - R2. WHEN the bytes are verified, the staging shall write the whole marker (header, property id, inspection id, source SHA-256, every photo id) to <inspectionId>.import.tmp, force it and move it to <inspectionId>.import before it creates any other file of the attempt.
+  - R2. WHEN the bytes are verified, the staging shall write the whole marker (header, property id, inspection id, source SHA-256, every photo id) to <inspectionId>.import.tmp, force it and move it to <inspectionId>.import before it creates any other file of the attempt. On a POSIX file system, the staging shall then force the marker directory and each of its ancestors up to and including the durable root named by its constructor, and shall propagate a failure to force.
   - R3. WHEN the marker is in place, the staging shall keep the source scratch and the staged JPEG temporary of each photo in the attempt directory <inspectionId>.parts, publish the staged JPEG through the publisher at MediaPaths.photoRelPath and delete the scratch, and shall write nothing under the media root itself.
   - R4. IF a photo fails to encode, stage or publish, THEN the staging shall throw, keep the marker naming every photo and leave no scratch or temporary file.
 forbid:
@@ -24,12 +24,13 @@ acceptance:
   - "A2 [R4] A publisher that throws makes stage throw; the marker still names every photo, the marker directory holds no other file and the media root holds no file (dod)."
   - "A3 [R1] Absent bytes throw IMAGE_MISSING and other bytes throw IMAGE_DIGEST_MISMATCH, and in both cases the marker directory and the media root hold no file (dod). Supports old A4, clause - each photo retains its source digest (verified before any write)."
   - "A4 RED first - on base the DoD exits 1 because no test matches ImportMediaStagingTest; the exit code and the Gradle message are in Attempt evidence."
+  - "A5 [R1, R3] A local two-photo plan in ImportMediaStagingTest, whose two distinct equal-length images come through one reused buffer, stages both photos; each photo path holds the encoder output of its own image (dod). Supports old A1, clause - stages all media."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.report.importing.commit.ImportMediaStagingTest"
 dod_exit: 0
-dod_assert: ImportMediaStagingTest passes in real temporary directories - bytes that are absent or differ from the source digest stop staging before any file, the marker names every photo before any other attempt file, nothing reaches the media root before the publisher, each photo holds the encoder output, and a failed publish keeps the marker and leaves no scratch or temporary file. On base it exits 1 with no matching tests.
+dod_assert: ImportMediaStagingTest passes in real temporary directories - bytes that are absent or differ from the source digest stop staging before any file, the marker names every photo before any other attempt file, nothing reaches the media root before the publisher, each photo holds the encoder output, two photos read through one reused buffer each hold their own image, and a failed publish keeps the marker and leaves no scratch or temporary file. On base it exits 1 with no matching tests.
 review_gate: codex {verdict:pass}
-budget: 150
-hygiene: R4 mutants, each must fail a named test - write the marker after the photo loop (A1 spy); stage the JPEG beside its media path instead of in the attempt directory (A1 spy, media root not empty); publish without StreamFileStager.useAndDiscard (A2); skip the digest comparison (A3 mismatch row)
+budget: 180
+hygiene: R5 mutants, each must fail a named test - write the marker after the photo loop (A1 spy); stage the JPEG beside its media path instead of in the attempt directory (A1 spy, media root not empty); publish without StreamFileStager.useAndDiscard (A2); skip the digest comparison (A3 mismatch row); keep the array returned by imageBytes instead of a copy (A5)
 doc_sync: TASK-BOARD row
 ---
 
@@ -54,6 +55,10 @@ must be named by, or sit beside, a durable marker, so recovery after a process d
 - `ImportPhotoEncoder.encode(source: File, output)`: Android decodes a file. `ImportPhotoPublisher.publish(staged,
   mediaRoot, relPath)` creates the parent and publishes without replace.
 - Marker write: `FileChannel` with `CREATE_NEW`, `force(true)`, then `Files.move` with `ATOMIC_MOVE`.
+- Directory force (owner amendment 2026-12-11): the constructor takes a durable root, the app's staging-metadata root
+  (T3-IMPORT-COMMIT-ANDROID-WIRING). The marker directory lies inside it. Production runs on Android, a POSIX file system.
+  Windows is a test-only host: Java cannot open a directory as a channel there, so the staging skips the directory force.
+- A5 builds its two-photo plan locally in the test file; `ImportCommitFixture` does not change.
 - The test builds its plan and bytes with `ImportCommitFixture` (T3-IMPORT-COMMIT-LIVE-CHECK).
 - New comments and messages are in English.
 
@@ -61,6 +66,8 @@ must be named by, or sit beside, a durable marker, so recovery after a process d
 Measured revised sketch (scratch folder `sketch/r3`, `wc -l`): `ImportMediaStaging.kt` 72 lines with byte
 verification; `ImportMediaStagingTest.kt` 47 lines with the A3 rows. Total 119; budget 150. The card text is
 registered on base before the run; its PR summary and evidence sections do not count.
+Owner amendment 2026-12-11: the candidate after R3 decision 1 measured 149 lines. The R3 decision 2 repairs (A5 test,
+durable-root parameter, ancestor force) add an estimated 15 to 20 lines; budget 180.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 ```powershell
