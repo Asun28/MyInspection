@@ -140,6 +140,44 @@ The archive of all 38 takes about 3,214 MB. Row 06 takes 2,953 MB of it.
 The run writes one line per baseline row, in baseline order: `path|keep` or `path|remove|<SHA-256 of its manifest>`.
 
 ~~~text rulings
+C:/Users/Admin/.codex/worktrees/0e68/MyInspection|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+C:/Users/Admin/.codex/worktrees/2007/MyInspection|remove|0dba2525e232a785886b526258abf452a081b3b1034534c479beacf7f7f99058
+C:/Users/Admin/.codex/worktrees/69a9/MyInspection|remove|c7f62b6744920ae49ab2b12b7de0674e04351ebc7ceadd510ee6441a1dd46a96
+C:/Users/Admin/.codex/worktrees/808c/MyInspection|remove|e05835636ddc97440a569538b7efb18ab9b79bee757ff21798a16af6491fe124
+C:/Users/Admin/.codex/worktrees/ee94/MyInspection|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+C:/Users/Admin/.codex/worktrees/f739/MyInspection|remove|679fce5716a740993191c8ed64f71d4d050fc0816050896239842ec872e0bc80
+D:/Projects/MyInspection/runtime/local-master-reconcile-audit|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+D:/Projects/MyInspection/runtime/td2-r3-verify|remove|3c3f768a3ca3efcbe27a61dcfe3da920991fcb2c3e75f56bbaa7671a32e03661
+D:/wt/MyInspection/aidlc-init|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+D:/wt/MyInspection/ci-diag-39c072e2|remove|fa1ad22f4fe7c7fc6baff22d857e89cc1824ac940bbfa54fae2009248bc61dad
+D:/wt/MyInspection/lane-a-control|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+D:/wt/MyInspection/lessons-cold-recall-closeout|remove|ed935bb93fcebe25a81d7d99afa5c66eb1ab67a89e4008de2e74b5ae30a5d87c
+D:/wt/MyInspection/logging-remote-scope|remove|7726fdf8c9d30f646d22c3cf3c96d4e9754ef03ad0ade87254e6ea9567c5e5b5
+D:/wt/MyInspection/scaffold-history/T0-R3-DIFF-INPUT-TRUST-legacy-20260909|remove|8c99400632ee67f6c6a41bc92cb09ba2d3cff3491ec8e6a2038466e74577a133
+D:/wt/MyInspection/scaffold-history/T0-SELFTEST-PAGED-PERF-legacy-20260909|remove|e0650c78c93d35d6e4d906488913e071e1257f13d967be9e8c1a7e114b8e99bf
+D:/wt/MyInspection/scaffold-history-20260908/T0-RECEIPT-LOSS-FAIL-CLOSED|remove|266e4b99f99dff0870a559290aa8ce06003ff92a50abeb4ee4e57d0b185f2d58
+D:/wt/MyInspection/scaffold-history-20260908/T0-REVIEW-LOW-RISK|remove|241ec4fe850e7869b9fc68810ec28b6fa03a08964cd272a9fc8da7007d784cf6
+D:/wt/MyInspection/scaffold-history-20260908/T0-SELFTEST-SCAFFOLD-ONLY|remove|24788f5fb0af47710dca4dbf2d7a56709642678850bd86f525c3245df03c856c
+D:/wt/MyInspection/T0-CI-CARD1-MIN|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+D:/wt/MyInspection/T0-CI-HARDENING-MATRIX|remove|44b01f3a0123cbafb8911d867cc3bb19c3de87e284aef134469fff09ebd059ff
+D:/wt/MyInspection/T0-CI-SPLIT-STAGING|remove|621847ff0ac604587a33f21e0face2612f86c721c16061b67fb8a8896fe13d2f
+D:/wt/MyInspection/T0-RECEIPT-AUTH-RED|remove|b3762ab98f6f95c703ab1adb921f854c8cac71edcd7a2bccd50e938feb79dc71
+D:/wt/MyInspection/T0-RECEIPT-LOSS-SPLIT-DESIGN|remove|a09609b7841dc97f2f0c2d4278389bff8d3d778714a8572d188288cdc37d795c
+D:/wt/MyInspection/T0-RECONCILE-LESSONS-PATTERN-FIXTURE|remove|405aa76214bfb26ed6f31b8d87ea8047eb68f151a962f32b837893d795f0d086
+D:/wt/MyInspection/T0-REMOTE-ROUND3-REQUESTS-EVIDENCE|remove|b77cd7ceae3edb13c317a88263625416a7f8c0cad07b5da1e5d67a51e9525cb1
+D:/wt/MyInspection/T0-REMOTE-ROUND45-CONTRACT-EVIDENCE|remove|b9bf799d4905ddfb462feddd5ae4ea3b5dd4aa4dfe2802c907eac1f77ccf06c2
+D:/wt/MyInspection/T0-ROUND45-DELIVERY-CLOSEOUT|remove|0da0f38a246023aacfa0e0c05f2089574276a8f6354c9edf9ed36222c0638884
+D:/wt/MyInspection/T0-SHIP-REVIEW-BASE-BUNDLE|remove|45f046dcd073b5d3706c7e9d3714ad4195db90197f91674847f2a4c92c131e53
+D:/wt/MyInspection/T2-GHOST-EDGE-OVERLAY|remove|773ca8a7ed4b9473920e7b7575c37ced9ddd6af32492a32d9b3d51e11721e66a
+D:/wt/MyInspection/T3-PDF-MEASUREMENT-BINDING-PARKED-20261004|remove|7c85de4bbad90851f4b5834c550f1b157d7b2ee2091a4e667d92b92b2eb96e86
+D:/wt/MyInspection/T3-PDF-RENDER-DEVICE|remove|76631e701a56c260bc8aa70b365f0817a7bf48d8957e8d326ca7b56702702194
+D:/wt/MyInspection/T3-PDF-TEXT-METRICS-OPS|remove|5cecf3d088871fd3ad172462599bbf5a2df9c8a15be4d4951ea286cdf4337d63
+D:/wt/MyInspection/T3-PDF-TYPOGRAPHY-CONTRACT|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+D:/wt/MyInspection/T4-COMPLIANCE-ENGINE-R5-DOCSYNC|remove|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+D:/wt/MyInspection/T4-DESIGN-SYMBOL-CHROME|remove|092c169f8e1c1b3541f2ce54db2353771f029356ab58b189291d6a9201009ab5
+D:/wt/MyInspection/T4-SCHEDULE|remove|05c8d097697a6ee04ee12526fec40bae4185adfb34996df2d00164b678941edb
+D:/wt/MyInspection/T4-SCHEDULE-REMINDER|remove|92448d0b539a57a3a6775cf4bc34d6b59a41a1874ca3135963eb9562c1305863
+D:/wt/myinspection-task-loop-fast-patch-20260910|remove|9aecb2a61cb80a9b3dba627fd93492d24c4277e82d7778632b9b9fa9447da428
 ~~~
 
 ## Checks before a removal
@@ -187,18 +225,133 @@ The PR summary and Attempt evidence do not count against the budget.
 - Expected exit code: 0
 - Assertion: `[DOD-PASS] <n> worktrees removed, <m> kept, every head held by a ref`
 
+## Attempt evidence
+Attempt 1, goal g-20261211084510-227cb6, worktree `D:\wt\MyInspection\T0-STALE-WORKTREE-CLEANUP`, branch base d07ac2e9.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | the `dod_command` under cmd.exe from the card worktree root, with this evidence in the card file | `[DOD-PASS] 38 worktrees removed, 0 kept, every head held by a ref`, exit 0 |
+| A2 | the columns Listing files and Manifest lines of the table Removals | equal in each of the 38 rows; 70,918 files in total |
+| A3 | the columns C1 to C7 of the table Removals | each check passed for each of the 38 rows before its removal |
+| A4 | the section Owner ruling | the owner's words `remove all`, 2026-12-11 |
+| A5 | the section RED | exit 1, `[DOD-FAIL] rulings has 0 lines, expected 38` |
+
+### RED (A5)
+On d07ac2e9 the card file had SHA-256 7a5886e61befdce8ceb589a9309c519d98022469a3993b80d7ca31c63777a227 and an empty rulings block.
+The `dod_command` under cmd.exe from the card worktree root exited 1 at 2026-12-11T08:48:04Z.
+Its output was `[DOD-FAIL] rulings has 0 lines, expected 38`.
+
+### Owner ruling (A4)
+The owner gave the ruling in the Claude Code session that ran this card, session id 00e90d90-01c3-4583-bc48-9e2670b73a6e.
+The session had asked for one of two replies: `remove all`, or `remove all, keep row 06`.
+The owner's words at 2026-12-11T08:41:03Z (2026-12-11 21:41 NZDT) were: `remove all`
+That is a remove ruling for each of the 38 baseline rows, row 06 included.
+
+### Removals (A2, A3)
+The run removed row 01 alone at 2026-12-11T09:02:52Z. It removed rows 02 to 38 in baseline order from 09:03:24Z to 09:15:14Z.
+- Listing files: the file count of the expanded listing taken before the archive. A second listing, taken after the
+  archive and before the removal, was equal to it in paths, sizes and modification times for each row.
+- C1: `git -C <path> rev-parse HEAD` against the baseline head, before the archive and again before the removal.
+- C2: the commits in the HEAD reflog file and under `refs/worktree` and `refs/bisect`, then how many of them no branch or
+  tag holds. The held set is `git rev-list --branches --remotes --tags`, 3,844 commits. 37 HEAD reflog files were empty.
+- C3: the counts from `git --no-optional-locks -C <path> status --porcelain=v1`.
+- C5: the newest modification time among the listing files and `HEAD`, `index` and `logs/HEAD` of the git directory.
+- C6: `scripts/live-work.ps1 -BudgetSec 300` at 09:02:52Z probed every worktree. It printed no UNKNOWN line, no
+  `[LIVE-WORK]` line for a baseline row, and `[LIVE-WORK-STALE] count=29`.
+- C7: the manifest lines whose archived file, read back from the archive root, has the listed size and SHA-256.
+- Removal: `git -C D:/Projects/MyInspection -c core.longpaths=true worktree remove <path>`, with `--force` once for each of
+  the 11 rows that held modified or untracked files.
+
+| Row | Listing files | Manifest lines | C1 head | C2 commits, not held | C3 unmerged, both | C4 | C5 newest change (UTC) | C6 | C7 matched | Removal |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 | 0 | 0 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 0 of 0 | plain, exit 0 |
+| 02 | 3644 | 3644 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3644 of 3644 | plain, exit 0 |
+| 03 | 43 | 43 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 43 of 43 | plain, exit 0 |
+| 04 | 2241 | 2241 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 2241 of 2241 | plain, exit 0 |
+| 05 | 0 | 0 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 0 of 0 | plain, exit 0 |
+| 06 | 59120 | 59120 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 59120 of 59120 | plain, exit 0 |
+| 07 | 0 | 0 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 0 of 0 | plain, exit 0 |
+| 08 | 2 | 2 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 2 of 2 | with --force, exit 0 |
+| 09 | 0 | 0 | equal | 2, 0 | 0, 0 | not locked | 2026-11-05T07:27:25Z | no line | 0 of 0 | plain, exit 0 |
+| 10 | 2 | 2 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 2 of 2 | with --force, exit 0 |
+| 11 | 0 | 0 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 0 of 0 | plain, exit 0 |
+| 12 | 1 | 1 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 1 of 1 | plain, exit 0 |
+| 13 | 7 | 7 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 7 of 7 | with --force, exit 0 |
+| 14 | 837 | 837 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 837 of 837 | with --force, exit 0 |
+| 15 | 13 | 13 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 13 of 13 | with --force, exit 0 |
+| 16 | 5 | 5 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 5 of 5 | plain, exit 0 |
+| 17 | 24 | 24 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 24 of 24 | plain, exit 0 |
+| 18 | 3 | 3 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3 of 3 | with --force, exit 0 |
+| 19 | 0 | 0 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 0 of 0 | plain, exit 0 |
+| 20 | 3 | 3 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3 of 3 | plain, exit 0 |
+| 21 | 4 | 4 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 4 of 4 | with --force, exit 0 |
+| 22 | 3 | 3 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3 of 3 | with --force, exit 0 |
+| 23 | 3490 | 3490 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3490 of 3490 | plain, exit 0 |
+| 24 | 4 | 4 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 4 of 4 | plain, exit 0 |
+| 25 | 782 | 782 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 782 of 782 | plain, exit 0 |
+| 26 | 2 | 2 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 2 of 2 | plain, exit 0 |
+| 27 | 239 | 239 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 239 of 239 | plain, exit 0 |
+| 28 | 132 | 132 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 132 of 132 | plain, exit 0 |
+| 29 | 5 | 5 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 5 of 5 | with --force, exit 0 |
+| 30 | 10 | 10 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 10 of 10 | with --force, exit 0 |
+| 31 | 87 | 87 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 87 of 87 | plain, exit 0 |
+| 32 | 200 | 200 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 200 of 200 | plain, exit 0 |
+| 33 | 0 | 0 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 0 of 0 | plain, exit 0 |
+| 34 | 0 | 0 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 0 of 0 | plain, exit 0 |
+| 35 | 3 | 3 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3 of 3 | plain, exit 0 |
+| 36 | 3 | 3 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3 of 3 | plain, exit 0 |
+| 37 | 3 | 3 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 3 of 3 | plain, exit 0 |
+| 38 | 6 | 6 | equal | 0, 0 | 0, 0 | not locked | 2026-11-05T07:26:36Z | no line | 6 of 6 | with --force, exit 0 |
+
+After the removals:
+- `git worktree list` prints two entries: the main checkout and the worktree of this card.
+- None of the 38 baseline paths exists on disk.
+- The archive root holds 38 numbered folders: 70,918 archived files (3,224 MB), 38 manifests and one `links.txt`.
+
+### Points the steps did not cover
+1. Files that `git status` does not print. It prints no path that has a `.git` component. Row 06 held 24 such files under
+   `_local/round3-policy-evidence-index-projection-bb1f9/inputs/source-package/projection-git/.git/`. The run built each
+   listing from the command of step 1. It then added every file on disk that was not a tracked path, not build output
+   and not yet listed. Row 06 gave 59,096 files from the command and 24 from the disk walk. The sum, 59,120, is the
+   count of the section Facts. The disk walk added no file in the other 37 rows.
+2. Junctions. Row 02 held five junctions named `junction-root`. Each pointed to the folder `producer` beside it, inside
+   the worktree. `git status` lists the files through each junction, so the archive holds them as plain copies. The file
+   `02/links.txt` under the archive root records the five links. git 2.56.1.windows.1 does not delete a junction: for
+   row 02, `git worktree remove` exited 0 and left the five junctions and 13 empty folders on disk. The run then deleted
+   those five links and 13 folders. No regular file was left. Deleting a junction does not touch its target. No other
+   baseline worktree held a link of any kind.
+3. Rehearsal. Before the first removal, the run script passed a rehearsal on a throwaway repository outside this
+   repository. It archived 51 of 51 files, removed two worktrees and kept both branches.
+
+### Mutants (hygiene)
+The mutants ran at 2026-12-11T08:48:35Z, before the first removal, because mutant 6 needs a baseline worktree on disk.
+The run changed only the rulings block, this section and the PR summary, so the DoD text is the text the mutants ran.
+The unchanged copy with 38 keep lines exited 0 with `[DOD-PASS] 0 worktrees removed, 38 kept, every head held by a ref`.
+
+| Mutant | Exit | Output |
+| --- | --- | --- |
+| 1 baseline character changed | 1 | `[DOD-FAIL] the baseline block differs from its registered text` |
+| 2 one rulings line deleted | 1 | `[DOD-FAIL] rulings has 37 lines, expected 38` |
+| 3 two rulings lines swapped | 1 | `[DOD-FAIL] rulings line 1 does not name C:/Users/Admin/.codex/worktrees/0e68/MyInspection` |
+| 4 unknown ruling word | 1 | `[DOD-FAIL] the ruling of D:/Projects/MyInspection/runtime/local-master-reconcile-audit is neither keep nor remove with a manifest hash` |
+| 5 `GIT_DIR` set to an empty folder | 1 | `[DOD-FAIL] git worktree list --porcelain failed` |
+| 6 remove ruling, archive good, worktree on disk | 1 | `[DOD-FAIL] D:/Projects/MyInspection/runtime/local-master-reconcile-audit is ruled remove and still exists` |
+| 7 manifest character changed | 1 | `[DOD-FAIL] the manifest of D:/Projects/MyInspection/runtime/local-master-reconcile-audit is missing or differs from its ruling line` |
+| 8 archived file byte changed | 1 | `[DOD-FAIL] archive file differs from the manifest of D:/Projects/MyInspection/runtime/local-master-reconcile-audit - a.txt` |
+| 9 archived file deleted | 1 | `[DOD-FAIL] archive file missing for D:/Projects/MyInspection/runtime/local-master-reconcile-audit - sub/b.txt` |
+
 ## PR summary
 ### What
-The stale worktrees of the repository are removed or kept by owner ruling. This card records the ruling for each of the 38.
+The owner ruled remove for each of the 38 stale worktrees. This card records the 38 rulings and the evidence of the run.
 
 ### Why / Intent
-The worktrees date from August to November 2026. They slow the live-work probe and hold branches named after cards that are still todo.
+The worktrees dated from August to November 2026. They slowed the live-work probe. Four held branches named after cards that are still todo.
 
 ### How / Behaviour
-The run checks each worktree, archives its unsaved files with a manifest, verifies the copies, then removes it. Branches stay. The DoD checks the baseline, the rulings, the heads, the manifests and the archived files.
+The run checked each worktree, archived its unsaved files with a manifest, verified the copies, then removed it. Branches stay. The archive holds 70,918 files (3,224 MB) under `D:/wt/MyInspection/worktree-archive-20261211`. The DoD checks the baseline, the rulings, the heads, the manifests and the archived files.
 
 ### System impact
-The only tracked change is this card. The removals change local worktree state on the owner's machine.
+The only tracked change is this card. The removals changed local worktree state on the owner's machine.
 
 ### Security
 No secrets and no code. Archived `_local/` and `.review/` files stay on the local disk under the archive root.
@@ -207,7 +360,7 @@ No secrets and no code. Archived `_local/` and `.review/` files stay on the loca
 The DoD node check and nine mutants. R3 reviews the candidate.
 
 ### Risk
-A removal deletes ignored files. The checks, the verified archive and the owner ruling cover that risk.
+A removal deletes ignored files. The checks, the verified archive and the owner ruling cover that risk. The section Points the steps did not cover names two cases the run met.
 
 ### Ownership
 The aidlc loop owns this card. The repository owner gives the rulings.
