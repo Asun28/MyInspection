@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-LIVE-CHECK
 title: A live recheck refuses a commit plan whose property, tenancy, template, suppression, room plan, draft state or source digest changed
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-PLAN]
 parallelizable_with: []
 allow_paths:
