@@ -68,3 +68,38 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New `ImportPhotoEncoder`, `ImportPhotoPublisher`, `ImportCommitMarker` and internal `ImportMediaStaging` in `:core` package `report.importing.commit`, with `ImportMediaStagingTest`.
+### Why / Intent
+Fourth of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). ADR-0007: the commit stages reviewed media with a recovery marker before the transaction.
+### How / Behaviour
+`stage(plan, inspectionId, photoIds, imageBytes)` reads each plan photo's bytes and throws `IMAGE_MISSING` or `IMAGE_DIGEST_MISMATCH` before it writes any file.
+It then writes the marker lines (header, property id, inspection id, source SHA-256, photo ids) to `<id>.import.tmp` with `CREATE_NEW`, forces it and moves it to `<id>.import` with `ATOMIC_MOVE`.
+For each photo it writes `<photoId>.src` in `<id>.parts`, stages the encoder output there with `StreamFileStager`, and publishes it at `MediaPaths.photoRelPath` inside `useAndDiscard`.
+The scratch and the attempt directory are deleted after success and after a failure; a cleanup failure is added to the first failure as suppressed.
+### System impact
+One new source file and one new test file. No database access and no change to media sources, `MediaFileStore`, `PhotoImportPipeline` or the shared fixture. Nothing calls the staging yet; T3-IMPORT-COMMIT-COMMITTER does.
+### Security
+The marker holds ids and the source digest only. Only the publisher writes under the media root.
+### Tests and review
+Three tests in real temporary directories through `ImportCommitFixture`. The four card mutants and three guard mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. The preallocated photo ids are taken in plan photo order; the caller passes one id per plan photo.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-IMPORT-COMMIT-STAGING.
+### Docs
+No document changes. The plan defers ADR-0007 and the other documents to the closure of T3-IMPORT-COMMIT-ANDROID-WIRING.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `the marker names every photo before the first publish, and each photo holds the encoder output`: at its first call the publisher spy reads the marker lines `MYINSPECTION-IMPORT-MARKER-1`, property id, inspection id, `aaa...a`, photo id, and finds no file under the media root. After stage the photo path holds `M` plus the source bytes and the marker directory holds only `<id>.import` | pass |
+| A2 | `a failed publish keeps the marker and leaves no scratch, temporary or media file`: stage throws; the marker holds the same five lines; the marker directory holds only `<id>.import`; the media root holds no file | pass |
+| A3 | `absent or other bytes are refused before any file`: a null source gives `IMAGE_MISSING` and `other-bytes` gives `IMAGE_DIGEST_MISMATCH`; after each, the marker directory and the media root hold no file | pass |
+| A4 | RED on base 0655c60d: DoD exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.report.importing.commit.ImportMediaStagingTest](--tests filter)` | pass |
+| DoD | Exit 0; `TEST-...ImportMediaStagingTest.xml` reports `tests="3" skipped="0" failures="0" errors="0"` | pass |
+| Size | 147 added lines, 0 deleted, outside this card file: `ImportMediaStaging.kt` 82, `ImportMediaStagingTest.kt` 65. Budget 150 | pass |
+| Hygiene | Each mutant ran alone under the DoD; the source was restored and compared byte for byte. Marker written after the photo loop: A1 and A2 tests fail (no marker at the first publish, none after the failure). JPEG staged beside its media path: A1 test fails (a `.tmp` file under the media root at the first publish). Publish without `useAndDiscard`: A2 test fails (`<id>.parts` left in the marker directory). Digest comparison skipped: A3 test fails (no exception for `other-bytes`) | pass |
+| Guards | Absent bytes treated as empty: A3 test fails (`IMAGE_DIGEST_MISMATCH` for `IMAGE_MISSING`). Scratch not deleted: A1 and A2 tests fail (`DirectoryNotEmptyException`, `<id>.parts` left). Attempt directory not deleted: A1 and A2 tests fail (`<id>.parts` left). Not covered by a card seam: `CREATE_NEW` (a leftover temporary belongs to T3-IMPORT-COMMIT-RECOVERY), `force(true)` and `ATOMIC_MOVE` (no JVM test can observe a power loss) | pass |
