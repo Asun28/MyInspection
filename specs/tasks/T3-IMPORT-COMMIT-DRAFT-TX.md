@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-DRAFT-TX
 title: One transaction writes the reviewed plan as an ordinary Routine DRAFT with its rated items, imported photo rows and import receipt
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-LIVE-CHECK]
 parallelizable_with: [T3-IMPORT-COMMIT-STAGING, T3-IMPORT-COMMIT-ANDROID-ENCODER]
 allow_paths:
