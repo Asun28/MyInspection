@@ -51,3 +51,4 @@ Recompute the complete diff after R4 and repairs; at 800 lines or 50,000 charact
 | Size | 124 added and 6 deleted lines, in the four `allow_paths` files. The change is commit f794daf9 of 2026-10-05, merged with master. A first candidate dc55ff7a also changed this card file; the R3 scope gate refused it before any decision, and it was withdrawn | pass |
 | R3 decision 1 | Codex pass on f98f81b6, no findings | pass |
 | CI | Run 48870069346 success; PR 551 squash merge 5df5da12 | pass |
+| Cleanup | `git worktree remove` failed on "Filename too long" (issue 1044). The orchestrator checked the folder with a throwaway index against f98f81b6 (on origin/T3-PDF-TEXT-METRICS-OPS): 0 tracked files modified, 165 tracked files already deleted, 638 untracked files, all under `*/build/`. It removed the folder with `rd /s /q`; `card close --cleanup` then recorded the step | pass |
