@@ -69,3 +69,35 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New internal `ImportDraftWriter`, `ImportDraftIds` and `ImportLiveRejected` in `:core` package `report.importing.commit`, with `ImportDraftWriterTest`. `InspectionRepository.createInspection` gets a last parameter `inspectionId`, which defaults to `uuid.next()`.
+### Why / Intent
+Third of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). ADR-0007 says a commit creates one ordinary editable ROUTINE DRAFT and the immutable import receipt atomically.
+### How / Behaviour
+`write(plan, ids)` runs one `db.transaction`. It runs `recheckImportContext` first and throws `ImportLiveRejected(code)` when the live context changed. Then it calls `createInspection` with the preallocated inspection id and `scheduled_at` at 12:00 Pacific/Auckland on the report date. It calls `setItemStatus` for each rated item and inserts one IMPORTED photo row for each plan photo. The receipt insert is last.
+### System impact
+One new source file and one new test file. The shared fixture gets a `count(table)` helper and an explicit source byte size. Existing `createInspection` callers keep their behaviour. Nothing calls the writer yet; T3-IMPORT-COMMIT-COMMITTER does.
+### Security
+No schema change, no file access and no network access. Each photo row keeps the reviewed privacy flag and the source SHA-256.
+### Tests and review
+Four tests on real in-memory SQLite through `ImportCommitFixture`. The four card mutants and one guard mutant each fail a named test. R3 review is by Codex.
+### Risk
+Low. A failure in any step rolls back every row of the attempt, because the repository calls join the outer transaction.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-IMPORT-COMMIT-DRAFT-TX.
+### Docs
+No document changes. The plan defers ADR-0007 and the other documents to the closure of T3-IMPORT-COMMIT-ANDROID-WIRING. The `doc_sync` TASK-BOARD row belongs to the scaffold workflow.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `write creates a routine draft with the rated item, the imported photo row and the receipt`: the plan is built with `sourceByteSize = 4096`. The inspection `inspection-import-1` is ROUTINE, DRAFT, `finalized_at` NULL, on the fixture property, tenancy and template, `scheduled_at` 1788825600000. Its rooms are KITCHEN 1 and GENERAL 1. Its one item is KIT-BENCH-01 FAIR in KITCHEN. Photo `photo-import-1` has that item and room, path `photos/<property>/inspection-import-1/photo-import-1.jpg`, the manifest image SHA-256, IMPORTED, privacy flag 1, `exif_time_ms` NULL. The receipt holds source `aaa...a`, 4096, DOCX-EXTRACT-1, the manifest digest, 2026-09-08 and the planner receipt JSON and hash | pass |
+| A2 | `a failure after the photo rows and before the receipt leaves no row of the attempt`: `beforeReceipt` sees one photo row, then throws. `write` rethrows the same exception; the inspection id is absent and room_instance, inspection_item, photo and report_import_receipt each count 0 | pass |
+| A3 | `a receipt of the same source written after planning makes write throw SOURCE_ALREADY_IMPORTED and write nothing`: a receipt of `other-inspection` with source `aaa...a` is written after `plan()`. `write` throws `ImportLiveRejected(SOURCE_ALREADY_IMPORTED)`; the inspection id is absent, with 0 room_instance and photo rows and only the other receipt | pass |
+| A4 | RED on base 0655c60d: DoD exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.report.importing.commit.ImportDraftWriterTest](--tests filter)`. Behavioural RED at 17e7703f (writer stub writes nothing): 3 tests, 3 failed. A1 `ResultSet returned null for Inspection.sq:selectById`; A2 and A3 `Expected an exception ... but was completed successfully` | pass |
+| DoD | Exit 0; `TEST-...ImportDraftWriterTest.xml` reports 4 tests, 0 failures | pass |
+| Size | 122 lines outside this card file: `ImportDraftWriter.kt` 54 added, `ImportDraftWriterTest.kt` 58 added, `ImportCommitFixtures.kt` 5 added and 2 deleted, `InspectionRepository.kt` 2 added and 1 deleted. Budget 125 | pass |
+| Hygiene | Each mutant ran alone under the DoD; the source was restored from a copy and compared with `cmp`. Receipt insert moved after the transaction block: A2 test fails (inspection present). Recheck dropped: A3 test fails (`SQLITE_CONSTRAINT_TRIGGER` in place of `ImportLiveRejected`). Privacy flag 0 for every photo: A1 test fails. Photo `inspection_item_id` NULL: A1 test fails | pass |
+| Guards | Drop `require(ids.photoIds.size == plan.photos.size)`: `ids that do not name one photo per plan photo are refused before any write` fails. Equivalent, no input reaches them: `roomIds.getValue` and `itemIds.getValue` (the recheck proves the room plan; the plan holds photos on rated targets only), and `check(affected == 1L)` on the photo insert (a new draft is not finalized and the item is in the same room) | pass |

@@ -1,5 +1,6 @@
 package nz.myinspection.core.report.importing.commit
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import nz.myinspection.core.capture.CaptureTestFixtures
 import nz.myinspection.core.db.*
@@ -32,12 +33,14 @@ internal class ImportCommitFixture : AutoCloseable {
     val imageBytes: (String) -> ByteArray? = { part -> photoBytes.copyOf().takeIf { part == photoPart } }
     val manifest = pManifest(listOf(pItem("Bench", 1)), images = listOf(ExtractedImage(photoPart, ContentHash.sha256Hex(photoBytes), 10, 10)))
 
-    fun plan(sourceSha256: String = "a".repeat(64), bindingHash: String = templateHash): ImportCommitPlan {
+    fun plan(sourceSha256: String = "a".repeat(64), bindingHash: String = templateHash, sourceByteSize: Long = photoBytes.size.toLong()): ImportCommitPlan {
         val review = ImportReview.start(pInput(manifest, propertyId, tenancyId, binding = pBinding(templateId, bindingHash), sha = sourceSha256))
             .decide(pId(Category.ITEM), ImportDecision.Item(pBench, "FAIR"))
             .decide(pId(Category.IMAGE), ImportDecision.Photo(pBench, ImportPrivacy.TENANT_BELONGINGS))
-        return ImportCommitPlan.create(review, ImportReviewPreview.capture(review), manifest, photoBytes.size.toLong())
+        return ImportCommitPlan.create(review, ImportReviewPreview.capture(review), manifest, sourceByteSize)
     }
+
+    fun count(table: String): Long = driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> c.next(); QueryResult.Value(c.getLong(0)!!) }, 0).value
 
     override fun close() = driver.close()
 }

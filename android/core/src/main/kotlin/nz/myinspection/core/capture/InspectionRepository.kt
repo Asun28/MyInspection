@@ -122,6 +122,7 @@ class InspectionRepository(
      *
      * baseline 字段对**所有**巡检类型统一解析入库——它是创建时刻该 tenancy 基线的快照，EXIT 是主要
      * **消费者**（[setWearOrDamage]），非唯一持有者；按类型条件置空不属本卡契约（见卡片正文澄清）。
+     * [inspectionId] defaults to a new UUIDv7; the report import passes the id it preallocated for its staged photos.
      */
     fun createInspection(
         type: String,
@@ -129,6 +130,7 @@ class InspectionRepository(
         tenancyId: String?,
         templateVersionId: String,
         scheduledAt: Long,
+        inspectionId: String = uuid.next(),
     ): CreatedInspection {
         checkNotNull(db.propertyQueries.selectActiveById(propertyId).executeAsOneOrNull()) {
             "no such active property: $propertyId"
@@ -149,7 +151,6 @@ class InspectionRepository(
         }
 
         val now = clock.nowMs()
-        val inspectionId = uuid.next()
         var previousId: String? = null
         var baseline = BaselineResolution(null, null)
         val roomInstanceIds = mutableListOf<String>()
