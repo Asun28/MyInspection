@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-RECOVERY
 title: Discard and marker recovery remove every file of an uncommitted attempt, and keep a committed draft while removing only its attempt files and marker
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-DRAFT-TX, T3-IMPORT-COMMIT-STAGING]
 parallelizable_with: [T3-IMPORT-COMMIT-HISTORY]
 allow_paths:
