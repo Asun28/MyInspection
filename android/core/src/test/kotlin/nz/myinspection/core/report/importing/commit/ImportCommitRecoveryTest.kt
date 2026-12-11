@@ -2,6 +2,7 @@ package nz.myinspection.core.report.importing.commit
 
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.NotDirectoryException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.*
 import nz.myinspection.core.db.DbTestFixtures.NOW
@@ -18,26 +19,24 @@ class ImportCommitRecoveryTest {
     private val photo get() = File(mediaRoot, MediaPaths.photoRelPath(f.propertyId, id, photoId))
     @BeforeTest fun setUp() { f = ImportCommitFixture(); id = f.uuid.next(); photoId = f.uuid.next(); root = createTempDirectory("import-recovery").toFile() }
     @AfterTest fun tearDown() { f.close(); root.deleteRecursively() }
-
     private fun recovery() = ImportCommitRecovery(f.db, mediaRoot, markerDir)
     private fun markerNames() = markerDir.list()?.sorted().orEmpty()
     /** A full stage through ImportMediaStaging: the marker, then the published photo; the attempt directory is gone. */
     private fun stage() = ImportMediaStaging(markerDir, root, mediaRoot, { source, out -> out.write(source.readBytes()) }) { staged, media, relPath ->
-        val target = File(media, relPath).toPath()
-        Files.move(staged.toPath(), Files.createDirectories(target.parent).resolve(target.fileName))
+        File(media, relPath).toPath().let { Files.move(staged.toPath(), Files.createDirectories(it.parent).resolve(it.fileName)) }
     }.stage(f.plan(), id, listOf(photoId), f.imageBytes)
-    /** The marker of this attempt as staging writes it, and the named files in its attempt directory. */
     private fun interrupted(vararg attemptFiles: String) {
-        markerDir.mkdirs()
-        File(markerDir, "$id.import").writeText(ImportCommitMarker(f.propertyId, id, "a".repeat(64), listOf(photoId)).lines().joinToString("\n", postfix = "\n"))
+        File(markerDir, "$id.import").apply { parentFile.mkdirs() }.writeText(ImportCommitMarker(f.propertyId, id, "a".repeat(64), listOf(photoId)).lines().joinToString("\n", postfix = "\n"))
         attemptFiles.forEach { File(markerDir, "$id.parts/$it").apply { parentFile.mkdirs() }.writeText("partial") }
     }
+    /** A junction on Windows, which needs no privilege, and a symbolic link elsewhere; returns the exit code of mklink. */
+    private fun alias(link: File, target: File) = if (File.separatorChar == '/') Files.createSymbolicLink(link.toPath(), target.toPath()).let { 0 }
+        else ProcessBuilder("cmd", "/c", "mklink", "/J", link.path, target.path).redirectErrorStream(true).start().apply { inputStream.readBytes() }.waitFor()
 
     @Test fun `an attempt interrupted at the marker, during staging or after staging loses every file and is reported as discarded`() {
         val deaths = listOf({ interrupted("$photoId.src") }, { interrupted("$photoId.jpg-1.tmp") }, { stage(); assertTrue(photo.isFile) })
         deaths.forEachIndexed { death, interrupt ->
-            interrupt()
-            assertEquals(ImportRecoveryResult(discarded = listOf(id)), recovery().run(), "death $death")
+            interrupt(); assertEquals(ImportRecoveryResult(discarded = listOf(id)), recovery().run(), "death $death")
             assertEquals(emptyList(), markerNames() + mediaRoot.walk().filter { it.isFile }.map { it.name }, "death $death")
         }
     }
@@ -46,9 +45,8 @@ class ImportCommitRecoveryTest {
         stage()
         ImportDraftWriter(f.db, f.uuid, { NOW }).write(f.plan(), ImportDraftIds(id, listOf(photoId)))
         interrupted("$photoId.src")
-        val outcome = recovery().run()
+        assertEquals(ImportRecoveryResult(committed = listOf(id)), recovery().run())
         assertContentEquals(f.photoBytes, photo.readBytes())
-        assertEquals(ImportRecoveryResult(committed = listOf(id)), outcome)
         assertEquals("DRAFT", f.db.inspectionQueries.selectById(id).executeAsOne().status)
         assertEquals(emptyList(), markerNames())
     }
@@ -60,18 +58,29 @@ class ImportCommitRecoveryTest {
         val faults = listOf<(List<String>) -> List<String>>({ it.take(3) }, { listOf("OTHER") + it.drop(1) }, { it.take(3) + "A".repeat(64) }, { it + "../escape" })
         torn.zip(faults) { name, fault -> File(markerDir, name).writeText(fault(listOf(ImportCommitMarker.HEADER, f.propertyId, name.removeSuffix(".import"), "a".repeat(64))).joinToString("\n")) }
         listOf("${f.uuid.next()}.import.tmp", "other.import.tmp").forEach { File(markerDir, it).writeText(ImportCommitMarker.HEADER) }
-        assertEquals(ImportRecoveryResult(retained = torn + "other.import"), recovery().run())
-        assertEquals(torn + listOf("other.import", "other.import.tmp"), markerNames())
+        assertTrue(File(markerDir, "zz.import.tmp").mkdir()) // a temporary that cannot be deleted is retained
+        assertEquals(ImportRecoveryResult(retained = torn + listOf("other.import", "zz.import.tmp")), recovery().run())
+        assertEquals(torn + listOf("other.import", "other.import.tmp", "zz.import.tmp"), markerNames())
         assertTrue(photo.isFile)
     }
 
     @Test fun `a discard that cannot delete a named photo or the attempt directory keeps the marker and reports it as retained`() {
         val blockers = listOf({ File(markerDir, "$id.parts").writeText("a file, not a directory") }, { photo.mkdirs() })
         blockers.forEachIndexed { case, block ->
-            root.listFiles()!!.forEach { it.deleteRecursively() }
             interrupted(); block()
             assertEquals(ImportRecoveryResult(retained = listOf("$id.import")), recovery().run(), "case $case")
             assertTrue(File(markerDir, "$id.import").isFile, "case $case")
+            root.listFiles()!!.forEach { it.deleteRecursively() }
         }
+    }
+
+    @Test fun `an absent marker directory is empty, a marker directory that is not one throws, and an aliased one is never deleted from`() {
+        assertEquals(ImportRecoveryResult(), recovery().run())
+        assertFailsWith<NotDirectoryException> { markerDir.writeText("a file, not a directory"); recovery().run() }
+        val real = File(root, "real-markers").apply { mkdir() }
+        assertTrue(markerDir.delete() && alias(markerDir, real) == 0)
+        interrupted(); File(real, "$id.parts").mkdir() // an empty attempt directory behind the alias
+        assertEquals(ImportRecoveryResult(retained = listOf("$id.import")), recovery().run())
+        assertEquals(listOf("$id.import", "$id.parts"), real.list()!!.sorted())
     }
 }
