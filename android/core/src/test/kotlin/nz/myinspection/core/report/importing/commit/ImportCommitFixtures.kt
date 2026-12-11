@@ -40,8 +40,7 @@ internal class ImportCommitFixture : AutoCloseable {
         return ImportCommitPlan.create(review, ImportReviewPreview.capture(review), manifest, sourceByteSize)
     }
 
-    fun count(table: String): Long =
-        driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> c.next(); QueryResult.Value(c.getLong(0)!!) }, 0).value
+    fun count(table: String): Long = driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> c.next(); QueryResult.Value(c.getLong(0)!!) }, 0).value
 
     override fun close() = driver.close()
 }

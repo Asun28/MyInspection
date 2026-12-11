@@ -18,11 +18,12 @@ class ImportDraftWriterTest {
         assertEquals(listOf("ROUTINE", "DRAFT", null, f.propertyId, f.tenancyId, f.templateId, 1788825600000L), listOf(inspection.type,
             inspection.status, inspection.finalized_at, inspection.property_id, inspection.tenancy_id, inspection.template_version_id, inspection.scheduled_at))
         val rooms = f.db.roomInstanceQueries.selectByInspection(ids.inspectionId).executeAsList()
-        assertEquals(listOf("KITCHEN" to 1L, "GENERAL" to 1L), rooms.map { it.room_key to it.instance_no })
+        assertEquals(setOf("KITCHEN" to 1L, "GENERAL" to 1L), rooms.map { it.room_key to it.instance_no }.toSet())
+        val kitchen = rooms.single { it.room_key == "KITCHEN" }.id
         val item = f.db.inspectionItemQueries.selectByInspection(ids.inspectionId).executeAsList().single()
-        assertEquals(listOf("KIT-BENCH-01", "FAIR", rooms[0].id), listOf(item.stable_id, item.status, item.room_instance_id))
+        assertEquals(listOf("KIT-BENCH-01", "FAIR", kitchen), listOf(item.stable_id, item.status, item.room_instance_id))
         val photo = f.db.photoQueries.selectById("photo-import-1").executeAsOne()
-        assertEquals(listOf<Any?>(item.id, rooms[0].id, "photos/${f.propertyId}/${ids.inspectionId}/photo-import-1.jpg",
+        assertEquals(listOf<Any?>(item.id, kitchen,"photos/${f.propertyId}/${ids.inspectionId}/photo-import-1.jpg",
             f.manifest.images[0].sha256, "IMPORTED", 1L, null), listOf(photo.inspection_item_id, photo.room_instance_id,
             photo.rel_path, photo.content_hash, photo.source, photo.privacy_flag, photo.exif_time_ms))
         val receipt = f.db.reportInterchangeQueries.selectImportReceiptByInspection(ids.inspectionId).executeAsOne()
@@ -33,10 +34,9 @@ class ImportDraftWriterTest {
 
     @Test fun `a failure after the photo rows and before the receipt leaves no row of the attempt`() {
         val failure = IllegalStateException("injected before the receipt")
-        val thrown = assertFailsWith<IllegalStateException> {
+        assertSame(failure, assertFailsWith<IllegalStateException> {
             writer { assertEquals(1L, f.count("photo")); throw failure }.write(f.plan(), ids)
-        }
-        assertSame(failure, thrown)
+        })
         assertNull(f.db.inspectionQueries.selectById(ids.inspectionId).executeAsOneOrNull())
         assertEquals(listOf(0L, 0L, 0L, 0L), listOf("room_instance", "inspection_item", "photo", "report_import_receipt").map(f::count))
     }
@@ -49,5 +49,10 @@ class ImportDraftWriterTest {
         assertEquals(ImportLiveRejection.SOURCE_ALREADY_IMPORTED, rejected.code)
         assertNull(f.db.inspectionQueries.selectById(ids.inspectionId).executeAsOneOrNull())
         assertEquals(listOf(0L, 0L, 1L), listOf("room_instance", "photo", "report_import_receipt").map(f::count))
+    }
+
+    @Test fun `ids that do not name one photo per plan photo are refused before any write`() {
+        assertFailsWith<IllegalArgumentException> { writer().write(f.plan(), ImportDraftIds(ids.inspectionId, emptyList())) }
+        assertEquals(0L, f.count("inspection"))
     }
 }
