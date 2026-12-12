@@ -102,3 +102,22 @@ The aidlc loop owns this card.
 None. `context/DESIGN.md` already holds the values.
 
 ## Attempt evidence
+
+Attempt 1 (2026-12-12, base 48b4bee8).
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `FieldLedgerThemeContractTest` `typography and shapes preserve field readability tokens` asserts 8, 16, 24, 28 and 28 dp | pass in the final DoD |
+| A2 | `FieldLedgerElevationContractTest`: light levels, dark levels and press scale, three tests | pass in the final DoD |
+| A3 | `FieldLedgerThemeContractTest`: the diff changes only the five expected shape values; the other six tests pass | pass in the final DoD |
+| A4 | `dod_command` node check reads both result files | `[DOD-PASS] 10 theme tests passed in 2 classes` |
+| A5 | `dod_command` on base 48b4bee8 with no change | exit 1, `[DOD-FAIL] no test result for FieldLedgerElevationContractTest` |
+
+Guard sweep (the hygiene mutants, all four applied in one run: Gradle reported 10 tests completed, 4 failed, DoD exit 1):
+
+| Mutant | Test that failed | Failure |
+|---|---|---|
+| medium shape 12dp | `typography and shapes preserve field readability tokens` | expected 24.0.dp corners, found 12.0.dp |
+| light raised level 0dp | `light theme levels are flat 0dp, raised 4dp and floating 12dp` | expected raised=4.0.dp, found raised=0.0.dp |
+| dark floating level 12dp | `dark theme draws no shadow at any level` | expected floating=0.0.dp, found floating=12.0.dp |
+| press scale 1f | `pressed controls scale to 0_97` | expected [0.97] but found [1.0] |
