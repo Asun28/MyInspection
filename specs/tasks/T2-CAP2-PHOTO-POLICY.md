@@ -63,3 +63,53 @@ On the sketch the DoD exits 0 with 4 tests. On base it exits 1 with `No tests fo
 - Assertion: the Gradle run ends with exit code 0 and every test of `ItemPhotoPolicyTest` passes.
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 [R1] | `ItemPhotoPolicyTest`: every rated item reports each recorded applicable item without a photo, in room then definition order | pass |
+| A2 [R2] | `ItemPhotoPolicyTest`: every rated item skips an unrecorded, a NOT_APPLICABLE, a photographed and a room panorama item | pass |
+| A3 [R1][R2] | `ItemPhotoPolicyTest`: every rated item under ANNUAL reports a NO_ISSUE item and skips a NOT_APPLICABLE item | pass |
+| A4 [R3] | `ItemPhotoPolicyTest`: adverse only and the default argument report only the adverse item with the adverse-only rule | pass |
+| A5 [R4] | `ItemPhotoPolicyTest`: the room panorama gap is the same under both policies | pass |
+| A6 | DoD on base b1bf734d: exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.capture.ItemPhotoPolicyTest](--tests filter)` | RED as expected |
+
+DoD on the candidate: exit 0; `TEST-nz.myinspection.core.capture.ItemPhotoPolicyTest.xml` has tests="5" skipped="0" failures="0" errors="0".
+
+Guard sweep (hygiene mutants, each run with the DoD command on a mutated `Completeness.kt`, then restored):
+
+| Mutant | Exit | Tests that failed |
+|---|---|---|
+| M1 drop the NOT_APPLICABLE exclusion | 1 | A1, A2, A3 |
+| M2 drop the ROOM_PANORAMA exclusion | 1 | A1, A2 |
+| M3 report an item that is not recorded | 1 | A1, A2 |
+| M4 EVERY_RATED_ITEM as the default argument | 1 | A4 |
+| M5 skip the room rule under EVERY_RATED_ITEM | 1 | A5 |
+
+## PR summary
+
+### What
+`computeMissingPhotos` takes a new `ItemPhotoPolicy` argument. `EVERY_RATED_ITEM` reports each rated item that has no photo.
+
+### Why / Intent
+Point U1 of `plans/capture-2.md`: by default every recorded, applicable item needs a photo. A setting keeps the adverse-only rule.
+
+### How / Behaviour
+Under `EVERY_RATED_ITEM` a recorded item needs a photo unless its status is `NOT_APPLICABLE` or its rule is `ROOM_PANORAMA`. `ADVERSE_ONLY` keeps the earlier rule. The room panorama rule is the same under both policies.
+
+### System impact
+The argument defaults to `ADVERSE_ONLY`. The two callers pass no policy, so their results do not change. Wave 3 wires the app to the new default.
+
+### Security
+Not applicable: the change is a pure function with no input from outside the app.
+
+### Tests and review
+The new `ItemPhotoPolicyTest` has 5 tests, one or more for each acceptance item. Five hygiene mutants each fail a named test. R3 reviews the candidate.
+
+### Risk
+Low. `computeRoomProgress` and `computeMissingNotes` do not change.
+
+### Ownership
+Card T2-CAP2-PHOTO-POLICY, plan `plans/capture-2.md`.
+
+### Docs
+The rule table is in `plans/capture-2.md` section 6. No other document changes.

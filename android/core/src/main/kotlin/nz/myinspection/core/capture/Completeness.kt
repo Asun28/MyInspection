@@ -104,21 +104,45 @@ fun computeRoomProgress(type: String, room: RoomSnapshot): RoomProgress {
     )
 }
 
+/** The item photo rule of [computeMissingPhotos] (plans/capture-2.md section 6). */
+enum class ItemPhotoPolicy {
+    /** Only a recorded item with the photo rule ADVERSE_ONLY and an adverse status needs a photo. */
+    ADVERSE_ONLY,
+
+    /** Each recorded item needs a photo, except a NOT_APPLICABLE item and a ROOM_PANORAMA item. */
+    EVERY_RATED_ITEM,
+}
+
+/** The not-applicable status of both status domains of TemplateDomains. */
+private const val STATUS_NOT_APPLICABLE = "NOT_APPLICABLE"
+
 /**
- * 两级拍照完备性：房间级——任一房间内存在 photoRule=ROOM_PANORAMA 的项定义，且该房间零张房间级照片；
- * 项目级——仅 photoRule=ADVERSE_ONLY 的项，且已记录状态落在该类型的不利发现域内，且该项零张关联照片。
+ * 两级拍照完备性：房间级——任一房间内存在 photoRule=ROOM_PANORAMA 的项定义，且该房间零张房间级照片（两种 [policy] 相同）；
+ * 项目级——[ItemPhotoPolicy.ADVERSE_ONLY]：仅 photoRule=ADVERSE_ONLY 的项，且已记录状态落在该类型的不利发现域内，且该项零张关联照片；
+ * [ItemPhotoPolicy.EVERY_RATED_ITEM]：每个已记录、状态不是 NOT_APPLICABLE、photoRule 不是 ROOM_PANORAMA 的项，且该项零张关联照片。
+ * ROOM_PANORAMA 项的照片就是房间照，由房间级规则覆盖。
  * 尚未走查到的项（不在 recordedItems 里）不参与判定——不能逼一张还没被评估的项先拍照。
  */
-fun computeMissingPhotos(type: String, rooms: List<RoomSnapshot>): PhotoCompleteness {
+fun computeMissingPhotos(
+    type: String,
+    rooms: List<RoomSnapshot>,
+    policy: ItemPhotoPolicy = ItemPhotoPolicy.ADVERSE_ONLY,
+): PhotoCompleteness {
     val missingRooms = rooms.filter { room ->
         room.items.any { it.photoRule == PHOTO_RULE_ROOM_PANORAMA } && room.roomPhotoCount < 1
     }.map { MissingRoomPhoto(it.roomInstanceId, it.roomKey) }
 
     val missingItems = rooms.flatMap { room ->
-        room.items.filter { it.photoRule == PHOTO_RULE_ADVERSE_ONLY }.mapNotNull { def ->
+        room.items.mapNotNull { def ->
             val recorded = room.recordedItems[def.stableId] ?: return@mapNotNull null
             val hasPhoto = (room.itemPhotoCounts[def.stableId] ?: 0) >= 1
-            if (AdverseStatuses.isAdverse(type, recorded.status) && !hasPhoto) MissingItemPhoto(room.roomInstanceId, def.stableId) else null
+            val needsPhoto = when (policy) {
+                ItemPhotoPolicy.ADVERSE_ONLY ->
+                    def.photoRule == PHOTO_RULE_ADVERSE_ONLY && AdverseStatuses.isAdverse(type, recorded.status)
+                ItemPhotoPolicy.EVERY_RATED_ITEM ->
+                    def.photoRule != PHOTO_RULE_ROOM_PANORAMA && recorded.status != STATUS_NOT_APPLICABLE
+            }
+            if (needsPhoto && !hasPhoto) MissingItemPhoto(room.roomInstanceId, def.stableId) else null
         }
     }
     return PhotoCompleteness(missingRooms, missingItems)
