@@ -37,8 +37,8 @@ none this version
   - `ImportMediaStaging` verifies each photo's bytes against its source digest, writes the marker whole, then stages each photo in the attempt directory and publishes it through two ports: `ImportPhotoEncoder` and `ImportPhotoPublisher`.
   - `ImportCommitRecovery` discards an attempt and resolves each marker. `ImportCommitter` orders the steps under one exclusive lock.
 - `:core` `nz.myinspection.core.capture.InspectionRepository`: `createInspection` gains an optional preallocated inspection id. Every existing call site keeps its behaviour.
-- `:app` `nz.myinspection.app.media`: `ImportPhotoJpegEncoder` (bitmap steps behind `ImportBitmapOps`, testable on the JVM) and `ImportPhotoPublishing`. The publisher stays in this package because `MediaSurfaceTest` (T2-MEDIA-STORE-SURFACE) allows `MediaFileStore` references only here.
-- `:app` `nz.myinspection.app.importing`: `ReportImportCommits` builds the committer. Markers go to `<STAGING_METADATA>/report-import`, outside the media root.
+- `:app` `nz.myinspection.app.media`: `ImportPhotoJpegEncoder` (bitmap steps behind `ImportBitmapOps`, testable on the JVM) and `ImportPhotoPublishing`. The publisher stays in this package because `MediaSurfaceTest` (T2-MEDIA-STORE-SURFACE) allows `MediaFileStore` references only here. The port passes a `File` and only `:core` constructs a `StagedFile`, so the publisher copies the file through `StreamFileStager` into the attempt directory, publishes the copy with `MediaFileStore.publishStaged` and deletes it.
+- `:app` `nz.myinspection.app.importing`: `ReportImportCommits` builds the committer. Markers go to `<STAGING_METADATA>/report-import`, outside the media root. The durable root is the `STAGING_METADATA` location's `root.directory`, the no-backup root, not the staging directory.
 
 ## 5. Data model and state machine
 No schema change. The cards use existing queries only: `insertImportReceipt`, `selectImportReceiptBySource`, `selectImportReceiptByInspection`, `photo.insert` and the capture queries.
@@ -92,11 +92,12 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T3-IMPORT-COMMIT-ANDROID-ENCODER | MUST | Android encoder with JVM-tested bitmap steps | STAGING | W4 | 135 (105) |
 | T3-IMPORT-COMMIT-COMMITTER | MUST | ordered commit, cleanup, idempotency, restart | RECOVERY | W5 | 180 (134) |
 | T3-IMPORT-COMMIT-LOCK | MUST | exclusive lock for commit and recovery | COMMITTER | W6 | 178 (142) |
-| T3-IMPORT-COMMIT-ANDROID-WIRING | MUST | no-follow publisher, committer factory | LOCK, ANDROID-ENCODER, HISTORY, T2-MEDIA-STORE-SURFACE | W7 | 105 (83) |
+| T3-IMPORT-COMMIT-ANDROID-WIRING | MUST | no-follow publisher, committer factory | LOCK, ANDROID-ENCODER, HISTORY, T2-MEDIA-STORE-SURFACE | W7 | 133 (106) |
 
 The depends_on column drops the `T3-IMPORT-COMMIT-` prefix of this split's own cards.
 Each budget counts production and test lines; the card's PR summary and evidence sections do not count.
 The sketch count in brackets is `wc -l` of a complete counting sketch of the card's files, with its acceptance tests (2026-12-09); each budget is at least 1.25 times it.
+T3-IMPORT-COMMIT-ANDROID-WIRING was measured again on 2026-12-12 on master 5924c798, after COMMITTER added the durable root and the re-staging copy was chosen; the sketch has 106 lines and the budget is 133.
 
 Acceptance mapping from the old card (old item, atomic clause -> the one owning new card item; other items that cite the clause say "Supports"):
 - A1 a zero-blocker review (READY with a current preview) -> T3-IMPORT-COMMIT-PLAN A2.
