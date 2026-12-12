@@ -105,3 +105,62 @@ The budget of 45 is at least 1.25 times that count. The card file does not count
 - Assertion: `[DOD-PASS] policy names, plan reference and date 2026-12-12 present; no count of 15 to 30`
 
 ## Attempt evidence
+
+RED on base 1539199f (A7): the `dod_command` printed `[DOD-FAIL] the requirements file lacks - EVERY_RATED_ITEM` and exited 1.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Diff of section 5, photo rules (`[定,2026-12-12]`, `EVERY_RATED_ITEM`, `ADVERSE_ONLY`, 84 + 8 = 92 example) and section 4, storage estimate | Written; R3 verifies |
+| A2 | Diff of section 6: dated list, compare mode, exclusion line, `[定,2026-12-12]` | Written; R3 verifies |
+| A3 | Diff of section 5, drafts and default settings, and section 12; each proposed detail is marked as not separately confirmed | Written; R3 verifies |
+| A4 | Diff of section 7 of `docs/UI-UX-ELEMENTS.md` | Written; R3 verifies |
+| A5 | `dod_command` on the candidate | Exit 0, `[DOD-PASS] policy names, plan reference and date 2026-12-12 present; no count of 15 to 30` |
+| A6 | Diff hunks: requirements file lines 81 (section 4), 105-171 (sections 5 and 6), 317-319 (section 12); UI-UX-ELEMENTS.md lines 132-134 (section 7); all new text is Chinese | Written; R3 verifies |
+| A7 | `dod_command` on base 1539199f | Exit 1, `[DOD-FAIL] the requirements file lacks - EVERY_RATED_ITEM` |
+| A8 | Diff of section 6, `空状态` line replaces `冷启动` | Written; R3 verifies |
+
+Guard sweep (hygiene), scratch copies outside the repository, one mutant each, run with the `dod_command` script:
+
+| Copy | Mutant | Exit and line |
+|---|---|---|
+| m0 | none | 0, `[DOD-PASS] ...` |
+| m1 | `EVERY_RATED_ITEM` to `EVERY_ITEM` in the requirements file | 1, `[DOD-FAIL] the requirements file lacks - EVERY_RATED_ITEM` |
+| m2 | a line with the count 15–30 added to section 5 | 1, `[DOD-FAIL] the requirements file still gives a count of 15 to 30` |
+| m3 | `plans/capture-2.md` to `plans/other.md` in the requirements file | 1, `[DOD-FAIL] the requirements file lacks - plans/capture-2.md` |
+| m4 | `2026-12-12` to `2026-12-13` in `docs/UI-UX-ELEMENTS.md` | 1, `[DOD-FAIL] UI-UX-ELEMENTS.md lacks - 2026-12-12` |
+
+## PR summary
+
+### What
+The requirements file and section 7 of the UI elements list now state U1 to U7 of `plans/capture-2.md`.
+The change edits two documents and no code.
+
+### Why / Intent
+The owner gave product points on 2026-12-12 and replied "yes please" and "A B C".
+Three points reverse earlier decided text: the adverse-only photo rule, the history list exclusion and the narrow compare scope.
+
+### How / Behaviour
+Section 5 names `EVERY_RATED_ITEM` as the default photo policy and `ADVERSE_ONLY` as a setting.
+Sections 4 and 5 replace the count of 15 to 30 with a qualified example of 92 photos.
+Section 6 adds the dated report list, the compare mode, staged exclusions and two empty states. Section 12 records the working interpretation and the proposed details.
+
+### System impact
+No code, schema or screen changes.
+Wave 2 of `plans/capture-2.md` brings `context/DESIGN.md` in step.
+
+### Security
+No change. The text adds no data flow, permission or network use.
+
+### Tests and review
+The DoD checks the policy names, the plan path, the date and the removed count. It exits 1 on base and 0 on the candidate.
+Four mutants each make the DoD exit 1. R3 verifies the text against the diff.
+
+### Risk
+Low. The proposed details are marked as not separately confirmed by the owner.
+A wrong reading of the owner's reply is a follow-up for the owner, not a code defect.
+
+### Ownership
+Card T2-CAP2-RULINGS of `plans/capture-2.md`, wave 1.
+
+### Docs
+This change is the documentation update. It changes `docs/inspection-app-requirements.md` and `docs/UI-UX-ELEMENTS.md`.
