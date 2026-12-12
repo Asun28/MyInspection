@@ -73,6 +73,21 @@ On the sketch the DoD exits 0 with 4 tests. On base it exits 1 with `No tests fo
 | A5 [R4] | `ItemPhotoPolicyTest`: the room panorama gap is the same under both policies | pass |
 | A6 | DoD on base b1bf734d: exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.capture.ItemPhotoPolicyTest](--tests filter)` | RED as expected |
 
+Behavioural RED, reconstructed after R3 decision 1 (F1). The historical RED-first record is the A6 row only: on base the test did not exist.
+The reconstruction ran `ItemPhotoPolicyTest` of the candidate against the base logic with the policy API added as scaffolding.
+The scaffold is base `Completeness.kt` plus `enum class ItemPhotoPolicy { ADVERSE_ONLY, EVERY_RATED_ITEM }` and an unused `policy` parameter that defaults to `ADVERSE_ONLY`; it was not committed.
+
+| Test | Result on the scaffold | Assertion message |
+|---|---|---|
+| A1 | fail | `expected [[room-1/GOOD-ADV, room-1/GOOD-NORULE, room-2/POOR-ADV]] but found [[room-2/POOR-ADV]]` |
+| A2 | pass | the base logic already skips these items |
+| A3 | fail | `expected [[room-a/NO-ISSUE]] but found [[]]` |
+| A4 | pass | the base logic is the ADVERSE_ONLY rule |
+| A5 | pass | the base room rule does not read a policy |
+
+The DoD command on the scaffold exited 1 with `5 tests completed, 2 failed`. A2, A4 and A5 guard against regressions; the mutant table below shows that each fails a named test.
+The candidate then passed the DoD, as the next line records.
+
 DoD on the candidate: exit 0; `TEST-nz.myinspection.core.capture.ItemPhotoPolicyTest.xml` has tests="5" skipped="0" failures="0" errors="0".
 
 Guard sweep (hygiene mutants, each run with the DoD command on a mutated `Completeness.kt`, then restored):
@@ -103,7 +118,7 @@ The argument defaults to `ADVERSE_ONLY`. The two callers pass no policy, so thei
 Not applicable: the change is a pure function with no input from outside the app.
 
 ### Tests and review
-The new `ItemPhotoPolicyTest` has 5 tests, one or more for each acceptance item. Five hygiene mutants each fail a named test. R3 reviews the candidate.
+The new `ItemPhotoPolicyTest` has 5 tests, one or more for each acceptance item. Against the old logic, A1 and A3 fail on their assertions. Five hygiene mutants each fail a named test.
 
 ### Risk
 Low. `computeRoomProgress` and `computeMissingNotes` do not change.
