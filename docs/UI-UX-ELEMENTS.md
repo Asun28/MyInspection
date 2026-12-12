@@ -11,11 +11,11 @@
 所有 UI 必须沿用 `MyInspection Field Ledger`：
 
 - 颜色只使用 `colors` / `dark-colors` 语义 token；禁止页面自定义色值。
-- 字体只使用 Android `sans-serif` / `sans-serif-condensed` 和已声明 typography token。
+- 字体只使用 Android `sans-serif` 和已声明 typography token。
 - 间距遵循 4dp 基线，屏幕边距 16dp；触控区域与主操作尺寸服从设计系统的无障碍合同。
 - 普通图标只用 Material Symbols Outlined；已选顶层导航和已提交状态可用同名 Filled。
-- 控件默认 8dp、卡片 12dp、大型 sheet 16dp 圆角；除标签和相机快门外不使用胶囊/圆形容器。
-- 普通页面靠 tonal surface、边线和 evidence rail 建立层级，不用悬浮卡片阴影。
+- 控件默认 16dp、卡片 24dp、大型 sheet 28dp 圆角；胶囊形只用于标签和悬浮在内容之上的栏，相机快门保持圆形，卡片和按钮不用胶囊形。
+- 普通页面先靠 tonal surface、边线和 evidence rail 建立层级；浅色主题可再加 `elevation.raised` 或 `elevation.floating` 阴影，阴影不作唯一分隔，深色主题不画阴影。
 - 应用文案使用英文、结果导向、可操作；本文中文只用于设计协作。
 
 ## 2. Element 分层

@@ -1,0 +1,191 @@
+---
+slug: capture-2
+title: Capture 2 (photo on every item, past reports, compare panes, drafts, defaults)
+spec: docs/inspection-app-requirements.md
+size: T2
+status: draft
+created: 2026-12-12T05:15:00Z
+---
+
+# Plan: Capture 2 (photo on every item, past reports, compare panes, drafts, defaults) (from docs/inspection-app-requirements.md)
+
+## 1. Goal and boundaries
+Goal: an inspector records one photo for each rated item with one tap, sees earlier photos beside the new one, and loses no work.
+The plan builds on the existing `:core` library. It adds no account, no sync and no model in stage A.
+
+Source 1, the owner's words in session on 2026-12-12, about prototype v2:
+"feedback: 1. even it's good and will still need to take a picture 2. be able to view history reports 3. creat a comperasion mode with easy dongol 4. be able to compare the old history or historys images left or right/ top or bottom if the compare mode is enabled  3.save as a draft report, discaf the draft reports 5 have app seeting to be able to setup defatult seetings for each app functions to save extra time".
+
+Source 2, the owner's reply in the same session (b47864d3, label aidlc-2d), 2026-12-12 at about 05:00Z.
+The session had shown prototype v3 and three solutions: A (capture on the existing core, compare by item identity, no model), B (A plus photo alignment), C (B plus automatic change marking).
+It had listed four recommendations and asked two things: "Reply `go A` to accept solution A with the four recommendations above, or name what to change." and "Is the look itself approved?".
+The four recommendations were: every-item photos as the default with "issues only" as a setting; an in-app dated list of past reports; manual compare panes with automatic comparison kept out; the capture card unblocked from the export cards.
+The owner answered "yes please" and "A B C".
+The session reads the reply as accepting the four recommendations and requesting A, B and C. U1 to U7 record that working interpretation.
+The stage order and gates, the limit of one or two earlier inspections, the discard confirmation and undo, and the five named settings groups are proposed design details. The owner did not confirm them one by one. Prototype v3 shows each of them, and the session's message before the reply described them.
+
+Working interpretation and proposed details of 2026-12-12:
+
+| # | Working interpretation, from the owner's words | Proposed detail, not separately confirmed | Earlier text that it changes |
+|---|---|---|---|
+| U1 | Every recorded, applicable item needs a photo, also when it is rated good. This is the default; a setting restores the adverse-only rule. | - | `docs/inspection-app-requirements.md` section 5, photo rules: only adverse findings force a photo |
+| U2 | The app lists the finalized inspections of a property by date. | A past report opens as `context/DESIGN.md` states for a finalized inspection; no in-app report viewer is added. | Section 6 excludes a read-only history viewer; no card owns a dated list |
+| U3 | A compare mode has one switch. It shows the earlier photos of the same item beside the new photo, left/right or top/bottom. | One or two earlier inspections. | Section 6 narrows compare to "see earlier visits while shooting"; side by side is a fallback only |
+| U4 | A, B and C are all wanted. | The order A, B, C, and an entry gate before B and before C. | Section 6 excludes automatic photo comparison |
+| U5 | The capture screens do not wait for the export cards. | - | `T2-CAPTURE-UI` depends on `T1-SHARE-SCREEN-PRIVACY`, which depends on `T3-REPORT-EXPORT-CORE` |
+| U6 | An inspection can be saved as a draft, and a draft can be discarded. | Leaving keeps the draft. Discard asks first and can be undone. | Section 5 has draft autosave; nothing discards a draft |
+| U7 | Settings hold defaults for the app functions. | Five groups: Inspection, Capture, Compare, Notice, Report. | Only the photo quality has a stored default |
+
+Prototype v3 shows U1 to U7. It is `_local/prototype/myinspection-v1-prototype.html` on the owner's machine, with screenshots in `_local/prototype/shots/v3/`; both are gitignored.
+The evidence for the interpretation and for the solutions is `_local/deep-review/2026-12-12.md` on the owner's machine.
+
+In scope, registered with this plan (wave 1 of stage A): the four cards of section 7.
+
+Cut:
+- An in-app report viewer and a difference PDF.
+- Automatic comparison of any kind in stage A.
+- Accounts, sync and team features.
+- The look tokens. `plans/field-ledger-look-2.md` owns them.
+- `T2-CAPTURE-UI` and `T3-HISTORY-COMPARE` in wave 1. A revision of this plan rewrites them.
+
+Deferred to revisions of this plan (no card is registered for these now):
+- Wave 2, after T2-CAP2-RULINGS has merged: page contracts in `context/DESIGN.md` for the photo place on every item, the photo run, the reports list, the compare switch and panes, draft discard and the defaults. Then the rewrite of `T2-CAPTURE-UI` as cards of at most 150 changed lines, without `T1-SHARE-SCREEN-PRIVACY` as a dependency (U5). The service operations follow `plans/app-boundary-assembly.md`.
+- Wave 3: draft discard with undo in `:core` (soft delete, the baseline pointer of an Ingoing draft, photo cleanup). Compare pairs by item identity, as a rewrite of `T3-HISTORY-COMPARE`. A typed defaults store. Where the photo policy of an inspection is stored, and its use by finalize.
+- Wave 4: durable publication before the photo-row commit, including a force of the destination directory and its ancestors up to a named durable root after `MediaFileStore.publish`. One database connection shared with the cleanup worker. Storage paths through `AppStoragePolicy`. A preview file written at ingest. A forced-kill test matrix and a timing harness.
+- Stage B, photo alignment. Entry gate: the compare panes have merged, and the owner has supplied a fixed set of real old and new photo pairs from two inspections of one property. The revision that registers stage B sets the size of the set and the pass thresholds before the trial runs. The owner rules on the trial report.
+- Stage C, automatic change marking. Entry gate: stage B has merged and its trial has passed, and the owner has labelled the same pairs as changed or unchanged. The revision sets the pass thresholds before the trial runs. A mark is a suggestion that the inspector confirms; no mark enters a report without a tap.
+
+Known evidence against stages B and C, read by a research run and not re-read by the session:
+- Indoor matching accuracy is low for every matcher: ScanNet AUC at 5 degrees is 9.0 for ORB, 12.5 for SuperPoint and 16.7 for XFeat (https://arxiv.org/html/2404.19174v1).
+- The best supervised change-detection model scores F1 77.6 on its own data and 8.0 on unseen data (https://arxiv.org/html/2409.06214v4).
+
+Targets, proposed in the deep review. A later wave turns each into an acceptance item:
+- 1 tap for a good item in the photo run.
+- 1 s or less from the shutter to the next item on a mid-range phone.
+- 0 items lost in 200 forced kills across the capture steps.
+- A crash rate below 1.09% and an ANR rate below 0.47%, the Android vitals limits.
+
+Success: the four cards merge. The requirements file states U1 to U7. `:core` reports photo gaps under both photo policies, lists the finalized inspections of a property, and forces a staged photo file before it verifies it.
+Wave 1 changes no screen. The new capture flow is not usable before wave 2 and wave 3 have merged.
+
+## 2. Minimal acceptable loop
+T2-CAP2-RULINGS and T2-CAP2-PHOTO-POLICY together put the every-item photo rule in the requirements file and in the completeness function of `:core`.
+
+## 3. Tech stack
+none this version
+
+## 4. Directory structure
+One new package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, with its test package.
+
+## 4.5 Module design
+- `docs/inspection-app-requirements.md` is the product boundary. Section 5 holds the photo rules and the draft rules. Section 6 holds the history scope. Section 12 lists what is confirmed.
+- `docs/UI-UX-ELEMENTS.md` section 7 lists the excluded elements. It asks for a boundary update before a new element.
+- `:core` `capture/Completeness.kt` holds the pure completeness functions. `computeMissingPhotos` has two callers: `InspectionRepository.missingPhotos` and `finalize/CompletenessPort.kt`.
+- `:core` `media/StreamFileStager.kt` writes one producer pass into a temporary file, closes it, reads it back and verifies it. Its callers are `VerifiedAssetWorkflow` (camera and photo import) and `ImportMediaStaging` (report import).
+- `:core` `db/Inspection.sq` holds the inspection table and its queries. It has no query for the finalized inspections of a property.
+- `:app` `media/MediaFileStore.kt` publishes a staged file with `Files.move` and forces no directory. Wave 4 covers it.
+- Wave 1 adds no caller in `:app`. Wave 2 connects the report list. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
+
+## 5. Data model and state machine
+No schema change and no migration in wave 1. `Inspection.sq` gains one named query.
+The photo policy is an argument in wave 1. Wave 3 decides where an inspection stores it.
+
+## 6. Contracts and core interfaces
+Photo policy, in `capture/Completeness.kt`:
+
+```kotlin
+enum class ItemPhotoPolicy { ADVERSE_ONLY, EVERY_RATED_ITEM }
+
+fun computeMissingPhotos(
+    type: String,
+    rooms: List<RoomSnapshot>,
+    policy: ItemPhotoPolicy = ItemPhotoPolicy.ADVERSE_ONLY,
+): PhotoCompleteness
+```
+
+Item gap rule. An item that is not recorded never has a gap.
+
+| Policy | Photo rule of the item | Recorded status | Item photos | Gap |
+|---|---|---|---|---|
+| `ADVERSE_ONLY` | `ADVERSE_ONLY` | adverse for the type | 0 | yes |
+| `ADVERSE_ONLY` | any other case | | | no |
+| `EVERY_RATED_ITEM` | `ADVERSE_ONLY` or none | not `NOT_APPLICABLE` | 0 | yes |
+| `EVERY_RATED_ITEM` | `ROOM_PANORAMA` | any | any | no |
+| `EVERY_RATED_ITEM` | any | `NOT_APPLICABLE` | any | no |
+| `EVERY_RATED_ITEM` | any | any | 1 or more | no |
+
+The `EVERY_RATED_ITEM` rule does not read the inspection type: `NOT_APPLICABLE` is the not-applicable status of both status domains of `TemplateDomains`.
+The photo of a `ROOM_PANORAMA` item is the room photo. The room rule is the same under both policies: a room with a `ROOM_PANORAMA` item and no room photo has a room gap.
+Template `routine-v2` defines 92 items across 8 room types: 81 with `ADVERSE_ONLY`, 8 with `ROOM_PANORAMA` and 3 with no rule. With one instance of each room, no suppressed item and every item applicable, `EVERY_RATED_ITEM` requires 84 item photos and 8 room photos for completeness. `BEDROOM` is repeatable: each extra bedroom adds 8 item photos and 1 room photo. Extra photos stay allowed.
+
+Staging, in `media/StreamFileStager.kt`: `stageWith` gains the seam `force: (File) -> Unit`. Its default opens the temporary file for writing and calls `FileChannel.force(true)`. The order is: producer pass, close, force, verification read. The interface `VerifiedAssetStager` does not change.
+
+Past inspections, in `history/PastInspections.kt`:
+
+```kotlin
+data class PastInspection(val inspectionId: String, val type: String, val scheduledAt: Long, val finalizedAt: Long)
+
+class PastInspections(private val db: MyInspectionDatabase) {
+    fun finalizedFor(propertyId: String): List<PastInspection>
+}
+```
+
+The new query `selectFinalizedByProperty` of `Inspection.sq` selects the rows with the given `property_id`, `status = 'FINALIZED'` and `deleted_at IS NULL`, ordered by `scheduled_at DESC, id DESC`.
+
+## Files that change
+- plans/capture-2.md (new)
+- specs/tasks/T2-CAP2-RULINGS.md (new)
+- specs/tasks/T2-CAP2-PHOTO-POLICY.md (new)
+- specs/tasks/T2-CAP2-STAGE-FORCE.md (new)
+- specs/tasks/T2-CAP2-REPORT-LIST.md (new)
+- docs/inspection-app-requirements.md
+- docs/UI-UX-ELEMENTS.md
+- android/core/src/main/kotlin/nz/myinspection/core/capture/Completeness.kt
+- android/core/src/test/kotlin/nz/myinspection/core/capture/ItemPhotoPolicyTest.kt (new)
+- android/core/src/main/kotlin/nz/myinspection/core/media/StreamFileStager.kt
+- android/core/src/test/kotlin/nz/myinspection/core/media/StreamFileStagerForceTest.kt (new)
+- android/core/src/main/sqldelight/nz/myinspection/core/db/Inspection.sq
+- android/core/src/main/kotlin/nz/myinspection/core/history/PastInspections.kt (new)
+- android/core/src/test/kotlin/nz/myinspection/core/history/PastInspectionsTest.kt (new)
+
+## Order of work
+The numbered order is a suggested schedule; depends_on in section 7 is binding.
+1. The registration commit adds this plan and the four cards. It changes no existing card.
+2. The four cards run in any order. No two of them change the same file.
+3. After T2-CAP2-RULINGS has merged, a revision of this plan registers wave 2.
+4. Waves 3 and 4 follow as revisions, each after the wave before it has merged.
+5. Stage B and stage C follow, each after its entry gate.
+
+## 7. Task split (dependencies and parallel windows)
+
+| Card | Priority | Output | depends_on | Parallel window | Budget (sketch) |
+|---|---|---|---|---|---|
+| T2-CAP2-RULINGS | MUST | The requirements file and the exclusion list state U1 to U7 | - | W1 | 45 (31) |
+| T2-CAP2-PHOTO-POLICY | MUST | `ItemPhotoPolicy`; `computeMissingPhotos` reports each rated item without a photo under `EVERY_RATED_ITEM` | - | W1 | 140 (112) |
+| T2-CAP2-STAGE-FORCE | MUST | `StreamFileStager` forces a staged file before it verifies it | - | W1 | 120 (95) |
+| T2-CAP2-REPORT-LIST | MUST | `PastInspections.finalizedFor` and the query `selectFinalizedByProperty` | - | W1 | 150 (118) |
+
+Each budget counts production, test and document lines; the card file does not count.
+The sketch count in brackets is the changed lines (added plus deleted) of a complete sketch of the card (2026-12-12). The base is 45134bdf for the three code cards and 48b4bee8 for T2-CAP2-RULINGS. Each budget is at least 1.25 times the count.
+No existing card gains a dependency. The cards of wave 2 depend on T2-CAP2-RULINGS.
+
+## Risks
+- The session reads "yes please" and "A B C" as stated in section 1. If the owner meant otherwise, the owner amends the cards before a run starts. The proposed details of section 1 are confirmed or changed by the owner at the page-contract card of wave 2.
+- U1 increases the required photo evidence. The count depends on the repeatable room instances and on the applicable items, and 92 is not an upper bound. Capture time and storage rise with it. The setting of U1 restores the earlier rule, and wave 4 measures the time.
+- T2-CAP2-RULINGS and T2-LOOK2-TYPE-DOC change different lines of `docs/UI-UX-ELEMENTS.md`. The card that merges second takes master first.
+- `EVERY_RATED_ITEM` has no caller until wave 3 stores the policy and finalize reads it. Until then every caller keeps `ADVERSE_ONLY`, and the requirements file is ahead of the app.
+- Between wave 1 and wave 2, `context/DESIGN.md` still states the adverse-only photo marks and the split screen as a fallback. The page-contract card of wave 2 removes the difference.
+- The force adds one synchronous device write for each staged photo. It runs on the caller's thread. Wave 2 must place ingest off the main thread, and wave 4 measures the shutter-to-next time against the 1 s target.
+- A force of the file content does not make the later rename durable. Until wave 4 makes publication durable, a power cut can leave a photo row whose file is absent.
+- Stage C may fail its gate. The published accuracy on unseen rooms is low. The plan then ends at stage B, on the owner's ruling.
+- A cold Gradle run in a new checkout took 540 s and 623 s on a loaded machine, and the loop stops a DoD at 540 s. A lane compiles the worktree once before it records a RED run.
+
+## Proof
+- Each card runs its declared DoD and records its RED evidence.
+- Sketch trials of 2026-12-12 are recorded in section 7 and in each card's Size estimate. On base each DoD exits 1; on the sketch each exits 0.
+- Master moved from 45134bdf to 48b4bee8 before registration. The move changes `context/DESIGN.md`, lines 17 and 18 of `docs/UI-UX-ELEMENTS.md` and one card file. It changes no line that a wave 1 card changes or cites.
+- The T2-CAP2-RULINGS trial was repeated on the documents of 48b4bee8, with the same results.
+- Prototype v3: a scripted click test passes 63 of 63 checks in light and dark, English and Chinese.
+
+## 10. After merge
+none this version (development-only target)

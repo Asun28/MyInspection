@@ -62,17 +62,17 @@ dark-colors:
   on-privacy-container: "#EADDFF"
 typography:
   display-md:
-    fontFamily: sans-serif-condensed
-    fontSize: 32px
+    fontFamily: sans-serif
+    fontSize: 34px
     fontWeight: 700
-    lineHeight: 38px
-    letterSpacing: -0.01em
+    lineHeight: 40px
+    letterSpacing: -0.02em
   headline-lg:
     fontFamily: sans-serif
     fontSize: 28px
     fontWeight: 700
     lineHeight: 34px
-    letterSpacing: -0.01em
+    letterSpacing: -0.02em
   headline-md:
     fontFamily: sans-serif
     fontSize: 24px
@@ -106,15 +106,15 @@ typography:
   label-lg:
     fontFamily: sans-serif
     fontSize: 16px
-    fontWeight: 700
-    lineHeight: 20px
-    letterSpacing: 0.01em
+    fontWeight: 600
+    lineHeight: 22px
+    letterSpacing: 0em
   label-md:
-    fontFamily: sans-serif-condensed
+    fontFamily: sans-serif
     fontSize: 13px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 18px
-    letterSpacing: 0.04em
+    letterSpacing: 0.01em
   label-sm:
     fontFamily: sans-serif
     fontSize: 12px
@@ -122,18 +122,24 @@ typography:
     lineHeight: 16px
     letterSpacing: 0.02em
   data-lg:
-    fontFamily: sans-serif-condensed
+    fontFamily: sans-serif
     fontSize: 28px
     fontWeight: 700
     lineHeight: 32px
-    letterSpacing: -0.01em
+    letterSpacing: -0.02em
+    fontFeatureSettings: tnum
 rounded:
   none: 0px
-  sm: 4px
-  md: 8px
-  lg: 12px
-  xl: 16px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 28px
   full: 9999px
+elevation:
+  flat: 0px
+  raised: 4px
+  floating: 12px
+  shadowColor: "{colors.on-surface}"
 spacing:
   base: 4px
   xs: 4px
@@ -170,6 +176,7 @@ interaction:
   onCameraScrim: "#FFFFFF"
 motion:
   pressFeedbackMs: 100
+  pressScale: 0.97
   stateChangeMs: 180
   expandMs: 200
   sheetEnterMs: 250
@@ -1470,11 +1477,11 @@ All light text foreground/container pairs above are verified at WCAG AA; the low
 
 ## Typography
 
-Use Android system families only: `sans-serif` for readable prose and controls, and `sans-serif-condensed` for room labels, counts, timestamps, and evidence metadata. This avoids a bundled-font dependency while giving field data a compact, instrument-like voice.
+Use the Android system family `sans-serif` only, for prose, controls, room labels, counts, timestamps, and evidence metadata. Counts and dates that stand in a column use tabular figures. This avoids a bundled-font dependency.
 
 - **Headlines:** bold, sentence case, and brief. A room name or next action is readable in one glance.
 - **Body:** never below 16px for primary instructions. Use 14px only for supporting metadata that is not needed to complete the current step.
-- **Labels:** buttons remain sentence case. Condensed labels use the declared tracking token; sentences never use all caps.
+- **Labels:** buttons remain sentence case. Labels use the declared tracking token; sentences never use all caps.
 - **Data:** counts such as `3 photos` or `8 of 12 complete` use `data-lg` when they are the screen’s decision-driving fact.
 - **Compose mapping:** treat token `px` values as density-independent `sp` for text and `dp` for spacing, size, and radius. Respect the user’s font scale; do not clamp text or hide overflow that contains a requirement, date, or status.
 
@@ -1514,16 +1521,18 @@ The camera screen is the exception to the surface layout: the live preview fills
 
 ## Elevation & Depth
 
-Use **tonal layers and rails**, not floating-card shadows, to express hierarchy. The app will often be used in bright conditions where subtle shadows disappear.
+Use **tone first, then a soft shadow** to express hierarchy. The app will often be used in bright conditions where subtle shadows disappear, so a shadow is never the only separator.
 
 - Screen background → grouped room surface → active item card is the normal three-layer stack.
+- In the light theme a grouped region or a card may add the `elevation.raised` shadow. A control that stays over scrolling content may add the `elevation.floating` shadow. Every surface with a shadow also differs in tone from the surface under it.
+- The dark theme draws no shadow, including on dialogs and bottom sheets. Standard modal elevation in the dark theme means the tonal level and scrim specified by the dark palette rules.
 - Cards use a 1px `outline` edge only when adjacent tones do not separate clearly; `outline-variant` remains decorative-only.
 - Dialogs and bottom sheets use standard Material 3 modal elevation because they represent a true modal layer.
-- Pressed state is a darker tonal container plus immediate haptic feedback where Android conventions allow it. Do not animate cards upward.
+- Pressed state is a darker tonal container, a scale to `motion.pressScale`, and immediate haptic feedback where Android conventions allow it. Reduced-motion mode removes the scale. Do not animate cards upward.
 
 ## Shapes
 
-Shapes are **sturdy and measured**: `8dp` for controls, `12dp` for cards, and `16dp` only for large sheets. Avoid pill-shaped containers except compact tags such as privacy or source labels.
+Shapes are **soft and measured**: `16dp` for controls, `24dp` for cards, and `28dp` for large sheets. Pill-shaped containers are for compact tags such as privacy or source labels and for a bar that floats over content; a card or a button is never a pill.
 
 The evidence rail and progress segments are square-ended. This deliberate contrast with softly rounded cards makes completion state read like a checklist rather than decoration. Camera shutters remain circular because that form is a learned platform convention.
 
@@ -1888,7 +1897,7 @@ Motion must not cause layout shift.
 - Don't treat the temporary walking skeleton as a component or spacing reference.
 - Don't use dropdowns for inspection status or hide primary capture actions in overflow.
 - Don't turn every block into a rounded card; grouping comes from spacing and tonal layers first.
-- Don't use gradients, glass effects, decorative illustrations, or soft floating shadows in the capture flow.
+- Don't use gradients, glass effects, or decorative illustrations in the capture flow.
 - Don't use red for ordinary incompleteness, amber for destructive actions, or privacy violet for defects.
 - Don't auto-advance after a destructive choice or a newly recorded defect; let the user verify evidence first.
 - Don't make finalize look available-but-dead; use `Review N missing items` until the inspection is complete.

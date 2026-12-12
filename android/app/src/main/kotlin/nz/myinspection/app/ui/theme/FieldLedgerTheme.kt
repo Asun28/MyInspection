@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -254,9 +255,21 @@ val fieldLedgerDataLargeTextStyle = TextStyle(
 )
 
 val fieldLedgerShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
+
+data class FieldLedgerElevation(
+    val flat: Dp,
+    val raised: Dp,
+    val floating: Dp,
+)
+
+val fieldLedgerLightElevation = FieldLedgerElevation(flat = 0.dp, raised = 4.dp, floating = 12.dp)
+
+val fieldLedgerDarkElevation = FieldLedgerElevation(flat = 0.dp, raised = 0.dp, floating = 0.dp)
+
+const val FIELD_LEDGER_PRESS_SCALE = 0.97f
