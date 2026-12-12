@@ -1,7 +1,7 @@
 ---
 id: T2-LOOK2-DIRECTION
 title: DESIGN.md states the look 2 depth and shape rules, with larger radii, three shadow levels and a press scale, on the owner's recorded approval
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
