@@ -30,7 +30,7 @@ dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pk
 dod_exit: 0
 dod_assert: ImportCommitterTest passes on real SQLite and temporary directories - photos and marker exist before the transaction, a commit leaves one draft, its photo and no attempt file, a failure while staging, before the transaction or inside it leaves nothing, a live change and a duplicate source are refused with one receipt, and an abandoned attempt is removed before the source commits. On base it exits 1 with no matching tests.
 review_gate: codex {verdict:pass}
-budget: 168
+budget: 180
 hygiene: R4 mutants, each must fail a named test - run the writer before staging (A1 seam); skip the discard on failure (A2); return Committed after an ImportLiveRejected without discarding (A3 live-change row); skip recovery at the start of commit (A4)
 doc_sync: TASK-BOARD row
 ---
@@ -65,6 +65,8 @@ The sketch compiles, and its four tests pass under the DoD in a clone of master 
 The budget is over the 150-line card cap in plan section 1.
 The owner approved this exception in the orchestrator session on 2026-12-12 (UTC): the answer "Allow 168 (Recommended)". The card text is registered on base before the run; its PR
 summary and evidence sections do not count.
+Owner amendment of 2026-12-12 (UTC), during the run (goal g-20261212051047-fdef47): budget 180, the answer "Amend to 180 (Recommended)" in the orchestrator session.
+Reason: the repair of R3 decision 3 (P1, a nested transaction left open after the noEnclosing refusal) adds a probe transaction and a test, about 177 lines.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 ```powershell
