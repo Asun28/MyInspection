@@ -26,7 +26,12 @@ class ImportCommitter internal constructor(
     private val writer = ImportDraftWriter(db, uuid, clock, beforeReceipt)
 
     /** Resolves every attempt the marker directory records. Refuses an enclosing transaction, whose rollback could orphan photos. */
-    fun recover(): ImportRecoveryResult = db.transaction(noEnclosing = true) {}.let { recovery.run() }
+    fun recover(): ImportRecoveryResult {
+        var outermost = false // afterCommit runs at once only in an outermost transaction; a closed probe leaves an enclosing one whole
+        db.transaction { afterCommit { outermost = true } }
+        check(outermost) { "recover and commit refuse an enclosing transaction" }
+        return recovery.run()
+    }
 
     /** Throws the failure of staging or of the transaction after the attempt is cleaned; a failed cleanup keeps the marker for recover.
      *  Like recover, it refuses an enclosing transaction. */
