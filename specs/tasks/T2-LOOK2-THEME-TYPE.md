@@ -109,3 +109,27 @@ The aidlc loop owns this card.
 None. `context/DESIGN.md` already holds the values.
 
 ## Attempt evidence
+
+Attempt 1, base 1539199f. RED commit 2d9a7074, GREEN commit f78a1a52.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `FieldLedgerTypeFamilyTest`: one family set over 16 styles; data style `tnum` | pass (2 tests) |
+| A2 | `FieldLedgerThemeContractTest`: `typography and shapes preserve field readability tokens`, `remaining material typography roles reuse the approved hierarchy` | pass |
+| A3 | DoD: the other 10 theme tests pass; the diff changes only expected values of changed styles and removes the unused condensed test value and imports | pass |
+| A4 | `FieldLedgerTheme.kt` diff: `CondensedSans`, `DeviceFontFamilyName` and `Font` imports removed | reviewer check |
+| A5 | DoD node check over the 3 result files | `[DOD-PASS] 12 theme tests passed in 3 classes`, exit 0 |
+| A6 | DoD on base 1539199f before any change | exit 1, `[DOD-FAIL] no test result for FieldLedgerTypeFamilyTest` |
+
+Behavioural RED on 2d9a7074 (tests only): Gradle `12 tests completed, 4 failed`, each an assertion failure: both typography tests of the contract test, and both tests of the type family test (family set held the condensed family; `tnum` was null).
+
+Mutants (hygiene), each run through the DoD on f78a1a52 and reverted:
+
+| Mutant | DoD exit | Failed tests |
+|---|---|---|
+| labelMedium back to the condensed family | 1 | type family test, one family; contract test, typography |
+| data style without `tnum` | 1 | type family test, tabular figures; contract test, typography |
+| displayMedium back to 32sp | 1 | contract test, typography |
+| labelLarge back to Bold | 1 | contract test, typography |
+
+Guard sweep: the change adds no condition or guard. It changes constant values only.
