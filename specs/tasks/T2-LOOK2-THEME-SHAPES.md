@@ -1,7 +1,7 @@
 ---
 id: T2-LOOK2-THEME-SHAPES
 title: The Compose theme holds the look 2 shapes, the light and dark elevation levels and the press scale
-status: todo
+status: merged
 depends_on: [T2-LOOK2-DIRECTION]
 parallelizable_with: [T2-LOOK2-TYPE-DOC]
 allow_paths:
