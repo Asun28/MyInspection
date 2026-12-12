@@ -165,3 +165,11 @@ The aidlc loop owns this card. The repository owner approves the look.
 The two documents are the change. T2-LOOK2-THEME-SHAPES brings the Compose theme in step.
 
 ## Attempt evidence
+
+### Owner approval (A1), recorded before any document edit
+- Session: aidlc-2d (Claude Code transcript b47864d3-8c29-4311-8002-f2bc0042b98a).
+- The question that session asked the owner. The line before the last: "Reply `go A` to accept solution A with the four recommendations above, or name what to change." Last line: "Is the look itself approved? `T2-LOOK2-DIRECTION` still waits for those words."
+- The owner's whole answer, 2026-12-12 about 05:00Z (18:00 NZDT), two lines: "yes please" and "A B C".
+- Relayed to the orchestrator session aidlc-7a by aidlc-2d by cross-session message on 2026-12-12. The orchestrator's Codex agreement (gpt-6-astra, AGREE) judged that "yes please" answers the look-approval question just before it; R1/A1 need approval, not the word "look".
+- The prototype is now v3 at D:/Projects/MyInspection/_local/prototype/myinspection-v1-prototype.html (gitignored), screenshots in _local/prototype/shots/v3/. Its look tokens are those of v2. Codex noted the prototype CSS also has other scales and composite shadows; that is not a changed card token. Do not change any token value: the card's values are binding.
+- This run (orchestrator lane, AIDLC_SESSION 1ab77b90-9c74-4ac4-bff6-da7f3917abe1, goal g-20261212052234-8dbfde) changes no token value of the card.
