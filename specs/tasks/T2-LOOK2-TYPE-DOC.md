@@ -144,3 +144,32 @@ The aidlc loop owns this card.
 The two documents are the change. T2-LOOK2-THEME-TYPE brings the Compose typography in step.
 
 ## Attempt evidence
+
+### RED (A5)
+On base `48b4bee8`, the DoD run from the worktree root exits 1 with this line:
+`[DOD-FAIL] the typography block differs from the text registered in this card`
+
+### Execution base
+The base is `48b4bee8` (closure of T2-LOOK2-DIRECTION, PR 553). The typography block is still lines 63-129. The two prose targets are at lines 1479 and 1483 with the Before text of this card; the edits were applied by text.
+
+### Guard sweep (A6)
+Each row is one scratch copy of the candidate's two documents, outside the repository, with one mutant. The DoD ran in each copy.
+
+| Mutant | Exit | Line |
+|---|---|---|
+| none (unchanged copy) | 0 | `[DOD-PASS] the typography block equals the registered text, one font family, colors unchanged` |
+| `label-md` `fontFamily` back to `sans-serif-condensed` | 1 | `[DOD-FAIL] the typography block differs from the text registered in this card` |
+| light `error` `#B3261E` to `#B3261F` | 1 | `[DOD-FAIL] the colors and dark-colors blocks differ from their registered text` |
+| `display-md` `fontSize` `34px` to `32px` | 1 | `[DOD-FAIL] the typography block differs from the text registered in this card` |
+| the Labels bullet says "Condensed labels" again | 1 | `[DOD-FAIL] DESIGN.md lacks - Labels use the declared tracking token` |
+| UI-UX-ELEMENTS.md line 14 names `sans-serif-condensed` again | 1 | `[DOD-FAIL] UI-UX-ELEMENTS.md still has - condensed` |
+
+### Acceptance
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command`: SHA-256 of the typography block | exit 0, `[DOD-PASS]` |
+| A2 | `dod_command`: four prose texts present, no `condensed` in either document | exit 0, `[DOD-PASS]` |
+| A3 | `dod_command`: SHA-256 of the colors and dark-colors blocks | exit 0, `[DOD-PASS]` |
+| A4 | Diff from base: 31 lines in DESIGN.md (16 added, 15 deleted) and 2 in UI-UX-ELEMENTS.md (1 added, 1 deleted), each from Replacement text | 33 lines, no other document line |
+| A5 | RED above | exit 1 with the named line |
+| A6 | Guard sweep table above | 5 mutants exit 1 with their lines; unchanged copy exits 0 |
