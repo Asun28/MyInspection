@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-LOCK
 title: One exclusive lock serialises every commit and recovery that shares a marker directory, so recovery never removes a live attempt
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-COMMITTER]
 parallelizable_with: []
 allow_paths:
