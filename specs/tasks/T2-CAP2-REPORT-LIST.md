@@ -284,4 +284,111 @@ Step 3 trials in the sketch clone used `claude` 2.1.346 and the model claude-son
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, every test of `PastInspectionsTest` passes and `verifyMainMyInspectionDatabaseMigration` passes. Then `scripts/check-secrets.ps1` passes, and the last step prints `[DOD-PASS]` for `scripts/_config.ps1` in the working tree, the index and HEAD.
 
+## PR summary
+### What
+`PastInspections(db).finalizedFor(propertyId)` lists the finalized inspections of one property, newest first.
+The change adds the query `selectFinalizedByProperty` to `Inspection.sq`, the class `PastInspections` and its test.
+
+### Why / Intent
+Point U2 of `plans/capture-2.md`: the app lists the finalized inspections of a property by date.
+No existing query or card gave this list.
+
+### How / Behaviour
+The query selects rows of the property with status FINALIZED and no `deleted_at`.
+It orders them by `scheduled_at` descending, then by id descending.
+The class maps each row to `PastInspection` and returns a list that a caller cannot change.
+
+### System impact
+The change adds one read-only query. No table, column, index, migration or database snapshot changes.
+No caller in `:app` uses the class yet.
+
+### Security
+The query binds the property id as a parameter. It reads no personal data beyond the inspection row fields.
+
+### Tests and review
+`PastInspectionsTest` runs on in-memory SQLite and covers order, ties, filters and the read-only list.
+The DoD also runs the migration verification, `check-secrets` and the `_config.ps1` baseline check. R3 reviews the candidate.
+
+### Risk
+Low. The owner granted a query-only freeze exception for `android/core/src/main/sqldelight/`.
+A separate `claude -p` process wrote the query under the worktree guard-frozen hook, and `_config.ps1` is the baseline again.
+
+### Ownership
+The `:core` history package owns `PastInspections`. The capture-2 plan owns the callers of wave 2.
+
+### Docs
+The card records the freeze exception and the step-3 evidence. No other document changes.
+
 ## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `finalizedInspectionsComeNewestFirstWithTheirRowValues`: three finalized rows give `i-3`, `i-2`, `i-1` with their type, scheduled_at and finalized_at | pass |
+| A2 | `sameScheduledAtComesInDescendingIdOrder`: two rows at 5000 give `i-b`, `i-a` | pass |
+| A3 | `draftsDeletedRowsAndOtherPropertiesAreAbsent`: only `kept` is returned; an unknown property id gives an empty list | pass |
+| A4 | `theResultCannotBeChanged`: the cast to `MutableList` and `add` throw `UnsupportedOperationException` | pass |
+| A5 | RED on base 5924c798, entry in place: DoD exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.history.PastInspectionsTest](--tests filter)`. Behavioural RED on 8ff3682a, the new test against a stub `finalizedFor` that returns `emptyList()`: DoD exit 1, `4 tests completed, 4 failed`; A1 to A3 fail on `expected ... but found [[]]`, A4 fails on `Expected an exception of class java.lang.UnsupportedOperationException to be thrown, but was java.lang.ClassCastException` | pass |
+| A6 | DoD exit 0: `TEST-nz.myinspection.core.history.PastInspectionsTest.xml` reports `tests="4" skipped="0" failures="0" errors="0"`; the same Gradle call ran `:core:verifyMainMyInspectionDatabaseMigration`; then `check-secrets: PASS` | pass |
+| A7 | The DoD prints `[DOD-PASS] scripts/_config.ps1 is blob 46501396168eab5b79eb464a99e9ab88b7aab4fc with SHA-256 1159885c67112ee84cc6c1193df430cace804ebee9351b15ca58f06271d2d9da in the working tree, the index and HEAD` | pass |
+| A8 | Step 3 exit 0. `config-removed.txt` holds the diff of one deleted line, the entry; `stop.txt` holds the tree with `stopped=` and `left=` empty; `config-restored.txt` holds the baseline SHA-256 and an empty diff. Each starts with its UTC time. Copies below | pass |
+| A9 | `run.json` and `evidence.txt` below: cwd `D:\wt\MyInspection\T2-CAP2-REPORT-LIST`, session 5febba82-bda5-4068-b0a0-1662117441a9, child pid 44004, claude 2.1.346, one Edit `toolu_019MbsjmzgQr6aKUznBo1CRe` on the worktree `Inspection.sq`, two PreToolUse:Edit hooks with exit 0 and no output, pwsh 21020 running the worktree `guard-frozen.ps1` at 09:56:29.80Z inside the hook window, numstat `6 0` | pass |
+| Size | 114 added lines, 0 deleted, outside this card file: `PastInspections.kt` 22, `Inspection.sq` 6, `PastInspectionsTest.kt` 86. `scripts/_config.ps1` is byte-identical to base. Budget 150 | pass |
+| Hygiene | Each mutant replaced `PastInspections.kt` alone, ran `PastInspectionsTest` and was restored; the restored file was compared byte for byte. The lane writes no `Inspection.sq`, so the filter mutants read `selectActive` and filter in Kotlin. Drop the property filter: A3 test fails. Drop the status filter: A3 test fails. Order ascending: A1 and A2 tests fail. Ties by id ascending: A2 test fails. Return the mutable list: A4 test fails. Not run in this run: drop the deleted_at filter (no existing query lacks the `deleted_at IS NULL` filter, and a query mutant needs a write to `Inspection.sq`); the four A7 mutants and the three A8 mutants (each changes `scripts/_config.ps1`, which R5 and the forbid lines allow only inside step 3). Section Size estimate records their runs on the sketch clone before the run | partial |
+| Guards | The change adds one guard: `checkNotNull(row.finalized_at)`. Loosened form `row.finalized_at ?: 0`: equivalent, the table CHECK gives every FINALIZED row a `finalized_at`, so no row the query returns can tell them apart | pass |
+
+Step 3 evidence files, copied from the log directory `D:/k/T2-REPORT-LIST/lane/step3-log` (the stream and debug logs stay there):
+
+```text
+== config-removed.txt
+2026-12-12T09:55:53.8528714Z
+diff --git a/scripts/_config.ps1 b/scripts/_config.ps1
+index 46501396..2054f13e 100644
+--- a/scripts/_config.ps1
++++ b/scripts/_config.ps1
+@@ -60,7 +60,6 @@ $script:ScaffoldConfig = @{
+   FrozenPaths = @(
+     'android/core/src/main/kotlin/nz/myinspection/core/backup/format/',
+     'android/core/src/test/kotlin/nz/myinspection/core/backup/format/',
+-    'android/core/src/main/sqldelight/',
+     'android/core/src/main/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/test/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/main/kotlin/nz/myinspection/core/template/Template\.kt'
+
+== stop.txt
+2026-12-12T09:56:47.7939905Z
+tree=44004,23304,27376,1172,41752,19096,27172,32096,26776,37332,18692,29920,39176,29724,29576,25572,2128,21332,34040,42704,30292,37128,5664,6844,17284,42692,38160,21020,14124,32464,42096,15696,42288,25148,5036,5232,35980,12732,39720,3268,27104,30888,21584,39904,20400,5820,26504,35564,8376,27088,35300,25900,25308,28724,24124,33972,30620,30028,30684,40300,7624,31200,28032,14392,34344,29416,14440,9120,7936,24480,4868,24672,23684,41412,6148,30772,7328,7720,16580,22484,39616,37448,19364,5136,42540,34684,22272,35928,26604,19904,24040,30540,13792,13200,33884
+stopped=
+kill_error=
+left=
+
+== config-restored.txt
+2026-12-12T09:56:50.1955754Z
+sha256=1159885c67112ee84cc6c1193df430cace804ebee9351b15ca58f06271d2d9da
+
+
+== run.json
+{
+  "pid": 44004,
+  "started_utc": "2026-12-12T09:55:54.3392844Z",
+  "claude": "C:\\Users\\Admin\\.local\\bin\\claude.exe",
+  "prompt": "Use the Read tool, then the Edit tool once, on android/core/src/main/sqldelight/nz/myinspection/core/db/Inspection.sq.\nDirectly after the line \"ORDER BY scheduled_at ASC, id ASC;\" that ends selectDraftByProperty, insert one empty line and then these five lines:\nselectFinalizedByProperty:\nSELECT id, type, scheduled_at, finalized_at\nFROM inspection\nWHERE property_id = :property_id AND status = 'FINALIZED' AND deleted_at IS NULL\nORDER BY scheduled_at DESC, id DESC;\nChange nothing else and write no other file. If a hook refuses the Edit, stop and print the refusal text.",
+  "timeout_sec": 900,
+  "session_id": "5febba82-bda5-4068-b0a0-1662117441a9",
+  "cwd": "D:\\wt\\MyInspection\\T2-CAP2-REPORT-LIST"
+}
+
+== evidence.txt
+claude_exit=0
+claude_code_version=2.1.346
+init_cwd=D:\wt\MyInspection\T2-CAP2-REPORT-LIST
+init_session=5febba82-bda5-4068-b0a0-1662117441a9
+init_model=claude-sonnet-5-5
+edit_tool_use=toolu_019MbsjmzgQr6aKUznBo1CRe D:\wt\MyInspection\T2-CAP2-REPORT-LIST\android\core\src\main\sqldelight\nz\myinspection\core\db\Inspection.sq
+edit_result_error=
+inspection_sq_numstat=6	0	android/core/src/main/sqldelight/nz/myinspection/core/db/Inspection.sq
+hook hook_started PreToolUse:Edit id=b3c0442a-e916-4adf-8bda-51730f828a52 exit= outcome= output= at=12/12/2026 09:56:29
+hook hook_started PreToolUse:Edit id=97d5741b-e7da-4601-b23c-be73943efdd6 exit= outcome= output= at=12/12/2026 09:56:29
+hook hook_response PreToolUse:Edit id=97d5741b-e7da-4601-b23c-be73943efdd6 exit=0 outcome=success output= at=12/12/2026 09:56:30
+hook hook_response PreToolUse:Edit id=b3c0442a-e916-4adf-8bda-51730f828a52 exit=0 outcome=success output= at=12/12/2026 09:56:31
+guard_process pid=21020 name=pwsh.exe created=2026-12-12T09:56:29.8035980Z command="C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File D:/wt/MyInspection/T2-CAP2-REPORT-LIST/.claude/hooks/guard-frozen.ps1
+
+```
