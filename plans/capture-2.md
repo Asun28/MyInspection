@@ -87,7 +87,8 @@ One new package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, w
 - Wave 1 adds no caller in `:app`. Wave 2 connects the report list. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
 
 ## 5. Data model and state machine
-No schema change and no migration in wave 1. `Inspection.sq` gains one named query.
+No schema change and no migration in wave 1. `Inspection.sq` gains one named query, `selectFinalizedByProperty`, under a query-only freeze exception for T2-CAP2-REPORT-LIST.
+The owner granted the exception in orchestrator session aidlc-7a on 2026-12-12 (UTC), with the answer "Grant query-only (Recommended)". The card is the version review. Its run removes the FrozenPaths entry `android/core/src/main/sqldelight/` and restores it unchanged before merge. Its DoD adds the migration verification and the schema snapshot gate.
 The photo policy is an argument in wave 1. Wave 3 decides where an inspection stores it.
 
 ## 6. Contracts and core interfaces
