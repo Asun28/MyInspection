@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-REPORT-LIST
 title: PastInspections lists the finalized inspections of a property, newest first
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-RULINGS, T2-CAP2-PHOTO-POLICY, T2-CAP2-STAGE-FORCE]
 allow_paths:
