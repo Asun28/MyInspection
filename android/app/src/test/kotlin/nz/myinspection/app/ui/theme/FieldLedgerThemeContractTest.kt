@@ -196,11 +196,11 @@ class FieldLedgerThemeContractTest {
             style(condensed, FontWeight.Bold, 28.sp, 32.sp, (-0.01).em),
             fieldLedgerDataLargeTextStyle,
         )
-        assertEquals(RoundedCornerShape(4.dp), fieldLedgerShapes.extraSmall)
-        assertEquals(RoundedCornerShape(8.dp), fieldLedgerShapes.small)
-        assertEquals(RoundedCornerShape(12.dp), fieldLedgerShapes.medium)
-        assertEquals(RoundedCornerShape(16.dp), fieldLedgerShapes.large)
-        assertEquals(RoundedCornerShape(16.dp), fieldLedgerShapes.extraLarge)
+        assertEquals(RoundedCornerShape(8.dp), fieldLedgerShapes.extraSmall)
+        assertEquals(RoundedCornerShape(16.dp), fieldLedgerShapes.small)
+        assertEquals(RoundedCornerShape(24.dp), fieldLedgerShapes.medium)
+        assertEquals(RoundedCornerShape(28.dp), fieldLedgerShapes.large)
+        assertEquals(RoundedCornerShape(28.dp), fieldLedgerShapes.extraLarge)
     }
 
     @Test
