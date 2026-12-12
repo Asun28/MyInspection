@@ -4,8 +4,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -178,22 +176,21 @@ class FieldLedgerThemeContractTest {
     @Test
     fun `typography and shapes preserve field readability tokens`() {
         val sans = FontFamily.SansSerif
-        val condensed = FontFamily(Font(DeviceFontFamilyName("sans-serif-condensed")))
         with(fieldLedgerTypography) {
-            assertEquals(style(condensed, FontWeight.Bold, 32.sp, 38.sp, (-0.01).em), displayMedium)
-            assertEquals(style(sans, FontWeight.Bold, 28.sp, 34.sp, (-0.01).em), headlineLarge)
+            assertEquals(style(sans, FontWeight.Bold, 34.sp, 40.sp, (-0.02).em), displayMedium)
+            assertEquals(style(sans, FontWeight.Bold, 28.sp, 34.sp, (-0.02).em), headlineLarge)
             assertEquals(style(sans, FontWeight.Bold, 24.sp, 30.sp), headlineMedium)
             assertEquals(style(sans, FontWeight.Bold, 20.sp, 26.sp), titleLarge)
             assertEquals(style(sans, FontWeight.SemiBold, 17.sp, 24.sp), titleMedium)
             assertEquals(style(sans, FontWeight.Normal, 18.sp, 27.sp), bodyLarge)
             assertEquals(style(sans, FontWeight.Normal, 16.sp, 24.sp), bodyMedium)
             assertEquals(style(sans, FontWeight.Normal, 14.sp, 20.sp), bodySmall)
-            assertEquals(style(sans, FontWeight.Bold, 16.sp, 20.sp, 0.01.em), labelLarge)
-            assertEquals(style(condensed, FontWeight.Bold, 13.sp, 18.sp, 0.04.em), labelMedium)
+            assertEquals(style(sans, FontWeight.SemiBold, 16.sp, 22.sp, 0.em), labelLarge)
+            assertEquals(style(sans, FontWeight.SemiBold, 13.sp, 18.sp, 0.01.em), labelMedium)
             assertEquals(style(sans, FontWeight.SemiBold, 12.sp, 16.sp, 0.02.em), labelSmall)
         }
         assertEquals(
-            style(condensed, FontWeight.Bold, 28.sp, 32.sp, (-0.01).em),
+            style(sans, FontWeight.Bold, 28.sp, 32.sp, (-0.02).em).copy(fontFeatureSettings = "tnum"),
             fieldLedgerDataLargeTextStyle,
         )
         assertEquals(RoundedCornerShape(8.dp), fieldLedgerShapes.extraSmall)
@@ -206,10 +203,9 @@ class FieldLedgerThemeContractTest {
     @Test
     fun `remaining material typography roles reuse the approved hierarchy`() {
         val sans = FontFamily.SansSerif
-        val condensed = FontFamily(Font(DeviceFontFamilyName("sans-serif-condensed")))
         with(fieldLedgerTypography) {
-            assertEquals(style(condensed, FontWeight.Bold, 32.sp, 38.sp, (-0.01).em), displayLarge)
-            assertEquals(style(sans, FontWeight.Bold, 28.sp, 34.sp, (-0.01).em), displaySmall)
+            assertEquals(style(sans, FontWeight.Bold, 34.sp, 40.sp, (-0.02).em), displayLarge)
+            assertEquals(style(sans, FontWeight.Bold, 28.sp, 34.sp, (-0.02).em), displaySmall)
             assertEquals(style(sans, FontWeight.Bold, 20.sp, 26.sp), headlineSmall)
             assertEquals(style(sans, FontWeight.SemiBold, 17.sp, 24.sp), titleSmall)
         }
