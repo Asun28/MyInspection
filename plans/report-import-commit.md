@@ -13,6 +13,7 @@ created: 2026-12-09T00:00:00Z
 Goal: deliver the reviewed report commit of `T3-REPORT-IMPORT-COMMIT` as ten cards.
 Each card changes at most 150 lines, with at least 25% headroom over a measured sketch, and runs through the aidlc loop.
 Owner exception of 2026-12-12: T3-IMPORT-COMMIT-COMMITTER has budget 168, 125% of a measured sketch of 134 lines; the owner amended it to 180 during the run for the repair of R3 decision 3.
+Owner exception of 2026-12-12: T3-IMPORT-COMMIT-LOCK has budget 178, 125% of a measured sketch of 142 lines; the owner kept cross-process exclusion and allowed 178 before the run.
 The design source is ADR-0007, section Native Routine draft, and the delivered planner and schema cards.
 The cards hold the requirements, acceptance and DoD.
 In scope: the pure commit plan, the live recheck, the draft transaction, photo staging with a durable marker, discard and marker recovery, the committer and its lock, the history proof, and the Android encoder, publisher and factory.
@@ -90,7 +91,7 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T3-IMPORT-COMMIT-HISTORY | MUST | test-only: editable draft, ordinary finalize, links unchanged | DRAFT-TX | W4 | 80 (61) |
 | T3-IMPORT-COMMIT-ANDROID-ENCODER | MUST | Android encoder with JVM-tested bitmap steps | STAGING | W4 | 135 (105) |
 | T3-IMPORT-COMMIT-COMMITTER | MUST | ordered commit, cleanup, idempotency, restart | RECOVERY | W5 | 180 (134) |
-| T3-IMPORT-COMMIT-LOCK | MUST | exclusive lock for commit and recovery | COMMITTER | W6 | 80 (60) |
+| T3-IMPORT-COMMIT-LOCK | MUST | exclusive lock for commit and recovery | COMMITTER | W6 | 178 (142) |
 | T3-IMPORT-COMMIT-ANDROID-WIRING | MUST | no-follow publisher, committer factory | LOCK, ANDROID-ENCODER, HISTORY, T2-MEDIA-STORE-SURFACE | W7 | 105 (83) |
 
 The depends_on column drops the `T3-IMPORT-COMMIT-` prefix of this split's own cards.
