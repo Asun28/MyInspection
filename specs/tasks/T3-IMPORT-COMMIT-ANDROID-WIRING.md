@@ -87,3 +87,37 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New `ImportPhotoPublishing` publishes staged import photos into the media root. New `ReportImportCommits` builds the report-import committer from the app's storage. New `ImportPhotoMediaTest`.
+### Why / Intent
+Last of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). T3-REPORT-IMPORT-UI can then build a committer with one call.
+### How / Behaviour
+The publisher calls `MediaFileStore.resolve` first, so a parent alias throws before any write. It then creates the parent directory.
+It copies the staged file through `StreamFileStager.stage` into a sibling in the attempt directory. It publishes that copy with `MediaFileStore.publishStaged` inside `useAndDiscard`, which deletes the copy when the publish returns or throws.
+`ReportImportCommits.parts` puts markers in `<STAGING_METADATA>/report-import` and passes the no-backup root as the durable root. It uses `ImportPhotoJpegEncoder` and this publisher. `create` reads the media root and the staging location from the Android context.
+### System impact
+Two new source files and one new test file in `:app`. No change in `:core`, in `MediaFileStore` or in a schema. Nothing calls `create` yet.
+### Security
+The publisher never replaces a different file at the same path, and it refuses a directory alias above the target. Markers stay in credential-encrypted, no-backup storage, outside the media root.
+### Tests and review
+Three new tests in real temporary directories, one with a Windows junction. Mutants M1 to M5 each fail the test the card names. R3 review is by Codex.
+### Risk
+Low. Each photo costs one more copy and one more force. A crash between the copy and its delete leaves a file that recovery clears.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-IMPORT-COMMIT-ANDROID-WIRING.
+### Docs
+The card's doc_sync updates ADR-0007, DATABASE-DESIGN, SECURITY and TASK-BOARD for the whole commit split at its close.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `publishes a staged photo into a new directory, discards its copy and never replaces other bytes`: the first publish creates `photos/own/new-inspection`, which then holds only `p.jpg` with the bytes `first`; a second staged file `second` throws `IllegalStateException` and `first` stays; after each call `parts` holds only `p.jpg-1.tmp` | pass |
+| A2 | `refuses a parent alias before it creates a directory or copies a byte`: with `photos/own` a junction to `photos/other`, publish throws `IllegalArgumentException`; `photos/other` lists only `i`; `parts` holds only `p.jpg-1.tmp` | pass |
+| A3 | `the factory keeps markers in the staging namespace, durable from the no-backup root, with the Android adapters`: `parts` returns the media root, `no_backup/staging/report-import`, `no_backup` (not `no_backup/staging`), an `ImportPhotoJpegEncoder` and `ImportPhotoPublishing`. `create` passes `PhotoRuntimeStorage.from(context).mediaRoot` and the `STAGING_METADATA` location, and `committer` names the three directories (reviewer-verified) | pass |
+| A4 | RED at eb7e7062 (the test plus a skeleton whose publish does nothing and whose `parts` passes `staging.directory` as the durable root, on base eb425839): DoD exit 1, `3 tests completed, 3 failed`. Publish test: `did not expect to find [[p.jpg]] but found [null]`. Alias test: `Expected an exception of class java.lang.IllegalArgumentException to be thrown, but was completed successfully.` Factory test: `expected [...\no_backup] but found [...\no_backup\staging]` | pass |
+| DoD | Exit 0; `TEST-nz.myinspection.app.media.ImportPhotoMediaTest.xml` tests=3 skipped=0 failures=0 errors=0 | pass |
+| Size | 131 changed lines outside this card file (`git diff --numstat eb425839`): `ReportImportCommits.kt` 50 added, `ImportPhotoPublishing.kt` 20 added, `ImportPhotoMediaTest.kt` 61 added, none deleted. Budget 133 | pass |
+| Hygiene | Each mutant ran alone under the DoD; the source was restored and its SHA-256 matched after each run. M1 (`Files.move` with `REPLACE_EXISTING`): publish test fails, `Expected an exception of class java.lang.IllegalStateException`. M2 (parent from `File(mediaRoot, relPath)` before `resolve`): alias test fails, `expected [[i]] but found [[i, new-inspection]]`. M3 (`staging.directory` as durable root): factory test fails on the durable root. M4 (media root as marker parent): factory test fails on the marker directory. M5 (no `useAndDiscard`): publish test fails, `parts` also holds the copy `p.jpg-1.tmp-<n>.tmp`. Each other test passed under each mutant | pass |
+| Guards | `resolve` before any write: M2. No-overwrite publish: M1. Copy deleted after publish: M5. Durable root: M3. Marker directory: M4. Parent creation removed (M6): publish test fails with `NoSuchFileException`. Not covered by a test: the copy's directory; a copy staged beside the target and then deleted passes the DoD, so R4's "beside that file in the attempt directory" is reviewer-verified | pass |

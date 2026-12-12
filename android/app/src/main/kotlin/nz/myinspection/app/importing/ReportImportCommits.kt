@@ -17,11 +17,7 @@ import nz.myinspection.core.report.importing.commit.ImportPhotoPublisher
 
 /** Every storage and adapter choice of the report-import committer. A JVM test reads it without the Android runtime. */
 internal class ReportImportCommitParts(
-    val mediaRoot: File,
-    val markerDir: File,
-    val durableRoot: File,
-    val encoder: ImportPhotoEncoder,
-    val publisher: ImportPhotoPublisher,
+    val mediaRoot: File, val markerDir: File, val durableRoot: File, val encoder: ImportPhotoEncoder, val publisher: ImportPhotoPublisher,
 ) {
     /** The three directories share one type, so each goes by name. */
     fun committer(db: MyInspectionDatabase): ImportCommitter = ImportCommitter(
@@ -32,14 +28,14 @@ internal class ReportImportCommitParts(
 /** Builds the app's report-import committer: photos in the media root, markers in the staging namespace. */
 object ReportImportCommits {
     /**
-     * Markers go to `<staging>/report-import`, outside the media root that orphan cleanup scans. SKELETON: the durable
-     * root is the staging directory.
+     * Markers go to `<staging>/report-import`, outside the media root that orphan cleanup scans. The durable root is the
+     * no-backup root, not the staging directory, which may not exist yet: staging forces each directory up to that root.
      */
     internal fun parts(mediaRoot: File, staging: StorageLocation, profile: PhotoQualityProfile): ReportImportCommitParts =
         ReportImportCommitParts(
             mediaRoot = mediaRoot,
             markerDir = File(staging.directory, MARKER_DIRECTORY),
-            durableRoot = staging.directory,
+            durableRoot = staging.root.directory,
             encoder = ImportPhotoJpegEncoder(profile),
             publisher = ImportPhotoPublishing,
         )
