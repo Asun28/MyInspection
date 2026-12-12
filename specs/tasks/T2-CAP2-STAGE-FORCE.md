@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-STAGE-FORCE
 title: StreamFileStager forces a staged file to the storage device before it verifies and returns it
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-RULINGS, T2-CAP2-PHOTO-POLICY, T2-CAP2-REPORT-LIST]
 allow_paths:
