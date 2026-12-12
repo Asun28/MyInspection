@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PHOTO-POLICY
 title: computeMissingPhotos takes an item photo policy, and EVERY_RATED_ITEM reports each rated item that has no photo
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-RULINGS, T2-CAP2-STAGE-FORCE, T2-CAP2-REPORT-LIST]
 allow_paths:
