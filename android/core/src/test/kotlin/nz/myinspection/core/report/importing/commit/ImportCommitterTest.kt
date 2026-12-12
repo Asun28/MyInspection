@@ -67,7 +67,8 @@ class ImportCommitterTest {
     @Test fun `a second commit of an imported source is rejected and the database keeps one receipt`() {
         val first = assertIs<ImportCommitOutcome.Committed>(committer().commit(f.plan(), f.imageBytes))
         sql("UPDATE inspection SET deleted_at = $NOW WHERE id = '${first.inspectionId}'") // no DRAFT blocks, so the source check decides
-        assertEquals(ImportCommitOutcome.Rejected(ImportLiveRejection.SOURCE_ALREADY_IMPORTED), committer().commit(f.plan(), f.imageBytes))
+        val second = committer(afterStage = { fail("the preflight recheck refuses before staging") }).commit(f.plan(), f.imageBytes)
+        assertEquals(ImportCommitOutcome.Rejected(ImportLiveRejection.SOURCE_ALREADY_IMPORTED), second)
         assertEquals(1L, f.count("report_import_receipt"))
     }
 

@@ -20,7 +20,31 @@ class ImportCommitter internal constructor(
     constructor(db: MyInspectionDatabase, mediaRoot: File, markerDir: File, durableRoot: File, encoder: ImportPhotoEncoder, publisher: ImportPhotoPublisher) :
         this(db, Uuid7Generator(), SystemClockMs, mediaRoot, markerDir, durableRoot, encoder, publisher, {}, {})
 
-    fun recover(): ImportRecoveryResult = TODO()
+    private val recovery = ImportCommitRecovery(db, mediaRoot, markerDir)
+    private val staging = ImportMediaStaging(markerDir, durableRoot, mediaRoot, encoder, publisher)
+    private val writer = ImportDraftWriter(db, uuid, clock, beforeReceipt)
 
-    fun commit(plan: ImportCommitPlan, imageBytes: (String) -> ByteArray?): ImportCommitOutcome = TODO()
+    /** Resolves every attempt the marker directory records; see ImportCommitRecovery. */
+    fun recover(): ImportRecoveryResult = recovery.run()
+
+    /** Throws the failure of staging or of the transaction after the attempt is discarded; a failed discard keeps the marker for recover. */
+    fun commit(plan: ImportCommitPlan, imageBytes: (String) -> ByteArray?): ImportCommitOutcome {
+        recover()
+        // A read-only recheck before any file is written; the writer rechecks again inside its own transaction.
+        db.transactionWithResult { recheckImportContext(db, plan) }?.let { return ImportCommitOutcome.Rejected(it) }
+        val ids = ImportDraftIds(uuid.next(), plan.photos.map { uuid.next() })
+        try {
+            staging.stage(plan, ids.inspectionId, ids.photoIds, imageBytes)
+            afterStage()
+            writer.write(plan, ids)
+        } catch (failure: Throwable) {
+            val marker = ImportCommitMarker(plan.propertyId, ids.inspectionId, plan.sourceSha256, ids.photoIds)
+            runCatching { recovery.discard(marker) }.exceptionOrNull()?.let(failure::addSuppressed)
+            if (failure is ImportLiveRejected) return ImportCommitOutcome.Rejected(failure.code)
+            throw failure
+        }
+        // The draft has committed: a clear that fails leaves the attempt files to the next recover.
+        runCatching { recovery.clearAttempt(ids.inspectionId) }
+        return ImportCommitOutcome.Committed(ids.inspectionId)
+    }
 }

@@ -72,3 +72,41 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New public `ImportCommitter` and `ImportCommitOutcome` in `:core` package `report.importing.commit`, with `ImportCommitterTest`. `ImportRecoveryResult` becomes public.
+### Why / Intent
+Sixth of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). The earlier cards deliver each step; this card fixes their order and the cleanup between them.
+### How / Behaviour
+`commit` runs recovery first, so an abandoned attempt of the same source is removed.
+A read-only recheck in its own transaction returns `Rejected(code)` before any file is written.
+Staging then writes the marker and publishes every photo. Only after that does `ImportDraftWriter` run its single transaction.
+After the transaction, the committer clears the attempt files and marker and returns `Committed(inspectionId)`. A failed clear does not undo the draft; the next `recover` clears it.
+A failure in staging or in the transaction discards the attempt and is rethrown. A discard failure is added as suppressed and never hides it.
+A live change found inside the transaction discards the attempt and returns `Rejected(code)`.
+### System impact
+One new source file, one new test file and one removed `internal` modifier. No schema change and no change to staging, recovery, the writer or the plan. Nothing calls the committer yet.
+### Security
+The committer deletes only through `ImportCommitRecovery`, which deletes no file through a link or alias. It reads no network.
+### Tests and review
+Five tests on real SQLite and real temporary directories. The four card mutants and the guard mutants each fail a named test. R3 review is by Codex.
+### Risk
+Low. Two committers on one marker directory can still interfere; the exclusive lock is T3-IMPORT-COMMIT-LOCK.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-IMPORT-COMMIT-COMMITTER.
+### Docs
+No document changes. The plan defers ADR-0007 and the other documents to the closure of T3-IMPORT-COMMIT-ANDROID-WIRING.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a commit stages the photo and marker before the draft transaction and leaves one draft, its photo and no attempt file`: the afterStage seam sees one media file, one marker and zero inspections. After commit the inspection is `DRAFT`, it is the only one, the media root holds exactly the `rel_path` of the photo row, and the marker directory is empty | pass |
+| A2 | `a failure while publishing, after staging or before the receipt throws and leaves nothing`: a publisher that throws `IOException`, an afterStage seam that throws and a beforeReceipt seam that throws each make `commit` throw `IOException`; after each there are zero inspections, no media file and no marker-directory entry | pass |
+| A3 | `a live change after staging is rejected with its code and leaves nothing`: the afterStage seam soft-deletes the property; `commit` returns `Rejected(PROPERTY_INACTIVE)` and leaves nothing. `a second commit of an imported source is rejected and the database keeps one receipt`: the first draft is soft-deleted with raw SQL; the second commit returns `Rejected(SOURCE_ALREADY_IMPORTED)` before staging (its afterStage seam fails the test), and `report_import_receipt` holds one row | pass |
+| A4 | `an abandoned attempt of the same source with no receipt is removed before the source commits`: `ImportMediaStaging` stages an attempt with no receipt and a leftover `.src` file is added to its attempt directory. The next commit returns `Committed`; the receipt for the source digest names the new inspection, the media root holds only its photo and the marker directory is empty | pass |
+| A5 | RED on base 45134bdf: DoD exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.report.importing.commit.ImportCommitterTest](--tests filter)`. Behavioural RED at 0e8c921b (a stub whose `commit` and `recover` call `TODO()`): DoD exit 1, `5 tests completed, 5 failed` | pass |
+| DoD | Exit 0; `TEST-...ImportCommitterTest.xml` reports `tests="5" skipped="0" failures="0" errors="0"` | pass |
+| Size | 138 changed lines outside this card file: `ImportCommitter.kt` 50 added, `ImportCommitterTest.kt` 86 added, `ImportCommitRecovery.kt` 1 added and 1 deleted. Budget 168 | pass |
+| Hygiene | Each mutant ran alone under the DoD; the source was restored and its SHA-256 compared after each batch (match). Writer before staging: A1, A2 and A3 live-change tests fail. Discard skipped on failure: A2 and A3 live-change tests fail. `Committed` returned after `ImportLiveRejected` without a discard: A3 live-change test fails. Recovery skipped at the start of `commit`: A4 test fails | pass |
+| Guards | Preflight recheck removed: A3 duplicate-source test fails (staging runs). `ImportLiveRejected` rethrown in place of `Rejected`: A3 live-change test fails. Attempt clear after the transaction removed: A1 and A4 tests fail. Not covered: a clear that throws after the transaction is caught (no test makes `clearAttempt` throw; the mutant without the catch passes), and a discard failure added as suppressed (the card leaves failure propagation to a follow-up) | pass |
