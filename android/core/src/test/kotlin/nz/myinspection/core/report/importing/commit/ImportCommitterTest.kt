@@ -1,0 +1,85 @@
+package nz.myinspection.core.report.importing.commit
+
+import app.cash.sqldelight.db.QueryResult
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import kotlin.io.path.createTempDirectory
+import kotlin.test.*
+import nz.myinspection.core.db.DbTestFixtures.NOW
+
+/** ImportCommitter on real SQLite and real temporary directories: the order of its steps and the files each outcome leaves. */
+class ImportCommitterTest {
+    private lateinit var f: ImportCommitFixture
+    private lateinit var root: File
+    private val markerDir get() = File(root, "report-import")
+    private val mediaRoot get() = File(root, "media")
+    @BeforeTest fun setUp() { f = ImportCommitFixture(); root = createTempDirectory("import-committer").toFile() }
+    @AfterTest fun tearDown() { f.close(); root.deleteRecursively() }
+
+    private val encoder = ImportPhotoEncoder { source, out -> out.write(source.readBytes()) }
+    private val publisher = ImportPhotoPublisher { staged, media, relPath ->
+        File(media, relPath).toPath().let { Files.move(staged.toPath(), Files.createDirectories(it.parent).resolve(it.fileName)) }
+    }
+    private fun committer(publisher: ImportPhotoPublisher = this.publisher, afterStage: () -> Unit = {}, beforeReceipt: () -> Unit = {}) =
+        ImportCommitter(f.db, f.uuid, { NOW }, mediaRoot, markerDir, root, encoder, publisher, afterStage, beforeReceipt)
+    private fun mediaFiles() = mediaRoot.walk().filter { it.isFile }.map { it.relativeTo(mediaRoot).invariantSeparatorsPath }.toList()
+    private fun markerNames() = markerDir.list()?.sorted().orEmpty()
+    private fun photoRelPaths() = f.driver.executeQuery(null, "SELECT rel_path FROM photo", { c ->
+        QueryResult.Value(buildList { while (c.next().value) add(c.getString(0)!!) }) }, 0).value
+    private fun sql(statement: String) = f.driver.execute(null, statement, 0)
+    /** Asserts that no inspection, photo file, attempt file or marker is left. */
+    private fun assertNothingLeft(case: String) {
+        assertEquals(0L, f.count("inspection"), case)
+        assertEquals(emptyList(), mediaFiles() + markerNames(), case)
+    }
+
+    @Test fun `a commit stages the photo and marker before the draft transaction and leaves one draft, its photo and no attempt file`() {
+        val seen = mutableListOf<Any>()
+        val outcome = committer(afterStage = { seen += listOf(mediaFiles().size, markerNames().count { it.endsWith(".import") }, f.count("inspection")) })
+            .commit(f.plan(), f.imageBytes)
+        assertEquals(listOf<Any>(1, 1, 0L), seen)
+        val id = assertIs<ImportCommitOutcome.Committed>(outcome).inspectionId
+        assertEquals("DRAFT", f.db.inspectionQueries.selectById(id).executeAsOne().status)
+        assertEquals(1L, f.count("inspection"))
+        assertEquals(photoRelPaths(), mediaFiles())
+        assertEquals(emptyList(), markerNames())
+    }
+
+    @Test fun `a failure while publishing, after staging or before the receipt throws and leaves nothing`() {
+        val failing = listOf(
+            committer(publisher = { _, _, _ -> throw IOException("publish") }),
+            committer(afterStage = { throw IOException("after stage") }),
+            committer(beforeReceipt = { throw IOException("before receipt") }),
+        )
+        failing.forEachIndexed { case, committer ->
+            assertFailsWith<IOException>("case $case") { committer.commit(f.plan(), f.imageBytes) }
+            assertNothingLeft("case $case")
+        }
+    }
+
+    @Test fun `a live change after staging is rejected with its code and leaves nothing`() {
+        val outcome = committer(afterStage = { sql("UPDATE property SET deleted_at = $NOW WHERE id = '${f.propertyId}'") }).commit(f.plan(), f.imageBytes)
+        assertEquals(ImportCommitOutcome.Rejected(ImportLiveRejection.PROPERTY_INACTIVE), outcome)
+        assertNothingLeft("live change")
+    }
+
+    @Test fun `a second commit of an imported source is rejected and the database keeps one receipt`() {
+        val first = assertIs<ImportCommitOutcome.Committed>(committer().commit(f.plan(), f.imageBytes))
+        sql("UPDATE inspection SET deleted_at = $NOW WHERE id = '${first.inspectionId}'") // no DRAFT blocks, so the source check decides
+        assertEquals(ImportCommitOutcome.Rejected(ImportLiveRejection.SOURCE_ALREADY_IMPORTED), committer().commit(f.plan(), f.imageBytes))
+        assertEquals(1L, f.count("report_import_receipt"))
+    }
+
+    @Test fun `an abandoned attempt of the same source with no receipt is removed before the source commits`() {
+        val abandoned = f.uuid.next()
+        ImportMediaStaging(markerDir, root, mediaRoot, encoder, publisher).stage(f.plan(), abandoned, listOf(f.uuid.next()), f.imageBytes)
+        File(markerDir, "$abandoned.parts/leftover.src").apply { parentFile.mkdirs() }.writeText("partial")
+        assertEquals(listOf("$abandoned.import", "$abandoned.parts"), markerNames())
+        assertEquals(1, mediaFiles().size)
+        val id = assertIs<ImportCommitOutcome.Committed>(committer().commit(f.plan(), f.imageBytes)).inspectionId
+        assertEquals(id, f.db.reportInterchangeQueries.selectImportReceiptBySource(f.plan().sourceSha256).executeAsOne().inspection_id)
+        assertEquals(photoRelPaths(), mediaFiles())
+        assertEquals(emptyList(), markerNames())
+    }
+}
