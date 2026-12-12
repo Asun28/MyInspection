@@ -100,3 +100,26 @@ The aidlc loop owns this card.
 None.
 
 ## Attempt evidence
+
+Attempt 1, base e455bd81. RED commit f3be9943 (test only); GREEN commit follows it on this branch.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `FieldLedgerThemeSelectionTest`: `light flag selects ...` and `dark flag selects ...`, three `assertSame` each | pass (2 tests) |
+| A2 | DoD compiles `:app` with `FieldLedgerTheme`; diff: `CompositionLocalProvider` of the two locals around `MaterialTheme(colorScheme, fieldLedgerTypography, fieldLedgerShapes)`; `isDark: Boolean = isSystemInDarkTheme()` | compiles; reviewer check |
+| A3 | Diff imports only `isSystemInDarkTheme`, `ColorScheme`, `MaterialTheme`, `Composable`, `CompositionLocalProvider` and `staticCompositionLocalOf`; no dynamic color API | reviewer check |
+| A4 | DoD node check over the 4 result files | `[DOD-PASS] 14 theme tests passed in 4 classes`, exit 0 |
+| A5 | DoD on base e455bd81 before any change | exit 1, `[DOD-FAIL] no test result for FieldLedgerThemeSelectionTest` |
+
+Mutants (hygiene), each run through the DoD on the GREEN change and reverted:
+
+| Mutant | DoD exit | Failed test |
+|---|---|---|
+| `fieldLedgerColorScheme` returns the light scheme for both flags | 1 | selection test, 1 of 2 failed (dark flag; the light flag cannot fail on this mutant) |
+| `fieldLedgerStatusColors` returns the dark colors for both flags | 1 | selection test, 1 of 2 failed (light flag; the dark flag cannot fail on this mutant) |
+| `fieldLedgerElevation` returns the light elevation for both flags | 1 | selection test, dark flag: expected 0/0/0dp, found 0/4/12dp |
+
+Guard sweep: the change adds three conditions, `if (isDark)` in each selection function.
+Each loosened form, a constant return, is one mutant above and fails the selection test.
+The opposite constant of each function fails the other flag test of the same class, because each test asserts all three functions.
+The default `isSystemInDarkTheme()` has no test seam; the card leaves a composition test out of scope, so R3 checks it against the diff.
