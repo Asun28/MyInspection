@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-ANDROID-WIRING
 title: The no-follow import-photo publisher and the committer factory connect the report-import commit to the app's media and staging storage
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-LOCK, T3-IMPORT-COMMIT-ANDROID-ENCODER, T3-IMPORT-COMMIT-HISTORY, T2-MEDIA-STORE-SURFACE]
 parallelizable_with: []
 allow_paths:

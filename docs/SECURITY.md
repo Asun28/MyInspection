@@ -104,6 +104,7 @@
 - 不保护：root/已解锁或恶意系统控制的设备、用户主动导出的明文、忘记的口令、provider 删除密文或拒绝服务。硬件 Keystore 是优先能力，不假设所有设备都具备同等级硬件保护。
 - 发布前必须真机演练：飞行模式完整巡检/PDF、本地备份恢复、云 provider 离线/授权收回、低空间、进程被杀、Keystore 失效、错误口令、损坏/敌意包和回滚恢复。
 - DOCX import 的实现验收须自动逐点杀进程：`Details`、`Choose file`、`Scan`、`Match`、`Review`、draft 事务前与事务后；逐项断言 source grant/staging 清理、恢复路由/焦点/提示，以及恰好零个或一个完整 draft/receipt/media 集合。
+- Import commit record (2026-12-13, cards `T3-IMPORT-COMMIT-*`, PRs 544 to 564): the recovery marker holds ids and the source digest only, with no source path or text. Markers and attempt files live in `<STAGING_METADATA>/report-import`: credential-encrypted, no backup, outside the media root. The publisher refuses a directory alias above a photo path before any write and never replaces a different file. Recovery deletes attempt directories by canonical path after a check that the marker directory is a plain directory. The commit lock file opens without following a link. No raw DOCX is retained. The process-kill acceptance above stays with `T3-REPORT-IMPORT-UI`.
 
 > 开发期工具（git/gh/codex/uv/Claude Code 插件）运行在开发者机器上，不在产品运行时边界内，也永不链接进 APK。完整决策见 ADR-0006。
 

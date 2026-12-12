@@ -18,6 +18,18 @@ Privacy-sensitive DOCX reports need to become editable native history. Their ZIP
 - Process death before commit releases source access, deletes staging/manifest/mapping and resets to Choose file with confirmed Details retained; process death after the atomic transaction verifies its marker and enters exactly that ordinary draft. No review decision is falsely restored.
 - The source remains untouched; v1 retains no raw DOCX. Raw retention requires a separately reviewed backup-format version.
 
+Implementation record (2026-12-13): the commit is delivered as ten cards (plan `plans/report-import-commit.md`), which supersede `T3-REPORT-IMPORT-COMMIT`. Each merged with an R3 pass:
+PLAN (PR 544), LIVE-CHECK (PR 545), DRAFT-TX (PR 547), STAGING (PR 548), HISTORY (PR 549), ANDROID-ENCODER (PR 550), RECOVERY (PR 552), COMMITTER (PR 557), LOCK (PR 562) and ANDROID-WIRING (PR 564).
+- `ImportCommitPlan` accepts only a current READY review. It builds the mapping receipt and holds detached copies of the rated items and reviewed photos.
+- Inside the draft transaction, a live recheck refuses a changed property, tenancy, template, suppression, room plan, draft state or an already imported source.
+- One transaction writes the Routine DRAFT, its rated items, one `IMPORTED` photo row per reviewed photo and the import receipt. `scheduled_at` is the report date at 12:00 Pacific/Auckland.
+- The commit refuses a reviewed note or a photo on a target with no status. It never drops either.
+- Staging verifies each photo's bytes against its source digest and writes a durable marker before any attempt file. It then publishes each photo without replacing a different file.
+- Recovery deletes every file of an attempt with no receipt. For an attempt with a receipt, it keeps the draft and deletes only the attempt files and the marker.
+- One exclusive file lock beside the marker directory serialises every commit and recovery, in one process and across processes. A busy caller gets `ImportCommitBusy` and never waits.
+- On Android, markers live in `<STAGING_METADATA>/report-import`, outside the media root. The durable root is the no-backup root. `ImportPhotoPublishing` refuses a parent alias before any write, and it publishes a re-staged copy of each photo through `MediaFileStore`.
+- The import screens, the moment the app runs recovery and the device run belong to `T3-REPORT-IMPORT-UI`.
+
 ### Pure import planning contract
 
 Split (2026-09-07): `T3-REPORT-IMPORT-PLAN-PROJECTION` delivers immutable source inventory and initial suggestions before `T3-REPORT-IMPORT-PLANNER` completes review, preview and receipt. Original parent acceptance and downstream dependencies remain intact; the cards run sequentially within the existing review-size limits. The user explicitly selected conservative legacy status handling: retain unsupported original values for user selection, without inferring a conversion table.
