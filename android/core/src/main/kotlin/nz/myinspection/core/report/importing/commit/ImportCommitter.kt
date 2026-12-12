@@ -13,10 +13,13 @@ sealed interface ImportCommitOutcome {
     data class Rejected(val reason: ImportLiveRejection) : ImportCommitOutcome
 }
 
+class ImportCommitBusy(message: String) : java.io.IOException(message)
+
 /** Commits a reviewed plan: recovery, a live recheck, every photo staged, then one draft transaction. */
 class ImportCommitter internal constructor(
     private val db: MyInspectionDatabase, private val uuid: Uuid7Generator, clock: ClockMs, mediaRoot: File, private val markerDir: File, durableRoot: File,
     encoder: ImportPhotoEncoder, publisher: ImportPhotoPublisher, private val afterStage: () -> Unit, beforeReceipt: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") beforeLockOpen: () -> Unit = {},
 ) {
     constructor(db: MyInspectionDatabase, mediaRoot: File, markerDir: File, durableRoot: File, encoder: ImportPhotoEncoder, publisher: ImportPhotoPublisher) :
         this(db, Uuid7Generator(), SystemClockMs, mediaRoot, markerDir, durableRoot, encoder, publisher, {}, {})
