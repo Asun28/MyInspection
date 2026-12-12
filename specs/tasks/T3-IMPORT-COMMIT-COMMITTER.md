@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-COMMIT-COMMITTER
 title: The import committer stages every photo before one draft transaction, cleans every failed attempt, refuses a duplicate source and lets an abandoned attempt restart
-status: todo
+status: merged
 depends_on: [T3-IMPORT-COMMIT-RECOVERY]
 parallelizable_with: []
 allow_paths:
