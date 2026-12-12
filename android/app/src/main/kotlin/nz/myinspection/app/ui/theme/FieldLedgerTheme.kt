@@ -7,8 +7,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -144,36 +142,34 @@ val fieldLedgerDarkStatusColors = FieldLedgerStatusColors(
     privacy = FieldLedgerStatusColor(Color(0xFF51347F), Color(0xFFEADDFF), Color(0xFFD3BCFD)),
 )
 
-private val CondensedSans = FontFamily(Font(DeviceFontFamilyName("sans-serif-condensed")))
-
 val fieldLedgerTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = CondensedSans,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.01).em,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.02).em,
     ),
     displayMedium = TextStyle(
-        fontFamily = CondensedSans,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.01).em,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.02).em,
     ),
     displaySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
-        letterSpacing = (-0.01).em,
+        letterSpacing = (-0.02).em,
     ),
     headlineLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
-        letterSpacing = (-0.01).em,
+        letterSpacing = (-0.02).em,
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -225,17 +221,17 @@ val fieldLedgerTypography = Typography(
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.01.em,
+        lineHeight = 22.sp,
+        letterSpacing = 0.em,
     ),
     labelMedium = TextStyle(
-        fontFamily = CondensedSans,
-        fontWeight = FontWeight.Bold,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.04.em,
+        letterSpacing = 0.01.em,
     ),
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -247,11 +243,12 @@ val fieldLedgerTypography = Typography(
 )
 
 val fieldLedgerDataLargeTextStyle = TextStyle(
-    fontFamily = CondensedSans,
+    fontFamily = FontFamily.SansSerif,
     fontWeight = FontWeight.Bold,
     fontSize = 28.sp,
     lineHeight = 32.sp,
-    letterSpacing = (-0.01).em,
+    letterSpacing = (-0.02).em,
+    fontFeatureSettings = "tnum",
 )
 
 val fieldLedgerShapes = Shapes(
