@@ -6,6 +6,7 @@ import java.io.IOException
 import java.nio.file.Files
 import kotlin.io.path.createTempDirectory
 import kotlin.test.*
+import nz.myinspection.core.db.DbTestFixtures
 import nz.myinspection.core.db.DbTestFixtures.NOW
 
 /** ImportCommitter on real SQLite and real temporary directories: the order of its steps and the files each outcome leaves. */
@@ -85,7 +86,11 @@ class ImportCommitterTest {
 
     @Test fun `an enclosing transaction or an attempt recovery cannot remove is refused before staging`() {
         assertFailsWith<IllegalStateException> { f.db.transaction { committer().commit(f.plan(), f.imageBytes) } }
-        assertFailsWith<IllegalStateException> { f.db.transaction { committer().recover() } }
+        var notified = 0 // a refusal caught inside the enclosing transaction leaves it whole: a failed nested write rolls it back, a commit notifies
+        f.driver.addListener("property") { notified++ }
+        f.db.transaction { assertFailsWith<IllegalStateException> { committer().recover() }; runCatching { f.db.transaction { DbTestFixtures.insertProperty(f.db, f.uuid); throw IOException() } } }
+        f.db.transaction { assertFailsWith<IllegalStateException> { committer().recover() }; DbTestFixtures.insertProperty(f.db, f.uuid) }
+        assertEquals(2L to 1, f.count("property") to notified)
         File(markerDir, "x.parts").apply { parentFile.mkdirs() }.writeText("a file, not a directory")
         File(markerDir, "x.import").writeText(ImportCommitMarker(f.propertyId, "x", "a".repeat(64), emptyList()).lines().joinToString("\n"))
         assertFailsWith<IllegalStateException> { committer().commit(f.plan(), f.imageBytes) }
