@@ -1,10 +1,16 @@
 package nz.myinspection.app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -270,3 +276,34 @@ val fieldLedgerLightElevation = FieldLedgerElevation(flat = 0.dp, raised = 4.dp,
 val fieldLedgerDarkElevation = FieldLedgerElevation(flat = 0.dp, raised = 0.dp, floating = 0.dp)
 
 const val FIELD_LEDGER_PRESS_SCALE = 0.97f
+
+fun fieldLedgerColorScheme(isDark: Boolean): ColorScheme =
+    if (isDark) fieldLedgerDarkColorScheme else fieldLedgerLightColorScheme
+
+fun fieldLedgerStatusColors(isDark: Boolean): FieldLedgerStatusColors =
+    if (isDark) fieldLedgerDarkStatusColors else fieldLedgerLightStatusColors
+
+fun fieldLedgerElevation(isDark: Boolean): FieldLedgerElevation =
+    if (isDark) fieldLedgerDarkElevation else fieldLedgerLightElevation
+
+val LocalFieldLedgerStatusColors = staticCompositionLocalOf { fieldLedgerLightStatusColors }
+
+val LocalFieldLedgerElevation = staticCompositionLocalOf { fieldLedgerLightElevation }
+
+@Composable
+fun FieldLedgerTheme(
+    isDark: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalFieldLedgerStatusColors provides fieldLedgerStatusColors(isDark),
+        LocalFieldLedgerElevation provides fieldLedgerElevation(isDark),
+    ) {
+        MaterialTheme(
+            colorScheme = fieldLedgerColorScheme(isDark),
+            typography = fieldLedgerTypography,
+            shapes = fieldLedgerShapes,
+            content = content,
+        )
+    }
+}
