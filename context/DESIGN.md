@@ -62,17 +62,17 @@ dark-colors:
   on-privacy-container: "#EADDFF"
 typography:
   display-md:
-    fontFamily: sans-serif-condensed
-    fontSize: 32px
+    fontFamily: sans-serif
+    fontSize: 34px
     fontWeight: 700
-    lineHeight: 38px
-    letterSpacing: -0.01em
+    lineHeight: 40px
+    letterSpacing: -0.02em
   headline-lg:
     fontFamily: sans-serif
     fontSize: 28px
     fontWeight: 700
     lineHeight: 34px
-    letterSpacing: -0.01em
+    letterSpacing: -0.02em
   headline-md:
     fontFamily: sans-serif
     fontSize: 24px
@@ -106,15 +106,15 @@ typography:
   label-lg:
     fontFamily: sans-serif
     fontSize: 16px
-    fontWeight: 700
-    lineHeight: 20px
-    letterSpacing: 0.01em
+    fontWeight: 600
+    lineHeight: 22px
+    letterSpacing: 0em
   label-md:
-    fontFamily: sans-serif-condensed
+    fontFamily: sans-serif
     fontSize: 13px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 18px
-    letterSpacing: 0.04em
+    letterSpacing: 0.01em
   label-sm:
     fontFamily: sans-serif
     fontSize: 12px
@@ -122,11 +122,12 @@ typography:
     lineHeight: 16px
     letterSpacing: 0.02em
   data-lg:
-    fontFamily: sans-serif-condensed
+    fontFamily: sans-serif
     fontSize: 28px
     fontWeight: 700
     lineHeight: 32px
-    letterSpacing: -0.01em
+    letterSpacing: -0.02em
+    fontFeatureSettings: tnum
 rounded:
   none: 0px
   sm: 8px
@@ -1476,11 +1477,11 @@ All light text foreground/container pairs above are verified at WCAG AA; the low
 
 ## Typography
 
-Use Android system families only: `sans-serif` for readable prose and controls, and `sans-serif-condensed` for room labels, counts, timestamps, and evidence metadata. This avoids a bundled-font dependency while giving field data a compact, instrument-like voice.
+Use the Android system family `sans-serif` only, for prose, controls, room labels, counts, timestamps, and evidence metadata. Counts and dates that stand in a column use tabular figures. This avoids a bundled-font dependency.
 
 - **Headlines:** bold, sentence case, and brief. A room name or next action is readable in one glance.
 - **Body:** never below 16px for primary instructions. Use 14px only for supporting metadata that is not needed to complete the current step.
-- **Labels:** buttons remain sentence case. Condensed labels use the declared tracking token; sentences never use all caps.
+- **Labels:** buttons remain sentence case. Labels use the declared tracking token; sentences never use all caps.
 - **Data:** counts such as `3 photos` or `8 of 12 complete` use `data-lg` when they are the screen’s decision-driving fact.
 - **Compose mapping:** treat token `px` values as density-independent `sp` for text and `dp` for spacing, size, and radius. Respect the user’s font scale; do not clamp text or hide overflow that contains a requirement, date, or status.
 
