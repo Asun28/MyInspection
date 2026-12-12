@@ -39,7 +39,7 @@ Working interpretation and proposed details of 2026-12-12:
 Prototype v3 shows U1 to U7. It is `_local/prototype/myinspection-v1-prototype.html` on the owner's machine, with screenshots in `_local/prototype/shots/v3/`; both are gitignored.
 The evidence for the interpretation and for the solutions is `_local/deep-review/2026-12-12.md` on the owner's machine.
 
-In scope, registered with this plan (wave 1 of stage A): the four cards of section 7.
+In scope, registered with this plan: wave 1 of stage A, the first four cards of section 7, all merged; and wave 2a, the five page-contract cards of section 7, registered by the revision of 2026-12-13.
 
 Cut:
 - An in-app report viewer and a difference PDF.
@@ -49,8 +49,12 @@ Cut:
 - `T2-CAPTURE-UI` and `T3-HISTORY-COMPARE` in wave 1. A revision of this plan rewrites them.
 
 Deferred to revisions of this plan (no card is registered for these now):
-- Wave 2, after T2-CAP2-RULINGS has merged: page contracts in `context/DESIGN.md` for the photo place on every item, the photo run, the reports list, the compare switch and panes, draft discard and the defaults. Then the rewrite of `T2-CAPTURE-UI` as cards of at most 150 changed lines, without `T1-SHARE-SCREEN-PRIVACY` as a dependency (U5). The service operations follow `plans/app-boundary-assembly.md`.
-- Wave 3: draft discard with undo in `:core` (soft delete, the baseline pointer of an Ingoing draft, photo cleanup). Compare pairs by item identity, as a rewrite of `T3-HISTORY-COMPARE`. A typed defaults store. Where the photo policy of an inspection is stored, and its use by finalize.
+- Wave 3, after wave 2a has merged: the core operations that the page contracts name. No UI card is registered before the wave 3 card that supplies its operation.
+  - Capture: durable attachment of an item photo before a rating exists, by inspection, room instance and stable item ID, with no invented rating and no change into room evidence. One command that attaches a photo and, in a photo run with `Rate OK on photo` on, rates an unrated item in the same transaction. One command that replaces a photo and keeps the old photo until the new one is saved. The run-item query. Where the photo policy of an inspection is stored, and its use by finalize. A change that these need in a frozen contract receives its version review first.
+  - Compare, as a rewrite of `T3-HISTORY-COMPARE`: the earlier inspections of the current inspection, the relation of each to it, the pair of a room by room key and instance number, the pair of an item also by stable ID, the one photo of each pane, and the outcome of each pane.
+  - Draft discard and restore in `:core`, serialized with draft creation: soft delete, the baseline pointer of an Ingoing draft, photo files kept through the Undo window, then cleanup. The authoritative counts of ratings, photos and notes for the discard confirmation.
+  - A typed defaults store with the seven settings of the Defaults registry.
+- Wave 2b, after wave 3 has merged: the rewrite of `T2-CAPTURE-UI` as cards of at most 150 changed lines, without `T1-SHARE-SCREEN-PRIVACY` as a dependency (U5). Each UI card depends on the wave 3 card that supplies its core operation. The service operations follow `plans/app-boundary-assembly.md`.
 - Wave 4: durable publication before the photo-row commit, including a force of the destination directory and its ancestors up to a named durable root after `MediaFileStore.publish`. One database connection shared with the cleanup worker. Storage paths through `AppStoragePolicy`. A preview file written at ingest. A forced-kill test matrix and a timing harness.
 - Stage B, photo alignment. Entry gate: the compare panes have merged, and the owner has supplied a fixed set of real old and new photo pairs from two inspections of one property. The revision that registers stage B sets the size of the set and the pass thresholds before the trial runs. The owner rules on the trial report.
 - Stage C, automatic change marking. Entry gate: stage B has merged and its trial has passed, and the owner has labelled the same pairs as changed or unchanged. The revision sets the pass thresholds before the trial runs. A mark is a suggestion that the inspector confirms; no mark enters a report without a tap.
@@ -65,8 +69,10 @@ Targets, proposed in the deep review. A later wave turns each into an acceptance
 - 0 items lost in 200 forced kills across the capture steps.
 - A crash rate below 1.09% and an ANR rate below 0.47%, the Android vitals limits.
 
-Success: the four cards merge. The requirements file states U1 to U7. `:core` reports photo gaps under both photo policies, lists the finalized inspections of a property, and forces a staged photo file before it verifies it.
-Wave 1 changes no screen. The new capture flow is not usable before wave 2 and wave 3 have merged.
+Wave 1 success: the four cards merge. The requirements file states U1 to U7. `:core` reports photo gaps under both photo policies, lists the finalized inspections of a property, and forces a staged photo file before it verifies it.
+Wave 2a succeeds when its five cards merge and `context/DESIGN.md` states the page contracts of U1, U2, U3, U6 and U7.
+Waves 1 and 2a change no screen. The new capture flow is not usable before wave 3 and wave 2b have merged.
+U2 is delivered only when a `Past inspections` row opens working report actions. `T3-REPORT-EXPORT-UI` owns those actions, and the revision that registers wave 2b names the dependency.
 
 ## 2. Minimal acceptable loop
 T2-CAP2-RULINGS and T2-CAP2-PHOTO-POLICY together put the every-item photo rule in the requirements file and in the completeness function of `:core`.
@@ -82,9 +88,10 @@ One new package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, w
 - `docs/UI-UX-ELEMENTS.md` section 7 lists the excluded elements. It asks for a boundary update before a new element.
 - `:core` `capture/Completeness.kt` holds the pure completeness functions. `computeMissingPhotos` has two callers: `InspectionRepository.missingPhotos` and `finalize/CompletenessPort.kt`.
 - `:core` `media/StreamFileStager.kt` writes one producer pass into a temporary file, closes it, reads it back and verifies it. Its callers are `VerifiedAssetWorkflow` (camera and photo import) and `ImportMediaStaging` (report import).
-- `:core` `db/Inspection.sq` holds the inspection table and its queries. It has no query for the finalized inspections of a property.
+- `:core` `db/Inspection.sq` holds the inspection table and its queries. Since wave 1 it provides `selectFinalizedByProperty`.
 - `:app` `media/MediaFileStore.kt` publishes a staged file with `Files.move` and forces no directory. Wave 4 covers it.
-- Wave 1 adds no caller in `:app`. Wave 2 connects the report list. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
+- `context/DESIGN.md` is the page and component contract. On d61fc9bb no existing automated check reads it. Wave 2a adds document-contract DoDs: each page-contract card holds its exact replacement text, and its DoD finds the new rule texts and the removed texts, compares one main section with its registered text by SHA-256, and finds each dated owner-confirmation statement of the requirements file once, in its section, outside an HTML comment, with one answer date.
+- Wave 1 adds no caller in `:app`. Wave 2b connects the report list. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
 
 ## 5. Data model and state machine
 No schema change and no migration in wave 1. `Inspection.sq` gains one named query, `selectFinalizedByProperty`, under a query-only freeze exception for T2-CAP2-REPORT-LIST.
@@ -148,13 +155,19 @@ The new query `selectFinalizedByProperty` of `Inspection.sq` selects the rows wi
 - android/core/src/main/sqldelight/nz/myinspection/core/db/Inspection.sq
 - android/core/src/main/kotlin/nz/myinspection/core/history/PastInspections.kt (new)
 - android/core/src/test/kotlin/nz/myinspection/core/history/PastInspectionsTest.kt (new)
+- specs/tasks/T2-CAP2-PAGE-ITEM-PHOTO.md (new)
+- specs/tasks/T2-CAP2-PAGE-PHOTO-RUN.md (new)
+- specs/tasks/T2-CAP2-PAGE-COMPARE.md (new)
+- specs/tasks/T2-CAP2-PAGE-DRAFT.md (new)
+- specs/tasks/T2-CAP2-PAGE-DEFAULTS.md (new)
+- context/DESIGN.md
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
 1. The registration commit adds this plan and the four cards. It changes no existing card.
 2. The four cards run in any order. No two of them change the same file.
-3. After T2-CAP2-RULINGS has merged, a revision of this plan registers wave 2.
-4. Waves 3 and 4 follow as revisions, each after the wave before it has merged.
+3. The revision of 2026-12-13 registers wave 2a, the five page-contract cards. They run in the serial order of section 7, because each changes `context/DESIGN.md`. Each asks the owner its own questions before it edits a line.
+4. Wave 3 follows wave 2a, wave 2b follows wave 3, and wave 4 follows wave 2b. Each is a revision of this plan, registered after the wave before it has merged.
 5. Stage B and stage C follow, each after its entry gate.
 
 ## 7. Task split (dependencies and parallel windows)
@@ -165,18 +178,27 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T2-CAP2-PHOTO-POLICY | MUST | `ItemPhotoPolicy`; `computeMissingPhotos` reports each rated item without a photo under `EVERY_RATED_ITEM` | - | W1 | 140 (112) |
 | T2-CAP2-STAGE-FORCE | MUST | `StreamFileStager` forces a staged file before it verifies it | - | W1 | 120 (95) |
 | T2-CAP2-REPORT-LIST | MUST | `PastInspections.finalizedFor` and the query `selectFinalizedByProperty` | - | W1 | 150 (118) |
+| T2-CAP2-PAGE-ITEM-PHOTO | MUST | `context/DESIGN.md` shows a compact photo tile on every item card; the photo policy decides the requirement | T2-CAP2-RULINGS | W2a, serial | 50 (37) |
+| T2-CAP2-PAGE-PHOTO-RUN | MUST | The camera saves on one tap; the last-shot panel, the photo run, Retake, exit and restore rules; no review step | T2-CAP2-PAGE-ITEM-PHOTO | W2a, serial | 95 (73) |
+| T2-CAP2-PAGE-COMPARE | MUST | Compare mode: one toggle, date chips, layout choice, `compare-panes`, pairing by core, overlay rule | T2-CAP2-PAGE-PHOTO-RUN | W2a, serial | 80 (62) |
+| T2-CAP2-PAGE-DRAFT | MUST | `Past inspections` on the property hub; `Discard draft` with confirmation and Undo | T2-CAP2-PAGE-COMPARE | W2a, serial | 45 (35) |
+| T2-CAP2-PAGE-DEFAULTS | MUST | The page `DEFAULTS_SETTINGS` with seven settings in five groups and their read moments | T2-CAP2-PAGE-DRAFT | W2a, serial | 40 (31) |
 
 Each budget counts production, test and document lines; the card file does not count.
 The sketch count in brackets is the changed lines (added plus deleted) of a complete sketch of the card (2026-12-12). The base is 45134bdf for the three code cards and 48b4bee8 for T2-CAP2-RULINGS. Each budget is at least 1.25 times the count.
-No existing card gains a dependency. The cards of wave 2 depend on T2-CAP2-RULINGS.
+For the five page-contract cards the sketch date is 2026-12-13 and the base is d61fc9bb. Each sketch applies the cards before it.
+No existing card gains a dependency. T2-CAP2-PAGE-ITEM-PHOTO depends on T2-CAP2-RULINGS, and each later page-contract card depends on the one before it.
 
 ## Risks
-- The session reads "yes please" and "A B C" as stated in section 1. If the owner meant otherwise, the owner amends the cards before a run starts. The proposed details of section 1 are confirmed or changed by the owner at the page-contract card of wave 2.
+- The session reads "yes please" and "A B C" as stated in section 1. If the owner meant otherwise, the owner amends the cards before a run starts. Each page-contract card of wave 2a asks the owner its own questions and stops without the owner's words. T2-CAP2-PAGE-COMPARE, T2-CAP2-PAGE-DRAFT and T2-CAP2-PAGE-DEFAULTS then mark their proposed details of section 1 as confirmed in the requirements file. The stage order A, B, C and its gates stay a proposed detail.
 - U1 increases the required photo evidence. The count depends on the repeatable room instances and on the applicable items, and 92 is not an upper bound. Capture time and storage rise with it. The setting of U1 restores the earlier rule, and wave 4 measures the time.
 - T2-CAP2-RULINGS and T2-LOOK2-TYPE-DOC change different lines of `docs/UI-UX-ELEMENTS.md`. The card that merges second takes master first.
 - `EVERY_RATED_ITEM` has no caller until wave 3 stores the policy and finalize reads it. Until then every caller keeps `ADVERSE_ONLY`, and the requirements file is ahead of the app.
-- Between wave 1 and wave 2, `context/DESIGN.md` still states the adverse-only photo marks and the split screen as a fallback. The page-contract card of wave 2 removes the difference.
-- The force adds one synchronous device write for each staged photo. It runs on the caller's thread. Wave 2 must place ingest off the main thread, and wave 4 measures the shutter-to-next time against the 1 s target.
+- Between wave 1 and wave 2a, `context/DESIGN.md` still states the adverse-only photo marks and the split screen as a fallback. The page-contract cards of wave 2a remove the difference.
+- After wave 2a, `context/DESIGN.md` names core operations that do not exist: an item photo attached before a rating exists, the save command of the photo run, the replace command, the run-item query, the compare queries, draft discard and restore, and the defaults store. Until wave 3 supplies them, the page contracts are ahead of `:core`.
+- The page contracts differ from prototype v3 in named points: no Reports tab, seven default settings where the prototype shows twelve, an Undo window of 5 s where it shows 6 s, and the status buttons `OK` and `Needs attention`. A filled photo tile opens the preview where the prototype retakes. The shutter rates an item only in a photo run. Compare is offered for an Ingoing inspection when core lists an earlier inspection. Each card asks the owner about its own points.
+- The five page-contract cards change `context/DESIGN.md` one after the other. A card of another plan that changes the same lines merges first or waits; `T4-DESIGN-PAIR-USAGE-DUTIES` is the one open card that lists the file.
+- The force adds one synchronous device write for each staged photo. It runs on the caller's thread. Wave 2b must place ingest off the main thread, and wave 4 measures the shutter-to-next time against the 1 s target.
 - A force of the file content does not make the later rename durable. Until wave 4 makes publication durable, a power cut can leave a photo row whose file is absent.
 - Stage C may fail its gate. The published accuracy on unseen rooms is low. The plan then ends at stage B, on the owner's ruling.
 - A cold Gradle run in a new checkout took 540 s and 623 s on a loaded machine, and the loop stops a DoD at 540 s. A lane compiles the worktree once before it records a RED run.
@@ -187,6 +209,9 @@ No existing card gains a dependency. The cards of wave 2 depend on T2-CAP2-RULIN
 - Master moved from 45134bdf to 48b4bee8 before registration. The move changes `context/DESIGN.md`, lines 17 and 18 of `docs/UI-UX-ELEMENTS.md` and one card file. It changes no line that a wave 1 card changes or cites.
 - The T2-CAP2-RULINGS trial was repeated on the documents of 48b4bee8, with the same results.
 - Prototype v3: a scripted click test passes 63 of 63 checks in light and dark, English and Chinese.
+- Wave 2a trial of 2026-12-13 on d61fc9bb: for each of the five cards the DoD exits 1 on the documents before the card and 0 on the sketch. The 205 mutants that the cards list, one per copy, each gave its expected line, and an unchanged copy exits 0. The mutants prove the checks that they name. Requirement coverage and consistency are the subject of the Codex review rounds.
+- The blocks of each card's Replacement text, read back from the card file, rebuild the sketch byte for byte. Each DoD also exits 0 on the documents after all five cards.
+- A Codex design consult of 2026-12-12 on the wave 2a decisions agreed with 11, changed 12 and added 8. Codex review round 1 of 2026-12-13 named 17 changes, round 2 named 4, and rounds 3, 4 and 5 named 3 each. The cards and this revision carry all of them. The record is `_local/cap2-w2-consensus/` on the owner's machine.
 
 ## 10. After merge
 none this version (development-only target)
