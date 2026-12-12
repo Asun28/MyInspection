@@ -63,3 +63,68 @@ On the sketch the DoD exits 0 with 4 tests. On base it exits 1 with `No tests fo
 - Assertion: the Gradle run ends with exit code 0 and every test of `ItemPhotoPolicyTest` passes.
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 [R1] | `ItemPhotoPolicyTest`: every rated item reports each recorded applicable item without a photo, in room then definition order | pass |
+| A2 [R2] | `ItemPhotoPolicyTest`: every rated item skips an unrecorded, a NOT_APPLICABLE, a photographed and a room panorama item | pass |
+| A3 [R1][R2] | `ItemPhotoPolicyTest`: every rated item under ANNUAL reports a NO_ISSUE item and skips a NOT_APPLICABLE item | pass |
+| A4 [R3] | `ItemPhotoPolicyTest`: adverse only and the default argument report only the adverse item with the adverse-only rule | pass |
+| A5 [R4] | `ItemPhotoPolicyTest`: the room panorama gap is the same under both policies | pass |
+| A6 | DoD on base b1bf734d: exit 1, `Execution failed for task ':core:test'. > No tests found for given includes: [nz.myinspection.core.capture.ItemPhotoPolicyTest](--tests filter)` | RED as expected |
+
+Behavioural RED, reconstructed after R3 decision 1 (F1). The historical RED-first record is the A6 row only: on base the test did not exist.
+The reconstruction ran `ItemPhotoPolicyTest` of the candidate against the base logic with the policy API added as scaffolding.
+The scaffold is base `Completeness.kt` plus `enum class ItemPhotoPolicy { ADVERSE_ONLY, EVERY_RATED_ITEM }` and an unused `policy` parameter that defaults to `ADVERSE_ONLY`; it was not committed.
+
+| Test | Result on the scaffold | Assertion message |
+|---|---|---|
+| A1 | fail | `expected [[room-1/GOOD-ADV, room-1/GOOD-NORULE, room-2/POOR-ADV]] but found [[room-2/POOR-ADV]]` |
+| A2 | pass | the base logic already skips these items |
+| A3 | fail | `expected [[room-a/NO-ISSUE]] but found [[]]` |
+| A4 | pass | the base logic is the ADVERSE_ONLY rule |
+| A5 | pass | the base room rule does not read a policy |
+
+The DoD command on the scaffold exited 1 with `5 tests completed, 2 failed`. A2, A4 and A5 guard against regressions; the mutant table below shows that each fails a named test.
+The candidate then passed the DoD, as the next line records.
+
+DoD on the candidate: exit 0; `TEST-nz.myinspection.core.capture.ItemPhotoPolicyTest.xml` has tests="5" skipped="0" failures="0" errors="0".
+
+Guard sweep (hygiene mutants, each run with the DoD command on a mutated `Completeness.kt`, then restored):
+
+| Mutant | Exit | Tests that failed |
+|---|---|---|
+| M1 drop the NOT_APPLICABLE exclusion | 1 | A1, A2, A3 |
+| M2 drop the ROOM_PANORAMA exclusion | 1 | A1, A2 |
+| M3 report an item that is not recorded | 1 | A1, A2 |
+| M4 EVERY_RATED_ITEM as the default argument | 1 | A4 |
+| M5 skip the room rule under EVERY_RATED_ITEM | 1 | A5 |
+
+## PR summary
+
+### What
+`computeMissingPhotos` takes a new `ItemPhotoPolicy` argument. `EVERY_RATED_ITEM` reports each rated item that has no photo.
+
+### Why / Intent
+Point U1 of `plans/capture-2.md`: by default every recorded, applicable item needs a photo. A setting keeps the adverse-only rule.
+
+### How / Behaviour
+Under `EVERY_RATED_ITEM` a recorded item needs a photo unless its status is `NOT_APPLICABLE` or its rule is `ROOM_PANORAMA`. `ADVERSE_ONLY` keeps the earlier rule. The room panorama rule is the same under both policies.
+
+### System impact
+The argument defaults to `ADVERSE_ONLY`. The two callers pass no policy, so their results do not change. Wave 3 wires the app to the new default.
+
+### Security
+Not applicable: the change is a pure function with no input from outside the app.
+
+### Tests and review
+The new `ItemPhotoPolicyTest` has 5 tests, one or more for each acceptance item. Against the old logic, A1 and A3 fail on their assertions. Five hygiene mutants each fail a named test.
+
+### Risk
+Low. `computeRoomProgress` and `computeMissingNotes` do not change.
+
+### Ownership
+Card T2-CAP2-PHOTO-POLICY, plan `plans/capture-2.md`.
+
+### Docs
+The rule table is in `plans/capture-2.md` section 6. No other document changes.
