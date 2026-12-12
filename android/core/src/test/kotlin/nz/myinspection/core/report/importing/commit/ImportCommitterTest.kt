@@ -36,7 +36,7 @@ class ImportCommitterTest {
 
     @Test fun `a commit stages the photo and marker before the draft transaction and leaves one draft, its photo and no attempt file`() {
         val seen = mutableListOf<Any>()
-        val outcome = committer(afterStage = { seen += listOf(mediaFiles().size, markerNames().count { it.endsWith(".import") }, f.count("inspection")) })
+        val outcome = committer(afterStage = { seen.addAll(listOf(mediaFiles().size, markerNames().count { it.endsWith(".import") }, f.count("inspection"))) })
             .commit(f.plan(), f.imageBytes)
         assertEquals(listOf<Any>(1, 1, 0L), seen)
         val id = assertIs<ImportCommitOutcome.Committed>(outcome).inspectionId

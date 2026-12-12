@@ -9,7 +9,7 @@ import nz.myinspection.core.media.NoFollowLeafDeletion
 import nz.myinspection.core.media.PathSegments
 
 /** One recovery run: the inspection ids discarded or found committed, and the file names of the markers and temporaries it kept. */
-internal data class ImportRecoveryResult(val discarded: List<String> = emptyList(), val committed: List<String> = emptyList(), val retained: List<String> = emptyList())
+data class ImportRecoveryResult(val discarded: List<String> = emptyList(), val committed: List<String> = emptyList(), val retained: List<String> = emptyList())
 
 /** Resolves the commit attempts that the markers in [markerDir] record, in file-name order. The import receipt decides:
  *  the draft transaction writes it last, so a receipt means the whole draft committed. Writes no database row. */
