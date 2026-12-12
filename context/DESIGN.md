@@ -129,11 +129,16 @@ typography:
     letterSpacing: -0.01em
 rounded:
   none: 0px
-  sm: 4px
-  md: 8px
-  lg: 12px
-  xl: 16px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 28px
   full: 9999px
+elevation:
+  flat: 0px
+  raised: 4px
+  floating: 12px
+  shadowColor: "{colors.on-surface}"
 spacing:
   base: 4px
   xs: 4px
@@ -170,6 +175,7 @@ interaction:
   onCameraScrim: "#FFFFFF"
 motion:
   pressFeedbackMs: 100
+  pressScale: 0.97
   stateChangeMs: 180
   expandMs: 200
   sheetEnterMs: 250
@@ -1514,16 +1520,18 @@ The camera screen is the exception to the surface layout: the live preview fills
 
 ## Elevation & Depth
 
-Use **tonal layers and rails**, not floating-card shadows, to express hierarchy. The app will often be used in bright conditions where subtle shadows disappear.
+Use **tone first, then a soft shadow** to express hierarchy. The app will often be used in bright conditions where subtle shadows disappear, so a shadow is never the only separator.
 
 - Screen background → grouped room surface → active item card is the normal three-layer stack.
+- In the light theme a grouped region or a card may add the `elevation.raised` shadow. A control that stays over scrolling content may add the `elevation.floating` shadow. Every surface with a shadow also differs in tone from the surface under it.
+- The dark theme draws no shadow, including on dialogs and bottom sheets. Standard modal elevation in the dark theme means the tonal level and scrim specified by the dark palette rules.
 - Cards use a 1px `outline` edge only when adjacent tones do not separate clearly; `outline-variant` remains decorative-only.
 - Dialogs and bottom sheets use standard Material 3 modal elevation because they represent a true modal layer.
-- Pressed state is a darker tonal container plus immediate haptic feedback where Android conventions allow it. Do not animate cards upward.
+- Pressed state is a darker tonal container, a scale to `motion.pressScale`, and immediate haptic feedback where Android conventions allow it. Reduced-motion mode removes the scale. Do not animate cards upward.
 
 ## Shapes
 
-Shapes are **sturdy and measured**: `8dp` for controls, `12dp` for cards, and `16dp` only for large sheets. Avoid pill-shaped containers except compact tags such as privacy or source labels.
+Shapes are **soft and measured**: `16dp` for controls, `24dp` for cards, and `28dp` for large sheets. Pill-shaped containers are for compact tags such as privacy or source labels and for a bar that floats over content; a card or a button is never a pill.
 
 The evidence rail and progress segments are square-ended. This deliberate contrast with softly rounded cards makes completion state read like a checklist rather than decoration. Camera shutters remain circular because that form is a learned platform convention.
 
@@ -1888,7 +1896,7 @@ Motion must not cause layout shift.
 - Don't treat the temporary walking skeleton as a component or spacing reference.
 - Don't use dropdowns for inspection status or hide primary capture actions in overflow.
 - Don't turn every block into a rounded card; grouping comes from spacing and tonal layers first.
-- Don't use gradients, glass effects, decorative illustrations, or soft floating shadows in the capture flow.
+- Don't use gradients, glass effects, or decorative illustrations in the capture flow.
 - Don't use red for ordinary incompleteness, amber for destructive actions, or privacy violet for defects.
 - Don't auto-advance after a destructive choice or a newly recorded defect; let the user verify evidence first.
 - Don't make finalize look available-but-dead; use `Review N missing items` until the inspection is complete.
