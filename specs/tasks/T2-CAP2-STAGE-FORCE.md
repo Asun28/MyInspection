@@ -1,0 +1,64 @@
+---
+id: T2-CAP2-STAGE-FORCE
+title: StreamFileStager forces a staged file to the storage device before it verifies and returns it
+status: todo
+depends_on: []
+parallelizable_with: [T2-CAP2-RULINGS, T2-CAP2-PHOTO-POLICY, T2-CAP2-REPORT-LIST]
+allow_paths:
+  - android/core/src/main/kotlin/nz/myinspection/core/media/StreamFileStager.kt
+  - android/core/src/test/kotlin/nz/myinspection/core/media/StreamFileStagerForceTest.kt
+  - specs/tasks/T2-CAP2-STAGE-FORCE.md
+plan_ref: plans/capture-2.md
+requirements:
+  - R1. WHEN the producer pass has closed the temporary file, StreamFileStager shall force the file content to the storage device before it opens the file for verification.
+  - R2. IF the force fails, THEN StreamFileStager shall delete the temporary file and throw the force failure.
+  - R3. StreamFileStager.stage shall return the digest and the size that it returns on base for the same bytes.
+forbid:
+  - A change to the interface VerifiedAssetStager or to the signature of StreamFileStager.stage
+non_goals:
+  - "Durable publication, including a force of the destination directory and its ancestors up to a named durable root (wave 4 of plans/capture-2.md); until then a power cut can still lose the published path"
+  - "A change to StreamDigests or to a caller of the stager"
+acceptance:
+  - "A1 [R1] StreamFileStagerForceTest - with recording seams, stageWith runs the force once, after the output is closed and before the verification input opens, and the force seam asserts exact equality between the temporary file bytes and all produced bytes (dod)."
+  - "A2 [R2] A force seam that throws an IOException makes stageWith throw that exception, and the directory then holds no temporary file and no target file (dod)."
+  - "A3 [R3] StreamFileStager.stage of the bytes abc, through the default force, returns the size 3 and the SHA-256 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad (dod)."
+  - "A4 [R1] The default force opens the temporary file for writing and calls FileChannel.force(true) on it (reviewer-verified against the diff)."
+  - "A5 RED first - on base the DoD exits 1 because no test matches StreamFileStagerForceTest; the exit code and the Gradle message are in Attempt evidence."
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.media.StreamFileStagerForceTest"
+dod_exit: 0
+dod_assert: StreamFileStagerForceTest passes - the force runs once between the close of the output and the verification read with every byte in the file, a force failure removes the temporary file and is thrown, and the default path returns the known digest of abc. On base it exits 1 with no matching tests.
+review_gate: codex {verdict:pass}
+budget: 120
+hygiene: R4 mutants, each must fail a named test - skip the force call (A1); run the force after the verification read (A1); catch and drop the force failure (A2). A mutant that empties the default force fails no test; A4 covers it by review.
+doc_sync: TASK-BOARD row
+---
+
+# T2-CAP2-STAGE-FORCE
+
+## Deliverable
+`StreamFileStager` forces each staged file to the storage device after the producer pass and before the verification read.
+New: the seam `force: (File) -> Unit` of `stageWith`, and `StreamFileStagerForceTest`.
+
+## Why
+Finding 5 of the deep review of 2026-12-12 (`plans/capture-2.md` section 4.5): `stageWith` writes, closes and reads back, and nothing forces the bytes (`StreamFileStager.kt:35-38` on 45134bdf).
+The photo row commits after the file is published. A power cut after the commit can leave a row whose file content is cut.
+The owner's goal is zero lost work; the plan targets 0 items lost in 200 forced kills.
+
+## Design notes
+- Order in `stageWith`: `writeAndClose`, then `force(temp)`, then `openInput(temp)` and `verify`. A failure in the force takes the existing catch path, which deletes the temporary file and adds a cleanup failure as suppressed.
+- Default seam: `FileChannel.open(temp.toPath(), StandardOpenOption.WRITE).use { it.force(true) }`. A force through a second descriptor writes the file content, whichever descriptor wrote it.
+- Callers get the force with no change: `VerifiedAssetWorkflow` (camera and photo import) and `ImportMediaStaging` (report import) both call `StreamFileStager.stage`.
+- The effect of a real force is not observable in a unit test. A1 and A2 prove the order and the failure path through the seam; A4 is by review.
+- The test uses a real temporary directory and the seams `openOutput`, `openInput` and `force`, as `StreamFileStagerTest` does. `kotlin.test` on TestNG runs every method on one instance: build the recording list inside each test.
+
+## Size estimate
+A sketch on 45134bdf changes 95 lines: 12 in `StreamFileStager.kt` (11 added, 1 deleted) and 83 in the new test.
+The budget of 120 is at least 1.25 times that count. The card file does not count.
+On the sketch the DoD exits 0 with 3 tests. On base it exits 1 with `No tests found for given includes`.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+- Command: the `dod_command` of the front matter, run from the card worktree root.
+- Expected exit code: 0
+- Assertion: the Gradle run ends with exit code 0 and every test of `StreamFileStagerForceTest` passes.
+
+## Attempt evidence
