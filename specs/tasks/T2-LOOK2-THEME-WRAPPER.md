@@ -1,7 +1,7 @@
 ---
 id: T2-LOOK2-THEME-WRAPPER
 title: The composable FieldLedgerTheme applies the color scheme, typography and shapes and provides the status colors and elevation for the light or dark theme
-status: todo
+status: merged
 depends_on: [T2-LOOK2-THEME-TYPE]
 parallelizable_with: []
 allow_paths:
