@@ -1,7 +1,7 @@
 ---
 id: T2-LOOK2-THEME-TYPE
 title: The Compose typography uses the one system font family, with larger display type, SemiBold labels and tabular figures for data
-status: todo
+status: merged
 depends_on: [T2-LOOK2-TYPE-DOC, T2-LOOK2-THEME-SHAPES]
 parallelizable_with: []
 allow_paths:
