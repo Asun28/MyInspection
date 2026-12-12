@@ -6,6 +6,7 @@ depends_on: [T3-IMPORT-COMMIT-RECOVERY]
 parallelizable_with: []
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/report/importing/commit/ImportCommitter.kt
+  - android/core/src/main/kotlin/nz/myinspection/core/report/importing/commit/ImportCommitRecovery.kt
   - android/core/src/test/kotlin/nz/myinspection/core/report/importing/commit/ImportCommitterTest.kt
   - specs/tasks/T3-IMPORT-COMMIT-COMMITTER.md
 plan_ref: plans/report-import-commit.md
@@ -16,7 +17,7 @@ requirements:
   - R4. WHEN a well-formed marker of an earlier attempt has no import receipt, the committer shall remove that attempt before it commits the same source again.
 forbid:
   - Any change to a .sq or .sqm file (frozen); any network access
-  - Any change to the staging, recovery, writer or plan files of the earlier cards
+  - Any change to the staging, recovery, writer or plan files of the earlier cards, other than removing the internal modifier of ImportRecoveryResult
 non_goals:
   - Exclusive access across committers (T3-IMPORT-COMMIT-LOCK); the Android adapters; the import screens and when they call recover (T3-REPORT-IMPORT-UI)
 acceptance:
@@ -29,7 +30,7 @@ dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pk
 dod_exit: 0
 dod_assert: ImportCommitterTest passes on real SQLite and temporary directories - photos and marker exist before the transaction, a commit leaves one draft, its photo and no attempt file, a failure while staging, before the transaction or inside it leaves nothing, a live change and a duplicate source are refused with one receipt, and an abandoned attempt is removed before the source commits. On base it exits 1 with no matching tests.
 review_gate: codex {verdict:pass}
-budget: 130
+budget: 168
 hygiene: R4 mutants, each must fail a named test - run the writer before staging (A1 seam); skip the discard on failure (A2); return Committed after an ImportLiveRejected without discarding (A3 live-change row); skip recovery at the start of commit (A4)
 doc_sync: TASK-BOARD row
 ---
@@ -38,8 +39,10 @@ doc_sync: TASK-BOARD row
 
 ## Deliverable
 New `ImportCommitter` and `ImportCommitOutcome` in `core/report/importing/commit/ImportCommitter.kt`, with
-`ImportCommitterTest`. The public constructor takes the database, media root, marker directory, encoder and publisher;
-an internal constructor takes the generator, clock, media root, marker directory, encoder, publisher and the `afterStage` and `beforeReceipt` test seams.
+`ImportCommitterTest`. The public constructor takes the database, media root, marker directory, durable root, encoder and publisher.
+The internal constructor takes the database, generator, clock, media root, marker directory, durable root, encoder, publisher and the `afterStage` and `beforeReceipt` test seams.
+Both pass the durable root to `ImportMediaStaging`, which refuses a marker directory outside it.
+The public `recover()` returns `ImportRecoveryResult`, which this card makes public in `ImportCommitRecovery.kt`.
 
 ## Why
 One of ten cards split from `T3-REPORT-IMPORT-COMMIT` on 2026-12-09 (plan `plans/report-import-commit.md`).
@@ -56,9 +59,12 @@ The earlier cards deliver each step; this card fixes their order and the cleanup
 - New comments and messages are in English.
 
 ## Size estimate
-Measured revised sketch (scratch folder `sketch/r3`, `wc -l`): `ImportCommitter.kt` 49 lines; `ImportCommitterTest.kt`
-54 lines with the A1 seam, the transaction failure, the live change and the soft delete. Total 103; budget 130. The
-card text is registered on base before the run; its PR summary and evidence sections do not count.
+Measured pre-run sketch of 2026-12-12 (`wc -l`): `ImportCommitter.kt` 55 lines; `ImportCommitterTest.kt` 78 lines
+with the complete tests of A1 to A4. `ImportCommitRecovery.kt` changes 1 line. Total 134; budget 168, 125% of the sketch.
+The sketch compiles, and its four tests pass under the DoD in a clone of master 76d6c23d.
+The budget is over the 150-line card cap in plan section 1.
+The owner approved this exception in the orchestrator session on 2026-12-12 (UTC): the answer "Allow 168 (Recommended)". The card text is registered on base before the run; its PR
+summary and evidence sections do not count.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 ```powershell
