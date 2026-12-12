@@ -101,7 +101,14 @@ None.
 
 ## Attempt evidence
 
-Attempt 1, base e455bd81. RED commit f3be9943 (test only); GREEN commit follows it on this branch.
+Attempt 1, base e455bd81. RED commit f3be9943 (test only); GREEN commit 2b1ab7a3.
+Attempt 2 repairs R3 decision 1 F1 (missing-behavioral-red) with the behavioural RED below; the code is unchanged.
+
+Behavioural RED (attempt 2): `FieldLedgerTheme.kt` of e455bd81 plus three stubs that ignore `isDark` and return the light object, with the test of f3be9943.
+The DoD exits 1: Gradle `BUILD FAILED`, selection test 2 tests, 1 failure.
+`dark flag selects ...` fails on the first `assertSame`: expected the dark color scheme (primary 0xFF88D0C5), found the light one.
+`light flag selects ...` passes, as the stubs return the light objects.
+The stubs were then replaced by the 2b1ab7a3 file; the stub file is not in the history.
 
 | Item | Proof | Result |
 |---|---|---|
@@ -110,6 +117,7 @@ Attempt 1, base e455bd81. RED commit f3be9943 (test only); GREEN commit follows 
 | A3 | Diff imports only `isSystemInDarkTheme`, `ColorScheme`, `MaterialTheme`, `Composable`, `CompositionLocalProvider` and `staticCompositionLocalOf`; no dynamic color API | reviewer check |
 | A4 | DoD node check over the 4 result files | `[DOD-PASS] 14 theme tests passed in 4 classes`, exit 0 |
 | A5 | DoD on base e455bd81 before any change | exit 1, `[DOD-FAIL] no test result for FieldLedgerThemeSelectionTest` |
+| A1 RED | DoD on base file plus light-only stubs, test of f3be9943 | exit 1, dark flag test fails on `assertSame` |
 
 Mutants (hygiene), each run through the DoD on the GREEN change and reverted:
 
@@ -123,3 +131,4 @@ Guard sweep: the change adds three conditions, `if (isDark)` in each selection f
 Each loosened form, a constant return, is one mutant above and fails the selection test.
 The opposite constant of each function fails the other flag test of the same class, because each test asserts all three functions.
 The default `isSystemInDarkTheme()` has no test seam; the card leaves a composition test out of scope, so R3 checks it against the diff.
+Repair hunks (attempt 2): card text only; they handle no input form and no failure path.
