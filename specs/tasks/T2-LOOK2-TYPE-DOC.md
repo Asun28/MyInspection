@@ -1,7 +1,7 @@
 ---
 id: T2-LOOK2-TYPE-DOC
 title: DESIGN.md typography uses the one system font family, with larger display type and tabular figures for data
-status: todo
+status: merged
 depends_on: [T2-LOOK2-DIRECTION]
 parallelizable_with: [T2-LOOK2-THEME-SHAPES]
 allow_paths:
