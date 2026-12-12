@@ -28,7 +28,6 @@ class ImportCommitterTest {
     private fun photoRelPaths() = f.driver.executeQuery(null, "SELECT rel_path FROM photo", { c ->
         QueryResult.Value(buildList { while (c.next().value) add(c.getString(0)!!) }) }, 0).value
     private fun sql(statement: String) = f.driver.execute(null, statement, 0)
-    /** Asserts that no inspection, photo file, attempt file or marker is left. */
     private fun assertNothingLeft(case: String) {
         assertEquals(0L, f.count("inspection"), case)
         assertEquals(emptyList(), mediaFiles() + markerNames(), case)
@@ -78,8 +77,32 @@ class ImportCommitterTest {
         File(markerDir, "$abandoned.parts/leftover.src").apply { parentFile.mkdirs() }.writeText("partial")
         assertEquals(listOf("$abandoned.import", "$abandoned.parts"), markerNames())
         assertEquals(1, mediaFiles().size)
-        val id = assertIs<ImportCommitOutcome.Committed>(committer().commit(f.plan(), f.imageBytes)).inspectionId
+        val id = assertIs<ImportCommitOutcome.Committed>(committer(afterStage = { assertEquals(1, mediaFiles().size); assertTrue(markerNames().none { it.startsWith(abandoned) }) }).commit(f.plan(), f.imageBytes)).inspectionId
         assertEquals(id, f.db.reportInterchangeQueries.selectImportReceiptBySource(f.plan().sourceSha256).executeAsOne().inspection_id)
+        assertEquals(photoRelPaths(), mediaFiles())
+        assertEquals(emptyList(), markerNames())
+    }
+
+    @Test fun `an enclosing transaction or an attempt recovery cannot remove is refused before staging`() {
+        assertFailsWith<IllegalStateException> { f.db.transaction { committer().commit(f.plan(), f.imageBytes) } }
+        File(markerDir, "x.parts").apply { parentFile.mkdirs() }.writeText("a file, not a directory")
+        File(markerDir, "x.import").writeText(ImportCommitMarker(f.propertyId, "x", "a".repeat(64), emptyList()).lines().joinToString("\n"))
+        assertFailsWith<IllegalStateException> { committer().commit(f.plan(), f.imageBytes) }
+        assertEquals(listOf("x.import", "x.parts"), markerNames())
+        assertEquals(0L, f.count("inspection"))
+    }
+
+    @Test fun `a live change whose attempt cannot be removed throws and keeps the marker for recovery`() {
+        val committer = committer(afterStage = { sql("UPDATE property SET deleted_at = $NOW WHERE id = '${f.propertyId}'")
+            File(markerDir, markerNames().single().replace(".import", ".parts")).writeText("a file") })
+        assertEquals(ImportLiveRejection.PROPERTY_INACTIVE, assertFailsWith<ImportLiveRejected> { committer.commit(f.plan(), f.imageBytes) }.code)
+        assertTrue(markerNames().any { it.endsWith(".import") })
+    }
+
+    @Test fun `a failure after the draft transaction commits keeps the draft and its photo`() {
+        f.driver.addListener("inspection") { throw IOException("listener") }
+        assertFailsWith<IOException> { committer().commit(f.plan(), f.imageBytes) }
+        assertEquals(1L, f.count("inspection"))
         assertEquals(photoRelPaths(), mediaFiles())
         assertEquals(emptyList(), markerNames())
     }
