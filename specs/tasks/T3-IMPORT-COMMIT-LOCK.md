@@ -95,3 +95,41 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+`ImportCommitter.commit` and `recover` now hold one exclusive lock on `<markerDir>.lock`. A second committer gets the new `ImportCommitBusy`. New `ImportCommitLockTest`.
+### Why / Intent
+Seventh of the ten cards split from `T3-REPORT-IMPORT-COMMIT` (plan `plans/report-import-commit.md`). Without the lock, a second committer's recovery can delete the photos of a live attempt.
+### How / Behaviour
+Each call first adds the lock path to a claim set of this process. A path already claimed throws `ImportCommitBusy` before any channel opens.
+The committer then creates the parent directory, opens the lock file without following a link and calls `tryLock()`. A null result throws `ImportCommitBusy`.
+The probe transaction and the body run under the lock. Closing the channel releases the lock, and a `finally` removes the claim.
+`commit` resolves earlier attempts through the private recovery path, so it never asks for the lock twice.
+### System impact
+One changed source file and one new test file. No schema change and no change to staging, recovery, the writer or the plan. Nothing calls the committer yet.
+### Security
+The lock file opens with `NOFOLLOW_LINKS`. A busy committer reads, writes and deletes nothing else. The committer never waits for the lock.
+### Tests and review
+Four new tests on real SQLite and real temporary directories, one with a second JVM process. The eight `ImportCommitterTest` cases pass unchanged. Mutants M1 to M8 each fail their named tests. R3 review is by Codex.
+### Risk
+Low. Two paths to one marker directory get two locks; the card names this as a non-goal, and the caller uses one path.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-IMPORT-COMMIT-LOCK.
+### Docs
+No document changes. The plan defers ADR-0007 and the other documents to the closure of T3-IMPORT-COMMIT-ANDROID-WIRING.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a second committer gets ImportCommitBusy and changes no file while the first is paused after staging and before its receipt`: at the afterStage and beforeReceipt pauses of committer A, committer B (its beforeLockOpen seam fails the test) throws `ImportCommitBusy` from `recover` and from `commit`; each of the four file lists holds A's marker, photo and `state/report-import.lock`, and the lists before and after B's calls are equal; A returns `Committed` | pass |
+| A2 | Same test: `state` does not exist before the first call; after A returns, a new committer's `recover` returns `ImportRecoveryResult()` and the files under the root are exactly A's photo and `state/report-import.lock` | pass |
+| A3 | `the lock is free again after commit or recover throws`: commit with a throwing afterStage seam throws `IOException("after stage")`, then a new `recover` returns an empty result; `recover` inside `db.transaction` throws `IllegalStateException`, then a new `commit` returns `Committed` | pass |
+| A4 | `a lock held by another process refuses recover and commit until that process exits`: `ImportCommitLockHolder` in a second JVM prints `locked` (30-second bound); `recover` and `commit` throw `ImportCommitBusy`; the only file under the root is the lock file; the holder exits 0 after its input closes; then `commit` returns `Committed` | pass |
+| A5 | `a silent holder process is given up on after 2 seconds and killed`: the first line is null, the holder is not alive afterwards, the test ends in under 20 seconds (4.07 s measured) | pass |
+| A6 | The eight `ImportCommitterTest` cases pass unchanged (file not in the diff), among them the abandoned-attempt case and the enclosing-transaction refusal | pass |
+| A7 | RED at fec5b751 (the new test plus only `ImportCommitBusy` and an unused `beforeLockOpen` parameter on base 24c52b0d): DoD exit 1, `12 tests completed, 2 failed`. The race test and the process test fail on `Expected an exception of class ...ImportCommitBusy to be thrown, but was completed successfully with the result: <ImportRecoveryResult...`; the release and silent tests pass | pass |
+| DoD | Exit 0 at 779aafff; `TEST-...ImportCommitLockTest.xml` tests=4 failures=0 errors=0 skipped=0, `TEST-...ImportCommitterTest.xml` tests=8 failures=0 errors=0 skipped=0; no `ImportCommitLockHolder` java process left after any run | pass |
+| Size | 156 changed lines outside this card file (`git diff --numstat 24c52b0d`): `ImportCommitter.kt` 47 added and 10 deleted, `ImportCommitLockTest.kt` 99 added. Budget 178 | pass |
+| Hygiene | Each mutant ran alone under the DoD on 779aafff; the source was restored and its SHA-256 matched after each run. M1: race and process tests fail (B's `recover` returns). M2: race test fails (B reaches the failing beforeLockOpen seam). M3: race test fails (B throws `IllegalStateException`). M4: release and process tests fail, and the `ImportCommitterTest` enclosing-transaction case. M5: all three tests and seven `ImportCommitterTest` cases fail. M6: race and process tests and seven `ImportCommitterTest` cases fail. M7: process test fails (`recover` returns). M8: race test fails (B reaches the beforeLockOpen seam) | pass |
+| Guards | Claim check: M8. Null `tryLock` result: M7. Claim removal and channel close in `finally`/`use`: M4. Lock path beside the marker directory: M6. Parent directory creation removed: race and release tests fail. Not covered: `NOFOLLOW_LINKS` removed passes the DoD (equivalent for these tests; a link at the lock path is a non-goal, untested) | pass |
