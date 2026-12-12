@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-RULINGS
 title: The requirements file and the exclusion list state the owner's points of 2026-12-12 on photos, past reports, compare, drafts and defaults, as U1 to U7 of the plan
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-PHOTO-POLICY, T2-CAP2-STAGE-FORCE, T2-CAP2-REPORT-LIST]
 allow_paths:
