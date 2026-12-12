@@ -25,13 +25,12 @@ class ImportCommitter internal constructor(
     private val staging = ImportMediaStaging(markerDir, durableRoot, mediaRoot, encoder, publisher)
     private val writer = ImportDraftWriter(db, uuid, clock, beforeReceipt)
 
-    /** Resolves every attempt the marker directory records; see ImportCommitRecovery. */
-    fun recover(): ImportRecoveryResult = recovery.run()
+    /** Resolves every attempt the marker directory records. Refuses an enclosing transaction, whose rollback could orphan photos. */
+    fun recover(): ImportRecoveryResult = db.transaction(noEnclosing = true) {}.let { recovery.run() }
 
     /** Throws the failure of staging or of the transaction after the attempt is cleaned; a failed cleanup keeps the marker for recover.
-     *  Refuses an enclosing transaction: its rollback would orphan photos whose marker is already cleared. */
+     *  Like recover, it refuses an enclosing transaction. */
     fun commit(plan: ImportCommitPlan, imageBytes: (String) -> ByteArray?): ImportCommitOutcome {
-        db.transaction(noEnclosing = true) {}
         recover().retained.let { check(it.isEmpty()) { "unresolved import attempts block a commit: $it" } }
         // A read-only recheck before any file is written; the writer rechecks again inside its own transaction.
         db.transactionWithResult { recheckImportContext(db, plan) }?.let { return ImportCommitOutcome.Rejected(it) }

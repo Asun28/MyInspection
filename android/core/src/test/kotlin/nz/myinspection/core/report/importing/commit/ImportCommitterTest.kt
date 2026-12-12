@@ -85,6 +85,7 @@ class ImportCommitterTest {
 
     @Test fun `an enclosing transaction or an attempt recovery cannot remove is refused before staging`() {
         assertFailsWith<IllegalStateException> { f.db.transaction { committer().commit(f.plan(), f.imageBytes) } }
+        assertFailsWith<IllegalStateException> { f.db.transaction { committer().recover() } }
         File(markerDir, "x.parts").apply { parentFile.mkdirs() }.writeText("a file, not a directory")
         File(markerDir, "x.import").writeText(ImportCommitMarker(f.propertyId, "x", "a".repeat(64), emptyList()).lines().joinToString("\n"))
         assertFailsWith<IllegalStateException> { committer().commit(f.plan(), f.imageBytes) }
