@@ -2,6 +2,7 @@
 id: T0-DECOMPOSE-NULL-GUARDS
 title: Stop decompose-cards.mjs from crashing on a null Decompose result and from reading a missing card-audit angle as a clean one
 status: todo
+superseded_by: T0-DECOMPOSE-SKIPPED-AUDITS
 depends_on:
   - T0-PLAN-FORGE-FOLLOWUP
 parallelizable_with: []
