@@ -140,3 +140,44 @@ The aidlc loop delivers this card under plan `plans/aidlc-install-refresh.md`.
 No other document changes. The card file records the evidence.
 
 ## Attempt evidence
+
+Attempt 1, 2026-12-13. Base `b4c490d513a4ff400a4967bfe915ad71a6ef4086` (origin/master). Candidate `8aaf2cfa497c9dd5a4a6c22e7d32fd967e0d4faf`.
+The candidate commit changes `.claude/skills/ui-verify/SKILL.md` by 84 lines (45 added, 39 deleted), within the budget of 105.
+The commit after it changes this card file only.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` from the worktree root on the candidate | exit 0, `[DOD-PASS] the ui-verify skill equals the aidlc template at 72c0efd5` |
+| A2 | `dod_command` on base `b4c490d5`, before the copy | exit 1, `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+| A3 | The diff of the file, lines 25-27 and 52-58 of the new text | Cleanup stops only what the run started, by pid, with children and tool servers, and stops a device recorder on the device. The evidence note carries `<commit>` and `<build sha256>`. Reviewer verifies. |
+| A4 | Full selftest on the candidate, then the base comparison below | 16 of 17 gates pass in the full run. Gate 17post failed in the full run once. The failure did not reproduce in a separate run on the candidate or on base. |
+
+### Selftest before merge
+- Full run: `pwsh -NoProfile -Command "& ./scripts/selftest.ps1 -Parallel"` in the card worktree on `8aaf2cfa`, 07:36Z to 08:13Z, parallel wall 2195.4 s.
+  The script header names a local no-argument run or a `-Parallel` run as the full 17-gate proof. The lane used `-Parallel` because the card deadline is 10:34Z.
+- Shard results: light (gates 1-14 and 16) PASS, e2e (gate 15) PASS, seed-pre (17pre) PASS, seed-b (17t, 17ac) PASS, seed-post (17post) FAIL. Result line: `selftest: FAIL`, exit 1.
+- The failing check: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=23.7, merge=False)`.
+  The planning run of 2026-12-12 failed at the same check with the same tag.
+  In the full run, the 17post checks after it did not run: `T37-CIGATE/WORKFLOW-BINDING`, `TD134-CIAPIFAIL` and the rest of 17post.
+- Base comparison: `pwsh -NoProfile -Command "& ./scripts/selftest.ps1 -Only 17post"`, run at the same time in two detached scratch checkouts, 08:13Z to 08:38Z.
+  - Base `b4c490d5`: `[GATE-RESULT] 17post PASS 1468.5s`, `[SELFTEST-ONLY-PASS] gates=17post`, exit 0, with `T37-CIGATE/DEADLINE OK`.
+  - Candidate `8aaf2cfa`: `[GATE-RESULT] 17post PASS 1468.8s`, `[SELFTEST-ONLY-PASS] gates=17post`, exit 0, with `T37-CIGATE/DEADLINE OK`.
+  - Both runs also ran and passed the checks that the full run did not reach.
+- Reading: the failure does not reproduce on base or on the candidate, so it does not meet the base-comparison condition of a failure that is accepted.
+  It also does not come from the change: on the same candidate commit, 17post passes when its shard runs alone, and the change is one Markdown file.
+  The full run had five shards at the same time, and the check measures a deadline under load. The difference is timing only.
+  Every gate passed on the candidate commit in some run. No full run with all gates green exists on this candidate.
+- Ignored differences: wall times and temporary paths.
+
+### Guard sweep (hygiene)
+Each mutant ran in a scratch copy outside the repository. The DoD ran from the copy root.
+
+| Mutant | Exit | Line |
+|---|---|---|
+| unchanged copy | 0 | `[DOD-PASS] the ui-verify skill equals the aidlc template at 72c0efd5` |
+| one character added | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+| CRLF line endings | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+| file removed | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md is missing` |
+| file as on base | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+
+The change adds no guard of its own; the guards are those of the DoD.
