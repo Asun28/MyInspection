@@ -297,3 +297,64 @@ Source record: `_local/lanes/T2-CAP2-PAGE-ITEM-PHOTO/owner-answers-A1.md` in the
 | 4 | "is `Mark {N} remaining items OK` offered only when the inspection's photo policy is `Issues only` (ADVERSE_ONLY)?" | "Yes, ADVERSE_ONLY only" |
 
 No answer changes a rule of the card, so no amendment is needed.
+
+### Execution base and RED
+Execution base: ac2e05e5 (origin/master). The A1 record commit is 9c2f4b6f and changes only this card file.
+RED (A4): the DoD on the base document exits 1 with `[DOD-FAIL] DESIGN.md lacks - variants: [FULL, COMPACT]`.
+
+### Acceptance table
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Section A1 owner approval above, committed in 9c2f4b6f before the DESIGN.md edit | Recorded |
+| A2 | A script applied the 19 blocks read from this card; each [before] or [after-line] text occurred exactly once. `git diff ac2e05e5 -- context/DESIGN.md`: 20 added, 17 deleted, as the sketch | Applied, 37 lines |
+| A3 | `dod_command` on the candidate | exit 0, `[DOD-PASS] photo tile on every item card, requirement by photo policy, no adverse-only fast path` |
+| A4 | `dod_command` on the base document | exit 1, `[DOD-FAIL] DESIGN.md lacks - variants: [FULL, COMPACT]` |
+| A5 | Mutant table below, one copy each outside the repository | 16 of 16 exit 1 with the named line; unchanged copy exits 0 |
+
+### Guard sweep (A5)
+Each copy is the candidate `context/DESIGN.md` with one change, in a scratch directory outside the repository.
+
+| Mutant | Exit | Line |
+|---|---|---|
+| unchanged copy | 0 | `[DOD-PASS] ...` |
+| 1 `variants: [FULL]` | 1 | `[DOD-FAIL] DESIGN.md lacks - variants: [FULL, COMPACT]` |
+| 2 "Some card states show" | 1 | lacks - Every card state shows the photo of the item ... |
+| 3 no "also when it is rated `OK`" | 1 | lacks - core reports a photo gap ... also when it is rated `OK` |
+| 4 required tile by adverse item | 1 | lacks - A tile shows `EMPTY_REQUIRED` only where core reports a photo gap ... |
+| 5 "it shows an item-photo requirement" | 1 | lacks - it never shows an item-photo requirement |
+| 6 to 9 compact tile loses state mark, privacy state, archived state, source and capture time | 1 each | lacks - A compact tile keeps the state mark ... |
+| 10 `ROOM_PANORAMA` camera for the item | 1 | lacks - An editable empty tile opens the camera for its evidence target ... |
+| 11 fast path under `EVERY_RATED_ITEM` | 1 | lacks - `Mark remaining items OK` is offered only under `ADVERSE_ONLY`. |
+| 12 `READ_ONLY` row loses "the tile opens the preview only" | 1 | lacks - the tile opens the preview only |
+| 13 `Room photo` to `Room` | 1 | the photo policy paragraph of DESIGN.md differs from its registered text |
+| 14 READ_ONLY sentence in an HTML comment | 1 | lacks - A `READ_ONLY` tile offers no capture and no import. |
+| 15 line "target requires evidence" added | 1 | still holds - target requires evidence |
+| 16 line "only for exceptions required by core" added | 1 | still holds - only for exceptions required by core |
+
+## PR summary
+### What
+`context/DESIGN.md` shows one photo tile on every item card. The photo policy of the inspection decides if the photo is required.
+
+### Why / Intent
+The owner wants a photo of every recorded item, also when it is rated OK. This is U1 of `plans/capture-2.md`.
+
+### How / Behaviour
+The card applies 19 fixed text blocks to the design contract. A tile is required only where core reports a photo gap. The fast path `Mark remaining items OK` is offered only under `ADVERSE_ONLY`.
+
+### System impact
+One document changes. No code, screen or data changes.
+
+### Security
+No security impact. The text keeps the privacy state on the compact tile.
+
+### Tests and review
+The DoD finds 19 required texts and no removed text, and checks one paragraph by SHA-256. It failed on the base and passes on the candidate. Sixteen mutants each made it fail with the expected line.
+
+### Risk
+Low. The design contract names core operations that wave 3 supplies later.
+
+### Ownership
+The owner answered the four questions of the card on 2026-12-13. No answer changed a rule.
+
+### Docs
+`context/DESIGN.md` is the only document. The next page-contract card is T2-CAP2-PAGE-PHOTO-RUN.

@@ -353,6 +353,7 @@ components:
   photo-evidence-tile:
     compose: Surface
     codeName: PhotoEvidenceTile
+    variants: [FULL, COMPACT]
     aspectRatio: 1.3333
     rounded: "{rounded.md}"
     states: [EMPTY_OPTIONAL, EMPTY_REQUIRED, TEMPORARY, PRESENT, PRIVACY, ARCHIVED, FAILED]
@@ -847,7 +848,7 @@ These rules remove page-level interpretation from implementation. Cards group on
 | `PROPERTY_CREATE` | `Add property` heading and address | One scrolling form in decision order: address → occupancy → boarding-house status | Bottom CTA is `Save property` | Validation stays inline; Cancel returns to the originating Add property action without creating a partial property |
 | `PROPERTY_HUB` | Address, compliance block if present, then exactly one `Start inspection` or `Continue inspection` hero | One compact facts group for due inspection, last finalized inspection, last verified backup, and notice status; history is a dated list, not dashboard metrics | `Continue inspection` or `Start inspection` | Missing tenancy or baseline is explained beside the affected inspection type; no generic empty illustration |
 | `INSPECTION_SETUP` | Inspection type and date/time | One scrolling form in decision order: type → tenancy/baseline → date/time → template; conditional fields appear directly after their cause | Bottom CTA uses `Start inspection` and remains above IME/system insets | Core compliance failures show the entered value and valid correction inline; an unavailable tenancy-creation path is a blocking task-graph gap, never a fake selector value |
-| `INSPECTION_CAPTURE` | Property/room identity, exact missing evidence, room navigation | Room panorama, safe bulk action, then the item stream | Dock shows only `Next room`, `Review {N} missing items`, or `Review inspection` | Save, permission, media, and restoration failures preserve the current room/item and expose one recovery action |
+| `INSPECTION_CAPTURE` | Property/room identity, exact missing evidence, room navigation | Room panorama, the safe bulk action under `ADVERSE_ONLY`, then the item stream | Dock shows only `Next room`, `Review {N} missing items`, or `Review inspection` | Save, permission, media, and restoration failures preserve the current room/item and expose one recovery action |
 | `INSPECTION_REVIEW` | Decision fact: `{complete} of {total} items complete` | Missing state groups by room; each row names item, exact missing evidence, and `Fix`; when complete, show evidence totals and the permanence handoff | `Review {N} missing items` until complete; then `Finish inspection` | No disabled `Finish inspection` button and no undifferentiated error list; selecting a row returns to and focuses the exact control |
 | `REPORT_IMPORT` | Current step, selected property, user-confirmed tenancy and report date, current locked Routine template, and exact blocker count | `Details → Choose file → Scan → Match → Review → Create draft`; Details owns tenancy and report-date fields, while mapping summary then leads stable rows/photos. Exact status suggestions start `MATCHED` and remain blockers until individual or previewed bulk confirmation; unknown status, photo association and transient `UNREVIEWED_EXCLUDED` privacy each require explicit resolution | `Create editable draft` appears as the sole primary action only when every manifest row is terminal (`CONFIRMED` or `EXCLUDED`), the preview is current, and blockers are zero | Existing draft blocks entry. Missing/invalid tenancy or report date, picker/provider/space/process failure, a `MATCHED`/`ACTION_REQUIRED` row, or stale preview is an adjacent blocker; focus moves to its exact field/row. Live recreation preserves the operation, while process death follows the reset/commit matrix below |
 | `REPORT_EXPORT` | Finalized summary plus selected `PDF` or `HTML` format | Landlord and tenant cards keep independent format-keyed `Generating / Ready / Failed` evidence; PDF shows contextual quality, HTML never shows quality | One context action: Generate, Retry, Open, Save or Share | A failed sibling never removes a verified artifact; completion means close/reopen verification, never delivery or backup |
@@ -991,7 +992,7 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Schedule due-property card | Property exists | Select Properties; replace its stack with `PROPERTIES_ROOT → PROPERTY_HUB(propertyId)`; then `PUSH` | Existing draft → `INSPECTION_CAPTURE`; no draft → `INSPECTION_SETUP` | Top-level crossfade, stack commit, then Push | Pop → target `PROPERTY_HUB`, then Properties root |
 | Setup `Start inspection` | Required fields valid | `REPLACE` setup entry | `INSPECTION_CAPTURE(inspectionId)` | Push visual | Save and exit → property primary card |
 | Room segment | Target room exists | No route; persist current room then select | Same `INSPECTION_CAPTURE` instance | `150ms` content crossfade | Focus selected room heading |
-| `Take photo` | Camera permission granted and target requires evidence | `PUSH` | `CAMERA_CAPTURE(targetType,targetId)` | Camera fade | Close → original Take photo button |
+| `Take photo` | Camera permission granted and the target accepts a photo | `PUSH` | `CAMERA_CAPTURE(targetType,targetId)` | Camera fade | Close → original Take photo button |
 | Camera shutter | Camera state `PREVIEW_READY` | `PUSH` | `CAMERA_REVIEW(tempAssetId)` | Camera fade | Retake → shutter; Use photo → evidence thumbnail |
 | `Review N missing items` | Missing count `N > 0` | `PUSH` | `INSPECTION_REVIEW(inspectionId)` | Push | Select gap → Pop capture and focus exact item status group |
 | `Review inspection` | Missing count `0`; latest revision durably saved | `PUSH` | `INSPECTION_REVIEW(inspectionId)` | Push | Back → editable capture at Review inspection action |
@@ -1123,7 +1124,7 @@ Focus keys use domain identity, never list index: `page:<page-id>:<entity-id>:<p
 
 1. **Property hub:** continue an existing draft or start a new inspection.
 2. **Setup:** choose type, tenancy/baseline, date, and template; inline compliance errors sit beside the field that must change.
-3. **Room capture:** select room, take required panorama, rate items, and add evidence. The bottom dock offers only the next room or review action.
+3. **Room capture:** select room, take required panorama, photograph and rate items, and add evidence. The bottom dock offers only the next room or review action.
 4. **Review:** group missing evidence by room. An incomplete primary action reads `Review N missing items` and jumps to the first gap; it does not appear inert or rely on a disabled button.
 5. **Finalize:** once complete, show a concise permanence confirmation naming the inspection, property, and effect: original evidence becomes read-only and later changes are Supplements.
 6. **Export:** PDF defaults to Medium; HTML has no quality choice. Preserve independent landlord/tenant × format states, then expose typed Open, Save and Share actions without losing the finalized summary.
@@ -1152,8 +1153,8 @@ Routine uses an anomaly-first rhythm without weakening evidence rules:
 
 1. Capture the room panorama.
 2. Review visible item names and mark exceptions `Needs attention`.
-3. Use `Mark {N} remaining items OK` for the still-unrated eligible items.
-4. Complete photo/note evidence only for exceptions required by core.
+3. Under `ADVERSE_ONLY`, use `Mark {N} remaining items OK` for the still-unrated eligible items.
+4. Complete the photo and note evidence that core reports as missing.
 
 The app never copies a previous status into the current inspection and never bulk-rates suppressed, already rated, or ineligible items. The bulk action remains reversible until the room save barrier succeeds. Ingoing, Exit, and Annual flows use the same components but may omit the Routine shortcut when their template requires explicit per-item decisions.
 
@@ -1493,7 +1494,7 @@ Design portrait-first for a compact Android handset. Tablet and landscape optimi
 - Keep primary controls at least `48dp` high; primary actions and status choices are `56dp` high.
 - Put the current room, missing-evidence strip, and room progress near the top. Put the next physical action in a bottom dock within thumb reach.
 - Use one dominant vertical list. Horizontal scrolling is reserved for room navigation and chronological history, where direction has meaning.
-- Item cards reveal detail progressively: name and current status first; note, phrase, photo, and history controls only when relevant. Voice controls belong to product V2.
+- Item cards reveal detail progressively: name, current status and the compact photo tile first; note, phrase, full photo tiles, and history controls only when relevant. Voice controls belong to product V2.
 - Leave enough bottom inset for system navigation and enough space above the action dock that the final card is not obscured.
 - Apply system-bar and gesture insets to app bars, camera controls, sheets, and the bottom dock. The last list item must scroll fully above the dock.
 - Compact width (`<600dp`) and medium width (`600–839dp`) are single-pane in v1. Expanded width constrains prose and forms to a `720dp` column. Reading order remains room then items at every width.
@@ -1505,7 +1506,7 @@ Core capture shape:
 │ Kitchen          8/12 done │
 │ 2 photos · 1 note missing  │  ← persistent amber strip when incomplete
 ├────────────────────────────┤
-│ ▌Bench top                 │
+│ ▌Bench top         [photo] │
 │ ▌ Previous: OK · 3 mo ago │  ← evidence rail + optional history
 │ ▌ [ OK ] [ Needs attention]│
 │ ▌ Photo · Phrase · Note    │
@@ -1589,7 +1590,7 @@ Every reusable component exposes the following metadata. An implementation that 
   "stateType": "InspectionItemCardState",
   "variantType": "InspectionItemCardVariant",
   "composeBase": "Surface",
-  "anatomy": ["evidenceRail", "title", "history", "statusChoices", "evidenceActions"],
+  "anatomy": ["evidenceRail", "title", "photoTile", "history", "statusChoices", "evidenceActions"],
   "variants": ["DEFAULT", "ATTENTION", "READ_ONLY"],
   "semanticStates": ["UNRATED", "OK", "ATTENTION", "NOT_APPLICABLE", "BLOCKED"],
   "interactionStates": ["ENABLED", "PRESSED", "FOCUSED", "BUSY", "DISABLED"],
@@ -1659,12 +1660,12 @@ Admission never overrides a stricter component contract: where a component row o
 | `button-secondary` | text label, optional leading icon | `ENABLED / PRESSED / FOCUSED / BUSY / DISABLED` | Used for reversible alternatives; Busy rejects duplicate activation without becoming the visual primary | Role `button`; label states the distinct alternative outcome | `FilledTonalButton` |
 | `button-destructive` | consequence verb, optional progress | `ENABLED / PRESSED / FOCUSED / BUSY / DISABLED` | Enabled only after impact preview and required confirmation; Busy cannot be cancelled when rollback is unsafe | Role `button`; label names the object affected and never uses generic `OK` | `Button` |
 | `icon-button` | 24dp symbol, opaque 48dp target, tooltip | `STANDARD / TONAL / CAMERA`; `ENABLED / PRESSED / FOCUSED / SELECTED / DISABLED` | Admitted by symbol-only chrome; the CAMERA variant never widens that admission to the camera components | Role `button`; accessible name is mandatory and selected state is explicit | `IconButton` |
-| `inspection-item-card` | 6dp rail, title, prior evidence, status choices, note/photo actions | `DEFAULT / ATTENTION / READ_ONLY`; `COLLAPSED / EXPANDED / SAVE_FAILED`; machine `COLLAPSED / EXPANDED / FOCUSED / SAVE_FAILED` | `OK` remains compact; `ATTENTION` expands evidence controls; defects never auto-collapse or auto-advance | Card is a group; title is focus anchor; collapse returns focus to title | `Surface` |
+| `inspection-item-card` | 6dp rail, title, compact photo tile, prior evidence, status choices, note/photo actions | `DEFAULT / ATTENTION / READ_ONLY`; `COLLAPSED / EXPANDED / SAVE_FAILED`; machine `COLLAPSED / EXPANDED / FOCUSED / SAVE_FAILED` | `OK` remains compact; `ATTENTION` expands evidence controls; defects never auto-collapse or auto-advance | Card is a group; title is focus anchor; collapse returns focus to title | `Surface` |
 | `evidence-rail` | `STATUS / PHOTO / NOTE` in fixed order | `COMPLETE / MISSING_REQUIRED / BLOCKED / OPTIONAL / NOT_APPLICABLE`; machine `READY / UPDATING` | Width `6dp`; gap `2dp`; state comes from core completeness only; optional and not-applicable share one declared segment color | Entire rail merges to one description; child segments are hidden from TalkBack | Custom `Layout` |
 | `status-choice` | icon, label, selected indicator | `OK / ATTENTION / CRITICAL / NOT_APPLICABLE`; interaction state axis; machine `UNSELECTED / SELECTED / PRESSED / FOCUSED / DISABLED` | Two equal-width primary choices show `OK` and `Needs attention`; detailed states open a visible sheet | Parent uses `selectableGroup`; each choice is a `radioButton` | `Surface` + `selectable` |
 | `input-field` | persistent label, value, helper/error, trailing action | `EMPTY / FOCUSED / FILLED / ERROR / DISABLED` | Validation runs on blur or submit; error remains below field until corrected | Error is polite live region; keyboard type comes from field metadata | `OutlinedTextField` |
 | `phrase-sheet` | pane title, category filter, phrase rows, close | `OPENING / OPEN / FILTERED / EMPTY / CLOSING` | Selecting a phrase inserts immediately and exposes Undo; swipe-dismiss and Close have identical output | `paneTitle="Suggested phrases"`; close returns to trigger | `ModalBottomSheet` |
-| `photo-evidence-tile` | 4:3 image/placeholder, requirement, source/time, privacy, action | `EMPTY_OPTIONAL / EMPTY_REQUIRED / TEMPORARY / PRESENT / PRIVACY / ARCHIVED / FAILED` | Required empty names reason; an empty optional tile names that the photo is optional; a temporary capture names that it is not saved yet and never appears as persisted evidence; archived exposes Restore; failed names its error | One node announces item, state, source, time, privacy; action is separate | `Surface` |
+| `photo-evidence-tile` | 4:3 image/placeholder, requirement, source/time, privacy, action | `FULL / COMPACT`; `EMPTY_OPTIONAL / EMPTY_REQUIRED / TEMPORARY / PRESENT / PRIVACY / ARCHIVED / FAILED` | `COMPACT` shows the image or placeholder, its state mark and one action, and the card states the reason; Required empty names reason; an empty optional tile names that the photo is optional; a temporary capture names that it is not saved yet and never appears as persisted evidence; archived exposes Restore; failed names its error | One node announces item, state, source, time, privacy; action is separate | `Surface` |
 | `privacy-chip` | shield, `Contains tenant belongings` label | `OFF / ON / PRESSED / FOCUSED / DISABLED` | This classifies the photo; `ON` uses privacy token and is excluded from both reports by default | Role `switch`; announces `Tenant belongings: marked, excluded from reports by default` or `not marked` | `FilterChip` |
 | `privacy-action` | shield, explicit privacy verb, current classification | `OFF / ON / PRESSED / FOCUSED / DISABLED` | Uses privacy tokens; toggles only the selected asset and never changes report inclusion silently | Role `button`; label names mark/unmark outcome and resulting report default | `FilledTonalButton` |
 
@@ -1787,7 +1788,7 @@ Room navigation is a horizontally scrollable row of labelled progress segments. 
 
 ### Inspection item card
 
-An item card is the central component. Its default state shows the item name, evidence rail, prior status if available, and two equal-width primary choices: `OK` and `Needs attention`. `Needs attention` reveals the allowed detailed statuses, suggested phrases, note, and required-photo affordance. `Not applicable` and `Not present at this property` remain in overflow because they are less frequent and have different persistence semantics.
+An item card is the central component. Its default state shows the item name, evidence rail, prior status if available, and two equal-width primary choices: `OK` and `Needs attention`. Every card state shows the photo of the item: one compact `photo-evidence-tile` at the trailing edge of the title row, or the full photo tiles in `ATTENTION_EXPANDED`. `Needs attention` reveals the allowed detailed statuses, suggested phrases, note, and required-photo affordance. `Not applicable` and `Not present at this property` remain in overflow because they are less frequent and have different persistence semantics.
 
 The evidence rail has three semantic segments in a stable order: status, photo, note. A complete segment uses primary; missing-required evidence uses amber; a compliance-blocked segment uses red; optional and not-applicable segments share one neutral, outline, and each carries a dash. Add a short accessible description such as `Status complete, photo missing, note complete`.
 
@@ -1799,15 +1800,17 @@ Exactly one item is expanded at a time because restoration stores one `expandedS
 
 | Card state | Visible content | Interaction rule |
 | --- | --- | --- |
-| `UNRATED` | Rail, item title, optional prior-status summary, missing-evidence sentence, paired `OK` / `Needs attention` choices | The title row toggles detail only; it never changes status. Status controls are separate focus/tap targets |
-| `OK_COMPACT` | Check, `OK`, retained photo/note counts, `Change` | Evidence is preserved. Re-rating never deletes notes or photos |
+| `UNRATED` | Rail, item title, compact photo tile, optional prior-status summary, missing-evidence sentence, paired `OK` / `Needs attention` choices | The title row toggles detail only; it never changes status. Status controls are separate focus/tap targets |
+| `OK_COMPACT` | Check, `OK`, compact photo tile, missing-evidence sentence while core reports a gap, retained photo/note counts, `Change` | Evidence is preserved. Re-rating never deletes notes or photos |
 | `ATTENTION_EXPANDED` | Detailed status, exact required evidence, phrase/note, photo actions; voice only in product V2 | No auto-advance or auto-collapse; the user verifies evidence before leaving |
-| `ATTENTION_COMPACT` | Attention label, detailed status, missing/complete evidence sentence, `Review` | Amber remains only while core reports missing required evidence |
-| `NOT_APPLICABLE` | Dash, explicit label, `Change` | Existing evidence is retained but labelled optional; no silent deletion |
+| `ATTENTION_COMPACT` | Attention label, detailed status, compact photo tile, missing/complete evidence sentence, `Review` | Amber remains only while core reports missing required evidence |
+| `NOT_APPLICABLE` | Dash, explicit label, compact photo tile labelled optional, `Change` | Existing evidence is retained but labelled optional; no silent deletion |
 | `SAVE_FAILED` | Current state plus persistent failure banner | Keeps current value, focus, and editing controls; navigation waits for recovery |
-| `READ_ONLY` | Sealed status/evidence summary and finalized timestamp | Editing affordances are removed rather than rendered as dead controls; Supplements belong to the later owning card |
+| `READ_ONLY` | Sealed status/evidence summary, compact photo tile and finalized timestamp | Editing affordances are removed rather than rendered as dead controls; the tile opens the preview only; Supplements belong to the later owning card |
 
 Status changes follow a preservation rule: changing `Needs attention` to `OK` or `Not applicable` never deletes evidence; changing to an adverse status immediately recomputes and states the newly required photo/note. `Mark remaining items OK` names the exact count, affects only eligible unrated items in the current room, requires confirmation, and offers Undo. It never overwrites an existing status or a suppressed property item.
+
+The photo policy of the inspection decides which photo tile is required. Under `EVERY_RATED_ITEM`, the default policy, core reports a photo gap for each recorded, applicable item without a photo, also when it is rated `OK`; the tile then shows `EMPTY_REQUIRED` and the missing-evidence sentence of the card reads `Photo needed`. Under `ADVERSE_ONLY`, only an adverse item reports a photo gap. An item that is not rated reports no gap under either policy. A tile shows `EMPTY_REQUIRED` only where core reports a photo gap; every other empty tile shows `EMPTY_OPTIONAL`. An item whose photo is the room photo shows that photo in its tile, labelled `Room photo`, or the missing room photo; it never shows an item-photo requirement. A compact tile keeps the state mark, the privacy state and the archived state of the full tile; source and capture time stay in its accessible description and in `MEDIA_PREVIEW`. An editable empty tile opens the camera for its evidence target: the room for a `ROOM_PANORAMA` item, otherwise the item. A filled tile opens `MEDIA_PREVIEW`. A `READ_ONLY` tile offers no capture and no import. `Mark remaining items OK` is offered only under `ADVERSE_ONLY`.
 
 At widths where two 56dp choices cannot fit their full labels, they stack vertically instead of abbreviating. No card fixes its height; at 200% text the title, status, and exact missing reason wrap in full.
 
@@ -1827,7 +1830,7 @@ Product V2 voice recording and transcription states are explicit: `Listening`, `
 
 ### Photos and camera
 
-Photo slots use a 4:3 thumbnail, source label (`Camera` or `Imported`), capture time, and privacy state. Required photos show an amber empty slot with the exact reason. Do not use a generic image placeholder when the user needs to know whether a room panorama or defect close-up is missing.
+Photo slots use a 4:3 thumbnail, source label (`Camera` or `Imported`), capture time, and privacy state. A `FULL` tile shows source and capture time; a `COMPACT` tile keeps them in its accessible description and in `MEDIA_PREVIEW`. Required photos show an amber empty slot with the exact reason. Do not use a generic image placeholder when the user needs to know whether a room panorama, an item photo or a defect close-up is missing.
 
 The camera view keeps the shutter as the largest control. Ghost overlay is approximately 30% opacity with a labelled slider and `Overlay off/on`; it must never be baked into the saved photo. Capture first creates a temporary asset. The review step then shows the rotation-correct preview, source/time, `Retake`, privacy flag, and `Use photo`; only `Use photo` associates it with evidence. System Back from this review confirms discarding the temporary capture.
 
