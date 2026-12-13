@@ -426,6 +426,34 @@ The budget of 95 is at least 1.25 times that count. The card file does not count
 - A required text and a dated statement count only outside an HTML comment. The check reads `<!--` as the start of a comment wherever it stands, also inside a code span or a code fence, up to the next `-->`. On d61fc9bb no document of this card holds `<!--`.
 - The DoD also compares the camera contract of DESIGN.md with its registered text by SHA-256 (`d9abddcf483e30ab9ec3a30164459388d2de92f32edec1049ebb299e8543a346`). The text is the lines of `context/DESIGN.md` from the line that starts with `The camera view keeps the shutter as the largest control.` up to the next line that starts with `The shutter remains operable with TalkBack`, with LF line ends.
 
+## PR summary
+### What
+`context/DESIGN.md` and `docs/UI-UX-ELEMENTS.md` state a camera that saves on one tap. The review step, its page, its dialog and its component leave both documents.
+
+### Why / Intent
+U1 of `plans/capture-2.md` asks for a photo of every rated item. One tap for a good item keeps that work fast.
+
+### How / Behaviour
+The card applies 29 fixed text blocks. A photo run of one room takes one photo for each item in template order. With `Rate OK on photo` on, a saved photo rates an unrated item `OK`.
+
+### System impact
+Two documents change. No code, screen or data changes.
+
+### Security
+No security impact. The last-shot panel keeps the privacy action.
+
+### Tests and review
+The DoD finds 30 required texts and no removed text, and checks the camera contract by SHA-256. It failed on the base and passes on the candidate. Thirty-six mutants each made it fail with the expected line.
+
+### Risk
+Low. The contract names core operations that wave 3 supplies later.
+
+### Ownership
+The owner answered the seven questions of the card on 2026-12-13. No answer changed a rule.
+
+### Docs
+The two documents are the deliverable. The next page-contract card is T2-CAP2-PAGE-COMPARE.
+
 ## Attempt evidence
 
 ### Owner approval A1 (recorded before the first document edit)
@@ -493,3 +521,13 @@ Each mutant ran in its own scratch copy of both candidate documents outside the 
 
 ### DoD
 `dod_command` from the worktree root: exit 0, `[DOD-PASS] one-tap save, last-shot panel, photo run, Retake, exit and restore rules present; no camera review step`.
+
+### Acceptance
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Section Owner approval A1 above, committed in 0e28f44f before the first document edit | Recorded |
+| A2 | A script applied the 29 blocks read from this card; each [before], [after-line] or [delete-line] text occurred exactly once. `git diff aecf31e4 -- context docs`: 42 added, 31 deleted, as the sketch | Applied, 73 lines |
+| A3 | `dod_command` on the candidate | exit 0, `[DOD-PASS] one-tap save, last-shot panel, photo run, Retake, exit and restore rules present; no camera review step` |
+| A4 | `dod_command` on base aecf31e4 | exit 1, `[DOD-FAIL] DESIGN.md lacks - camera-last-shot:` |
+| A5 | Guard sweep table above, one copy each outside the repository | 36 of 36 exit 1 with the named line; unchanged copy exits 0 |
+| A6 | Guard sweep mutants 27, 28 and 31 to 36 add CAMERA_REVIEW, DISCARD_CAPTURE, camera-review-bar or Use photo to either document | Each exits 1 with the `still holds` line |
