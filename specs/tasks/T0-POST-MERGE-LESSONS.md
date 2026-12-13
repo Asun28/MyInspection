@@ -1,7 +1,7 @@
 ---
 id: T0-POST-MERGE-LESSONS
-title: Automate the post-merge lessons PR, with lessons.ps1 bump able to target the current checkout
-status: todo
+title: "已退役：aidlc card close 已记录 lesson，本卡自动化的 R5.5 已退出交付流程（原题：Automate the post-merge lessons PR, with lessons.ps1 bump able to target the current checkout）"
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 depends_on: [T0-POST-MERGE-DOCS-PR, T0-POST-MERGE-R5-GUARDS]
 parallelizable_with: []
 allow_paths:
@@ -31,6 +31,18 @@ budget: 400
 hygiene: single-statement mutations for the -Here plane switch and each lessons allowlist guard, file restored by SHA-256
 doc_sync: TASK-BOARD, docs/LESSONS.md
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+The owner retired this card on 2026-12-13 (session 462b5ede), after a read-only Codex triage (gpt-6-astra) of the legacy tooling cards.
+The card is not started and was never merged.
+
+- The task-loop step R5.5 it automates is no longer part of card delivery (`CLAUDE.md:125`).
+- `aidlc card close` appends a lesson or records a skip reason itself (AIDLC `src/loop/card-closure.ts`), and this repository uses that close (`CLAUDE.md:114`).
+- The limits of `scripts/lessons.ps1` remain: `bump` resolves the main-checkout ledger (`scripts/lessons.ps1:726`) and has no `-Here` parameter. The lessons skill and selftest still use the script; a need for `-Here` becomes a new card.
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-POST-MERGE-LESSONS
 

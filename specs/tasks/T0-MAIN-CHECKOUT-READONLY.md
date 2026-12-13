@@ -1,7 +1,7 @@
 ---
 id: T0-MAIN-CHECKOUT-READONLY
-title: Keep the shared main checkout read-only for tracked files and fast-forwarded to origin/master, so parallel sessions stop leaving work in it
-status: todo
+title: "已退役：aidlc 已接管主检出规则，本卡的全面写入拦截会阻断当前合法流程（原题：Keep the shared main checkout read-only for tracked files and fast-forwarded to origin/master, so parallel sessions stop leaving work in it）"
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 depends_on: [T0-POST-MERGE-DOCS-PR]
 parallelizable_with: [T0-POST-MERGE-LESSONS]
 branch: T0-MAIN-CHECKOUT-READONLY
@@ -45,6 +45,19 @@ budget: 450
 hygiene: R4 runs single-statement mutants against the self-check, each recorded in the R5 note with the case that caught it - drop the git-dir equals common-dir test, drop the check-ignore test, make the hook print nothing on a deny, replace --ff-only with a plain merge, skip the AHEAD check, let the local file add a key, send the notice to stdout; every one must make the self-check exit non-zero.
 doc_sync: At R5 set status merged, update the TASK-BOARD row and the CLAUDE.md current-stage entry, and tell the running sessions to move any ReviewCommand edit out of the tracked scripts/_config.ps1 into scripts/_config.local.ps1.
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+The owner retired this card on 2026-12-13 (session 462b5ede), after a read-only Codex triage (gpt-6-astra) of the legacy tooling cards.
+The card is not started and was never merged.
+
+- The scripts it would add, `scripts/main-checkout.ps1` and `.claude/hooks/guard-main-checkout.ps1`, do not exist. `.claude/settings.json` registers other PreToolUse and SessionStart hooks.
+- The phase flow it was written for is retired (`CLAUDE.md:107`).
+- The aidlc loop now commits planning files and closures in the main checkout (`.claude/skills/aidlc-loop/SKILL.md:22`, `CLAUDE.md:114`). A read-only main checkout would block that flow.
+- aidlc records which goal owns planning files in the main checkout (AIDLC `src/state/claims.ts`), and `aidlc doctor` reports base sync (AIDLC `src/probes/base-sync.ts`).
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-MAIN-CHECKOUT-READONLY
 
