@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PAGE-COMPARE
 title: DESIGN.md defines compare mode with one toggle, date chips for one or two earlier inspections, and panes inside the item card and the camera
-status: todo
+status: merged
 depends_on: [T2-CAP2-PAGE-PHOTO-RUN]
 parallelizable_with: []
 allow_paths:
