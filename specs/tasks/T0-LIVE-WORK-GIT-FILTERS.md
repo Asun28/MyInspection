@@ -2,6 +2,7 @@
 id: T0-LIVE-WORK-GIT-FILTERS
 title: Keep repository filter drivers from running when the live-work probe or the dirty-worktree hook checks a worktree
 status: todo
+superseded_by: T0-LIVE-WORK-FILTERS-PROBE
 depends_on: [T0-DIRTY-WORKTREE-HOOK]
 parallelizable_with: []
 allow_paths:

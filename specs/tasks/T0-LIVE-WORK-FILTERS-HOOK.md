@@ -1,0 +1,179 @@
+---
+id: T0-LIVE-WORK-FILTERS-HOOK
+title: The dirty-worktree hook runs no fsmonitor program and no filter driver of the worktree it checks
+status: todo
+depends_on: []
+parallelizable_with: []
+allow_paths:
+  - scripts/live-work.ps1
+  - .claude/hooks/guard-dirty-worktree.ps1
+  - specs/tasks/T0-LIVE-WORK-FILTERS-HOOK.md
+requirements:
+  - R1. WHEN the hook runs git in a worktree, git shall run no core.fsmonitor program and no filter command that git's configuration there defines.
+  - R2. R1 shall hold for the empty driver name of filter=, for a driver name that holds =, and for a driver marked required.
+  - R3. IF a dirty worktree has a required filter driver, THEN the hook shall still ask about that worktree.
+  - R4. Invoke-LiveWorkGitRaw shall count the time a filter-driver lookup takes against the deadline of the git call it serves.
+  - R5. Get-LiveWorkNoFilterArgs shall keep apart two directories whose paths differ only in case.
+  - R6. WHEN a git call of the hook is still running at the 10 s deadline, the hook shall kill it and leave that command and every later one unasked.
+  - R7. WHEN the hook stops at its deadline, the hook shall still print the asks it found before the deadline.
+  - R8. The hook's header comment shall state (a) that core.fsmonitor and every filter driver the repository configures are off for its git calls, and (b) that a submodule's own drivers still run.
+  - R9. The hook's header comment shall state that a file whose time changed counts as uncommitted when only its clean filter makes it match the commit.
+forbid:
+  - Adding a fetch, a push or another network call to the hook
+  - Adding a write to a worktree, branch, ref or file to the hook
+  - Changing which git commands the hook asks about or how it reads them (T0-DIRTY-WORKTREE-HOOK)
+non_goals:
+  - "The summary and -TaskId modes of scripts/live-work.ps1 (T0-LIVE-WORK-FILTERS-PROBE)"
+  - "A filter driver that only a submodule's own configuration defines: the child git status there still runs it (R8); issue 571"
+  - "A lazy fetch in a partial clone: git fetches a missing object as before; issue 572"
+acceptance:
+  - "A1 [R1] [R2] [R3] The self-check case 'hook: no filter driver or core.fsmonitor program the repository configures runs (dirty still asks)' passes: no marker file exists, and the hook asks about the dirty worktree (dod)."
+  - "A2 [R4] The case 'library: the time a filter-driver lookup takes counts against the deadline of its git call' passes (dod)."
+  - "A3 [R5] The case 'library: the filter-driver cache keeps two paths that differ only in case apart' passes (dod)."
+  - "A4 [R6] [R7] The hook's deadline case passes with a slow git status that no filter driver and no fsmonitor program causes (dod)."
+  - "A5 [R1] RED first: with only the self-check part of the change on base, the cases of A1, A2 and A3 fail. Attempt evidence holds the failing lines."
+  - "A6 [R8] [R9] The header comment of .claude/hooks/guard-dirty-worktree.ps1 makes the statements of R8 and R9 (reviewer-verified against the diff)."
+  - "A7 The full local selftest completed on the candidate commit. Every reported failure meets the base-comparison conditions in Selftest before merge. Attempt evidence records the commits, commands, result lines and diagnostic comparison."
+dod_command: pwsh -NoProfile -Command "if (-not (Select-String -LiteralPath scripts/live-work.ps1 -SimpleMatch -Quiet -Pattern 'hook: no filter driver or core.fsmonitor program the repository configures runs (dirty still asks)')) { Write-Host '[DOD-FAIL] no self-check case for the hook and filter drivers'; exit 1 }; exit 0" && pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck && pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7,10 && echo [DOD-PASS]
+dod_exit: 0
+dod_assert: The self-check prints [LIVE-WORK-SELF-CHECK-PASS], gates 1, 7 and 10 print [SELFTEST-ONLY-PASS] gates=1,7,10, and the command prints [DOD-PASS]. On base it exits 1 at once with [DOD-FAIL] no self-check case for the hook and filter drivers.
+review_gate: codex {verdict:pass}
+budget: 95
+tdd: true
+hygiene: R4 guard sweep in scratch copies outside the repository, one mutant per copy, as the section Mutants lists; each must make the self-check fail on the case named there, and an unchanged copy must pass.
+doc_sync: None after merge.
+---
+
+# T0-LIVE-WORK-FILTERS-HOOK
+
+## Deliverable
+The dirty-worktree hook turns core.fsmonitor and every configured filter driver off for each git call it makes.
+A new function in `scripts/live-work.ps1`, `Get-LiveWorkNoFilterArgs`, builds those git options for one directory.
+T0-LIVE-WORK-FILTERS-PROBE then uses the same function for the probe.
+
+## Why
+A git status runs the clean or process filter of each file whose time changed and whose size did not.
+The hook turns only core.fsmonitor off today (`.claude/hooks/guard-dirty-worktree.ps1:42`).
+So a filter that writes a file or calls the network runs because the hook checked a worktree.
+Codex R3 round 2 on PR 455 (T0-DIRTY-WORKTREE-HOOK) found this.
+
+## Supersedes
+This card and T0-LIVE-WORK-FILTERS-PROBE replace T0-LIVE-WORK-GIT-FILTERS (owner ruling "split", 2026-12-13).
+This card takes the hook half of its A1, with the count note for the hook header.
+It also takes the hook case and the deadline case of its A2, and the hook half of A3.
+The hook case of A2 is renamed, because it covers core.fsmonitor and every kind of filter command.
+The legacy mutants for the hook and for the deadline case are rows 1 and 9 of Mutants.
+
+## Facts read on 46ec2052 (2026-12-13; these files are the same on c3bee05d)
+- `.claude/settings.json:37-41` registers the hook under PreToolUse with matcher `Bash|PowerShell`.
+- `.claude/hooks/guard-dirty-worktree.ps1:42` sets `$script:LiveWorkGitConfig = @('core.fsmonitor=')`. Its header, lines 8-9, says that clean filters still run.
+- `scripts/live-work.ps1:46-52`: `Invoke-LiveWorkGitRaw` adds `--no-optional-locks`, `-C`, `core.quotepath=false` and `$script:LiveWorkGitConfig`. Only the hook sets that variable.
+- The hook runs git `rev-parse` (line 116), `status` through `Get-LiveWorkUncommitted` (line 119), `ls-files` (line 120) and `branch` (line 122).
+- `scripts/live-work.ps1:349-354`: the hook's deadline case makes git slow with a clean filter that sleeps 14 s.
+- AIDLC `src/probes/git.ts:181-185` (T0-CLEANUP-LEFTOVER-FINDINGS, PR 1072) sets each driver's `clean`, `smudge`, `process` and `required` empty through `--config-env`.
+
+## How
+- `Get-LiveWorkNoFilterArgs <dir>` runs `git config --name-only --get-regexp '^filter\..*\.(clean|smudge|process)$'` in that directory. The pattern also matches the empty name of `filter=`.
+- It returns `-c core.fsmonitor=` and, for each driver name, `--config-env=filter.<name>.<key>=LIVE_WORK_NO_FILTER` for `clean`, `smudge`, `process` and `required`.
+- It keeps the result for each directory in a hashtable whose keys compare by case.
+- `--config-env` reads the last `=` as the end of the key. `-c` reads the first `=`, so a name that holds `=` keeps its filter under `-c`.
+- `required` must be off too: with its commands empty, a required driver makes git status exit 128.
+- `Invoke-LiveWorkGitRaw` sets `LIVE_WORK_NO_FILTER` empty for git. When `$script:LiveWorkNoFilter` is true, it adds the options to every call except the lookup itself (`-Plain`).
+- `Invoke-LiveWorkGitRaw` runs the lookup before it computes the time left to the deadline.
+- The hook sets `$script:LiveWorkNoFilter = $true`. The card removes `$script:LiveWorkGitConfig`.
+
+## Self-check cases
+- A helper `$marked` sets marker programs on one worktree through its worktree configuration.
+- They are a `core.fsmonitor` program and four filter drivers: a clean filter, the empty name of `filter=`, the name `eq=x`, and a required process filter.
+- Each program writes the same marker file. Each file a driver applies to keeps its size but not its time.
+- The case of A1 asks about a clean worktree and then about the dirty wtA in one tool call. So a lookup in the wrong directory fails it.
+- The case of A2 replaces the lookup with one that sleeps 2 s, sets a 1.5 s budget and expects the budget error.
+- A helper `$slowAttr` sets a worktree's `core.attributesFile` to a file no one writes: a named pipe on Windows and a FIFO elsewhere.
+- The hook's deadline case uses `$slowAttr` on wtS in place of the clean filter that sleeps 14 s.
+
+## Planning measurements (2026-12-13, Windows, git 2.56.1)
+- A plain git status ran four marker filters: a clean filter, the empty name, the name `eq=x` and a required process filter.
+- With `--config-env` and the variable set empty, none ran and git exited 0. With `-c`, the filter named `eq=x` still ran.
+- With `required` left on, git exited 128 with `clean filter 'proc' failed`. The same results held on Ubuntu (WSL, git 2.43.0).
+- An empty `process` alone makes git skip the driver's `clean` and `smudge` commands.
+- A git status that reads a file whose time changed waits on a named pipe or FIFO set as `core.attributesFile`. `rev-parse`, `config`, `ls-files` and `branch` do not.
+- A filter that only a submodule's configuration defines still ran with these options (non-goal 2).
+
+## Size estimate
+A prototype on 46ec2052 changes 76 lines outside this card: 62 added and 14 deleted.
+The budget of 95 is at least 1.25 times that count.
+
+## DoD time
+The DoD took 835 s here on a loaded machine: the self-check, then gates 1, 7 and 10 in 480 s.
+`loopDod.timeoutMs` in `aidlc.config.json` is 2700000, so aidlc stops a DoD after 45 minutes.
+
+## Mutants (hygiene)
+Each mutant changes one statement in a copy of the candidate. The self-check must fail on the case shown.
+
+| Mutant | Case that must fail |
+|---|---|
+| the hook does not set `$script:LiveWorkNoFilter` | A1 case; `hook: a repository's core.fsmonitor program does not run (dirty still asks)` |
+| the options leave out `-c core.fsmonitor=` | both cases of the row above |
+| `-c filter.<name>.<key>=` in place of `--config-env` | A1 case |
+| `required` not cleared | A1 case |
+| `process` not cleared | A1 case |
+| the pattern needs a name of one character or more (`^filter\..+\.`) | A1 case |
+| the configuration is read in the first directory the lookup saw | A1 case |
+| `LIVE_WORK_NO_FILTER` is not set in git's environment | A1 case |
+| the deadline case sets no slow attributes file on wtS | `hook: past the deadline the slow command and every later one are left unasked, and the ask found before it is printed` |
+| the time left is measured before the lookup | A2 case |
+| the cache is `@{}`, whose keys ignore case | A3 case |
+
+`clean` not cleared and `smudge` not cleared are equivalent mutants, because an empty `process` already disables both.
+
+## Selftest before merge
+`CLAUDE.md:156` says that a targeted DoD does not replace the full selftest of Tier S acceptance. aidlc computes tier S for this card.
+Run `pwsh -NoProfile -File scripts/selftest.ps1` from the card worktree on the candidate commit, with the PowerShell tool (L17).
+The run is not part of `dod_command`, because it takes hours.
+Start the run in the background and wait for its end.
+If a gate fails, select that gate or its documented region with `-Only`.
+Run the same selection on the candidate and the card's base commit in separate scratch checkouts.
+Record both commit IDs, commands, result lines and failure diagnostics in Attempt evidence.
+Accept only failures reproduced at the same check with matching diagnostic conditions; list any ignored timing or temporary-path differences.
+Do not exempt an entire gate because one check already fails on base.
+Record checks skipped after a failure as unverified.
+Any other failure stops the card for an owner ruling.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+- Command: the `dod_command` of the front matter, run from the card worktree root.
+- Expected exit code: 0
+- Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
+
+## PR summary
+
+### What
+The dirty-worktree hook turns core.fsmonitor and each configured filter driver off for every git call it makes.
+
+### Why / Intent
+A git status runs a repository's clean and process filters, so the hook ran them by checking a worktree.
+
+### How / Behaviour
+`Get-LiveWorkNoFilterArgs` lists the filter drivers of git's configuration in the checked directory.
+It sets each driver's commands empty and `required` off through `--config-env`, and sets `core.fsmonitor` off.
+The lookup's time counts against the hook's deadline. The deadline case now waits on an attributes file no one writes.
+
+### System impact
+Only the hook changes behaviour. The probe's modes do not set the new switch.
+A worktree whose required filter fails made git status exit 128, so the hook left it unasked. The hook now asks about it.
+A file whose time changed counts as uncommitted when only its clean filter makes it match the commit.
+
+### Security
+The hook runs fewer programs that a repository configures. A submodule's own filter drivers still run.
+
+### Tests and review
+Three new self-check cases and a rewritten deadline case. The full local selftest runs on the candidate before merge, and R3 reviews the diff.
+
+### Risk
+Low. Each checked directory costs one more git process, `git config --get-regexp`, within the 10 s deadline.
+The FIFO branch of `$slowAttr` ran only in a WSL experiment. Nothing runs the self-check on Linux today.
+
+### Ownership
+The aidlc loop delivers this card.
+
+### Docs
+The hook's header comment states the change. No other document describes the hook's filter behaviour.
