@@ -120,7 +120,17 @@ The budget of 110 is at least 1.25 times that count. The card file does not coun
 | A1 | `dod_command` from the worktree root on the candidate | exit 0, `[DOD-PASS] three aidlc-loop files equal the aidlc templates at 72c0efd5` |
 | A2 | `dod_command` on base b4c490d5, before the copy | exit 1, three lines: `[DOD-FAIL] .claude/skills/aidlc-loop/SKILL.md differs from its aidlc template at 72c0efd5`, the same for `arc.md` and for `card-loop.md` |
 | A3 | `git diff b4c490d5 -- .claude/skills/aidlc-loop/card-loop.md` | The BUILD section deletes "A diff over about 200 lines the card" and adds "A diff over about 150 lines outside" (reviewer-verified) |
-| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on the candidate commit | SELFTEST-PENDING |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on candidate 6022d30c, then `-Only 17post` on candidate and base | Full run completed, exit 1: 16 of 17 gates passed, gate 17post failed at `T37-CIGATE/DEADLINE`. The same check failed on base. The candidate `-Only 17post` rerun passed. Details below. |
+
+Selftest before merge (A4). Candidate commit 6022d30c holds the three copied files; the later candidate changes only this card file.
+- Full run: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree, 2026-12-13 07:36 to 08:13 UTC, 2226.6 s parallel wall, `selftest: FAIL`, exit 1.
+- Shard results: light (gates 1-14 and 16) `[SELFTEST-ONLY-PASS]`; e2e (15) PASS; seed-pre (17pre) PASS; seed-b (17t, 17ac) PASS; seed-post (17post) FAIL.
+- 17post diagnostic: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24.1, merge=False)`.
+- Base comparison: `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in separate scratch clones, both started 08:14 UTC.
+- Base b4c490d5: exit 1, `[GATE-RESULT] 17post FAIL 613.1s`, `T37-CIGATE/DEADLINE: git-revparse-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24.3, merge=False)`.
+- Candidate 6022d30c: exit 0, `T37-CIGATE/DEADLINE OK`, `[GATE-RESULT] 17post PASS 1487.7s`. The checks after DEADLINE ran and passed, so none is unverified.
+- Comparison: the same check and tag fail on base. The hang case differs (git-fetch-hang against git-revparse-hang), and allSec differs by 0.2 s. The candidate rerun of the whole gate passed.
+- The plan records the same check failing on base 5c2d44c7 with `[CI-GATE-TIMEOUT]`.
 
 Diff: 88 lines outside the card file (`git diff --numstat`: SKILL.md 10/9, arc.md 5/1, card-loop.md 33/30), within the budget of 110.
 
@@ -154,7 +164,7 @@ No code, secret or permission changes. The change touches only three Markdown sk
 The DoD compares the SHA-256 of each file with its template. On base it failed for all three files. Three mutants each made it fail.
 
 ### Risk
-Low. The text changes loop guidance only. The full local selftest result is in the card's Attempt evidence.
+Low. The text changes loop guidance only. The full local selftest failed one timing check that also fails on base; a rerun of that gate passed.
 
 ### Ownership
 The aidlc loop owns these files. Template changes go to the AIDLC repository, not here.
