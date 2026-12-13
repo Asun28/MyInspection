@@ -104,4 +104,77 @@ The budget of 105 is at least 1.25 times that count. The card file does not coun
 - Expected exit code: 0
 - Assertion: `[DOD-PASS] the ui-verify skill equals the aidlc template at 72c0efd5`
 
+## PR summary
+
+### What
+This change replaces `.claude/skills/ui-verify/SKILL.md` with the aidlc template at commit 72c0efd5.
+The file is a byte copy of the template blob.
+
+### Why / Intent
+The installed skill was the template of 2026-11-25.
+The template changed twice after that date.
+
+### How / Behaviour
+A verify skill now stops each process that its check started, and a device recorder on the device.
+The evidence note names the capture commit and the SHA-256 of the installed build.
+
+### System impact
+Only the text of one skill file changes.
+No script, hook, setting or app code changes.
+
+### Security
+The template adds a rule that keeps host data off the screen.
+The change adds no secret, endpoint or permission.
+
+### Tests and review
+The DoD compares the SHA-256 of the file with the template hash.
+A full local selftest ran on the candidate commit, and R3 reviews the diff.
+
+### Risk
+Low. The DoD fails on any byte difference, including CRLF line endings.
+
+### Ownership
+The aidlc loop delivers this card under plan `plans/aidlc-install-refresh.md`.
+
+### Docs
+No other document changes. The card file records the evidence.
+
 ## Attempt evidence
+
+Attempts 1 and 2, 2026-12-13. Base `b4c490d513a4ff400a4967bfe915ad71a6ef4086` (origin/master).
+Commit `8aaf2cfa497c9dd5a4a6c22e7d32fd967e0d4faf` changes `.claude/skills/ui-verify/SKILL.md` by 84 lines (45 added, 39 deleted), within the budget of 105.
+The commits after it change this card file only.
+Attempt 2 repairs R3 decision 1 F1 (full-selftest-failure-waiver). The repair changes evidence text only: it adds a full selftest run that passes and withdraws the waiver of run 1.
+The repair hunks parse no input and raise no I/O error, so they add no input form or failure path to test.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` from the worktree root on the candidate | exit 0, `[DOD-PASS] the ui-verify skill equals the aidlc template at 72c0efd5` |
+| A2 | `dod_command` on base `b4c490d5`, before the copy | exit 1, `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+| A3 | The diff of the file, lines 25-27 and 52-58 of the new text | Cleanup stops only what the run started, by pid, with children and tool servers, and stops a device recorder on the device. The evidence note carries `<commit>` and `<build sha256>`. Reviewer verifies. |
+| A4 | Full run 2 of the selftest on candidate `8a2a89f2` | All 17 gates pass: `selftest: PASS`, exit 0. No failure is waived. |
+
+### Selftest before merge
+- Acceptance run (run 2, repair of R3 decision 1 F1): `pwsh -NoProfile -Command "& ./scripts/selftest.ps1 -Parallel"` in the card worktree on `8a2a89f2c0907d474ba6b194c7cec2bc9d106f71`, 08:40Z to 09:04Z, parallel wall 1417.6 s.
+  The script header names a local no-argument run or a `-Parallel` run as the full 17-gate proof. The lane used `-Parallel` because the card deadline is 10:34Z.
+- Run 2 shard results, each exit 0: light (gates 1-14 and 16) PASS, e2e (gate 15) PASS, seed-pre (17pre) PASS, seed-post (17post) PASS 1379.8 s, seed-b (17t, 17ac) PASS.
+  Result lines: `[GATE-TIME-TOTAL] 1417.6s (parallel wall)`, `selftest: PASS`, exit 0. Gate 17post printed `T37-CIGATE/DEADLINE OK` and `T37-CIGATE/WORKFLOW-BINDING OK`.
+- Commit after run 2: the evidence commit changes only this card file, in the section Attempt evidence.
+- Earlier run 1, kept for the record: the same command on `8aaf2cfa497c9dd5a4a6c22e7d32fd967e0d4faf`, 07:36Z to 08:13Z, ended `selftest: FAIL`, exit 1.
+  - Its only failing check: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=23.7, merge=False)`. The 17post checks after it did not run in that run.
+  - `-Only 17post` in two detached scratch checkouts, 08:13Z to 08:38Z: base `b4c490d5` PASS 1468.5 s and candidate `8aaf2cfa` PASS 1468.8 s, each exit 0 with `T37-CIGATE/DEADLINE OK`.
+  - The failure did not reproduce on base, so run 1 is not accepted. Run 2 replaces it as the proof of A4.
+- `8aaf2cfa` and `8a2a89f2` have the same `.claude/skills/ui-verify/SKILL.md`. `8a2a89f2` adds evidence lines to this card file only.
+
+### Guard sweep (hygiene)
+Each mutant ran in a scratch copy outside the repository. The DoD ran from the copy root.
+
+| Mutant | Exit | Line |
+|---|---|---|
+| unchanged copy | 0 | `[DOD-PASS] the ui-verify skill equals the aidlc template at 72c0efd5` |
+| one character added | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+| CRLF line endings | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+| file removed | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md is missing` |
+| file as on base | 1 | `[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template at 72c0efd5` |
+
+The change adds no guard of its own; the guards are those of the DoD.
