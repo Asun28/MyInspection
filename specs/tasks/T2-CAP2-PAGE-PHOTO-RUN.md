@@ -427,3 +427,18 @@ The budget of 95 is at least 1.25 times that count. The card file does not count
 - The DoD also compares the camera contract of DESIGN.md with its registered text by SHA-256 (`d9abddcf483e30ab9ec3a30164459388d2de92f32edec1049ebb299e8543a346`). The text is the lines of `context/DESIGN.md` from the line that starts with `The camera view keeps the shutter as the largest control.` up to the next line that starts with `The shutter remains operable with TalkBack`, with LF line ends.
 
 ## Attempt evidence
+
+### Owner approval A1 (recorded before the first document edit)
+Session: 462b5ede-134c-4cb5-9979-2899f1eac675. Time of all answers: 2026-12-13T20:12:07Z, asked in two rounds (questions 1 to 4, then 5 to 7).
+Before asking, the session pointed the owner to prototype v3 (`_local/prototype/myinspection-v1-prototype.html`) and to the section Replacement text.
+The card was registered before these answers. The owner added no note. No answer changes a rule, so no amendment is recorded.
+
+| # | Question as asked | Owner's answer |
+|---|---|---|
+| 1 | does one tap on the shutter save the photo, with no `Use photo` step? | "Yes, as drafted" |
+| 2 | does `Photograph {N} items` start a photo run that takes the items of one room in template order? | "Yes, as drafted" |
+| 3 | do only `Photograph {N} items` runs auto-advance and optionally rate `OK`, while single-item capture never rates and stays open until Close? | "Yes, as drafted" |
+| 4 | in a run, does a saved photo rate an unrated item `OK` while the default `Rate OK on photo` is on, and leave it unrated while the default is off? | "Yes, as drafted" |
+| 5 | does importing one photo during a run apply the same automatic-rating rule as the shutter? | "Yes, as drafted" |
+| 6 | does `Retake` replace the last photo, and does `Needs attention` on the last photo end the run and open that item? | "Yes, as drafted" |
+| 7 | after the last item, does the camera show `All {N} items photographed` and `Done` and stay open? | "Yes, as drafted" |
