@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PAGE-ITEM-PHOTO
 title: DESIGN.md puts a compact photo tile on every item card and makes the photo requirement follow the photo policy of the inspection
-status: todo
+status: merged
 depends_on: [T2-CAP2-RULINGS]
 parallelizable_with: []
 allow_paths:
