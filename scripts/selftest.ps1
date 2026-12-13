@@ -17,6 +17,8 @@
        agent 曾未防，单个 skip/终态错的 agent 返回 null 即崩整轮）——纯字符串静态断言，离线。
        1i：**驱动** plan-forge.mjs 在 T0/T1/T2 与两种裁决下真跑（stub agent/parallel/pipeline），断言
        按 tier 路由的 agent 计数与「任何路径都不投影任务卡」（TD180，含 TD179 的 fix-first 停止）。
+       1j：**驱动** decompose-cards.mjs（stub agent/parallel/log）：Decompose 返回 null 时不抛、不请求卡审、
+       返回空值与 decompose_skipped true；全员有结果时返回值不变（T0-DECOMPOSE-NULL-RESULT）。
     2. 经验系统自检：转调 lessons.ps1 check（必须层封顶 / id 唯一 / 字段完整 / 无漂移）。
     3. 模板哨兵完好：CLAUDE.template.md 仍含 TEMPLATE-NOTE:START/END 哨兵（init 据此删头注）。
     4. 模板占位符完好：模板产物仍含 {{TOKEN}}（init 据此替换）；缺失即模板被「就地初始化」了（违规，见 CLAUDE.md 双形态文件）。
@@ -238,7 +240,7 @@ etracts: <card-id> has landed its marker.
   | scripts/review.ps1, check-secrets.ps1, check-licenses.ps1, triage.ps1 | 6,12,13,17 | verdict schema, heartbeat smoke, the real secret scan, and the enforcer seeds |
   | scripts/mutate.ps1, specs/mutations/* | 17ac,14 | 17ac proves the mutation runner's own seeded-defect segment; 14 proves the corpus is still BOUND to the code it names - sub-gate 14o resolves every registry entry's anchor through the production matcher, so an entry orphaned by a reworded line reds here instead of going silent (T211/TD206), and sub-gate 14p checks the OTHER channel - each entry's mustFind must still be covered, as a whole element, by the evidence its own results row recorded, so an entry whose claim was edited without a re-run, whose claim is merely a PREFIX of what was recorded (T227/TD219), or whose stored verdict was never OK, reds instead of reading healthy (T220/TD212). Editing any anchored source line is the same surface: 86 of 253 entries anchor lines in _guard.ps1 or selftest.ps1 alone |
   | .claude/settings.json, .github/workflows/*.yml | 8,9,14 | settings and hook-file presence, CI supply chain and trigger shape |
-  | .claude/workflows/*.mjs | 1,8,9,14 | .mjs syntax, the tail null guard and the EXECUTED workflow contract (1a/1b/1i - tier-routed agent counts and no projection), plus the card-field and lens counts. Gate 1 is on this row and not on the one above it because nothing in gate 1 reads settings.json or a CI yml |
+  | .claude/workflows/*.mjs | 1,8,9,14 | .mjs syntax, the tail null guard and the EXECUTED workflow contract (1a/1b/1i/1j - tier-routed agent counts, no projection, and the null-result return of decompose-cards), plus the card-field and lens counts. Gate 1 is on this row and not on the one above it because nothing in gate 1 reads settings.json or a CI yml |
   | CLAUDE.md, CLAUDE.template.md, TEMPLATE-README.md, docs/*.md, docs/adr/*, init-scaffold.ps1 | 3,4,5,8,11,14,16 | template sentinels and placeholders, the init dry run, cross-links, counts and budgets and the ADR contract, L-id references |
   | .claude/skills/* (a SKILL.md, a NOTICE.md, a whole skill directory) | 9,14,15,16 | 9c reads every NOTICE.md beside a vendored skill for its four provenance elements and 9j parses every SKILL.md front matter against the trigger-layer index row; 14a reads the probe-count literal inside triage/SKILL.md and 14g' measures every description against the resident ceiling; 15n reads task-loop/SKILL.md for the phase-command authority text, which is why the slowest gate in the suite rides this row - measured on the gate bodies, not assumed; 16 resolves the L-ids referenced anywhere under the tree. Gate 1 is absent because no .ps1 and no .mjs lives here today - add it the day one does |
   | specs/README.md, specs/mutations/README.md, specs/tech-debt-tracker.md, specs/archive/*.md | 8,10,12,16 | 10 is check-cards over the real tree: it resolves every card reference against the tracker, against specs/archive/tasks and against the two cold-store debt indices; 16 reads specs/archive/lessons-archive.md for the L-id definitions and 16b reads the retraction markers inside specs/archive/tasks; 8l2 opens the tracker in the init -Cleanup output and asserts its registration-layer contract text survived the prune; 12 is the heartbeat, which parses the tracker's status column and the archived cards. Nothing opens specs/README.md or specs/mutations/README.md - they ride here as the DocSyncMap partners of check-cards.ps1, archive.ps1 and mutate.ps1, while the registries beside them keep their anchors on the specs/mutations/* row above |
@@ -547,6 +549,7 @@ $EnvSkipSites = @(
       'node 未安装，跳过'
       '1b 跳过（node 未安装'
       '1i skipped (node not installed'
+      '1j skipped (node not installed'
     )
   }
   @{ Tool = 'git'; Gate = '14'; Token = '14'; Exclude = @(); Expect = @(
@@ -1647,6 +1650,95 @@ console.log(JSON.stringify({
     foreach ($x1i in $f1i) { Fail "1i tier-depth: $x1i Re-check with: selftest.ps1 -Only 1" }
   } else {
     Write-Host '  1i tier routing + no-projection OK (T0 0 agents; T1 3 lens / 0 verify / 1 synth; T2 8 lens / 24 verify / 1 synth; no tier reaches Decompose or Card-Audit; FATAL verified before HIGH; capped findings logged and handed to synthesis; a null lens forces fix-first and is listed on every return)' -ForegroundColor Green
+  }
+}
+
+# 1j. T0-DECOMPOSE-NULL-RESULT: agent() returns null for an agent that was skipped or refused, or that ended
+#     without structured output. decompose-cards.mjs read decomp.cards straight after the Decompose call, so
+#     one null result threw and lost the run (the TD52 shape that 1a guards in plan-forge.mjs). This sub-gate
+#     drives the workflow the way 1i drives plan-forge.mjs, under stub agent/parallel/log. The null run must
+#     not throw, must request no Card-Audit agent, and must return every usual key empty with
+#     decompose_skipped true. The run where every agent answers is the negative control: one Decompose, one
+#     Card-Audit per LENSES entry (length read from the file), the values the stubs imply, and
+#     decompose_skipped false. Failures accumulate, as in 1i (L265).
+Step '1j/17 decompose-cards null agent results (T0-DECOMPOSE-NULL-RESULT)'
+$dcFlowPath = Join-Path $RepoRoot '.claude/workflows/decompose-cards.mjs'
+if (-not (Test-Path $dcFlowPath)) {
+  Write-Host '  1j skipped (no decompose-cards.mjs - normal after downstream trimming).' -ForegroundColor DarkGray
+} elseif (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  Write-Host '  1j skipped (node not installed - normal offline, same as 1i).' -ForegroundColor DarkGray
+} else {
+  $node1j = @'
+import { readFile } from 'node:fs/promises'
+const src = await readFile(process.argv[2], 'utf8')
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
+const workflow = new AsyncFunction('args', 'log', 'agent', 'parallel', src.replace('export const meta =', 'const meta ='))
+const lensText = /^const LENSES = (\[[\s\S]*?\n\])/m.exec(src)
+const lensCount = lensText ? new Function('return ' + lensText[1])().length : 0
+const KEYS = ['cards', 'freeze_point', 'topo_valid', 'parallel_window', 'audit_issues', 'fatal_count', 'high_count', 'decompose_skipped']
+const DECOMP = { cards: [{ id: 'T0-STUB' }], freeze_point: 'T0-STUB', topo_valid: true, parallel_window: 'none' }
+const issueOf = (i) => ({ card: 'T0-STUB', problem: 'stub', severity: ['FATAL', 'HIGH', 'MEDIUM'][i % 3], fix: 'stub' })
+const has = (r, k) => r !== null && typeof r === 'object' && Object.prototype.hasOwnProperty.call(r, k)
+const shapeOf = (r) => Object.fromEntries(KEYS.map((k) => [k, has(r, k) ? JSON.stringify(r[k]) : '<omitted>']))
+async function run(fixture = {}) {
+  const counts = { Decompose: 0, 'Card-Audit': 0 }
+  const logs = []
+  const agent = async (prompt, opts = {}) => {
+    if (!Object.prototype.hasOwnProperty.call(counts, opts.phase)) throw new Error('unexpected phase: ' + opts.phase)
+    const n = counts[opts.phase]++
+    if (opts.phase === 'Decompose') return fixture.nullDecomp ? null : DECOMP
+    return { lens: opts.label, graph_ok: true, issues: [issueOf(n)] }
+  }
+  const parallel = async (thunks) => Promise.all(thunks.map((t) => t()))
+  try {
+    return { error: '', counts, logs, shape: shapeOf(await workflow({}, (m) => logs.push(String(m)), agent, parallel)) }
+  } catch (e) {
+    return { error: String((e && e.message) || e), counts, logs, shape: shapeOf(null) }
+  }
+}
+const issues = Array.from({ length: lensCount }, (_, i) => Object.assign({ lens: 'cardaudit' + (i + 1) }, issueOf(i)))
+const count = (s) => issues.filter((x) => x.severity === s).length
+const want = shapeOf(Object.assign({}, DECOMP, { audit_issues: issues, fatal_count: count('FATAL'), high_count: count('HIGH'), decompose_skipped: false }))
+console.log(JSON.stringify({ lensCount, want, normal: await run(), nullDecomp: await run({ nullDecomp: true }) }))
+'@
+  $tmp1j = Join-Path ([System.IO.Path]::GetTempPath()) "selftest-1j-$PID.mjs"
+  Set-Content -LiteralPath $tmp1j -Value $node1j -Encoding utf8
+  $out1j = $null
+  try { $out1j = (& node $tmp1j $dcFlowPath 2>&1 | Out-String) } catch { $out1j = $_.Exception.Message }
+  Remove-Item -LiteralPath $tmp1j -ErrorAction SilentlyContinue
+  $parsed1j = $null
+  try { $parsed1j = $out1j | ConvertFrom-Json } catch {}
+  $f1j = @()
+  if (-not $parsed1j) {
+    $f1j += "driving decompose-cards.mjs under the stub harness produced no JSON - its call shape (args, log, agent, parallel) no longer matches. Output=$(($out1j -replace '\s+', ' ').Trim())"
+  } else {
+    if ($parsed1j.lensCount -lt 1) { $f1j += '[lenses] no LENSES array could be read from decompose-cards.mjs, so the Card-Audit count compares with nothing.' }
+    foreach ($k1j in @('normal', 'nullDecomp')) {
+      if ($parsed1j.$k1j.error) { $f1j += "[$k1j] the workflow threw: $($parsed1j.$k1j.error)" }
+    }
+    # A null Decompose result: no card set exists, so nothing is audited and every usual key reads empty.
+    $z1j = $parsed1j.nullDecomp
+    if ($z1j.counts.'Card-Audit' -ne 0) { $f1j += "[null-decompose] requested $($z1j.counts.'Card-Audit') Card-Audit agent(s), expected 0: there is no card set to audit." }
+    $want1j = [ordered]@{ cards = '[]'; freeze_point = 'null'; topo_valid = 'false'; parallel_window = 'null'; audit_issues = '[]'; fatal_count = '0'; high_count = '0'; decompose_skipped = 'true' }
+    foreach ($k1j in @($want1j.Keys)) {
+      if ($z1j.shape.$k1j -cne $want1j[$k1j]) { $f1j += "[null-decompose] $k1j is $($z1j.shape.$k1j), expected $($want1j[$k1j])." }
+    }
+    if (-not @($z1j.logs | Where-Object { ([string]$_).Contains('decompose_skipped') }).Count) {
+      $f1j += '[null-decompose] no log line names decompose_skipped, so the run reads as complete until someone opens the return value.'
+    }
+    # Every agent answers: the negative control, without which deleting the workflow body would satisfy the checks above.
+    $n1j = $parsed1j.normal
+    if (($n1j.counts.Decompose -ne 1) -or ($n1j.counts.'Card-Audit' -ne $parsed1j.lensCount)) {
+      $f1j += "[normal] requested $($n1j.counts.Decompose) Decompose and $($n1j.counts.'Card-Audit') Card-Audit agent(s), expected 1 and $($parsed1j.lensCount) (one per LENSES entry)."
+    }
+    foreach ($k1j in @($parsed1j.want.PSObject.Properties.Name)) {
+      if ($n1j.shape.$k1j -cne $parsed1j.want.$k1j) { $f1j += "[normal] $k1j is $($n1j.shape.$k1j), expected $($parsed1j.want.$k1j)." }
+    }
+  }
+  if ($f1j.Count) {
+    foreach ($x1j in $f1j) { Fail "1j decompose-null: $x1j Re-check with: selftest.ps1 -Only 1" }
+  } else {
+    Write-Host "  1j [DECOMPOSE-NULL-GUARD-OK] a null Decompose result requests no Card-Audit and returns the usual keys empty with decompose_skipped true; a full run requests 1 Decompose and $($parsed1j.lensCount) Card-Audit and returns the stub values with decompose_skipped false" -ForegroundColor Green
   }
 }
 
@@ -3924,7 +4016,8 @@ else {
     # printing its success line - the assertion surface silently stops equalling the contract (L165). A floor
     # MEASURED from the tree, exactly as 14m's declaration floor is, turns that into a RED. Measure it; never
     # increment the literal (14m's floor was six behind its own tree when this card re-measured it).
-    $esExpectFloor = 22
+    # T0-DECOMPOSE-NULL-RESULT: 22 -> 23, the 1j skip line on row node@1. Measured on that candidate.
+    $esExpectFloor = 23
     $esExercised = @($EnvSkipSites | Where-Object { $_.Token })
     $esExpectNow = @($esExercised | ForEach-Object { $_.Expect }).Count
     if ($esExpectNow -lt $esExpectFloor) {
@@ -8261,7 +8354,8 @@ $subGateSeedDupes = @(Get-SeedCrossSetDuplicate -Column0 $subGateDecls -Seed $su
 # PR297 upstream adoption: 150 -> 151.  The restored 16a hot+cold lesson-reference witness is a distinct
 # local regression judgement (cold-only references must remain valid), so it cannot be folded into 16's
 # existing live-tree scan without losing the fixture-specific diagnosis.  MEASURED on this candidate.
-$subGateDeclFloor = 151
+# T0-DECOMPOSE-NULL-RESULT: 151 -> 152 for sub-gate 1j. MEASURED on that candidate.
+$subGateDeclFloor = 152
 # [SUBGATE-CEILING] (T275 / ADR 0016 item 3): the OTHER end of the same measurement, and the reason it is a
 # ceiling rather than more prose. `[HR-GATE-CENSUS]` found twelve of the seventeen gates with no measurable
 # catch history, so no cut is justified by the numbers; what the numbers do show is growth - 115 commits to
@@ -8288,7 +8382,9 @@ $subGateDeclFloor = 151
 # PR297 upstream adoption: 150 -> 151 for the restored 16a hot+cold witness.  The ceiling stays paired with
 # the measured declaration floor above: a new sub-gate still requires this explicit decision rather than
 # silently becoming part of the count.
-$subGateDeclCeil = 151
+# T0-DECOMPOSE-NULL-RESULT: 151 -> 152 for 1j, which drives decompose-cards.mjs. Folding it into 1i was
+# rejected: 1i judges plan-forge.mjs, and a red there would no longer say which workflow broke.
+$subGateDeclCeil = 152
 $subGateLabelCount = @(@($subGateDecls) + @($subGateSeeds) | Select-Object -ExpandProperty Label -Unique).Count
 if ($subGateDeclTotal -lt $subGateDeclFloor) {
   Fail "[SUBGATE-LABEL] only $subGateDeclTotal sub-gate declaration(s) were projected out of scripts/selftest.ps1 (expected at least $subGateDeclFloor) - the declaration form has drifted, so the uniqueness verdict below judges nothing. Re-check with: selftest.ps1 -Only 14"
