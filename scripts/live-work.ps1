@@ -212,6 +212,27 @@ function Invoke-LiveWorkSelfCheck {
   $run = { param([string[]]$a) $o = @(& pwsh -NoProfile -File $PSCommandPath @a 2>&1 | ForEach-Object { "$_" }); [pscustomobject]@{ Code = $LASTEXITCODE; Lines = $o } }
   $has = { param($r, [string]$Prefix, [string]$Part) @($r.Lines | Where-Object { $_.StartsWith($Prefix) -and $_.Contains($Part) }).Count }
   $card = { param($id, $allow) "---`nid: $id`nstatus: todo`nallow_paths:`n  - $allow`n---`n`n# $id`n" }
+  # Programs that write $ran when they run, set on one worktree or taken off it: core.fsmonitor, and filter drivers for
+  # a clean filter, the empty name of filter=, a name holding = and a required process filter. Each file they apply to
+  # keeps its size but not its time, so git status reads it through its driver.
+  $ran = Join-Path $root 'program-ran'
+  $marked = { param($wt, [bool]$On)
+    if (-not $On) { foreach ($k in 'core.attributesFile', 'core.fsmonitor') { & $g $wt config --worktree --unset $k }; return }
+    $m = $ran.Replace('\', '/'); $af = Join-Path $root 'marked.attributes'; $fs = Join-Path $root 'mark.sh'
+    [IO.File]::WriteAllText($af, "docs/free.md filter=mark`n.gitignore filter=`nspecs/tasks/T9-DEMO.md filter=eq=x`nspecs/tasks/T9-NAME.md filter=proc`n")
+    [IO.File]::WriteAllText($fs, "#!/bin/sh`necho ran > '$m'`n"); if (-not $IsWindows) { & chmod +x $fs }
+    & $g $wt config --worktree core.attributesFile $af.Replace('\', '/'); & $g $wt config --worktree core.fsmonitor $fs.Replace('\', '/')
+    foreach ($n in 'mark', '', 'eq=x') { & $g $wt config --worktree "filter.$n.clean" "echo ran > '$m'; cat" }
+    & $g $wt config --worktree filter.proc.process "sh -c 'echo ran > $m'"; & $g $wt config --worktree filter.proc.required true
+    foreach ($f in 'docs/free.md', '.gitignore', 'specs/tasks/T9-DEMO.md', 'specs/tasks/T9-NAME.md') { [IO.File]::SetLastWriteTimeUtc((Join-Path $wt $f), [DateTime]::UtcNow.AddMinutes(-5)) }
+  }
+  # An attributes file no one writes holds a git status that reads a file whose time changed until git is killed: a
+  # named pipe on Windows, where only the first git to open it waits, and a FIFO elsewhere.
+  $pipes = [System.Collections.Generic.List[IDisposable]]::new()
+  $slowAttr = { param($wt) $leaf = Split-Path $wt -Leaf
+    if ($IsWindows) { $p = "//./pipe/live-work-slow-$PID-$leaf"; $pipes.Add([IO.Pipes.NamedPipeServerStream]::new("live-work-slow-$PID-$leaf", 'Out')) }
+    else { $p = Join-Path $root "slow-$leaf.fifo"; & mkfifo $p }
+    & $g $wt config --worktree core.attributesFile $p.Replace('\', '/') }
   function Check([string]$Name, [scriptblock]$Body) { $script:lwCount++; try { if (-not (& $Body)) { $fails.Add($Name) } } catch { $fails.Add("$Name (threw: $($_.Exception.Message))") } }
   $script:lwCount = 0
   try {
@@ -346,14 +367,22 @@ function Invoke-LiveWorkSelfCheck {
     $mark = Join-Path $root 'fsmonitor-ran'; $fsm = Join-Path $root 'mark-fsmonitor.sh'; [IO.File]::WriteAllText($fsm, "#!/bin/sh`necho ran > '$($mark.Replace('\', '/'))'`n"); if (-not $IsWindows) { & chmod +x $fsm }
     & $g $wtA config --worktree core.fsmonitor $fsm.Replace('\', '/'); $fm = & $evt "git -C '$wtA' reset --hard" $main; & $g $wtA config --worktree --unset core.fsmonitor
     Check 'hook: a repository''s core.fsmonitor program does not run (dirty still asks)' { (& $asks $fm) -and -not (Test-Path -LiteralPath $mark) }
-    # wtS's src/app.txt keeps its size but not its time, so git status reads it through a clean filter that sleeps past
-    # the hook's 10 s deadline (the sleep may outlive the killed git on Windows, as above).
-    $wtS = Join-Path $root 'wtS'; & $g $main worktree add -q --detach $wtS origin/master; $attr = Join-Path $root 'slow.attributes'; [IO.File]::WriteAllText($attr, "src/app.txt filter=slow`n")
-    & $g $wtS config --worktree core.attributesFile $attr.Replace('\', '/'); & $g $wtS config --worktree filter.slow.clean 'sleep 14; cat'; Set-Content (Join-Path $wtS 'src/app.txt') 'ppa' -Encoding utf8
+    # The clean wtC comes first, so the drivers of wtA are read in wtA.
+    & $marked $wtA $true; $fd = & $evt "git -C '$wtC' reset --hard; git -C '$wtA' reset --hard" $main; & $marked $wtA $false
+    Check 'hook: no filter driver or core.fsmonitor program the repository configures runs (dirty still asks)' { (& $asks $fd) -and -not (Test-Path -LiteralPath $ran) }
+    # In-process: a filter-driver lookup that takes 2 s of a 1.5 s budget leaves no time for the git call it serves.
+    $late = & { function Get-LiveWorkNoFilterArgs { Start-Sleep -Milliseconds 2000; '-c'; 'core.fsmonitor=' }
+      $script:LiveWorkNoFilter = $true; $script:LiveWorkDeadline = [DateTime]::UtcNow.AddMilliseconds(1500)
+      try { $null = Invoke-LiveWorkGitRaw $main @('rev-parse', 'HEAD'); 'ran' } catch { "$($_.Exception.Message)" } finally { $script:LiveWorkNoFilter = $false; $script:LiveWorkDeadline = [DateTime]::MaxValue } }
+    Check 'library: the time a filter-driver lookup takes counts against the deadline of its git call' { "$late".Contains('the time budget ran out before git rev-parse') }
+    Check 'library: the filter-driver cache keeps two paths that differ only in case apart' { $t = $script:LiveWorkNoFilterArgs; $t['lw-Case'] = @(); try { -not $t.ContainsKey('lw-case') } finally { $t.Remove('lw-Case') } }
+    # wtS's src/app.txt keeps its size but not its time, so git status reads the attributes file of $slowAttr and waits
+    # past the hook's 10 s deadline.
+    $wtS = Join-Path $root 'wtS'; & $g $main worktree add -q --detach $wtS origin/master; & $slowAttr $wtS; Set-Content (Join-Path $wtS 'src/app.txt') 'ppa' -Encoding utf8
     $dl = & $evt "git -C '$wtA' reset --hard; git -C '$wtS' reset --hard; git -C '$wtA' clean -fd" $main
     Check 'hook: past the deadline the slow command and every later one are left unasked, and the ask found before it is printed' { (& $asks $dl) -and -not $dl.Out[0].Contains('wtS') -and -not $dl.Out[0].Contains('git clean') }
     Check 'hook: unreadable input prints nothing' { & $quiet (& $ask 'not json') }  } catch { $keep = $true; $fails.Add("fixture: $($_.Exception.Message) (fixture kept at $root)") }
-  finally { if (-not $keep) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue } }
+  finally { foreach ($p in $pipes) { $p.Dispose() }; if (-not $keep) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue } }
   if ($fails.Count) {
     foreach ($x in $fails) { Write-Host "LIVE-WORK-FAIL: $x" }
     Write-Host "[LIVE-WORK-SELF-CHECK-FAIL] $($fails.Count) of $script:lwCount cases failed"
