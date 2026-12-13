@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PAGE-PHOTO-RUN
 title: DESIGN.md replaces the camera review step with a one-tap save, a last-shot panel and a photo run of one room
-status: todo
+status: merged
 depends_on: [T2-CAP2-PAGE-ITEM-PHOTO]
 parallelizable_with: []
 allow_paths:
