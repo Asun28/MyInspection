@@ -406,3 +406,18 @@ The budget of 80 is at least 1.25 times that count. The card file does not count
 - A statement that is absent, inside an HTML comment, without a valid date, or not a whole line where it must be one, gives `[DOD-FAIL] the requirements file lacks - ` and the statement with `YYYY-MM-DD`. A second copy of the statement, with or without a date, gives `holds more than once - `. A heading that is absent or occurs twice gives `holds no single heading of ` and the section. A statement in another section gives `holds outside `, the section and the statement. Two dates give `holds two answer dates - ` and both dates.
 
 ## Attempt evidence
+
+### Owner approval A1 (recorded before the first document edit)
+Session: 462b5ede-134c-4cb5-9979-2899f1eac675. Time of all answers: 2026-12-13T20:22:42Z, asked in two rounds (questions 1 to 4, then 5 to 7).
+Before asking, the session pointed the owner to prototype v3 (`_local/prototype/myinspection-v1-prototype.html`) and to the section Replacement text.
+The card was registered before these answers. Each answer is the option the owner chose, in its words; the owner added no note. No answer changes a rule, so no amendment is recorded.
+
+| # | Question as asked | Owner's answer |
+|---|---|---|
+| 1 | is there one `Compare` toggle, in the capture top bar and on the camera? | "Yes, as drafted" |
+| 2 | does compare show one or two earlier inspections, chosen with date chips, where a third choice clears the first one? | "Yes, as drafted" |
+| 3 | is the layout choice `Side by side` or `Stacked`? | "Yes, as drafted" |
+| 4 | do the panes sit inside each item card and beside the camera preview, with no separate Compare screen? | "Yes, as drafted" |
+| 5 | does an Exit inspection start on its baseline, and every other inspection on the newest earlier one? | "Yes, as drafted" |
+| 6 | (differs from prototype v3): may comparison include earlier finalized inspections of another type or tenancy, including for Ingoing, with the toggle hidden only when no eligible inspection exists? Prototype v3 turns the switch off for Ingoing. | "Yes, as drafted" (the other option offered was "No, as prototype v3") |
+| 7 | does the overlay follow the first-selected inspection and become unavailable when that target has no usable photo? | "Yes, as drafted" |
