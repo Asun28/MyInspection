@@ -131,3 +131,54 @@ The budget of 105 is at least 1.25 times that count. The card file does not coun
 - Assertion: `[DOD-PASS] five agent files equal the aidlc templates at 72c0efd5; implementer keeps model sonnet`
 
 ## Attempt evidence
+
+Base `13039c61`. Candidate agent commit `f0b25dda`, merged with origin/master `64e03260` as `359ada6f`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` in the card worktree on `f0b25dda` and on `359ada6f` | exit 0, `[DOD-PASS] five agent files equal the aidlc templates at 72c0efd5; implementer keeps model sonnet` |
+| A2 | The same DoD run reads `implementer.md` | line 5 is `model: sonnet`, once; with that line as `model: opus` the SHA-256 is that of the template |
+| A3 | `planner.md` line 22 and `implementer.md` line 22 | the planner asks for "budgets about <= 150 added plus" deleted lines; the implementer stops at "about 150 lines not mandated by the card"; reviewer verifies against the diff |
+| A4 | `dod_command` on base `13039c61`, before any change | exit 1, five lines: `[DOD-FAIL] .claude/agents/planner.md differs from its aidlc template at 72c0efd5`, the same for `investigator.md`, `reviewer.md` and `verifier.md`, and `[DOD-FAIL] .claude/agents/implementer.md differs from its aidlc template at 72c0efd5 outside the model line` |
+| A5 | Full run 3 of the selftest on merge candidate `359ada6f` | all 17 gates pass: `[GATE-TIME-TOTAL] 1455.2s (parallel wall)`, `selftest: PASS`, exit 0; no failure is waived |
+| Hygiene | The five mutants of section Mutants, in scratch copies outside the repository | unchanged copy exit 0; each mutant exit 1 with the line that section Mutants names |
+
+Selftest evidence (command `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel`, from the card worktree; the parallel mode runs all 17 gates in shards):
+- Acceptance run 3 on `359ada6f`, the merge of origin/master `64e03260` into the agent commit `f0b25dda`, 11:40Z to 12:04Z: every shard PASS, `T37-CIGATE/DEADLINE OK`, `T37-CIGATE/WORKFLOW-BINDING OK`, `selftest: PASS`, exit 0.
+- Run 1 on `f0b25dda`, 10:03Z to 10:31Z: `selftest: FAIL`, exit 1. Only failing check: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24.9, merge=False)`. The 17post checks after it did not run in that run.
+- Run 2 on `f0b25dda`, 10:31Z to 11:10Z: the same check failed with the same conditions and `allSec=24.1`; all other shards PASS.
+- `-Only 17post` in two detached scratch checkouts, 11:10Z to 11:39Z, run at the same time: candidate `f0b25dda` PASS 1743.4 s, exit 0, with `T37-CIGATE/DEADLINE OK`. Base `13039c61` exit 1 with `T37-CIGATE/DEADLINE OK` and a different failing check, `T37-CIGATE/WORKFLOW-BINDING: check-pending ... (exit=1, checks=5, sec=59.51)`.
+- No base run reproduced the DEADLINE failure, so runs 1 and 2 are not accepted. Run 3 is the acceptance run and needs no waiver.
+
+Guard sweep: the card adds no code guard. The DoD hash check is the only guard. The five mutants loosen each of its checks: an exact-file hash, the line-ending bytes, the sonnet line count (absent and twice), and the implementer hash outside the model line.
+
+Diff: planner 36 lines (34, 2), implementer 31 (29, 2), investigator 4 (4, 0), reviewer 4 (2, 2), verifier 8 (8, 0). Total 83, inside the budget of 105.
+
+## PR summary
+
+### What
+The agent files planner, implementer, investigator, reviewer and verifier now equal the aidlc templates at commit 72c0efd5. The implementer keeps `model: sonnet`.
+
+### Why / Intent
+aidlc init does not overwrite files that exist. The installed planner asked for 400 net lines per card, and the implementer stopped at 200 lines.
+
+### How / Behaviour
+Each file holds the bytes of its template blob at the pin. In the implementer, the line `model: opus` is `model: sonnet`. The card writes no text of its own.
+
+### System impact
+Only agent instruction text changes. No code, script, hook or setting changes.
+
+### Security
+No security surface changes. The implementer now leaves no process running and feeds no script to an interpreter on standard input.
+
+### Tests and review
+The DoD compares the SHA-256 of each file with its template. A full local selftest ran on the candidate. R3 reviews the diff.
+
+### Risk
+Low. A wrong line ending makes the DoD fail, and `.gitattributes` keeps LF.
+
+### Ownership
+The aidlc loop owns this card. The template text stays owned by the AIDLC repository.
+
+### Docs
+No doc change. The plan aidlc-install-refresh holds the facts.
