@@ -42,14 +42,17 @@ $ErrorActionPreference = 'Stop'
 
 # Every git call runs until this UTC deadline at most and is killed when it passes it; a library caller that sets
 # none gets no deadline. --no-optional-locks: git status would otherwise refresh and rewrite the probed index.
-# $script:LiveWorkGitConfig adds name=value -c options a library caller wants on every call.
-$script:LiveWorkDeadline = [DateTime]::MaxValue; $script:LiveWorkGitConfig = @()
-function Invoke-LiveWorkGitRaw([string]$Dir, [string[]]$GitArgs) {
+# A library caller that sets $script:LiveWorkNoFilter gets the options of Get-LiveWorkNoFilterArgs on every call; their
+# cache tells directories apart by case, as a case-sensitive file system does.
+$script:LiveWorkDeadline = [DateTime]::MaxValue; $script:LiveWorkNoFilter = $false; $script:LiveWorkNoFilterArgs = [hashtable]::new([StringComparer]::Ordinal)
+function Invoke-LiveWorkGitRaw([string]$Dir, [string[]]$GitArgs, [switch]$Plain) {
   $what = "git $($GitArgs -join ' ') in $Dir"
+  # The filter-driver lookup comes first, so the time it takes counts against this call's deadline.
+  $off = if ($script:LiveWorkNoFilter -and -not $Plain) { Get-LiveWorkNoFilterArgs $Dir } else { @() }
   $ms = ($script:LiveWorkDeadline - [DateTime]::UtcNow).TotalMilliseconds
   if ($ms -le 0) { throw "[LIVE-WORK-PROBE-FAIL] the time budget ran out before $what" }
-  $psi = [Diagnostics.ProcessStartInfo]::new('git')
-  foreach ($a in @('--no-optional-locks', '-C', $Dir, '-c', 'core.quotepath=false') + @($script:LiveWorkGitConfig | ForEach-Object { '-c', $_ }) + $GitArgs) { $psi.ArgumentList.Add($a) }
+  $psi = [Diagnostics.ProcessStartInfo]::new('git'); $psi.Environment['LIVE_WORK_NO_FILTER'] = ''
+  foreach ($a in @('--no-optional-locks', '-C', $Dir, '-c', 'core.quotepath=false') + $off + $GitArgs) { $psi.ArgumentList.Add($a) }
   $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
   $psi.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
   $p = [Diagnostics.Process]::Start($psi)
@@ -69,6 +72,20 @@ function Invoke-LiveWorkGit([string]$Dir, [string[]]$GitArgs) {
   $r = Invoke-LiveWorkGitRaw $Dir $GitArgs
   if ($r.Code -ne 0) { throw "[LIVE-WORK-PROBE-FAIL] git $($GitArgs -join ' ') exited $($r.Code) in $Dir" }
   return $r.Lines
+}
+
+# The git options that keep the programs a repository configures from running when git reads $Dir: core.fsmonitor
+# off, and for each filter driver (filter.<name>.clean, smudge or process) of the configuration git reads there,
+# the empty name of filter= included, its three commands empty and required off. --config-env reads the last = as the
+# end of the key, so a name may hold = (-c reads the first). Git still applies its own end-of-line and encoding rules.
+function Get-LiveWorkNoFilterArgs([string]$Dir) {
+  if (-not $script:LiveWorkNoFilterArgs.ContainsKey($Dir)) {
+    $r = Invoke-LiveWorkGitRaw $Dir @('config', '--name-only', '--get-regexp', '^filter\..*\.(clean|smudge|process)$') -Plain
+    if ($r.Code -gt 1) { throw "[LIVE-WORK-PROBE-FAIL] git config --get-regexp ^filter. exited $($r.Code) in $Dir" }
+    $names = @($r.Lines | ForEach-Object { $_.Substring(7, $_.LastIndexOf('.') - 7) } | Select-Object -Unique)
+    $script:LiveWorkNoFilterArgs[$Dir] = @('-c', 'core.fsmonitor=') + @(foreach ($n in $names) { foreach ($k in 'clean', 'smudge', 'process', 'required') { "--config-env=filter.$n.$k=LIVE_WORK_NO_FILTER" } })
+  }
+  return $script:LiveWorkNoFilterArgs[$Dir]
 }
 
 # The tip of a ref, or $null when it does not exist (rev-parse --verify --quiet exits 1); any other exit is a git error.

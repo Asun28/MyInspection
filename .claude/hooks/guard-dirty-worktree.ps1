@@ -5,8 +5,10 @@
   count and its newest change time. For clean -x or -X, ignored files count too (user ruling 2026-10-09: _local/,
   progress.md and .secrets/ are ignored and in no repository); an ignored directory counts once and is not dated. It
   asks and never denies, so a session discarding its own work confirms once.
-  Git runs only for a command that matches, every git call passes --no-optional-locks, and core.fsmonitor is off for
-  them, so a repository's fsmonitor program does not run (its clean filters still can, as in any git status).
+  Git runs only for a command that matches, every git call passes --no-optional-locks, and core.fsmonitor and every
+  filter driver the repository configures are off for them, so none of those programs runs. A filter driver that
+  only a submodule's own configuration defines still runs in the child git status of that submodule. A file whose
+  time changed, and that only its clean filter turns into the committed content, counts as uncommitted.
   Any other command, a target with no uncommitted changes (for clean -x or -X, no ignored files either) or unreadable
   input prints nothing. A command the hook cannot check (a git error or a path it cannot resolve) is left unasked and
   the other commands in the same tool call are still checked; its git calls share one 10 s deadline, after which
@@ -39,7 +41,7 @@ try {
   $bash = [string]$evt.tool_name -ceq 'Bash'
   . (Join-Path $PSScriptRoot '../../scripts/live-work.ps1') -AsLibrary
   $script:LiveWorkDeadline = [DateTime]::UtcNow.AddSeconds(10)
-  $script:LiveWorkGitConfig = @('core.fsmonitor=')   # empty is off on every git; -c outranks the repository's config
+  $script:LiveWorkNoFilter = $true   # every git call turns core.fsmonitor and each filter driver off (Get-LiveWorkNoFilterArgs)
 
   # A path as the shell resolves it from $From: quotes stripped, /c/... read as C:/... on Windows, a relative path
   # joined to $From.
