@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-SYNC-LOOP-SKILL
 title: SKILL.md, arc.md and card-loop.md of the aidlc-loop skill equal the aidlc templates at 72c0efd5
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T0-AIDLC-SYNC-SKILLS, T0-AIDLC-SYNC-UI-VERIFY, T0-AIDLC-SYNC-REVIEW-POLICY, T0-AIDLC-SYNC-AGENTS]
 allow_paths:
