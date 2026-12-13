@@ -113,3 +113,46 @@ The budget of 60 is at least 1.25 times that count. The card file does not count
 - Assertion: `[DOD-PASS] three skill files equal the aidlc templates at 72c0efd5`
 
 ## Attempt evidence
+
+Base `b4c490d5`. Candidate skill commit `86f7dea6`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` in the card worktree on the candidate | exit 0, `[DOD-PASS] three skill files equal the aidlc templates at 72c0efd5` |
+| A2 | `dod_command` on base `b4c490d5`, before any change | exit 1, three lines: `[DOD-FAIL] .claude/skills/diagnose/SKILL.md differs from its aidlc template at 72c0efd5`, the same for `secure-api-review` and for `tdd` |
+| A3 | `.claude/skills/tdd/SKILL.md` line 33 is `## Guards`; rules 1 and 5 of secure-api-review come from the template bytes | reviewer verifies against the diff |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1` in the card worktree on `86f7dea6` | exit 0, `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=5306.3s`, `selftest: PASS`; no failure, so no base comparison was needed; 22 META-SKIP checks are skipped by the script design |
+| Hygiene | Mutants in scratch copies outside the repository | unchanged copy exit 0; diagnose plus one character exit 1 with its line; secure-api-review plus one character exit 1 with its line; tdd with CRLF exit 1 with its line |
+
+Guard sweep: the card adds no code guard. The DoD hash check is the only guard, and the three mutants above loosen each file it checks.
+
+Diff: diagnose 9 lines (5, 4), secure-api-review 22 (16, 6), tdd 16 (12, 4). Total 47, inside the budget of 60.
+
+## PR summary
+
+### What
+The skills diagnose, secure-api-review and tdd now equal the aidlc templates at commit 72c0efd5.
+
+### Why / Intent
+aidlc init does not overwrite files that exist. The three files were copies of templates from September 2026.
+
+### How / Behaviour
+Each file holds the bytes of its template blob at the pin. The card writes no text of its own.
+
+### System impact
+Only agent skill text changes. No code, script, hook or setting changes.
+
+### Security
+secure-api-review rules 1 and 5 now read the scheme and data classification that the project declares. The earlier values stay as defaults.
+
+### Tests and review
+The DoD compares the SHA-256 of each file with its template. R3 reviews the diff.
+
+### Risk
+Low. A wrong line ending makes the DoD fail, and `.gitattributes` keeps LF.
+
+### Ownership
+The aidlc loop owns this card. The template text stays owned by the AIDLC repository.
+
+### Docs
+No doc change. The plan aidlc-install-refresh holds the facts.
