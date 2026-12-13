@@ -144,6 +144,43 @@ Any other failure stops the card for an owner ruling.
 - Expected exit code: 0
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
 
+## Attempt evidence
+
+Base `c95c7956`. RED commit `b99f0e53` (self-check part only). Candidate code commit `1b69e396`.
+Windows 11, git 2.56.1, PowerShell 7, UTF-8 console. Logs: `_local/lanes/T0-LIVE-WORK-FILTERS-HOOK/` in the main checkout.
+
+| Item | Proof | Result |
+|---|---|---|
+| A5 (RED) | `pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck` on `b99f0e53` | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 176 cases failed`: the cases of A1 and A2 fail their assertions; the case of A3 throws, because `$script:LiveWorkNoFilterArgs` is not set on base |
+| A5 (behavioural A3) | Mutant "the cache is `@{}`" below: the A3 case runs against a cache whose keys ignore case | exit 1, only the A3 case fails |
+| A1-A4 | `dod_command` in the card worktree on `1b69e396` | exit 0 in 967 s: `[LIVE-WORK-SELF-CHECK-PASS] 176 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10`, `[DOD-PASS]` |
+| A6 | Header lines 8-11 of `.claude/hooks/guard-dirty-worktree.ps1` | reviewer verifies against the diff |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `1b69e396`, twice | Run 1: exit 1 in 1318 s, `selftest: FAIL`; shards 1-14+16, 15, 17pre and 17t,17ac print `failed=none`; 17post prints `failed=17post`, and its only failure is `T37-CIGATE/DEADLINE` `[CI-GATE-TIMEOUT]` (`hangSec=999, allSec=24`), the known load flake, so the lane reran the full run once. Run 2: exit 0 in 1583 s, `selftest: PASS`, every shard `failed=none`. No failure in run 2, so no base comparison was needed. Logs `selftest-1.txt`, `selftest-2.txt` |
+
+Mutants: one exact replacement per copy, in scratch copies outside the repository, each run with `live-work.ps1 -SelfCheck`.
+The unchanged copy passed: `[LIVE-WORK-SELF-CHECK-PASS] 176 cases`, exit 0.
+
+| Mutant | Result |
+|---|---|
+| the hook does not set `$script:LiveWorkNoFilter` | exit 1, 2 failed: the A1 case and the core.fsmonitor case |
+| the options leave out `-c core.fsmonitor=` | exit 1, 2 failed: the A1 case and the core.fsmonitor case |
+| `-c filter.<name>.<key>=` in place of `--config-env` | exit 1, the A1 case |
+| `required` not cleared | exit 1, the A1 case |
+| `process` not cleared | exit 1, the A1 case |
+| the pattern needs a name of one character or more | exit 1, the A1 case |
+| the configuration is read in the first directory the lookup saw | exit 1, the A1 case |
+| `LIVE_WORK_NO_FILTER` is not set in git's environment | exit 1, 69 failed, the A1 case among them: the machine's git configuration defines `filter.lfs`, so git refuses the unset variable on every call |
+| the deadline case sets no slow attributes file on wtS | exit 1, the deadline case |
+| the time left is measured before the lookup | exit 1, the A2 case |
+| the cache is `@{}`, whose keys ignore case | exit 1, the A3 case |
+| `clean` not cleared (equivalent) | exit 0, 176 cases pass |
+| `smudge` not cleared (equivalent) | exit 0, 176 cases pass |
+
+Guard sweep: each guard the change adds and its loosened form is a row above.
+`equivalent:` `clean` and `smudge` not cleared, because an empty `process` already makes git skip both commands (Planning measurements).
+
+Diff: 74 lines outside this card, 61 added and 13 deleted, inside the budget of 95.
+
 ## PR summary
 
 ### What
