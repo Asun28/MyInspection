@@ -442,3 +442,54 @@ The card was registered before these answers. The owner added no note. No answer
 | 5 | does importing one photo during a run apply the same automatic-rating rule as the shutter? | "Yes, as drafted" |
 | 6 | does `Retake` replace the last photo, and does `Needs attention` on the last photo end the run and open that item? | "Yes, as drafted" |
 | 7 | after the last item, does the camera show `All {N} items photographed` and `Done` and stay open? | "Yes, as drafted" |
+
+### RED (A4)
+On base aecf31e4 the DoD exits 1 with `[DOD-FAIL] DESIGN.md lacks - camera-last-shot:`.
+
+### Edit
+A script applied the 29 blocks of Replacement text in order; each [before], [after-line] and [delete-line] text occurred exactly once. The diff is 42 added and 31 deleted lines: 40/28 in `context/DESIGN.md`, 2/3 in `docs/UI-UX-ELEMENTS.md`.
+
+### Guard sweep (A5)
+Each mutant ran in its own scratch copy of both candidate documents outside the repository. The unchanged copy exits 0 with `[DOD-PASS]`. Each mutant exits 1 with the line that the section Mutants names; the script compared each line exactly.
+
+| # | Mutant | Exit | Line |
+|---|---|---|---|
+| 1 | `camera-last-shot:` to `camera-shot:` in the front matter | 1 | as the section Mutants names, matched exactly |
+| 2 | "there is no review step" to "there is a review step" | 1 | as the section Mutants names, matched exactly |
+| 3 | a failed save discards the captured image | 1 | as the section Mutants names, matched exactly |
+| 4 | the room-photo panel no longer excludes item status and `Needs attention` | 1 | as the section Mutants names, matched exactly |
+| 5 | Close during a save closes the camera at once | 1 | as the section Mutants names, matched exactly |
+| 6 | a failed save no longer cancels a pending exit | 1 | as the section Mutants names, matched exactly |
+| 7 | Retake loses "with the same target type and identity" | 1 | as the section Mutants names, matched exactly |
+| 8 | Retake deletes the saved photo first | 1 | as the section Mutants names, matched exactly |
+| 9 | "a confirmed replacement stays saved" to "is undone" | 1 | as the section Mutants names, matched exactly |
+| 10 | the photo run also exists under `ADVERSE_ONLY` | 1 | as the section Mutants names, matched exactly |
+| 11 | "unrated items are included" to "unrated items are excluded" | 1 | as the section Mutants names, matched exactly |
+| 12 | run items "in template order" to "in any order" | 1 | as the section Mutants names, matched exactly |
+| 13 | the rating no longer depends on `Rate OK on photo` | 1 | as the section Mutants names, matched exactly |
+| 14 | "it never changes an existing rating" to "it replaces an existing rating" | 1 | as the section Mutants names, matched exactly |
+| 15 | with the default off a save still rates the item | 1 | as the section Mutants names, matched exactly |
+| 16 | `Needs attention` on the last shot continues the run | 1 | as the section Mutants names, matched exactly |
+| 17 | Import in a run follows another rule | 1 | as the section Mutants names, matched exactly |
+| 18 | "does not close by itself" to "closes by itself" | 1 | as the section Mutants names, matched exactly |
+| 19 | the shutter rates an item outside a photo run | 1 | as the section Mutants names, matched exactly |
+| 20 | recreation submits the save again | 1 | as the section Mutants names, matched exactly |
+| 21 | a process restart restores the captured image | 1 | as the section Mutants names, matched exactly |
+| 22 | the photo run returns focus to the shutter | 1 | as the section Mutants names, matched exactly |
+| 23 | a single capture returns focus to the page heading | 1 | as the section Mutants names, matched exactly |
+| 24 | `Needs attention` on the last shot returns focus to the shutter | 1 | as the section Mutants names, matched exactly |
+| 25 | another word of the camera contract: `Oven, 3 of 12` to `Oven` | 1 | as the section Mutants names, matched exactly |
+| 26 | a required sentence of `context/DESIGN.md` put inside an HTML comment: "Close or Back during capture or save records a pending exit." | 1 | as the section Mutants names, matched exactly |
+| 27 | a page row for `CAMERA_REVIEW` added | 1 | as the section Mutants names, matched exactly |
+| 28 | a line with "Use photo" added | 1 | as the section Mutants names, matched exactly |
+| 29 | `camera-last-shot` removed from the element list of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 30 | `camera-last-shot` removed from the `CAMERA_CAPTURE` row of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 31 | a row for `CAMERA_REVIEW` added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 32 | a line with `DISCARD_CAPTURE` added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 33 | a line with "Use photo" added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 34 | a line with `camera-review-bar` added to `context/DESIGN.md` | 1 | as the section Mutants names, matched exactly |
+| 35 | a line with `DISCARD_CAPTURE` added to `context/DESIGN.md` | 1 | as the section Mutants names, matched exactly |
+| 36 | a line with `camera-review-bar` added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+
+### DoD
+`dod_command` from the worktree root: exit 0, `[DOD-PASS] one-tap save, last-shot panel, photo run, Retake, exit and restore rules present; no camera review step`.

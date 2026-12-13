@@ -36,7 +36,7 @@
 
 ### 2.4 巡检、证据与媒体
 
-`room-progress-strip`、`room-progress-segment`、`missing-evidence-strip`、`inspection-item-card`、`evidence-rail`、`photo-evidence-tile`、`evidence-grid`、`history-evidence-strip`、`review-gap-row`、`phrase-sheet`、`media-source-sheet`、`media-assignment-row`、`audio-evidence-control`、`media-preview`、`camera-control`、`camera-shutter`、`camera-overlay-control`、`camera-review-bar`、`privacy-action`。
+`room-progress-strip`、`room-progress-segment`、`missing-evidence-strip`、`inspection-item-card`、`evidence-rail`、`photo-evidence-tile`、`evidence-grid`、`history-evidence-strip`、`review-gap-row`、`phrase-sheet`、`media-source-sheet`、`media-assignment-row`、`audio-evidence-control`、`media-preview`、`camera-control`、`camera-shutter`、`camera-overlay-control`、`camera-last-shot`、`privacy-action`。
 
 ### 2.5 长任务、安全与外部边界
 
@@ -69,8 +69,7 @@
 | `LOCAL_DATA_ERASURE` | 理解影响并物理清除 app 本地数据 | `task-scaffold`, `preflight-summary`, `disclosure-list`, `confirmation-input`, `bottom-action-dock` | `backup-health-card`, `task-progress-card`, `recovery-panel`; 执行中不显示旧业务内容 | `T5-LOCAL-DATA-ERASURE` |
 | `REMEDIATION_SETTINGS` | 配置可选 provider，不影响离线主流程 | `detail-scaffold`, `secure-input-field`, `settings-row`, `disclosure-list` | `task-progress-card`, `recovery-panel`, `verification-receipt` | `T7-REMEDIATION` |
 | `COMPLIANCE_RULES_SETTINGS` | 预检并激活可信规则文件，无关闭规则开关 | `detail-scaffold`, `settings-row`, `metadata-row`, `preflight-summary`, `disclosure-list` | `confirmation-dialog`, `task-progress-card`, `recovery-panel`, `feedback-banner`; 系统 RULE_FILE_PICKER | `T4-COMPLIANCE-OVERRIDE-IMPORT`（前置信任决策卡） |
-| `CAMERA_CAPTURE` | 高对比、单手取证 | `camera-capture-scaffold`, `camera-control`, `camera-shutter` | `camera-overlay-control`, `recovery-panel`; Import 始终是权限/相机失败的可用替代（平台允许时） | `T2-CAPTURE-UI` |
-| `CAMERA_REVIEW` | 审核临时照片再提交为证据 | `camera-capture-scaffold`, `media-preview`, `camera-review-bar`, `privacy-action`, `metadata-row` | `task-progress-card`, `recovery-panel`, `confirmation-dialog`（丢弃临时照片） | `T2-CAPTURE-UI` |
+| `CAMERA_CAPTURE` | 高对比、单手取证 | `camera-capture-scaffold`, `camera-control`, `camera-shutter`, `camera-last-shot` | `camera-overlay-control`, `privacy-action`, `recovery-panel`; Import 始终是权限/相机失败的可用替代（平台允许时） | `T2-CAPTURE-UI` |
 
 `REPORT_IMPORT` 的固定阶段词汇是 `Details → Choose file → Scan → Match → Review → Create draft`。`Details` 必须由用户选择/确认 tenancy 和 report date，并把 current Routine template 显示为只读 metadata；缺失或无效值在相邻字段内阻塞提交并接收焦点。`MATCHED` 与 `ACTION_REQUIRED` 都是 blocker；只有显式确认后的 `CONFIRMED` 和带理由的 `EXCLUDED` 是 terminal。活进程内的界面重建保留当前阶段/行/焦点；进程死亡则清 staging/source grant/manifest/mapping，保留已确认 Details 并回到 `Choose file` 聚焦文件动作。若原子 draft 事务已提交，则改为验证 receipt/media 后进入普通 Capture/Review。
 
