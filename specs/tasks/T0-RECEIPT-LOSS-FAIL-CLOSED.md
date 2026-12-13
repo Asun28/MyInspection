@@ -1,6 +1,6 @@
 ---
 id: T0-RECEIPT-LOSS-FAIL-CLOSED
-title: 对已发布 receipt 丢失或不自洽状态执行单一路径 fail-closed 停止
+title: "已退役：task.ps1 已删除水位线收据，aidlc 自行检查收据（原题：对已发布 receipt 丢失或不自洽状态执行单一路径 fail-closed 停止）"
 depends_on: [T0-RECEIPT-LOSS-FOUNDATION]
 plan_ref: docs/TASK-BOARD.md#scaffold-038-selective-backport
 parallelizable_with: []
@@ -12,7 +12,7 @@ acceptance:
   - "A5 workflow 与 seeded-remote 均 PASS，card-inclusive diff 低于 1000 行/60000 字符"
   - "A6 唯一 publish-start marker 严格位于真实 git push 前；未发布正例证明 reset 前 HEAD 是有效 evidence.redSha 的非等后继，且 origin task ref 不存在或是 redSha 祖先，reset --soft 后精确归位 redSha；marker 已置位或 partially-pushed/remote-ahead/diverged 均零 reset/rebase/历史改写"
   - "A7 B 交付 15r(e) 与 T37 可执行行为 oracle，并只做 15q/15g/15s/17ai 维持中间 GREEN 所需的旧旁路退役；完整源码合同与 mutation 由 C 承接"
-status: todo
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 branch: T0-RECEIPT-LOSS-FAIL-CLOSED
 worktree: C:\wt\T0-RECEIPT-LOSS-FAIL-CLOSED
 allow_paths:
@@ -39,6 +39,17 @@ review_gate: codex {verdict:pass}
 hygiene: 用本地 bare origin 和真实 task.ps1 建随机 PR/head receipt-loss fixture；记录 publish-start marker 与 push/reset 哨兵，每个负例命中目标状态且证明零下游副作用，正例证明 mock 非惰性。旧手工恢复自检只做维持中间 GREEN 所需的最小退役。
 doc_sync: DEVOPS-WORKFLOW 的 S2/S4/S5/S8/S9/TD85 与 DELIVERY-CHAINS 只保留只读诊断、人工升级、PR 未合并和恢复有效 T35 receipt 后重跑 normal ship。
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+owner 于 2026-12-13（会话 462b5ede）在只读 Codex 分诊（gpt-6-astra，第 2 批）后退役本卡。本卡未开工，也未合并。
+
+- 本卡针对已删除的 T35 水位线收据及其恢复分支，不能原样迁入 aidlc。
+- 新卡交付不再运行旧 task 流程（`CLAUDE.md:107`）；`scripts/task.ps1:1250`、`:1252` 记录水位线收据与 RED 闸已删除，`scripts/selftest.ps1:8998` 记录旧 RED 闸测试随之删除。
+- aidlc 在收据缺失时停止交付，并检查候选身份与收据（AIDLC `src/loop/card-review-common.ts`、`src/loop/card-ship.ts`、`src/state/store.ts`）。
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-RECEIPT-LOSS-FAIL-CLOSED
 

@@ -1,7 +1,7 @@
 ---
 id: T0-PREREVIEW-PROMPT
-title: _prereview-prompt.ps1 - Build-PrereviewPrompt with the shared fence helpers and the verdict instruction stripped, plus composed-lens section selection
-status: todo
+title: "已退役：旧 PowerShell prereview 管线已停用，aidlc 承担评审编排（原题：_prereview-prompt.ps1 - Build-PrereviewPrompt with the shared fence helpers and the verdict instruction stripped, plus composed-lens section selection）"
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 depends_on: [T0-PREREVIEW-FACTS-EXTRACT, T0-PREREVIEW-CHECKLISTS]
 allow_paths:
   - scripts/_prereview-prompt.ps1
@@ -32,6 +32,18 @@ non_goals:
   - Any Phase-1b behaviour: dispositions, review_status and gate predicates, batch semantics, the ship gate leg, ledger rows, metrics
 hygiene: Deletion mutants: drop the verdict-instruction strip => golden red; drop the fence on the diff segment => injection case red; drop the own-card exclusion => scripts-only selection red; drop the review_lens override => pinned-lens case red.
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+owner 于 2026-12-13（会话 462b5ede）在只读 Codex 分诊（gpt-6-astra，第 2 批）后退役本卡。本卡未开工，也未合并。
+
+- 本卡属于旧 PowerShell prereview 管线（factpack、facts、workers、link-recall、prompt、runner）的十一张卡之一。
+- 新卡交付不再运行旧 `scripts/review.ps1` 流程（`CLAUDE.md:107`、`:108`）。
+- `aidlc.config.json` 的 `preReview.command` 为空，aidlc 只在配置了命令时运行 R2（`.claude/skills/aidlc-loop/card-loop.md:70`），R3 由 aidlc 运行（`:84`）。
+- aidlc 自己收集候选事实、构造提示并运行评审面板（AIDLC `src/review/pre-review.ts`、`src/loop/card-pre-review.ts`）。旧管线的指标并非全部有等价实现，但当前没有调用需求。
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-PREREVIEW-PROMPT
 

@@ -1,6 +1,6 @@
 ---
 id: T0-RECEIPT-LOSS-FOUNDATION
-title: 建立 receipt-loss 单一路径与旧恢复旁路退役基线
+title: "已退役：task.ps1 已删除水位线收据，aidlc 自行检查收据（原题：建立 receipt-loss 单一路径与旧恢复旁路退役基线）"
 depends_on: [T0-SHIP-SAGA-REPORTER]
 plan_ref: docs/TASK-BOARD.md#scaffold-038-selective-backport
 parallelizable_with: []
@@ -12,7 +12,7 @@ acceptance:
   - "A5 退役 15q/15g/15s/17ai 中要求手工 review/CI/merge 管线的旧断言，保留仍有效的 receipt 四谓词、cleanup、范围与预算检查；H1 已删除旧 T37/4 手工 recipe，本卡只强化其 receipt-loss 输出合同"
   - "A6 DEVOPS-WORKFLOW、DELIVERY-CHAINS、CLAUDE 命令入口与 LEDGER L116 统一说明 receipt-loss 只做只读诊断、保留未合并现场，恢复有效 receipt 后重跑 normal ship；S3 以 receipt 有效为前提，S9 仅描述已发布操作纪律"
   - "A7 workflow 与 seeded-remote 均 PASS；card-inclusive diff 小于 1000 行/60000 字符"
-status: todo
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 branch: T0-RECEIPT-LOSS-FOUNDATION
 worktree: C:\wt\T0-RECEIPT-LOSS-FOUNDATION
 allow_paths:
@@ -37,6 +37,17 @@ review_gate: codex {verdict:pass}
 hygiene: 使用隔离 git/bare-origin 与真实 task.ps1；负例先证明 receipt 曾成功铸造，再删除；记录 HEAD/ref/PR/evidence/receipt 与下游哨兵，正例证明 fixture 非惰性。
 doc_sync: 同步 DEVOPS-WORKFLOW、DELIVERY-CHAINS、CLAUDE 范围命令入口与 LEDGER L116 的现行 rule；保留 L116 历史 symptom/root_cause/refs，不改 receipt-loss 之外的项目事实。
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+owner 于 2026-12-13（会话 462b5ede）在只读 Codex 分诊（gpt-6-astra，第 2 批）后退役本卡。本卡未开工，也未合并。
+
+- 本卡要求建立的旧收据基线已经失去运行对象。
+- 新卡交付不再运行旧 task 流程（`CLAUDE.md:107`）；`scripts/task.ps1:1250`、`:1252` 记录水位线收据与 RED 闸已删除，`scripts/selftest.ps1:8998` 记录旧 RED 闸测试随之删除。
+- aidlc 在收据缺失时停止交付，并检查候选身份与收据（AIDLC `src/loop/card-review-common.ts`、`src/loop/card-ship.ts`、`src/state/store.ts`）。
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-RECEIPT-LOSS-FOUNDATION
 

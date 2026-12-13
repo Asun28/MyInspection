@@ -1,6 +1,6 @@
 ---
 id: T0-RECEIPT-LOSS-SOURCE-CONTRACT
-title: 对 receipt-loss 单一路径补齐源码合同、enum 与 mutation 防回归
+title: "已退役：task.ps1 已删除水位线收据，aidlc 自行检查收据（原题：对 receipt-loss 单一路径补齐源码合同、enum 与 mutation 防回归）"
 depends_on: [T0-RECEIPT-LOSS-FAIL-CLOSED]
 plan_ref: docs/TASK-BOARD.md#scaffold-038-selective-backport
 parallelizable_with: []
@@ -10,7 +10,7 @@ acceptance:
   - "A3 catch 文件 presence、旧 review/status/CI/merge/cleanup recipe、-SkipRed、publish 后 reset/rebase/历史改写或陈旧 enum discovery 任一恢复都会使测试失败"
   - "A4 不修改 runtime 或 docs，不复制 T37；行为真相继续由 B 的真实 pushed fixture 承担"
   - "A5 workflow 与 seeded-git 均 PASS，card-inclusive diff 不超过 300 行/35000 字符内部目标"
-status: todo
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 branch: T0-RECEIPT-LOSS-SOURCE-CONTRACT
 worktree: C:\wt\T0-RECEIPT-LOSS-SOURCE-CONTRACT
 allow_paths:
@@ -33,6 +33,17 @@ review_gate: codex {verdict:pass}
 hygiene: C 只维护静态合同与 enum/discovery mutation，行为 oracle 复用 B 已交付的真实 fixture；publish marker 顺序和 reset-safe 条件分别变异，每个 mutation 必须非空且只击穿目标 site。
 doc_sync: 只验证 B 已同步的 task/docs 契约，不修改文档。
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+owner 于 2026-12-13（会话 462b5ede）在只读 Codex 分诊（gpt-6-astra，第 2 批）后退役本卡。本卡未开工，也未合并。
+
+- 本卡只为旧 ship 分支、marker、catch 与 enum 增加合同测试，并明确不改运行时；这些机制已删除。
+- 新卡交付不再运行旧 task 流程（`CLAUDE.md:107`）；`scripts/task.ps1:1250`、`:1252` 记录水位线收据与 RED 闸已删除，`scripts/selftest.ps1:8998` 记录旧 RED 闸测试随之删除。
+- aidlc 在收据缺失时停止交付，并检查候选身份与收据（AIDLC `src/loop/card-review-common.ts`、`src/loop/card-ship.ts`、`src/state/store.ts`）。
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-RECEIPT-LOSS-SOURCE-CONTRACT
 

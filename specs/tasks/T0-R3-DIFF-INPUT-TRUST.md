@@ -1,8 +1,8 @@
 ---
 id: T0-R3-DIFF-INPUT-TRUST
-title: 让 diff 预算只信 git 自己的输出，被审仓库改不动它
+title: "已退役：旧 review.ps1 已停用，aidlc R3 的输入与预算检查承担此职责（原题：让 diff 预算只信 git 自己的输出，被审仓库改不动它）"
 depends_on: [T0-R3-DIFF-BUDGET]
-status: todo
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 branch: T0-R3-DIFF-INPUT-TRUST
 worktree: C:\wt\T0-R3-DIFF-INPUT-TRUST
 allow_paths:
@@ -40,6 +40,17 @@ review_gate: codex {verdict:pass}
 hygiene: 伪装类夹具一律带负控（无防护时必须真能压低体量）；注入 diff 失败/竞态用独立 git shim，不与 diff 配置混用同一注入点
 doc_sync: QUALITY-RUBRIC 补齐本卡状态码行；若度量口径改变（blob 字节计入），在 §5 与预算说明处同步口径
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+owner 于 2026-12-13（会话 462b5ede）在只读 Codex 分诊（gpt-6-astra，第 2 批）后退役本卡。本卡未开工，也未合并。
+
+- 新卡交付不再运行旧 `scripts/review.ps1`（`CLAUDE.md:107`）；现行 R3 入口是 `.claude/skills/aidlc-loop/card-loop.md:84` 与 `aidlc.config.json` 的 `formalReview`。
+- aidlc 收集候选 diff 时禁用 external diff 与 textconv、强制文本 diff，并在超出字节预算时拒绝评审（AIDLC `src/review/pre-review.ts`、`src/loop/card-formal-review.ts`）。
+- 旧脚本仍被自检调用（`scripts/selftest.ps1`），这不构成实施本卡的交付需求。aidlc 的字节预算不等于本卡的 1000 行／60000 字符契约。
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-R3-DIFF-INPUT-TRUST
 

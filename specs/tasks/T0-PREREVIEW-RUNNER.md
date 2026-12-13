@@ -1,7 +1,7 @@
 ---
 id: T0-PREREVIEW-RUNNER
-title: Bounded two-phase process runner scripts/_subprocess.ps1 and review.ps1 switched to it with inherited environment (zero behaviour change)
-status: todo
+title: "已退役：旧 PowerShell prereview 管线已停用，aidlc 承担评审编排（原题：Bounded two-phase process runner scripts/_subprocess.ps1 and review.ps1 switched to it with inherited environment (zero behaviour change)）"
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 depends_on: []
 allow_paths:
   - scripts/_subprocess.ps1
@@ -38,6 +38,18 @@ non_goals:
 hygiene: Single-line deletion mutants that must turn the fixture red: drop Environment.Clear() in cleared mode (sentinel visible); drop the absolute-path resolution (fake .cmd on PATH not found); drop the tree kill (child of the hanging shim survives); make stdin synchronous (64 KiB case hangs to the outer timeout); drop the QUALITY-RUBRIC pointer (14f red on the real run).
 doc_sync: docs/QUALITY-RUBRIC.md pointer paragraph in the same commit; TASK-BOARD status after merge.
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+owner 于 2026-12-13（会话 462b5ede）在只读 Codex 分诊（gpt-6-astra，第 2 批）后退役本卡。本卡未开工，也未合并。
+
+- 本卡属于旧 PowerShell prereview 管线（factpack、facts、workers、link-recall、prompt、runner）的十一张卡之一。
+- 新卡交付不再运行旧 `scripts/review.ps1` 流程（`CLAUDE.md:107`、`:108`）。
+- `aidlc.config.json` 的 `preReview.command` 为空，aidlc 只在配置了命令时运行 R2（`.claude/skills/aidlc-loop/card-loop.md:70`），R3 由 aidlc 运行（`:84`）。
+- aidlc 自己收集候选事实、构造提示并运行评审面板（AIDLC `src/review/pre-review.ts`、`src/loop/card-pre-review.ts`）。旧管线的指标并非全部有等价实现，但当前没有调用需求。
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-PREREVIEW-RUNNER
 

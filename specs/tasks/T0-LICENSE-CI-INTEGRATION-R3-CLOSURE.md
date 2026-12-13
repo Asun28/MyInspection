@@ -1,8 +1,8 @@
 ---
 id: T0-LICENSE-CI-INTEGRATION-R3-CLOSURE
-title: License integration 活跃接线断言与 cold 聚合语义（PR #49 R3 收口）
+title: "已退役：本卡范围已随 PR #49 交付到 master（原题：License integration 活跃接线断言与 cold 聚合语义（PR #49 R3 收口））"
 depends_on: [T0-LICENSE-CI-INTEGRATION]
-status: todo
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged
 branch: T0-LICENSE-CI-INTEGRATION-R3-CLOSURE
 worktree: C:\wt\T0-LICENSE-CI-INTEGRATION-R3-CLOSURE
 allow_paths:
@@ -23,6 +23,17 @@ review_gate: codex {verdict:pass}
 hygiene: 只接住 PR #49 第 2 轮两类 finding；每类使用紧凑表驱动 comment/delete mutation，不恢复旧 1400 行内联 fixture
 doc_sync: 原卡经人裁合并后再启动本卡；本卡 merge 后继续原卡 TD2 总验收与 R5，不单独把 TD2 标 paid
 ---
+
+## 已退役（2026-12-13 核验收口）
+
+owner 于 2026-12-13（会话 462b5ede）在只读 Codex 分诊（gpt-6-astra，第 2 批）后退役本卡。本卡未开工，也未合并。
+
+- `2aa8299a` 与 `12e0bb47` 完成活动调用识别、comment/delete mutation、跳过参数传递与真实证据输出，随 PR #49 的 `1e283297` 合入 master。
+- 现存实现见 `scripts/license-scanner-check.ps1`；`.github/workflows/ci.yml` 仍调用 `license-scanner-check.ps1 -Suite provision-handoff`。
+- 旧 selftest 对 integration 的调用已在 `d991cc92` 删除；本退役不宣称旧 integration DoD 当前仍通过，那属于另一个现状问题。
+
+状态枚举没有 retired；沿用 `T0-LESSONS-COLD-RECALL-R3-CLOSURE` 的退役表达，保留兼容字段，不将未合并的卡标为 merged。
+以下为历史任务定义，不代表当前待办或执行授权。此退役标记是文档约定，现有脚本仍将 status 解析为 todo；`aidlc orch` 的 hold 阻止派发。
 
 # T0-LICENSE-CI-INTEGRATION-R3-CLOSURE
 
