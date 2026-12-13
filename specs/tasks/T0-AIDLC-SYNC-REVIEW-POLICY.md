@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-SYNC-REVIEW-POLICY
 title: REVIEW.md equals the aidlc template at 72c0efd5, and aidlc.config.json names it REVIEW.md@9
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T0-AIDLC-SYNC-SKILLS, T0-AIDLC-SYNC-LOOP-SKILL, T0-AIDLC-SYNC-UI-VERIFY, T0-AIDLC-SYNC-AGENTS]
 allow_paths:
@@ -129,3 +129,54 @@ The budget of 55 is at least 1.25 times that count. The card file does not count
 - Assertion: `[DOD-PASS] REVIEW.md equals the aidlc template at 72c0efd5; reviewPolicyVersion is REVIEW.md@9`
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` on the candidate | `[DOD-PASS]`, exit 0 |
+| A2 | `dod_command` on the candidate | `[DOD-PASS]`, exit 0 |
+| A3 | `git diff b4c490d5 -- aidlc.config.json` | One line changed: `"reviewPolicyVersion": "REVIEW.md@5"` to `"REVIEW.md@9"` (numstat 1 1) |
+| A4 | `dod_command` on base b4c490d5 | exit 1; `[DOD-FAIL] REVIEW.md differs from its aidlc template at 72c0efd5`; `[DOD-FAIL] aidlc.config.json reviewPolicyVersion is REVIEW.md@5, not REVIEW.md@9` |
+| A5 | `pwsh -NoProfile -File scripts/selftest.ps1` on the candidate commit | Commit 41f075cc, exit 0. `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=5305.8s`; `selftest: PASS`. No failure, so no base comparison ran. The later card commit changes only this card file. |
+
+Diff: `REVIEW.md` 38 added, 4 deleted; `aidlc.config.json` 1 added, 1 deleted. Total 44 of budget 55.
+`REVIEW.md` was written with `git -C D:/Projects/AIDLC show 72c0efd5182ea0d08e7ac295c7158a5301ad8945:templates/REVIEW.md > REVIEW.md` in Git Bash.
+
+Guard sweep (hygiene), in scratch copies outside the repository, one mutant per copy:
+
+| Mutant | DoD exit | Line |
+|---|---|---|
+| unchanged copy | 0 | `[DOD-PASS] REVIEW.md equals the aidlc template at 72c0efd5; reviewPolicyVersion is REVIEW.md@9` |
+| one character added to `REVIEW.md` | 1 | `[DOD-FAIL] REVIEW.md differs from its aidlc template at 72c0efd5` |
+| `aidlc.config.json` keeps `REVIEW.md@5` | 1 | `[DOD-FAIL] aidlc.config.json reviewPolicyVersion is REVIEW.md@5, not REVIEW.md@9` |
+| no key `reviewPolicyVersion` | 1 | `[DOD-FAIL] aidlc.config.json reviewPolicyVersion is undefined, not REVIEW.md@9` |
+| value `null` | 1 | `[DOD-FAIL] aidlc.config.json reviewPolicyVersion is null, not REVIEW.md@9` |
+| first 20 lines only | 1 | `[DOD-FAIL] aidlc.config.json does not parse` |
+
+## PR summary
+
+### What
+`REVIEW.md` now equals the aidlc template at commit 72c0efd5. `aidlc.config.json` sets `reviewPolicyVersion` to `REVIEW.md@9`.
+
+### Why / Intent
+The old `REVIEW.md` was the template of 2026-10-24. It said that standards findings never block a merge, but `gateRequired: true` makes every block merge-blocking.
+
+### How / Behaviour
+The file is a byte copy of the template blob. One configuration line changes. R3 reads the new text from the main checkout after the merge.
+
+### System impact
+Later R3 reviews use the new policy text and version. A pass that is already recorded stays valid.
+
+### Security
+No code, secret or permission changes. The review policy now names dimension 18 and dimension 19 and a severity scale.
+
+### Tests and review
+The DoD checks the SHA-256 of `REVIEW.md` and the configuration value. Five mutants each made the DoD fail. R3 reviews the candidate.
+
+### Risk
+Low. The merge time is gated so that no running R3 changes policy text within a run.
+
+### Ownership
+The aidlc loop owns this card. The AIDLC repository owns the template text.
+
+### Docs
+Not applicable. No other document names the old version.
