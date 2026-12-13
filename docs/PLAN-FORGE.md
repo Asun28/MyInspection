@@ -32,6 +32,7 @@
 ### 2. decompose-cards（投影成卡）
 `Workflow({ scriptPath: ".claude/workflows/decompose-cards.mjs", args: { planPath, reportPath?, templatePath?, specsReadmePath?, claudeMdPath?, decisions?: ["已确认决定1", ...] } })`
 - 产出：任务卡结构化定义 + 5 角度对抗卡审（右尺寸 / 拓扑 / DoD 可机检 / 硬边界许可 / allow_paths 覆盖）。
+- Decompose agent 没有返回结果时，返回空卡集与 `decompose_skipped: true`，不请求卡审；这不是干净结果。
 - `decisions` 可选：把 plan-forge 的修正项浓缩成逐条「已确认决定」喂进去，确保卡吸收、不把旧坑写进卡。
 - **人工闸（默认）/ 自主链式（长自主运行可选）**：卡 FATAL/HIGH 修复可自主改并重新卡审、报证据；但写入 `specs/tasks/*.md`（真实任务卡落地）是**计划签核**——只有用户能拍板，必须停下等批准。
 

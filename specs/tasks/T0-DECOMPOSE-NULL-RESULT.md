@@ -126,4 +126,67 @@ The budget of 140 is at least 1.25 times that count. The card file does not coun
 - Expected exit code: 0
 - Assertion: `[DOD-PASS] selftest gate 1 passes with sub-gate 1j; docs/PLAN-FORGE.md names decompose_skipped`
 
+## PR summary
+
+### What
+decompose-cards.mjs no longer throws when the Decompose agent returns null.
+It returns empty values with `decompose_skipped: true` and requests no card audit.
+Selftest sub-gate 1j runs the workflow with a null result and with full results.
+
+### Why / Intent
+`agent()` returns null for a skipped or refused agent, or one without structured output.
+The workflow read `decomp.cards` at once, so one null result lost the whole run.
+
+### How / Behaviour
+A null check after the Decompose call logs a line that names `decompose_skipped`.
+Then it returns the eight keys of the Null return table.
+A run where every agent answers keeps its values and adds `decompose_skipped: false`.
+
+### System impact
+Only the planning workflow and the selftest change.
+The 14m sub-gate floor and ceiling rise from 151 to 152, and the 8.2j Expect floor rises from 22 to 23.
+
+### Security
+No secrets, network calls or permissions change.
+
+### Tests and review
+Sub-gate 1j stubs `agent`, `parallel` and `log` and checks both runs.
+RED, the DoD, five mutants, 14m, 8.2j and a full selftest are in Attempt evidence.
+R3 runs through `aidlc review r3`.
+
+### Risk
+Low. A caller that reads `cards` sees an empty array instead of a thrown error.
+
+### Ownership
+Card T0-DECOMPOSE-NULL-RESULT. Card T0-DECOMPOSE-SKIPPED-AUDITS extends sub-gate 1j next.
+
+### Docs
+docs/PLAN-FORGE.md gets one line in the decompose-cards section.
+
 ## Attempt evidence
+
+Base f22740f0. RED commit 133103e8 (selftest.ps1 only). GREEN commit 35659733 (decompose-cards.mjs and PLAN-FORGE.md).
+Later commits change only this card file. Diff outside the card file: 112 lines (decompose-cards.mjs 7+0, selftest.ps1 100+4, PLAN-FORGE.md 1+0), budget 140.
+Each DoD run went through the platform shell, as aidlc runs it. Receipts are under `_local/lanes/T0-DECOMPOSE-NULL-RESULT/` in the main checkout (gitignored).
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | DoD on 35659733, sub-gate 1j null run | exit 0, 306.7 s, `[DOD-PASS] selftest gate 1 passes with sub-gate 1j; docs/PLAN-FORGE.md names decompose_skipped` (green.txt) |
+| A2 | Same DoD run, sub-gate 1j normal run with LENSES length read from the file | exit 0 (green.txt); mutant M5 shows the normal-run check is live |
+| A3 | RED run: 1j printed 11 failed checks in one run, then no `[DECOMPOSE-NULL-GUARD-OK]` | 11 `1j decompose-null:` lines before the gate verdict (red.txt) |
+| A4 | `selftest.ps1 -Only 14 -IncludeMeta` on 35659733 | exit 0, 415.9 s, `14m sub-gate labels OK (121 column-0 + 31 gate-17 indented seed = 152 declarations ... 152 distinct labels inside 152..152)`. The prototype base run had 120 + 31 = 151; the one added column-0 declaration is `Step '1j/17 ...'` (meta14.txt) |
+| A5 | `selftest.ps1 -Only 1` with node hidden from PATH on 35659733, then the 8.2j static arms by `check-82j.ps1` | node hidden True, exit 0, 240.7 s, `1j skipped (node not installed - normal offline, same as 1i).`, all 4 node@1 lines found, `[SELFTEST-ONLY-PASS] gates=1`; `Expect total over exercised rows: 23; esExpectFloor in the file: 23`, `8.2j-STATIC-OK` (meta82j.txt, check82j.txt) |
+| A6 | docs/PLAN-FORGE.md decompose-cards section, new line: a Decompose agent without a result gives an empty card set and `decompose_skipped: true`, and no card audit runs | reviewer-verified against the diff |
+| A7 | DoD on 133103e8 (selftest.ps1 change, decompose-cards.mjs as on base) | exit 1, 168.9 s, `1j decompose-null: [nullDecomp] the workflow threw: Cannot read properties of null (reading 'cards')`, then 9 `[null-decompose]` lines and `[normal] decompose_skipped is <omitted>, expected false`; no other gate-1 warning; `[DOD-FAIL] selftest -Only 1 exit 1` (red.txt) |
+| A8 | mutants.mjs on 35659733: one mutant at a time, DoD through the platform shell, file restored by SHA-256 2432aafb... after each | 5 of 5 killed, each DoD exit 1 with its named check (mutants.txt; table below) |
+| A9 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 356597339bc4756844edc0a4f4282d443652e305, a clean scratch worktree, launched with a UTF-8 console (L17) | exit 0, 1687.1 s, `[SELFTEST-PARALLEL] 5 分片退出码全 0`, last line `selftest: PASS` (full1.txt). One earlier start from a Bash-launched pwsh without the UTF-8 console was stopped by pid after about 8 minutes and recorded nothing |
+
+Guard sweep (R4, section Mutants):
+
+| Guard | Loosened form | 1j check that failed |
+|---|---|---|
+| `if (!decomp)` null check | M1 `if (false)` | `[nullDecomp] the workflow threw: Cannot read properties of null (reading 'cards')` |
+| null path requests no Card-Audit | M2 one Card-Audit call before the return | `[null-decompose] requested 1 Card-Audit agent(s), expected 0` |
+| null path `decompose_skipped: true` | M3 `decompose_skipped: false` | `[null-decompose] decompose_skipped is false, expected true` |
+| null path log line | M4 line removed | `[null-decompose] no log line names decompose_skipped` |
+| normal return `decompose_skipped: false` | M5 key removed | `[normal] decompose_skipped is <omitted>, expected false` |
