@@ -781,6 +781,7 @@ flowchart TD
 
     ST[Settings · L1 ROOT_STATIC] --> BS[Backup · L2 PUSH_DETAIL]
     BS --> RT[Restore · L3 FULLSCREEN_TASK]
+    ST --> DF[Defaults · L2 PUSH_DETAIL]
     ST --> QS[Photo and PDF quality · L2 PUSH_DETAIL]
     ST --> LS[Local photo storage · L2 PUSH_DETAIL]
     ST --> HS[App health · L2 PUSH_DETAIL]
@@ -810,6 +811,7 @@ flowchart TD
 | 2 | `HHC_CAPTURE` | `properties/{propertyId}/healthy-homes` | `FULLSCREEN_TASK` | `PROPERTY_HUB` | Hidden | `T6-HHC` |
 | 2 | `BACKUP_SETTINGS` | `settings/backup` | `PUSH_DETAIL` | `SETTINGS_ROOT` | Hidden | `T5-BACKUP-IO` |
 | 3 | `RESTORE_TASK` | `settings/backup/restore` | `FULLSCREEN_TASK` | `BACKUP_SETTINGS` | Hidden | `T5-BACKUP-IO` |
+| 2 | `DEFAULTS_SETTINGS` | `settings/defaults` | `PUSH_DETAIL` | `SETTINGS_ROOT` | Hidden | Defaults card of `plans/capture-2.md` |
 | 2 | `QUALITY_SETTINGS` | `settings/quality` | `PUSH_DETAIL` | `SETTINGS_ROOT` | Hidden | `T2-PHOTO-QUALITY-PROFILES` / `T3-PDF-RENDERER` |
 | 2 | `LOCAL_MEDIA_SETTINGS` | `settings/local-media` | `PUSH_DETAIL` | `SETTINGS_ROOT` | Hidden | `T5-LOCAL-MEDIA-RETENTION` |
 | 2 | `HEALTH_STATUS` | `settings/health` | `PUSH_DETAIL` | `SETTINGS_ROOT` | Hidden | `T7-LOCAL-HEALTH-RELEASE` |
@@ -856,6 +858,24 @@ These rules remove page-level interpretation from implementation. Cards group on
 | `INSPECTION_REVIEW` | Decision fact: `{complete} of {total} items complete` | Missing state groups by room; each row names item, exact missing evidence, and `Fix`; when complete, show evidence totals and the permanence handoff | `Review {N} missing items` until complete; then `Finish inspection` | No disabled `Finish inspection` button and no undifferentiated error list; selecting a row returns to and focuses the exact control |
 | `REPORT_IMPORT` | Current step, selected property, user-confirmed tenancy and report date, current locked Routine template, and exact blocker count | `Details → Choose file → Scan → Match → Review → Create draft`; Details owns tenancy and report-date fields, while mapping summary then leads stable rows/photos. Exact status suggestions start `MATCHED` and remain blockers until individual or previewed bulk confirmation; unknown status, photo association and transient `UNREVIEWED_EXCLUDED` privacy each require explicit resolution | `Create editable draft` appears as the sole primary action only when every manifest row is terminal (`CONFIRMED` or `EXCLUDED`), the preview is current, and blockers are zero | Existing draft blocks entry. Missing/invalid tenancy or report date, picker/provider/space/process failure, a `MATCHED`/`ACTION_REQUIRED` row, or stale preview is an adjacent blocker; focus moves to its exact field/row. Live recreation preserves the operation, while process death follows the reset/commit matrix below |
 | `REPORT_EXPORT` | Finalized summary plus selected `PDF` or `HTML` format | Landlord and tenant cards keep independent format-keyed `Generating / Ready / Failed` evidence; PDF shows contextual quality, HTML never shows quality | One context action: Generate, Retry, Open, Save or Share | A failed sibling never removes a verified artifact; completion means close/reopen verification, never delivery or backup |
+
+#### Defaults registry
+
+`DEFAULTS_SETTINGS` has the title `Defaults` and holds five `section-header` groups in fixed order: Inspection, Capture, Compare, Notice, Report. It holds exactly these settings:
+
+| Group | Setting | Control | Choices | First value | Read when |
+| --- | --- | --- | --- | --- | --- |
+| Inspection | `Inspection type` | `radio-group` | `Routine`, `Ingoing`, `Exit`, `Annual` | `Routine` | `INSPECTION_SETUP` opens: the type it starts on |
+| Capture | `Photo for` | `segmented-control` | `Every item`, `Issues only` | `Every item` | An inspection is created: its photo policy, `EVERY_RATED_ITEM` or `ADVERSE_ONLY` |
+| Capture | `Rate OK on photo` | `switch-row` | on, off | on | A photo run starts |
+| Compare | `Start with compare` | `switch-row` | on, off | off | The capture route of an inspection first opens |
+| Compare | `Layout` | `segmented-control` | `Side by side`, `Stacked` | `Side by side` | The capture route of an inspection first opens |
+| Notice | `Delivery method` | `radio-group` | `Ask each time`, `Text message (SMS)`, `Email`, `Letter` | `Ask each time` | A delivery form opens: the method it suggests; `Ask each time` suggests none |
+| Report | `Report format` | `segmented-control` | `PDF`, `HTML` | `PDF` | An export task opens: the format it starts on |
+
+A change saves at once; the page has no save action. A failed save keeps the stored value, returns the control to it and shows one `feedback-banner` with `Try again`. A setting is read only at the moment its row names; work that is open or restored keeps the value it read. A default never changes recorded data: a rating, a note, a photo, the photo policy of an existing inspection, a recorded notice delivery or a generated report. A suggested value stays visible and editable where it is used, and the notice suggestion records no delivery. Photo quality and PDF quality stay on `QUALITY_SETTINGS`.
+
+Entry focuses `page:defaults-settings:title`. The page scrolls within `FieldLedgerDetailScaffold`. A setting that was never stored uses its first value. A read failure shows a persistent `Try again` action and neither shows nor writes first values in place of the stored ones. Writes are single-flight. Back waits for a pending write; a failed write keeps the page and focuses `Try again`. Recreation keeps the pending write; a process restart reloads the stored values. Provider and permission states are `NOT_APPLICABLE`, because the store is local.
 
 #### Past inspections and draft discard contract
 
@@ -1033,6 +1053,7 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Settings `Backup` | `PUSH` | `BACKUP_SETTINGS` | Back Pop | Backup row |
 | Backup `Choose destination` | `LAUNCH_SYSTEM` | `DOCUMENT_TREE_PICKER` | System result | Choose destination row |
 | Backup `Restore` | `PUSH`, then `LAUNCH_SYSTEM` | `RESTORE_TASK`, then `BACKUP_FILE_PICKER` | Cancel Pop; committing blocks Back | Restore row |
+| Settings `Defaults` | `PUSH` | `DEFAULTS_SETTINGS` | Back Pop | Defaults row |
 | Settings `Photo and PDF quality` | `PUSH` | `QUALITY_SETTINGS` | Back Pop | Quality row |
 | Settings `Local photo storage` | `PUSH` | `LOCAL_MEDIA_SETTINGS` | Back Pop | Local storage row |
 | Settings `App health` | `PUSH` | `HEALTH_STATUS` | Back Pop | App health row |
@@ -1729,7 +1750,7 @@ Search is conditional chrome: `search-field` appears only when a collection has 
 | `filter-chip-group` | visible labelled chips, optional Clear | ready/filtered/focused/disabled | Multi-select only when filters are independent; single-select uses selected semantics; the comparison-date chips are a bounded selection of one or two, where a third selection clears the first-selected chip and the last selection cannot be cleared | Group label names what is filtered; each chip announces selected state | `LazyRow` + `FilterChip` |
 | `switch-row` | title, consequence/summary, switch | off/on/focused/disabled; machine `OFF / ON / PRESSED / FOCUSED / DISABLED` | Entire row toggles once; use only for immediate reversible preferences, never a destructive action | Role `switch`; label includes current state and consequence | `ListItem` + `Switch` |
 | `checkbox-row` | checkbox, full label, optional helper | unchecked/checked/indeterminate/error; machine `UNCHECKED / CHECKED / INDETERMINATE / FOCUSED / DISABLED` | Used for independent acknowledgements or inclusion choices; label tap changes only this value | Role `checkbox`; error is linked to the group summary | `Checkbox` |
-| `radio-group` | group label, options, helper/error | selected/unselected/error/disabled | Used for one choice from a short vertical set; no option is preselected when a conscious decision is required | `selectableGroup`; each option is a radio button | `Column` |
+| `radio-group` | group label, options, helper/error | selected/unselected/error/disabled | Used for one choice from a short vertical set; no option is preselected when a conscious decision is required, except from a default that the user stored in `DEFAULTS_SETTINGS` | `selectableGroup`; each option is a radio button | `Column` |
 | `segmented-control` | 2–4 visible choices | selected/unselected/focused/disabled | Used for compact, frequent, mutually exclusive choices such as 7/30/90 days or quality; labels never truncate | Single-choice group; arrow-key order follows visual order | `SingleChoiceSegmentedButtonRow` |
 | `choice-field` | persistent label, selected value, menu affordance, helper/error | empty/open/selected/error/disabled | Reserved for longer infrequent enumerations; status and destructive choices never use it | Announces label, current value, expanded state, and error | `ExposedDropdownMenuBox` |
 | `date-time-field` | persistent label, localized value, picker icon, helper/error | empty/selected/focused/error; machine `EMPTY / SELECTED / FOCUSED / ERROR / DISABLED` | Read-only text launches the Android/Material picker; stores UTC while showing locale-correct time | Role `button`, not editable text; return focus restores to the field | Read-only `OutlinedTextField` |

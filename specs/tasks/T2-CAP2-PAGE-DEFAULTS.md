@@ -296,3 +296,76 @@ The card was registered before these answers. Each answer is the option the owne
 | 4 | do the five other settings of prototype v3 stay out? They are `On leaving` (leaving always keeps the draft), `After a photo` (a run always advances), `Camera overlay` (has its own control), `Quality` (QUALITY_SETTINGS holds it) and `Report for` (both reports generate after finalize). | "Yes, as drafted" |
 | 5 | does a default never change data that is already recorded? | "Yes, as drafted" |
 | 6 | do you approve each `Read when` entry: Inspection type when setup opens; Photo for when an inspection is created; Rate OK when a photo run starts; Start with compare and Layout when an inspection's capture route first opens; Delivery method when a delivery form opens (Ask each time suggests none); Report format when an export task opens? Open or restored work keeps its captured values and does not reread changed defaults. | "Yes, as drafted" |
+
+### RED (A4)
+On base c95c7956 the DoD exits 1 with `[DOD-FAIL] DESIGN.md lacks - DEFAULTS_SETTINGS`.
+
+### Edit
+A script applied the 9 blocks of Replacement text in order, with 2026-12-13, the date of the owner's answer, in place of each `{date}`; each [before] text occurred exactly once. The diff is 27 added and 4 deleted lines: 22/1 in `context/DESIGN.md`, 2/1 in `docs/UI-UX-ELEMENTS.md`, 3/2 in `docs/inspection-app-requirements.md`, as the sketch.
+
+### Guard sweep (A5)
+Each mutant ran in its own scratch copy of the three candidate documents outside the repository. The unchanged copy exits 0 with `[DOD-PASS]`. Each mutant exits 1 with the line that the section Mutants names, with 2026-12-13 for `{answer-date}`; the script compared each line exactly.
+
+| # | Mutant | Exit | Line |
+|---|---|---|---|
+| 1 | `settings/defaults` to `settings/default` | 1 | as the section Mutants names, matched exactly |
+| 2 | the `Defaults` route row removed | 1 | as the section Mutants names, matched exactly |
+| 3 | "It holds exactly these settings:" to "It holds these settings and others:" | 1 | as the section Mutants names, matched exactly |
+| 4 | a failed save no longer returns the control to the stored value | 1 | as the section Mutants names, matched exactly |
+| 5 | open work reads a changed default again | 1 | as the section Mutants names, matched exactly |
+| 6 | "A default never changes recorded data" to "A default may change recorded data" | 1 | as the section Mutants names, matched exactly |
+| 7 | "the notice suggestion records no delivery" to "records a delivery" | 1 | as the section Mutants names, matched exactly |
+| 8 | a read failure shows first values | 1 | as the section Mutants names, matched exactly |
+| 9 | Back no longer waits for a pending write | 1 | as the section Mutants names, matched exactly |
+| 10 | the registry row `Inspection type` deleted | 1 | as the section Mutants names, matched exactly |
+| 11 | a registry row `Quality` added | 1 | as the section Mutants names, matched exactly |
+| 12 | a wrong choice: `Issues only` to `No items` | 1 | as the section Mutants names, matched exactly |
+| 13 | a wrong first value: `Inspection type` starts on `Exit` | 1 | as the section Mutants names, matched exactly |
+| 14 | a changed read moment: `Rate OK on photo` read at each photo | 1 | as the section Mutants names, matched exactly |
+| 15 | a required sentence of `context/DESIGN.md` put inside an HTML comment: "A change saves at once; the page has no save action." | 1 | as the section Mutants names, matched exactly |
+| 16 | the old `radio-group` rule without its exception added | 1 | as the section Mutants names, matched exactly |
+| 17 | `DEFAULTS_SETTINGS` to `DEFAULT_SETTINGS` in `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 18 | `switch-row` removed from the `DEFAULTS_SETTINGS` row of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 19 | the `REPORT_EXPORT` row shows the quality choice for HTML too | 1 | as the section Mutants names, matched exactly |
+| 20 | the `REPORT_EXPORT` row of `docs/UI-UX-ELEMENTS.md` keeps "PDF 默认" | 1 | as the section Mutants names, matched exactly |
+| 21 | the card id removed from section 12 of the requirements file | 1 | as the section Mutants names, matched exactly |
+| 22 | the line of the five settings groups deleted (section 5) | 1 | as the section Mutants names, matched exactly |
+| 23 | the five-group statement changed: `Compare` removed | 1 | as the section Mutants names, matched exactly |
+| 24 | the confirmation of section 5 removed | 1 | as the section Mutants names, matched exactly |
+| 25 | the statement of section 12 cut after its colon | 1 | as the section Mutants names, matched exactly |
+| 26 | the date of the section 12 statement removed | 1 | as the section Mutants names, matched exactly |
+| 27 | the date of the section 5 confirmation changed to 2999-12-31 | 1 | as the section Mutants names, matched exactly |
+| 28 | the statement of section 5 put inside an HTML comment (设置为每个功能组保存默认值：Inspection...) | 1 | as the section Mutants names, matched exactly |
+| 29 | the line of the statement of section 5 moved to the end of the file (设置为每个功能组保存默认值：Inspection...) | 1 | as the section Mutants names, matched exactly |
+| 30 | a second copy of the statement of section 5 added with the date 2999-12-31 (设置为每个功能组保存默认值：Inspection...) | 1 | as the section Mutants names, matched exactly |
+| 31 | the statement of section 12 put inside an HTML comment (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 32 | the line of the statement of section 12 moved to the end of the file (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 33 | a second copy of the statement of section 12 added with the date 2999-12-31 (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 34 | the date of the section 12 statement written as 2026-13-45 | 1 | as the section Mutants names, matched exactly |
+| 35 | the date of the section 12 statement written as 2027-02-30, a day that does not exist | 1 | as the section Mutants names, matched exactly |
+| 36 | the date of the section 12 statement written as 1999-01-01, a day before the card was registered | 1 | as the section Mutants names, matched exactly |
+| 37 | one more digit before the date of the section 12 statement (a year of five digits) | 1 | as the section Mutants names, matched exactly |
+| 38 | a full-width digit (U+FF11) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 39 | an Arabic-Indic digit (U+0661) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 40 | a letter with an accent (U+00E9) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 41 | a mathematical bold digit (U+1D7CF, outside the basic plane) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 42 | a bracket before the section 12 statement on its line | 1 | as the section Mutants names, matched exactly |
+| 43 | a text after the section 12 statement on its line | 1 | as the section Mutants names, matched exactly |
+| 44 | one more digit before the date of the statement of section 5 (设置为每个功能组保存默认值：Inspection...) | 1 | as the section Mutants names, matched exactly |
+| 45 | a second copy of the statement of section 5 added without a date (设置为每个功能组保存默认值：Inspection...) | 1 | as the section Mutants names, matched exactly |
+| 46 | a second heading line of section 12 added at the end of the file | 1 | as the section Mutants names, matched exactly |
+| 47 | a `{date}` left in the requirements file | 1 | as the section Mutants names, matched exactly |
+| 48 | the mark 五个分组是建议细节 added to the requirements file | 1 | as the section Mutants names, matched exactly |
+
+### DoD
+`dod_command` from the worktree root: exit 0, `[DOD-PASS] Defaults page, its seven settings and the default rules present; requirements file marks the five groups confirmed`.
+
+### Acceptance
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Section Owner approval A1 above, committed in 5fb5d5ca before the first document edit | Recorded |
+| A2 | A script applied the 9 blocks read from this card; each [before] text occurred exactly once. `git diff c95c7956 -- context docs`: 27 added, 4 deleted, as the sketch | Applied, 31 lines |
+| A3 | `dod_command` on the candidate | exit 0, `[DOD-PASS] ...` |
+| A4 | `dod_command` on base c95c7956 | exit 1, `[DOD-FAIL] DESIGN.md lacks - DEFAULTS_SETTINGS` |
+| A5 | Guard sweep table above, one copy each outside the repository | 48 of 48 exit 1 with the named line; unchanged copy exits 0 |
+| A6 | Guard sweep mutants 22 to 48 remove, move, comment out, duplicate or corrupt the dated statements | Each exits 1 with the named line |
