@@ -127,6 +127,12 @@ const decomp = await agent(
     '标 freeze_point(契约/schema 卡)与 topo_valid 与真实 parallel_window。',
   { phase: 'Decompose', schema: CARDS_SCHEMA }
 )
+// agent() 对被跳过、被拒答或没交出结构化结果的 agent 返回 null。没有卡集就没有可审的卡：
+// 不请求卡审，照常返回全部键（空值）并以 decompose_skipped 标明，不抛错，也不当成干净结果。
+if (!decomp) {
+  log('decompose_skipped: Decompose agent 没有返回结果，不请求卡审')
+  return { cards: [], freeze_point: null, topo_valid: false, parallel_window: null, audit_issues: [], fatal_count: 0, high_count: 0, decompose_skipped: true }
+}
 log('拆出 ' + ((decomp.cards && decomp.cards.length) || 0) + ' 张卡, 冻结点 ' + decomp.freeze_point + ', topo_valid=' + decomp.topo_valid)
 
 const LENSES = [
@@ -163,4 +169,5 @@ return {
   audit_issues: allIssues,
   fatal_count: fatal.length,
   high_count: high.length,
+  decompose_skipped: false,
 }
