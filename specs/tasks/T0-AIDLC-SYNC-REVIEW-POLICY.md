@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-SYNC-REVIEW-POLICY
 title: REVIEW.md equals the aidlc template at 72c0efd5, and aidlc.config.json names it REVIEW.md@9
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T0-AIDLC-SYNC-SKILLS, T0-AIDLC-SYNC-LOOP-SKILL, T0-AIDLC-SYNC-UI-VERIFY, T0-AIDLC-SYNC-AGENTS]
 allow_paths:
