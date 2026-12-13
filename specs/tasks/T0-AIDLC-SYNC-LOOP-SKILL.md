@@ -114,3 +114,50 @@ The budget of 110 is at least 1.25 times that count. The card file does not coun
 - Assertion: `[DOD-PASS] three aidlc-loop files equal the aidlc templates at 72c0efd5`
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` from the worktree root on the candidate | exit 0, `[DOD-PASS] three aidlc-loop files equal the aidlc templates at 72c0efd5` |
+| A2 | `dod_command` on base b4c490d5, before the copy | exit 1, three lines: `[DOD-FAIL] .claude/skills/aidlc-loop/SKILL.md differs from its aidlc template at 72c0efd5`, the same for `arc.md` and for `card-loop.md` |
+| A3 | `git diff b4c490d5 -- .claude/skills/aidlc-loop/card-loop.md` | The BUILD section deletes "A diff over about 200 lines the card" and adds "A diff over about 150 lines outside" (reviewer-verified) |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on the candidate commit | SELFTEST-PENDING |
+
+Diff: 88 lines outside the card file (`git diff --numstat`: SKILL.md 10/9, arc.md 5/1, card-loop.md 33/30), within the budget of 110.
+
+Guard sweep (hygiene), in copies outside the repository, one mutant per copy:
+
+| Mutant | DoD result |
+|---|---|
+| unchanged copy | exit 0, `[DOD-PASS]` |
+| one character added to `SKILL.md` | exit 1, `[DOD-FAIL] .claude/skills/aidlc-loop/SKILL.md differs from its aidlc template at 72c0efd5` |
+| `arc.md` with CRLF line endings | exit 1, `[DOD-FAIL] .claude/skills/aidlc-loop/arc.md differs from its aidlc template at 72c0efd5` |
+| `card-loop.md` as on base | exit 1, `[DOD-FAIL] .claude/skills/aidlc-loop/card-loop.md differs from its aidlc template at 72c0efd5` |
+
+## PR summary
+
+### What
+The files `SKILL.md`, `arc.md` and `card-loop.md` of the skill `aidlc-loop` now equal the aidlc templates at commit 72c0efd5.
+
+### Why / Intent
+The installed copies were older template versions. The old `card-loop.md` stopped a card at about 200 lines and named the old RED command.
+
+### How / Behaviour
+The card copies the template bytes with `git show` in Git Bash. It writes no text of its own.
+
+### System impact
+Sessions that run the aidlc loop here read the new rules. The stop-and-ask limit is about 150 lines outside the card file.
+
+### Security
+No code, secret or permission changes. The change touches only three Markdown skill files.
+
+### Tests and review
+The DoD compares the SHA-256 of each file with its template. On base it failed for all three files. Three mutants each made it fail.
+
+### Risk
+Low. The text changes loop guidance only. The full local selftest result is in the card's Attempt evidence.
+
+### Ownership
+The aidlc loop owns these files. Template changes go to the AIDLC repository, not here.
+
+### Docs
+No other document changes. Plan `plans/aidlc-install-refresh.md` section 6 names the templates.
