@@ -206,13 +206,13 @@ components:
   inspection-capture-scaffold:
     compose: Scaffold
     codeName: InspectionCaptureScaffold
-    regions: [TOP_APP_BAR, MISSING_EVIDENCE_STRIP, ROOM_PROGRESS_STRIP, CONTENT, CAPTURE_ACTION_DOCK]
+    regions: [TOP_APP_BAR, MISSING_EVIDENCE_STRIP, ROOM_PROGRESS_STRIP, COMPARE_BAR, CONTENT, CAPTURE_ACTION_DOCK]
     bottomNavigation: hidden
     states: [READY, SAVING, SAVE_FAILED, RESTORED]
   camera-capture-scaffold:
     compose: Box
     codeName: CameraCaptureScaffold
-    regions: [LIVE_PREVIEW, TOP_CONTROLS, OVERLAY_CONTROL, SHUTTER, LAST_SHOT_PANEL]
+    regions: [LIVE_PREVIEW, EARLIER_PANES, TOP_CONTROLS, OVERLAY_CONTROL, SHUTTER, LAST_SHOT_PANEL]
     edgeToEdge: true
     states: [OPENING, PREVIEW_READY, CAPTURING, SAVING, RUN_COMPLETE, ERROR]
   modal-sheet:
@@ -590,6 +590,11 @@ components:
     compose: LazyRow
     codeName: HistoryEvidenceStrip
     states: [EMPTY, READY, SCROLLING, BASELINE_SELECTED, PREVIOUS_SELECTED, ARCHIVED]
+  compare-panes:
+    compose: Row or Column
+    codeName: ComparePanes
+    variants: [SIDE_BY_SIDE, STACKED]
+    states: [READY, NO_MATCH, NO_PHOTO, ARCHIVED, FAILED]
   review-gap-row:
     compose: ListItem
     codeName: ReviewGapRow
@@ -885,9 +890,9 @@ All app-bar titles are start-aligned. v1 has no centered-title variant, Home ico
 | `ROOT_STATIC` | `FieldLedgerTopAppBar` | None | Destination label | Maximum two contextual actions | In content or bottom dock |
 | `HUB_STATIC` | `FieldLedgerTopAppBar` | Back | Property short address | One direct action plus overflow | Primary property card |
 | `PUSH_DETAIL` | `FieldLedgerTopAppBar` | Back | Page label | One direct action plus overflow | In content |
-| `STREAM_CAPTURE` | `FieldLedgerTopAppBar` | Back, accessible label `Save and exit` | Current room | Overflow only | `CaptureActionDock` |
+| `STREAM_CAPTURE` | `FieldLedgerTopAppBar` | Back, accessible label `Save and exit` | Current room | `Compare` toggle while core lists an earlier inspection, then overflow | `CaptureActionDock` |
 | `FULLSCREEN_TASK` | `FieldLedgerTaskTopAppBar` | Cancel | Task label | None | `FieldLedgerBottomActionDock` |
-| `CAMERA_TASK` | No app bar | Overlay Close | None | Flash only during preview | Camera control region |
+| `CAMERA_TASK` | No app bar | Overlay Close | None | Flash, and `Compare` while core lists an earlier inspection, only during preview | Camera control region |
 | `MODAL_SHEET` | Sheet header | Close | Sheet label | None | Sheet content or fixed footer |
 | `ALERT_DIALOG` | No app bar | None | Start-aligned dialog title | None | Dialog action row |
 | `MODAL_DIALOG` | Dialog header | Close | Content label | Contextual action only | Dialog content |
@@ -991,6 +996,7 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Schedule due-property card | Property exists | Select Properties; replace its stack with `PROPERTIES_ROOT → PROPERTY_HUB(propertyId)`; then `PUSH` | Existing draft → `INSPECTION_CAPTURE`; no draft → `INSPECTION_SETUP` | Top-level crossfade, stack commit, then Push | Pop → target `PROPERTY_HUB`, then Properties root |
 | Setup `Start inspection` | Required fields valid | `REPLACE` setup entry | `INSPECTION_CAPTURE(inspectionId)` | Push visual | Save and exit → property primary card |
 | Room segment | Target room exists | No route; persist current room then select | Same `INSPECTION_CAPTURE` instance | `150ms` content crossfade | Focus selected room heading |
+| `Compare` toggle | Core lists at least one earlier inspection | No route; switch compare mode | Same `INSPECTION_CAPTURE` or `CAMERA_CAPTURE` instance | `150ms` content crossfade | Focus stays on the toggle |
 | `Take photo` | Camera permission granted and the target accepts a photo | `PUSH` | `CAMERA_CAPTURE(targetType,targetId)` | Camera fade | Close → the control that opened the camera |
 | `Photograph N items` | Photo policy `EVERY_RATED_ITEM`; camera permission granted; core lists at least one run item | `PUSH` | `CAMERA_CAPTURE(targetType,targetId)` on the first run item, as a photo run | Camera fade | Close or `Done` → `Photograph N items`, or the dock action when no run item remains |
 | Camera shutter | Camera state `PREVIEW_READY` | No route; save the photo, then show the last-shot panel | Same `CAMERA_CAPTURE` instance; in a photo run the next run item becomes the target after the confirmed save | None | Focus stays on the shutter |
@@ -1499,7 +1505,7 @@ Design portrait-first for a compact Android handset. Tablet and landscape optimi
 - Item cards reveal detail progressively: name, current status and the compact photo tile first; note, phrase, full photo tiles, and history controls only when relevant. Voice controls belong to product V2.
 - Leave enough bottom inset for system navigation and enough space above the action dock that the final card is not obscured.
 - Apply system-bar and gesture insets to app bars, camera controls, sheets, and the bottom dock. The last list item must scroll fully above the dock.
-- Compact width (`<600dp`) and medium width (`600–839dp`) are single-pane in v1. Expanded width constrains prose and forms to a `720dp` column. Reading order remains room then items at every width.
+- Compact width (`<600dp`) and medium width (`600–839dp`) are single-pane in v1. Expanded width constrains prose and forms to a `720dp` column. Reading order remains room then items at every width. Compare panes are photo regions inside one item card or the camera; they are not a second navigation pane.
 
 Core capture shape:
 
@@ -1520,7 +1526,7 @@ Core capture shape:
 └────────────────────────────┘
 ```
 
-The camera screen is the exception to the surface layout: the live preview fills the screen, with only capture-critical controls over it. Room panoramas may default to the history overlay; item photos do not. The overlay control, privacy flag, and shutter stay in the lower reach zone.
+The camera screen is the exception to the surface layout: the live preview fills the screen, with only capture-critical controls over it. With compare mode on, the earlier panes take one side of the screen and the live preview takes the rest. Room panoramas may default to the history overlay; item photos do not. The overlay control, privacy flag, and shutter stay in the lower reach zone.
 
 ## Elevation & Depth
 
@@ -1640,8 +1646,8 @@ Admission never overrides a stricter component contract: where a component row o
 | `app-shell` | top app bar, content, bottom navigation, overlay host | `ROOT / HUB / TRANSITIONING / RESTORED` | Exactly one root destination owns each back stack; overlays never replace saved route state | Root content is the traversal start; restore returns to its saved focus key | `Scaffold` |
 | `detail-scaffold` | top app bar, content, feedback host | `READY / LOADING / ERROR` | Bottom navigation stays hidden; loading preserves readable local content; error owns one recovery action | Back names the parent; error focus moves only after a failed action | `Scaffold` |
 | `task-scaffold` | task app bar, content, bottom action dock, feedback host | `CLEAN / DIRTY / COMMITTING / ERROR` | Dirty state survives recreation; committing rejects duplicate actions and disables Back only when replacement is unsafe | Heading precedes task fields; first invalid field receives focus after submit | `Scaffold` |
-| `inspection-capture-scaffold` | app bar, missing strip, room strip, item list, capture dock | `READY / SAVING / SAVE_FAILED / RESTORED` | Room changes cross a save barrier; failure retains edits and exposes Retry; restore returns to the exact item | Current room is announced once; stable room/item focus keys survive list changes | `Scaffold` |
-| `camera-capture-scaffold` | live preview, top controls, overlay, shutter, last-shot panel | `OPENING / PREVIEW_READY / CAPTURING / SAVING / RUN_COMPLETE / ERROR` | Preview is edge-to-edge; capture and save are single-flight; nothing advances before core confirms the save; a failed save keeps the target and the captured image and offers `Try again` or Import; an exit during a save waits for its result | Controls follow visual order; preview is not an unlabeled focus stop | `Box` |
+| `inspection-capture-scaffold` | app bar, missing strip, room strip, compare bar while compare mode is on, item list, capture dock | `READY / SAVING / SAVE_FAILED / RESTORED` | Room changes cross a save barrier; failure retains edits and exposes Retry; restore returns to the exact item | Current room is announced once; stable room/item focus keys survive list changes | `Scaffold` |
+| `camera-capture-scaffold` | live preview, earlier panes while compare mode is on, top controls, overlay, shutter, last-shot panel | `OPENING / PREVIEW_READY / CAPTURING / SAVING / RUN_COMPLETE / ERROR` | Preview is edge-to-edge; capture and save are single-flight; nothing advances before core confirms the save; a failed save keeps the target and the captured image and offers `Try again` or Import; an exit during a save waits for its result | Controls follow visual order; preview is not an unlabeled focus stop | `Box` |
 | `modal-sheet` | drag handle, header, content, optional footer | `OPENING / OPEN / COMMITTING / CLOSING` | One declared result closes the sheet; committing rejects duplicate actions; swipe and Close share cancellation output | `paneTitle` names the task; close restores the trigger focus key | `ModalBottomSheet` |
 | `alert-dialog` | title, concrete consequence, cancel, confirm | `OPEN / CONFIRMING / ERROR / CLOSED` | Scrim never dismisses; Cancel owns initial focus; error retains the dialog and exact recovery | `paneTitle` equals title; completion or cancel restores the trigger | `AlertDialog` |
 | `navigation-bar` | 3 destinations, icon, label, active indicator | `PROPERTIES / SCHEDULE / SETTINGS`; `ACTIVE / INACTIVE / DISABLED` | Exactly three labelled destinations; hidden on setup, capture, review, and camera routes | `selectableGroup()` + `isTraversalGroup=true`; no Role; selected destination exposes `selected=true`; Pop restores its prior focus key | `NavigationBar` |
@@ -1662,7 +1668,7 @@ Admission never overrides a stricter component contract: where a component row o
 | `button-secondary` | text label, optional leading icon | `ENABLED / PRESSED / FOCUSED / BUSY / DISABLED` | Used for reversible alternatives; Busy rejects duplicate activation without becoming the visual primary | Role `button`; label states the distinct alternative outcome | `FilledTonalButton` |
 | `button-destructive` | consequence verb, optional progress | `ENABLED / PRESSED / FOCUSED / BUSY / DISABLED` | Enabled only after impact preview and required confirmation; Busy cannot be cancelled when rollback is unsafe | Role `button`; label names the object affected and never uses generic `OK` | `Button` |
 | `icon-button` | 24dp symbol, opaque 48dp target, tooltip | `STANDARD / TONAL / CAMERA`; `ENABLED / PRESSED / FOCUSED / SELECTED / DISABLED` | Admitted by symbol-only chrome; the CAMERA variant never widens that admission to the camera components | Role `button`; accessible name is mandatory and selected state is explicit | `IconButton` |
-| `inspection-item-card` | 6dp rail, title, compact photo tile, prior evidence, status choices, note/photo actions | `DEFAULT / ATTENTION / READ_ONLY`; `COLLAPSED / EXPANDED / SAVE_FAILED`; machine `COLLAPSED / EXPANDED / FOCUSED / SAVE_FAILED` | `OK` remains compact; `ATTENTION` expands evidence controls; defects never auto-collapse or auto-advance | Card is a group; title is focus anchor; collapse returns focus to title | `Surface` |
+| `inspection-item-card` | 6dp rail, title, compact photo tile or compare panes, prior evidence, status choices, note/photo actions | `DEFAULT / ATTENTION / READ_ONLY`; `COLLAPSED / EXPANDED / SAVE_FAILED`; machine `COLLAPSED / EXPANDED / FOCUSED / SAVE_FAILED` | `OK` remains compact; `ATTENTION` expands evidence controls; defects never auto-collapse or auto-advance | Card is a group; title is focus anchor; collapse returns focus to title | `Surface` |
 | `evidence-rail` | `STATUS / PHOTO / NOTE` in fixed order | `COMPLETE / MISSING_REQUIRED / BLOCKED / OPTIONAL / NOT_APPLICABLE`; machine `READY / UPDATING` | Width `6dp`; gap `2dp`; state comes from core completeness only; optional and not-applicable share one declared segment color | Entire rail merges to one description; child segments are hidden from TalkBack | Custom `Layout` |
 | `status-choice` | icon, label, selected indicator | `OK / ATTENTION / CRITICAL / NOT_APPLICABLE`; interaction state axis; machine `UNSELECTED / SELECTED / PRESSED / FOCUSED / DISABLED` | Two equal-width primary choices show `OK` and `Needs attention`; detailed states open a visible sheet | Parent uses `selectableGroup`; each choice is a `radioButton` | `Surface` + `selectable` |
 | `input-field` | persistent label, value, helper/error, trailing action | `EMPTY / FOCUSED / FILLED / ERROR / DISABLED` | Validation runs on blur or submit; error remains below field until corrected | Error is polite live region; keyboard type comes from field metadata | `OutlinedTextField` |
@@ -1686,7 +1692,7 @@ Admission never overrides a stricter component contract: where a component row o
 
 | Component | Anatomy | Variants / states | Deterministic behaviour | Semantics and focus | Compose base |
 | --- | --- | --- | --- | --- | --- |
-| `camera-control` | 24dp icon, opaque 48dp target | `FLASH / OVERLAY / CLOSE / IMPORT`; `OFF / ON / PRESSED / FOCUSED / DISABLED` | Uses 64% black scrim and white icon on every frame | Label describes action and current state | `IconButton` |
+| `camera-control` | 24dp icon, opaque 48dp target | `FLASH / OVERLAY / COMPARE / CLOSE / IMPORT`; `OFF / ON / PRESSED / FOCUSED / DISABLED` | Uses 64% black scrim and white icon on every frame | Label describes action and current state | `IconButton` |
 | `camera-shutter` | outer 72dp circle, inner state mark | `READY / PRESSED / CAPTURING / DISABLED` | One activation per capture; Capturing blocks repeated taps without changing bounds | Role `button`; label `Take photo`; state announced once | Custom `Button` |
 | `camera-overlay-control` | thumbnail, on/off, opacity | `UNAVAILABLE / OFF / ON`; machine `UNAVAILABLE / OFF / ON / ADJUSTING / DISABLED` | Panorama default `ON` at 30%; item photo default `OFF`; overlay never enters output bytes | Switch state plus `Historical photo overlay, 30 percent` | `Switch` + slider |
 | `camera-last-shot` | thumbnail, target name, privacy action, `Retake`; for an item target also the recorded status and `Needs attention` | `HIDDEN / READY / FAILED` | Shows the photo of the last confirmed save and names its room or item; `FAILED` keeps the captured image and offers `Try again`; `Needs attention` and `Retake` act on the target of that photo only | One group after the shutter in focus order; a confirmed save announces `Photo added` once | `Surface` |
@@ -1710,7 +1716,7 @@ Search is conditional chrome: `search-field` appears only when a collection has 
 | Component | Anatomy | Variants / states | Deterministic behaviour | Semantics and focus | Compose base |
 | --- | --- | --- | --- | --- | --- |
 | `search-field` | search icon, query, clear, optional result count | collapsed/focused/query/no results; machine `COLLAPSED / FOCUSED / QUERY / NO_RESULTS / DISABLED` | Debounce affects filtering only, not visible typing; Clear restores the unfiltered list and heading | SearchBar supplies editable-text semantics; no Role; results count is a polite announcement after the query settles | `SearchBar` |
-| `filter-chip-group` | visible labelled chips, optional Clear | ready/filtered/focused/disabled | Multi-select only when filters are independent; single-select uses selected semantics | Group label names what is filtered; each chip announces selected state | `LazyRow` + `FilterChip` |
+| `filter-chip-group` | visible labelled chips, optional Clear | ready/filtered/focused/disabled | Multi-select only when filters are independent; single-select uses selected semantics; the comparison-date chips are a bounded selection of one or two, where a third selection clears the first-selected chip and the last selection cannot be cleared | Group label names what is filtered; each chip announces selected state | `LazyRow` + `FilterChip` |
 | `switch-row` | title, consequence/summary, switch | off/on/focused/disabled; machine `OFF / ON / PRESSED / FOCUSED / DISABLED` | Entire row toggles once; use only for immediate reversible preferences, never a destructive action | Role `switch`; label includes current state and consequence | `ListItem` + `Switch` |
 | `checkbox-row` | checkbox, full label, optional helper | unchecked/checked/indeterminate/error; machine `UNCHECKED / CHECKED / INDETERMINATE / FOCUSED / DISABLED` | Used for independent acknowledgements or inclusion choices; label tap changes only this value | Role `checkbox`; error is linked to the group summary | `Checkbox` |
 | `radio-group` | group label, options, helper/error | selected/unselected/error/disabled | Used for one choice from a short vertical set; no option is preselected when a conscious decision is required | `selectableGroup`; each option is a radio button | `Column` |
@@ -1741,6 +1747,7 @@ Use skeletons only when the shape of delayed external/provider content is known.
 | Component | Anatomy | Variants / states | Deterministic behaviour | Semantics and focus | Compose base |
 | --- | --- | --- | --- | --- | --- |
 | `history-evidence-strip` | date/status, note excerpt, thumbnail, previous/baseline marker, visible previous/next controls | empty/ready/baseline/previous/archived; machine `EMPTY / READY / SCROLLING / BASELINE_SELECTED / PREVIOUS_SELECTED / ARCHIVED` | Newest relevant record starts selected; Exit defaults to tenancy baseline; horizontal swipe always has visible controls; an archived record names its archived state | `Modifier.semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = itemCount) }`; no Role; every record announces its relation, and selected evidence also announces its absolute date | `LazyRow` |
+| `compare-panes` | one or two earlier panes, each with a reduced preview, the full absolute date and a relation label, then the new pane | `SIDE_BY_SIDE / STACKED`; each earlier pane `READY / NO_MATCH / NO_PHOTO / ARCHIVED / FAILED` | Earlier panes follow the selection order; a ready pane opens the full photo in `MEDIA_PREVIEW`; an archived pane names its archived state and a failed pane names its cause; the new pane keeps every `photo-evidence-tile` rule and the evidence actions of the card state | One traversal group; each earlier pane is one node that announces target, relation, absolute date and state | `Row` or `Column` |
 | `review-gap-row` | room/item, exact missing evidence, `Fix` | missing status/photo/note/blocked/fixing; machine `MISSING_STATUS / MISSING_PHOTO / MISSING_NOTE / BLOCKED / FIXING` | Ordered by room → item sort → evidence type; Fix returns to the exact control and does not mark completion | One button node; label includes missing requirement | `ListItem` |
 | `summary-stat` | decision number, full label, status icon for every non-neutral state | neutral/complete/attention/blocked | Used only for evidence totals and required decisions, never vanity metrics or charts | Number, label and every non-neutral state merge into one phrase | `Column` |
 | `evidence-grid` | 4:3 tiles, add/import affordance, selection summary | empty/ready/selection/archived/loading | Uses adaptive columns with minimum `144dp`; ordering is capture time then stable ID; selection never hides privacy/source metadata | `Modifier.semantics { collectionInfo = CollectionInfo(rowCount = resolvedRowCount, columnCount = resolvedColumnCount) }`; no Role; grid position is secondary to meaningful tile description | `LazyVerticalGrid` |
@@ -1784,7 +1791,7 @@ If a state cannot occur, the page contract marks it `NOT_APPLICABLE` with the in
 
 ### App bars and progress
 
-Outside capture, labelled bottom navigation contains `Properties`, `Schedule`, and `Settings`; the selected destination uses a filled Material symbol and the others use the matching outlined form. Inside capture, the top app bar names the property and room and exposes Back plus one overflow menu. The missing-evidence strip sits immediately below it whenever work remains. Its copy names the exact next gap, for example `2 photos and 1 note still needed`; tapping moves focus to the next missing item.
+Outside capture, labelled bottom navigation contains `Properties`, `Schedule`, and `Settings`; the selected destination uses a filled Material symbol and the others use the matching outlined form. Inside capture, the top app bar names the property and room and exposes Back, the `Compare` toggle while core lists an earlier inspection, and one overflow menu. The missing-evidence strip sits immediately below it whenever work remains. Its copy names the exact next gap, for example `2 photos and 1 note still needed`; tapping moves focus to the next missing item.
 
 Room navigation is a horizontally scrollable row of labelled progress segments. Each room shows name plus completion count. Visible previous/next controls and the bottom dock provide alternatives to swiping; do not reduce rooms to unlabeled dots or make a gesture the only route.
 
@@ -1815,6 +1822,8 @@ Status changes follow a preservation rule: changing `Needs attention` to `OK` or
 The photo policy of the inspection decides which photo tile is required. Under `EVERY_RATED_ITEM`, the default policy, core reports a photo gap for each recorded, applicable item without a photo, also when it is rated `OK`; the tile then shows `EMPTY_REQUIRED` and the missing-evidence sentence of the card reads `Photo needed`. Under `ADVERSE_ONLY`, only an adverse item reports a photo gap. An item that is not rated reports no gap under either policy. A tile shows `EMPTY_REQUIRED` only where core reports a photo gap; every other empty tile shows `EMPTY_OPTIONAL`. An item whose photo is the room photo shows that photo in its tile, labelled `Room photo`, or the missing room photo; it never shows an item-photo requirement. A compact tile keeps the state mark, the privacy state and the archived state of the full tile; source and capture time stay in its accessible description and in `MEDIA_PREVIEW`. An editable empty tile opens the camera for its evidence target: the room for a `ROOM_PANORAMA` item, otherwise the item. A filled tile opens `MEDIA_PREVIEW`. A `READ_ONLY` tile offers no capture and no import. `Mark remaining items OK` is offered only under `ADVERSE_ONLY`.
 
 Under `EVERY_RATED_ITEM` the place of the bulk action holds `Photograph {N} items`, which starts the photo run. `{N}` is the number of run items that core lists for the room.
+
+The photo placements above apply while compare mode is off. While compare mode is on, every content state uses `compare-panes` under the title; its new pane takes the place of the ordinary photo tile and keeps the evidence actions of that state. `SAVE_FAILED` keeps the active layout.
 
 At widths where two 56dp choices cannot fit their full labels, they stack vertically instead of abbreviating. No card fixes its height; at 200% text the title, status, and exact missing reason wrap in full.
 
@@ -1849,6 +1858,22 @@ Activity recreation in the same process keeps the single-flight save, the captur
 The shutter remains operable with TalkBack and hardware volume keys where platform behaviour permits. Flash, overlay, privacy, and close controls sit on opaque scrims and never depend on the preview image for contrast. Rotation or camera failure preserves the inspection item and offers a specific retry or import fallback.
 
 `privacy_flag` means **the photo contains tenant belongings**. It is an evidence classification, not a generic “hide this photo” preference. The capture and photo-tile label is therefore `Contains tenant belongings`; when on, supporting copy reads `Excluded from landlord and tenant reports by default`. Export includes it only after an explicit override; capture UI never implies that toggling the flag deletes, encrypts, or hides local evidence.
+
+### Compare mode
+
+Compare mode shows earlier photos of the same room or item beside the new photo. It is manual: the app marks no difference and aligns no photo.
+
+- **Switch.** One `Compare` toggle sits in the capture top app bar and on the camera. It appears only while core lists at least one earlier inspection for the current inspection. In the bar it is an `icon-button` under the symbol-only chrome rules; on the camera it is the `COMPARE` variant of `camera-control`. Both use the Material Symbols `compare` glyph. Its accessible name and its tooltip read `Compare with earlier photos`, and it announces `on` or `off` as its selected state, which does not depend on color.
+- **Earlier inspections.** Core lists them: the finalized inspections of the same property that are scheduled before the current inspection. The list is not limited to one inspection type or one tenancy. The UI never builds this list from the `Past inspections` of the property hub.
+- **Compare bar.** While the mode is on, a bar under the room strip holds one chip for each earlier inspection, labelled with its absolute date, and the layout choice `Side by side` or `Stacked`. One or two chips are selected. A third selection clears the chip that was selected first; the last selected chip cannot be cleared.
+- **First selection.** An Exit inspection starts on the baseline that core names, when that baseline is in the list. Every other inspection starts on the newest earlier inspection. An Exit inspection without such a baseline also starts on the newest one, and the bar then reads `No baseline for this tenancy`.
+- **Panes.** `compare-panes` fills a full-width evidence region under the title of every item card and takes the place of the compact photo tile: one earlier pane for each selected inspection in selection order, then the new pane, which is the photo tile of the item. `SIDE_BY_SIDE` puts the earlier panes left of the new pane; `STACKED` puts them above it. On the camera the earlier panes sit beside or above the live preview in the same way.
+- **Pairing.** For a room-photo target, core pairs rooms by room key and instance number and returns the room photo of the selected inspection. For an item target, core also matches the item stable ID and names one photo for each pane; an item whose photo is the room photo uses the photo of its paired room. The other photos of that target stay reachable through `MEDIA_PREVIEW`. The UI never pairs by name or position and never invents an item association.
+- **Outcomes.** An earlier pane states exactly one of: the photo; `No matching item` or `No matching room`; `No earlier photo for this item` or `No earlier photo for this room`; archived; failed to load.
+- **Labels.** Each earlier pane shows its absolute date in full. It reads `Previous` or `Baseline` only where core names that relation, and `Earlier` otherwise. Privacy and archived states show as on a photo tile.
+- **Overlay.** With compare mode on, the ghost overlay uses only the ready photo that the first-selected inspection has for the current target, and names its date. A changed selection or target changes the overlay photo at once. When that pane has no ready photo, the overlay clears and states the reason; it never takes the photo of another inspection.
+- **State.** The mode starts off and the layout starts `Side by side`, unless a stored default says otherwise. Mode, layout and selection belong to the capture route and are restored with it. A restored selection keeps only the inspections that core still lists; when none of them remains and the list is not empty, the first-selection rule applies again. When core lists none, the mode turns off and the stored default stays. Compare state never changes a saved status, note or photo.
+- **Reflow.** At 200% text and with two earlier panes, every date wraps in full and `SIDE_BY_SIDE` may stack. No pane hides the shutter, `Retake` or a date.
 
 ### Product language contract
 

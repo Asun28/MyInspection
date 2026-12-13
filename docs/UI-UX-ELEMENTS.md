@@ -36,7 +36,7 @@
 
 ### 2.4 巡检、证据与媒体
 
-`room-progress-strip`、`room-progress-segment`、`missing-evidence-strip`、`inspection-item-card`、`evidence-rail`、`photo-evidence-tile`、`evidence-grid`、`history-evidence-strip`、`review-gap-row`、`phrase-sheet`、`media-source-sheet`、`media-assignment-row`、`audio-evidence-control`、`media-preview`、`camera-control`、`camera-shutter`、`camera-overlay-control`、`camera-last-shot`、`privacy-action`。
+`room-progress-strip`、`room-progress-segment`、`missing-evidence-strip`、`inspection-item-card`、`evidence-rail`、`photo-evidence-tile`、`evidence-grid`、`history-evidence-strip`、`compare-panes`、`review-gap-row`、`phrase-sheet`、`media-source-sheet`、`media-assignment-row`、`audio-evidence-control`、`media-preview`、`camera-control`、`camera-shutter`、`camera-overlay-control`、`camera-last-shot`、`privacy-action`。
 
 ### 2.5 长任务、安全与外部边界
 
@@ -53,7 +53,7 @@
 | `SETTINGS_ROOT` | 管理本地数据、安全和偏好 | `app-shell`, `top-app-bar`, `navigation-bar`, `section-header`, `settings-row`, `state-badge` | `feedback-banner`; Danger zone 必须在末尾且使用 `DANGER` header/row | Shared settings shell |
 | `PROPERTY_HUB` | 围绕一个物业做下一项工作 | `app-shell`, `top-app-bar`, `property-summary-card`, `summary-stat`, `section-header`, `result-list-row`, `metadata-row` | `compliance-block`, `backup-health-card`, `notice-delivery-row`, `empty-state-panel`, `feedback-banner` | `T2-CAPTURE-UI` |
 | `INSPECTION_SETUP` | 以最少步骤建立有效巡检 | `task-scaffold`, `radio-group` 或 `segmented-control`, `date-time-field`, `choice-field`, `input-field`, `bottom-action-dock` | `validation-summary`, `compliance-block`, `recovery-panel` | `T2-CAPTURE-UI` |
-| `INSPECTION_CAPTURE` | 在当前房间完成证据 | `inspection-capture-scaffold`, `top-app-bar`, `missing-evidence-strip`, `room-progress-strip`, `room-progress-segment`, `inspection-item-card`, `evidence-rail`, `status-choice`, `photo-evidence-tile`, `save-status`, `bottom-action-dock` | `history-evidence-strip`, `phrase-sheet`, `media-source-sheet`, `feedback-banner`, `recovery-panel`, `undo-snackbar` | `T2-CAPTURE-UI` |
+| `INSPECTION_CAPTURE` | 在当前房间完成证据 | `inspection-capture-scaffold`, `top-app-bar`, `missing-evidence-strip`, `room-progress-strip`, `room-progress-segment`, `inspection-item-card`, `evidence-rail`, `status-choice`, `photo-evidence-tile`, `save-status`, `bottom-action-dock` | `history-evidence-strip`, `compare-panes`, `filter-chip-group`, `segmented-control`, `phrase-sheet`, `media-source-sheet`, `feedback-banner`, `recovery-panel`, `undo-snackbar` | `T2-CAPTURE-UI` |
 | `INSPECTION_REVIEW` | 找齐缺失证据并安全 finalize | `task-scaffold`, `summary-stat`, `section-header`, `review-gap-row`, `bottom-action-dock` | 完整时显示证据摘要；缺失时显示 `review-gap-row`; finalize 使用 `confirmation-dialog`; 失败使用 `feedback-banner` | `T2-CAPTURE-UI` / `T3-FINALIZE` |
 | `REPORT_IMPORT` | 审核 Routine DOCX 并创建可编辑草稿 | `task-scaffold`, `task-stepper`, `choice-field`, `date-time-field`, `metadata-row`, `preflight-summary`, `disclosure-list`, `import-mapping-summary`, `import-mapping-row`, `bottom-action-dock` | `evidence-grid`, `media-preview`, `validation-summary`, `task-progress-card`, `recovery-panel`; 有 active draft 或任一 blocker 时不可提交 | `T3-REPORT-IMPORT-UI` |
 | `REPORT_EXPORT` | 选择受众/格式并生成一致报告 | `task-scaffold`, `radio-group`, `segmented-control`, `disclosure-list`, `share-boundary-callout`, `bottom-action-dock` | PDF 默认并显示质量选择；HTML 不显示质量；另有 `remediation-suggestion-card`（房东版）, `task-progress-card`, `verification-receipt`, `recovery-panel` | `T3-REPORT-EXPORT-UI` |
@@ -69,7 +69,7 @@
 | `LOCAL_DATA_ERASURE` | 理解影响并物理清除 app 本地数据 | `task-scaffold`, `preflight-summary`, `disclosure-list`, `confirmation-input`, `bottom-action-dock` | `backup-health-card`, `task-progress-card`, `recovery-panel`; 执行中不显示旧业务内容 | `T5-LOCAL-DATA-ERASURE` |
 | `REMEDIATION_SETTINGS` | 配置可选 provider，不影响离线主流程 | `detail-scaffold`, `secure-input-field`, `settings-row`, `disclosure-list` | `task-progress-card`, `recovery-panel`, `verification-receipt` | `T7-REMEDIATION` |
 | `COMPLIANCE_RULES_SETTINGS` | 预检并激活可信规则文件，无关闭规则开关 | `detail-scaffold`, `settings-row`, `metadata-row`, `preflight-summary`, `disclosure-list` | `confirmation-dialog`, `task-progress-card`, `recovery-panel`, `feedback-banner`; 系统 RULE_FILE_PICKER | `T4-COMPLIANCE-OVERRIDE-IMPORT`（前置信任决策卡） |
-| `CAMERA_CAPTURE` | 高对比、单手取证 | `camera-capture-scaffold`, `camera-control`, `camera-shutter`, `camera-last-shot` | `camera-overlay-control`, `privacy-action`, `recovery-panel`; Import 始终是权限/相机失败的可用替代（平台允许时） | `T2-CAPTURE-UI` |
+| `CAMERA_CAPTURE` | 高对比、单手取证 | `camera-capture-scaffold`, `camera-control`, `camera-shutter`, `camera-last-shot` | `camera-overlay-control`, `compare-panes`, `privacy-action`, `recovery-panel`; Import 始终是权限/相机失败的可用替代（平台允许时） | `T2-CAPTURE-UI` |
 
 `REPORT_IMPORT` 的固定阶段词汇是 `Details → Choose file → Scan → Match → Review → Create draft`。`Details` 必须由用户选择/确认 tenancy 和 report date，并把 current Routine template 显示为只读 metadata；缺失或无效值在相邻字段内阻塞提交并接收焦点。`MATCHED` 与 `ACTION_REQUIRED` 都是 blocker；只有显式确认后的 `CONFIRMED` 和带理由的 `EXCLUDED` 是 terminal。活进程内的界面重建保留当前阶段/行/焦点；进程死亡则清 staging/source grant/manifest/mapping，保留已确认 Details 并回到 `Choose file` 聚焦文件动作。若原子 draft 事务已提交，则改为验证 receipt/media 后进入普通 Capture/Review。
 
@@ -121,7 +121,7 @@
 4. 字体：200% 时完整换行，底部操作垂直增长；日期、状态、错误、缺失原因不可省略号截断。
 5. 主题：Light/Dark 使用同一语义 token；隐私、警告、错误、完成状态不以颜色单独承载；省略可见文字的控件按 `context/DESIGN.md` 的 symbol-only chrome 准入。
 6. 动效：Reduce Motion 下取消位移、缩放、脉冲和重复动画，只保留最多 100ms 淡入淡出及静态状态变化。
-7. 方向/尺寸（compact / medium / expanded）：Compact/Medium 保持单列；Expanded 内容最大 720dp；横屏时 Back、主要状态、快门和确认操作不可被遮挡。
+7. 方向/尺寸（compact / medium / expanded）：Compact/Medium 保持单列（对比窗格是单个项目卡片或相机内的照片区域，不算第二列）；Expanded 内容最大 720dp；横屏时 Back、主要状态、快门和确认操作不可被遮挡。
 8. 系统区域：状态栏、手势导航、IME、安全绘制区域只由最外层容器消费一次；最后一项可滚到固定 dock 上方。
 
 ## 7. 明确排除的 Elements
