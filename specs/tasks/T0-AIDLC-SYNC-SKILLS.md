@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-SYNC-SKILLS
 title: The diagnose, secure-api-review and tdd skills equal the aidlc templates at 72c0efd5
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T0-AIDLC-SYNC-LOOP-SKILL, T0-AIDLC-SYNC-UI-VERIFY, T0-AIDLC-SYNC-REVIEW-POLICY]
 allow_paths:
