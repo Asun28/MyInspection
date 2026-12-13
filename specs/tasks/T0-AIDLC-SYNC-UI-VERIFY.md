@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-SYNC-UI-VERIFY
 title: The ui-verify skill equals the aidlc template at 72c0efd5
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T0-AIDLC-SYNC-SKILLS, T0-AIDLC-SYNC-LOOP-SKILL, T0-AIDLC-SYNC-REVIEW-POLICY, T0-AIDLC-SYNC-AGENTS]
 allow_paths:
