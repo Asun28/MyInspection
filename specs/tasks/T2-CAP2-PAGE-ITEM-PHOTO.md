@@ -283,3 +283,17 @@ The budget of 50 is at least 1.25 times that count. The card file does not count
 - The DoD also compares the photo policy paragraph of DESIGN.md with its registered text by SHA-256 (`80f955583efbe66e1ee4a372085280281cbbb850e375599de78f07052f8762be`). The text is the lines of `context/DESIGN.md` from the line that starts with `The photo policy of the inspection decides which photo tile is required.` alone, with LF line ends.
 
 ## Attempt evidence
+
+### A1 owner approval (recorded before the first edit of context/DESIGN.md)
+Session: 462b5ede-134c-4cb5-9979-2899f1eac675. Time of the answers: 2026-12-13T10:11:29Z.
+Before asking, the session pointed the owner to prototype v3 (`_local/prototype/myinspection-v1-prototype.html`) and to the section Replacement text.
+Source record: `_local/lanes/T2-CAP2-PAGE-ITEM-PHOTO/owner-answers-A1.md` in the main checkout (gitignored).
+
+| # | Question as asked | Owner's answer (owner's words) |
+|---|---|---|
+| 1 | "do collapsed item states show a compact title-row photo tile, while ATTENTION_EXPANDED shows full photo tiles?" | "Yes, as drafted" |
+| 2 | "does tapping a filled photo tile open its preview, rather than immediately retaking it (prototype v3 retakes on tap)?" | "Yes, open preview" |
+| 3 | "do the two item status buttons stay `OK` and `Needs attention`?" | "Yes, keep both" |
+| 4 | "is `Mark {N} remaining items OK` offered only when the inspection's photo policy is `Issues only` (ADVERSE_ONLY)?" | "Yes, ADVERSE_ONLY only" |
+
+No answer changes a rule of the card, so no amendment is needed.
