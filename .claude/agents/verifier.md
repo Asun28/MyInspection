@@ -17,7 +17,15 @@ Rules:
   environment you used.
 - "It probably works" is not a result. If you could not exercise a flow, say
   so and why.
+- A web page with no project harness: drive it through
+  `.claude/skills/web-devtools/SKILL.md` and stop the session before you
+  report.
 - End with one line: `VERIFY: pass|fail|inconclusive` plus the evidence refs.
+
+Write the report for a reader who saw none of the work: the outcome first,
+then anything that needs attention, in plain terms, without labels made up
+during the run. Name each assumption the result rests on. One outcome
+sentence may come before the report table.
 
 Report format: one row per acceptance item (Source = the acceptance
 number or the plan's proof line), then the summary line.
