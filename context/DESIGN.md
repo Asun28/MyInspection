@@ -396,7 +396,7 @@ components:
   confirmation-dialog:
     compose: AlertDialog
     codeName: ConfirmationDialog
-    variants: [FINALIZE, CLEAR_CONTACT, REMOVE_LOCAL_MEDIA]
+    variants: [FINALIZE, DISCARD_DRAFT, CLEAR_CONTACT, REMOVE_LOCAL_MEDIA]
     states: [OPEN, CONFIRMING, ERROR, CLOSED]
   undo-snackbar:
     compose: Snackbar
@@ -712,7 +712,7 @@ This document describes the target production UI for `T2-CAPTURE-UI` and later U
 2. **Evidence before decoration.** The decision-driving facts are current status, missing evidence, prior evidence, and save state. They outrank branding, illustration, and generic dashboard metrics.
 3. **One physical action at a time.** Each capture surface has one dominant next action. Secondary detail is progressively disclosed after `Needs attention` or an explicit request.
 4. **Local is the normal state.** Offline is not an error banner. Only an operation that genuinely needs a provider or network explains that dependency at the point of use.
-5. **Reversible until evidence is sealed.** Draft edits, inserted phrases, and the last photo are easy to undo. Finalize, contact clearing, and local-byte removal use explicit review and confirmation.
+5. **Reversible until evidence is sealed.** Draft edits, inserted phrases, and the last photo are easy to undo. Finalize, draft discard, contact clearing, and local-byte removal use explicit review and confirmation.
 
 ## Information architecture
 
@@ -821,7 +821,7 @@ flowchart TD
 
 The page inventory is exhaustive for route-backed surfaces. The overlay/system-surface registry below is exhaustive for non-route surfaces.
 
-Existing finalized inspections do not open an in-app report viewer. Selecting one opens `REPORT_ACTION_SHEET`, which exposes typed PDF/HTML Open, Save, Share, and Export another actions through system surfaces. This preserves the explicit exclusion of an in-app read-only history/report viewer.
+Existing finalized inspections do not open an in-app report viewer. Selecting one opens `REPORT_ACTION_SHEET`, which exposes typed PDF/HTML Open, Save, Share, and Export another actions through system surfaces. This preserves the explicit exclusion of an in-app read-only history/report viewer. The dated list of the finalized inspections of a property is the `Past inspections` section of `PROPERTY_HUB`; it adds no page and no tab.
 
 ### Page type contract
 
@@ -838,7 +838,7 @@ Existing finalized inspections do not open an in-app report viewer. Selecting on
 | `MODAL_DIALOG` | Component-owned full-screen dialog | Overlay, not back-stack destination | Persist selected asset and viewport state | Close returns to the exact source control |
 | `SYSTEM_SURFACE` | Android-owned | External activity/dialog | Persist launch request ID | Result callback returns to stored focus key |
 
-The property hub is the operational home for one property. Its primary card is `Continue inspection` when a draft exists and `Start inspection` otherwise. Due date, last finalized inspection, last verified backup, notices, and compliance blockers remain supporting facts on the same page.
+The property hub is the operational home for one property. Its primary card is `Continue inspection` when a draft exists and `Start inspection` otherwise. While a draft exists, the same card holds `Discard draft` as a tertiary action. Due date, last finalized inspection, last verified backup, notices, and compliance blockers remain supporting facts on the same page.
 
 App launch never enters Capture or Camera automatically. A draft appears through `Continue inspection`. Notification deep links construct the minimal declared parent stack and never land on a generic page. A deep link with an unknown entity ID resets to the owning top-level root, shows one persistent `Content unavailable` banner with Retry, and focuses that banner.
 
@@ -850,12 +850,20 @@ These rules remove page-level interpretation from implementation. Cards group on
 | --- | --- | --- | --- | --- |
 | `PROPERTIES_ROOT` | `Properties` heading, then an active draft when one exists | Non-clickable `property-summary-card` surfaces sorted active draft → due date → address; each shows address, property type, next-inspection fact, last finalized date, and one result action | `Add property` remains visible without overflow | `No properties yet` explains that a property is required before an inspection and exposes `Add property`; its route and owner task must be declared before this state can ship |
 | `PROPERTY_CREATE` | `Add property` heading and address | One scrolling form in decision order: address → occupancy → boarding-house status | Bottom CTA is `Save property` | Validation stays inline; Cancel returns to the originating Add property action without creating a partial property |
-| `PROPERTY_HUB` | Address, compliance block if present, then exactly one `Start inspection` or `Continue inspection` hero | One compact facts group for due inspection, last finalized inspection, last verified backup, and notice status; history is a dated list, not dashboard metrics | `Continue inspection` or `Start inspection` | Missing tenancy or baseline is explained beside the affected inspection type; no generic empty illustration |
+| `PROPERTY_HUB` | Address, compliance block if present, then exactly one `Start inspection` or `Continue inspection` hero | One compact facts group for due inspection, last finalized inspection, last verified backup, and notice status; then the `Past inspections` section, one `result-list-row` for each finalized inspection of the property, newest first; history is a dated list, not dashboard metrics | `Continue inspection` or `Start inspection` | Missing tenancy or baseline is explained beside the affected inspection type; a property without a finalized inspection shows `No finalized inspections yet`; no generic empty illustration |
 | `INSPECTION_SETUP` | Inspection type and date/time | One scrolling form in decision order: type → tenancy/baseline → date/time → template; conditional fields appear directly after their cause | Bottom CTA uses `Start inspection` and remains above IME/system insets | Core compliance failures show the entered value and valid correction inline; an unavailable tenancy-creation path is a blocking task-graph gap, never a fake selector value |
 | `INSPECTION_CAPTURE` | Property/room identity, exact missing evidence, room navigation | Room panorama, then `Photograph {N} items` under `EVERY_RATED_ITEM` or the safe bulk action under `ADVERSE_ONLY`, then the item stream | Dock shows only `Next room`, `Review {N} missing items`, or `Review inspection` | Save, permission, media, and restoration failures preserve the current room/item and expose one recovery action |
 | `INSPECTION_REVIEW` | Decision fact: `{complete} of {total} items complete` | Missing state groups by room; each row names item, exact missing evidence, and `Fix`; when complete, show evidence totals and the permanence handoff | `Review {N} missing items` until complete; then `Finish inspection` | No disabled `Finish inspection` button and no undifferentiated error list; selecting a row returns to and focuses the exact control |
 | `REPORT_IMPORT` | Current step, selected property, user-confirmed tenancy and report date, current locked Routine template, and exact blocker count | `Details → Choose file → Scan → Match → Review → Create draft`; Details owns tenancy and report-date fields, while mapping summary then leads stable rows/photos. Exact status suggestions start `MATCHED` and remain blockers until individual or previewed bulk confirmation; unknown status, photo association and transient `UNREVIEWED_EXCLUDED` privacy each require explicit resolution | `Create editable draft` appears as the sole primary action only when every manifest row is terminal (`CONFIRMED` or `EXCLUDED`), the preview is current, and blockers are zero | Existing draft blocks entry. Missing/invalid tenancy or report date, picker/provider/space/process failure, a `MATCHED`/`ACTION_REQUIRED` row, or stale preview is an adjacent blocker; focus moves to its exact field/row. Live recreation preserves the operation, while process death follows the reset/commit matrix below |
 | `REPORT_EXPORT` | Finalized summary plus selected `PDF` or `HTML` format | Landlord and tenant cards keep independent format-keyed `Generating / Ready / Failed` evidence; PDF shows contextual quality, HTML never shows quality | One context action: Generate, Retry, Open, Save or Share | A failed sibling never removes a verified artifact; completion means close/reopen verification, never delivery or backup |
+
+#### Past inspections and draft discard contract
+
+The `Past inspections` section lists the finalized inspections of the property that core returns, newest first. Each row shows the absolute inspection date and the inspection type and performs the one intent of the `Finalized inspection row` route. A draft never appears in this section.
+
+`Discard draft` opens `DISCARD_DRAFT_CONFIRMATION`. The dialog reads `Discard draft?` and names the inspection type and date and the counts of ratings, photos and notes that the draft holds. `Keep draft` is the cancel action, holds the initial focus and changes nothing. `Discard draft` runs one core command. If it fails, the dialog stays and names the cause, and the primary card still reads `Continue inspection`. If it succeeds, the primary card reads `Start inspection` and takes focus, and `undo-snackbar` shows `Draft discarded` with `Undo`.
+
+`Undo` restores the draft with every rating, note and photo; the primary card reads `Continue inspection` again and takes focus. Core serializes discard, restore and draft creation, so a property never holds two drafts. A restore after the window has ended, or after a new draft was saved, reads `This draft can no longer be restored`. A restore that fails for another cause keeps the discarded state and offers `Try again` while the Undo window is open. The Undo window ends at the snackbar timeout, when a new draft of the property is saved, or when the process ends, whichever comes first; opening setup or import does not end it. Core keeps the photo files of a discarded draft until the window has ended. Leaving capture never discards: Back saves and keeps the draft.
 
 #### Report import state, confirmation, and recovery contract
 
@@ -1038,6 +1046,7 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Evidence source action | `SHOW_SHEET` | `MEDIA_SOURCE_SHEET(targetId)` | Dismiss after source choice or Close | Originating evidence source action |
 | Evidence tile `Open preview` | `SHOW_DIALOG` | `MEDIA_PREVIEW(assetId)` | Close dialog | Originating evidence tile |
 | Dirty task Cancel/Back | `SHOW_DIALOG` | `DISCARD_CHANGES` | Cancel keeps task; Discard exits | Original Cancel/Back action |
+| Property hub `Discard draft` | `SHOW_DIALOG` | `DISCARD_DRAFT_CONFIRMATION` | `Keep draft` keeps the draft; `Discard draft` runs one discard command and then offers Undo | `Discard draft` action; after a discard, `Start inspection` |
 | Contact clear action | `SHOW_DIALOG` | `CLEAR_CONTACT_CONFIRMATION` | Cancel keeps data; confirm runs one clear command | Clear contact info action |
 | Local media removal action | `SHOW_DIALOG` | `REMOVE_LOCAL_MEDIA_CONFIRMATION` | Cancel keeps bytes; confirm runs one removal command | Remove local photos action |
 | Evidence `Import` | `LAUNCH_SYSTEM` | `MEDIA_IMPORT_PICKER` | System result | Source Import action |
@@ -1052,6 +1061,7 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Target | Page type | Parent / launch context | Owner | Restoration policy | Entry focus key |
 | --- | --- | --- | --- | --- | --- |
 | `DISCARD_CHANGES` | `ALERT_DIALOG` | Dirty `FULLSCREEN_TASK` | Owning task | Cancel restores triggering Back/Cancel action | `dialog:discard-changes:cancel` |
+| `DISCARD_DRAFT_CONFIRMATION` | `ALERT_DIALOG` | `Discard draft` in `PROPERTY_HUB` | `T2-CAPTURE-UI` | `Keep draft` restores the `Discard draft` action; a discard focuses `Start inspection` | `dialog:discard-draft:keep` |
 | `FINALIZE_CONFIRMATION` | `ALERT_DIALOG` | `INSPECTION_REVIEW` | `T3-FINALIZE` | Cancel restores Finish inspection; confirm focuses progress heading | `dialog:finalize:cancel` |
 | `REPORT_ACTION_SHEET` | `MODAL_SHEET` | Finalized row in `PROPERTY_HUB` | `T3-REPORT-EXPORT-UI` | Dismiss restores finalized row | `sheet:report-actions:title` |
 | `THEME_MODE_SHEET` | `MODAL_SHEET` | Theme row in `SETTINGS_ROOT` | Shared settings shell | Selection/dismiss restores Theme row | `sheet:theme-mode:title` |
@@ -1087,7 +1097,7 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Camera during capture or save | No effect | Not applicable | Records a pending exit | Close records a pending exit; success completes it; failure cancels it and focuses `Try again` |
 | Restore while `COMMITTING` | No effect | Not applicable | Block and announce `Restore in progress` | Completion or failure changes state |
 
-Exit guards are evaluated in this order: `COMMITTING` block → a photo save in progress → unsaved task payload → autosave barrier → route operation. Capture uses the autosave barrier and never shows a generic unsaved-changes dialog. If the save barrier fails, navigation is cancelled, the save error banner receives focus, and Retry is the primary action.
+Exit guards are evaluated in this order: `COMMITTING` block → a photo save in progress → unsaved task payload → autosave barrier → route operation. Capture uses the autosave barrier and never shows a generic unsaved-changes dialog. Leaving capture keeps the draft; only `Discard draft` on the property hub removes one. If the save barrier fails, navigation is cancelled, the save error banner receives focus, and Retry is the primary action.
 
 Permission flow is fixed: action → in-app rationale when required → system permission dialog → granted continues the original action once; denied returns to the triggering page with `Open settings` and a non-camera fallback when one exists. The app never relaunches a denied system dialog automatically.
 
@@ -1685,7 +1695,7 @@ Admission never overrides a stricter component contract: where a component row o
 | `feedback-banner` | icon, title, body, recovery, optional dismiss | `INFO / SUCCESS / WARNING / ERROR / BLOCKING`; machine `VISIBLE / ACTION_BUSY / DISMISSED` | Error and Blocking persist; every Error has exactly one primary recovery action | Polite live region; Blocking action focuses invalid field | `Surface` |
 | `compliance-block` | rule, entered value, valid range/time, correction | `BLOCKED / CORRECTING / CLEARED` | Cannot dismiss; removed only after core returns Pass | Heading + polite live region; action focuses exact field | `Surface` |
 | `undo-snackbar` | result text, Undo | `VISIBLE / ACTION_BUSY / DISMISSED` | Only reversible non-blocking actions; timeout `5000ms`; second action commits and replaces first | Undo is labelled; save failure never uses snackbar | `Snackbar` |
-| `confirmation-dialog` | title, concrete consequence, cancel, confirm | `FINALIZE / CLEAR_CONTACT / REMOVE_LOCAL_MEDIA`; lifecycle axis; machine `OPEN / CONFIRMING / ERROR / CLOSED` | Default focus Cancel; destructive confirm uses error; Finalize uses primary; background tap never dismisses | `paneTitle` equals title; close returns to trigger | `AlertDialog` |
+| `confirmation-dialog` | title, concrete consequence, cancel, confirm | `FINALIZE / DISCARD_DRAFT / CLEAR_CONTACT / REMOVE_LOCAL_MEDIA`; lifecycle axis; machine `OPEN / CONFIRMING / ERROR / CLOSED` | Default focus Cancel; destructive confirm uses error; Finalize uses primary; background tap never dismisses | `paneTitle` equals title; close returns to trigger | `AlertDialog` |
 | `focus-indicator` | 3dp ring, 2dp external offset | `HIDDEN / VISIBLE` | Uses primary; never changes component bounds | Visual only; platform accessibility focus remains authoritative | Modifier |
 
 ### Camera component matrix

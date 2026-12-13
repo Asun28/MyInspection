@@ -344,3 +344,81 @@ The card was registered before these answers. Each answer is the option the owne
 | 3 | is `Discard draft` an action on the inspection card of the property page, with a dialog before the discard? | "Yes, as drafted" |
 | 4 | (differs from prototype v3, which shows 6 s): is `Undo` available for up to five seconds, ending earlier when a new draft for this property is saved or the process ends, while merely opening setup or import does not end it? | "Yes, as drafted" (the other option offered was "No, 6 s as prototype") |
 | 5 | does leaving capture always keep the draft? | "Yes, as drafted" |
+
+### RED (A4)
+On base 5f071429 the DoD exits 1 with `[DOD-FAIL] DESIGN.md lacks - variants: [FINALIZE, DISCARD_DRAFT, CLEAR_CONTACT, REMOVE_LOCAL_MEDIA]`.
+
+### Edit
+A script applied the 16 blocks of Replacement text in order, with 2026-12-13, the date of the owner's answer, in place of each `{date}`; each [before] and [after-line] text occurred exactly once. The diff is 23 added and 12 deleted lines: 17/7 in `context/DESIGN.md`, 1/1 in `docs/UI-UX-ELEMENTS.md`, 5/4 in `docs/inspection-app-requirements.md`, as the sketch.
+
+### Guard sweep (A5)
+Each mutant ran in its own scratch copy of the three candidate documents outside the repository. The unchanged copy exits 0 with `[DOD-PASS]`. Each mutant exits 1 with the line that the section Mutants names, with 2026-12-13 for `{answer-date}`; the script compared each line exactly.
+
+| # | Mutant | Exit | Line |
+|---|---|---|---|
+| 1 | `DISCARD_DRAFT` removed from the front matter variants | 1 | as the section Mutants names, matched exactly |
+| 2 | past inspections "newest first" to "oldest first" in the contract | 1 | as the section Mutants names, matched exactly |
+| 3 | a row opens an in-app report viewer | 1 | as the section Mutants names, matched exactly |
+| 4 | a draft may appear in the section | 1 | as the section Mutants names, matched exactly |
+| 5 | `Keep draft` loses the initial focus | 1 | as the section Mutants names, matched exactly |
+| 6 | a failed discard no longer keeps `Continue inspection` | 1 | as the section Mutants names, matched exactly |
+| 7 | Undo restores ratings only | 1 | as the section Mutants names, matched exactly |
+| 8 | the serialization rule to "Core runs discard and restore." | 1 | as the section Mutants names, matched exactly |
+| 9 | the Undo window no longer ends at the snackbar timeout | 1 | as the section Mutants names, matched exactly |
+| 10 | the Undo window no longer ends when a new draft is saved | 1 | as the section Mutants names, matched exactly |
+| 11 | the Undo window no longer ends when the process ends | 1 | as the section Mutants names, matched exactly |
+| 12 | "opening setup or import does not end it" to "ends it" | 1 | as the section Mutants names, matched exactly |
+| 13 | core removes the photo files at once | 1 | as the section Mutants names, matched exactly |
+| 14 | "Leaving capture never discards" to "Leaving capture discards" | 1 | as the section Mutants names, matched exactly |
+| 15 | another word of the contract: the dialog no longer names the counts | 1 | as the section Mutants names, matched exactly |
+| 16 | `undo-snackbar` removed from the `PROPERTY_HUB` row of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 17 | the card id removed from section 12 of the requirements file | 1 | as the section Mutants names, matched exactly |
+| 18 | the line that keeps the draft on leaving deleted (section 5) | 1 | as the section Mutants names, matched exactly |
+| 19 | the line on discard confirmation and Undo deleted (section 5) | 1 | as the section Mutants names, matched exactly |
+| 20 | the line on the finalized inspection list deleted (section 6) | 1 | as the section Mutants names, matched exactly |
+| 21 | the Undo part removed from the section 5 statement | 1 | as the section Mutants names, matched exactly |
+| 22 | the past-report confirmation of section 6 removed | 1 | as the section Mutants names, matched exactly |
+| 23 | the statement of section 12 cut after the past-report part | 1 | as the section Mutants names, matched exactly |
+| 24 | the date of the section 12 statement removed | 1 | as the section Mutants names, matched exactly |
+| 25 | the date of the leave statement changed to 2999-12-31 | 1 | as the section Mutants names, matched exactly |
+| 26 | the statement of section 5 put inside an HTML comment (离开巡检时保留草稿（业主确认，YYYY-MM-D...) | 1 | as the section Mutants names, matched exactly |
+| 27 | the line of the statement of section 5 moved to the end of the file (离开巡检时保留草稿（业主确认，YYYY-MM-D...) | 1 | as the section Mutants names, matched exactly |
+| 28 | a second copy of the statement of section 5 added with the date 2999-12-31 (离开巡检时保留草稿（业主确认，YYYY-MM-D...) | 1 | as the section Mutants names, matched exactly |
+| 29 | the statement of section 5 put inside an HTML comment (丢弃草稿前须确认，丢弃后可撤销（业主确认，YYY...) | 1 | as the section Mutants names, matched exactly |
+| 30 | the line of the statement of section 5 moved to the end of the file (丢弃草稿前须确认，丢弃后可撤销（业主确认，YYY...) | 1 | as the section Mutants names, matched exactly |
+| 31 | a second copy of the statement of section 5 added with the date 2999-12-31 (丢弃草稿前须确认，丢弃后可撤销（业主确认，YYY...) | 1 | as the section Mutants names, matched exactly |
+| 32 | the statement of section 6 put inside an HTML comment (按 `context/DESIGN.md` 对已...) | 1 | as the section Mutants names, matched exactly |
+| 33 | the line of the statement of section 6 moved to the end of the file (按 `context/DESIGN.md` 对已...) | 1 | as the section Mutants names, matched exactly |
+| 34 | a second copy of the statement of section 6 added with the date 2999-12-31 (按 `context/DESIGN.md` 对已...) | 1 | as the section Mutants names, matched exactly |
+| 35 | the statement of section 12 put inside an HTML comment (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 36 | the line of the statement of section 12 moved to the end of the file (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 37 | a second copy of the statement of section 12 added with the date 2999-12-31 (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 38 | the date of the section 12 statement written as 2026-13-45 | 1 | as the section Mutants names, matched exactly |
+| 39 | the date of the section 12 statement written as 2027-02-30, a day that does not exist | 1 | as the section Mutants names, matched exactly |
+| 40 | the date of the section 12 statement written as 1999-01-01, a day before the card was registered | 1 | as the section Mutants names, matched exactly |
+| 41 | one more digit before the date of the section 12 statement (a year of five digits) | 1 | as the section Mutants names, matched exactly |
+| 42 | a full-width digit (U+FF11) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 43 | an Arabic-Indic digit (U+0661) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 44 | a letter with an accent (U+00E9) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 45 | a mathematical bold digit (U+1D7CF, outside the basic plane) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 46 | a bracket before the section 12 statement on its line | 1 | as the section Mutants names, matched exactly |
+| 47 | a text after the section 12 statement on its line | 1 | as the section Mutants names, matched exactly |
+| 48 | one more digit before the date of the statement of section 5 (离开巡检时保留草稿（业主确认，YYYY-MM-D...) | 1 | as the section Mutants names, matched exactly |
+| 49 | a second copy of the statement of section 5 added without a date (离开巡检时保留草稿（业主确认，YYYY-MM-D...) | 1 | as the section Mutants names, matched exactly |
+| 50 | a second heading line of section 12 added at the end of the file | 1 | as the section Mutants names, matched exactly |
+| 51 | a `{date}` left in the requirements file | 1 | as the section Mutants names, matched exactly |
+| 52 | a required sentence of `context/DESIGN.md` put inside an HTML comment: "A draft never appears in this section." | 1 | as the section Mutants names, matched exactly |
+| 53 | the mark 保留草稿（建议细节 added to the requirements file | 1 | as the section Mutants names, matched exactly |
+
+### DoD
+`dod_command` from the worktree root: exit 0, `[DOD-PASS] past inspections section and draft discard with Undo present; requirements file marks the draft details confirmed`.
+
+### Acceptance
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Section Owner approval A1 above, committed in 8917b2da before the first document edit | Recorded |
+| A2 | A script applied the 16 blocks read from this card; each [before] or [after-line] text occurred exactly once. `git diff 5f071429 -- context docs`: 23 added, 12 deleted, as the sketch | Applied, 35 lines |
+| A3 | `dod_command` on the candidate | exit 0, `[DOD-PASS] ...` |
+| A4 | `dod_command` on base 5f071429 | exit 1, `[DOD-FAIL] DESIGN.md lacks - variants: [FINALIZE, DISCARD_DRAFT, CLEAR_CONTACT, REMOVE_LOCAL_MEDIA]` |
+| A5 | Guard sweep table above, one copy each outside the repository | 53 of 53 exit 1 with the named line; unchanged copy exits 0 |
+| A6 | Guard sweep mutants 17 to 53 remove, move, comment out, duplicate or corrupt the dated statements | Each exits 1 with the named line |
