@@ -426,4 +426,108 @@ The budget of 95 is at least 1.25 times that count. The card file does not count
 - A required text and a dated statement count only outside an HTML comment. The check reads `<!--` as the start of a comment wherever it stands, also inside a code span or a code fence, up to the next `-->`. On d61fc9bb no document of this card holds `<!--`.
 - The DoD also compares the camera contract of DESIGN.md with its registered text by SHA-256 (`d9abddcf483e30ab9ec3a30164459388d2de92f32edec1049ebb299e8543a346`). The text is the lines of `context/DESIGN.md` from the line that starts with `The camera view keeps the shutter as the largest control.` up to the next line that starts with `The shutter remains operable with TalkBack`, with LF line ends.
 
+## PR summary
+### What
+`context/DESIGN.md` and `docs/UI-UX-ELEMENTS.md` state a camera that saves on one tap. The review step, its page, its dialog and its component leave both documents.
+
+### Why / Intent
+U1 of `plans/capture-2.md` asks for a photo of every rated item. One tap for a good item keeps that work fast.
+
+### How / Behaviour
+The card applies 29 fixed text blocks. A photo run of one room takes one photo for each item in template order. With `Rate OK on photo` on, a saved photo rates an unrated item `OK`.
+
+### System impact
+Two documents change. No code, screen or data changes.
+
+### Security
+No security impact. The last-shot panel keeps the privacy action.
+
+### Tests and review
+The DoD finds 30 required texts and no removed text, and checks the camera contract by SHA-256. It failed on the base and passes on the candidate. Thirty-six mutants each made it fail with the expected line.
+
+### Risk
+Low. The contract names core operations that wave 3 supplies later.
+
+### Ownership
+The owner answered the seven questions of the card on 2026-12-13. No answer changed a rule.
+
+### Docs
+The two documents are the deliverable. The next page-contract card is T2-CAP2-PAGE-COMPARE.
+
 ## Attempt evidence
+
+### Owner approval A1 (recorded before the first document edit)
+Session: 462b5ede-134c-4cb5-9979-2899f1eac675. Time of all answers: 2026-12-13T20:12:07Z, asked in two rounds (questions 1 to 4, then 5 to 7).
+Before asking, the session pointed the owner to prototype v3 (`_local/prototype/myinspection-v1-prototype.html`) and to the section Replacement text.
+The card was registered before these answers. The owner added no note. No answer changes a rule, so no amendment is recorded.
+
+| # | Question as asked | Owner's answer |
+|---|---|---|
+| 1 | does one tap on the shutter save the photo, with no `Use photo` step? | "Yes, as drafted" |
+| 2 | does `Photograph {N} items` start a photo run that takes the items of one room in template order? | "Yes, as drafted" |
+| 3 | do only `Photograph {N} items` runs auto-advance and optionally rate `OK`, while single-item capture never rates and stays open until Close? | "Yes, as drafted" |
+| 4 | in a run, does a saved photo rate an unrated item `OK` while the default `Rate OK on photo` is on, and leave it unrated while the default is off? | "Yes, as drafted" |
+| 5 | does importing one photo during a run apply the same automatic-rating rule as the shutter? | "Yes, as drafted" |
+| 6 | does `Retake` replace the last photo, and does `Needs attention` on the last photo end the run and open that item? | "Yes, as drafted" |
+| 7 | after the last item, does the camera show `All {N} items photographed` and `Done` and stay open? | "Yes, as drafted" |
+
+### RED (A4)
+On base aecf31e4 the DoD exits 1 with `[DOD-FAIL] DESIGN.md lacks - camera-last-shot:`.
+
+### Edit
+A script applied the 29 blocks of Replacement text in order; each [before], [after-line] and [delete-line] text occurred exactly once. The diff is 42 added and 31 deleted lines: 40/28 in `context/DESIGN.md`, 2/3 in `docs/UI-UX-ELEMENTS.md`.
+
+### Guard sweep (A5)
+Each mutant ran in its own scratch copy of both candidate documents outside the repository. The unchanged copy exits 0 with `[DOD-PASS]`. Each mutant exits 1 with the line that the section Mutants names; the script compared each line exactly.
+
+| # | Mutant | Exit | Line |
+|---|---|---|---|
+| 1 | `camera-last-shot:` to `camera-shot:` in the front matter | 1 | as the section Mutants names, matched exactly |
+| 2 | "there is no review step" to "there is a review step" | 1 | as the section Mutants names, matched exactly |
+| 3 | a failed save discards the captured image | 1 | as the section Mutants names, matched exactly |
+| 4 | the room-photo panel no longer excludes item status and `Needs attention` | 1 | as the section Mutants names, matched exactly |
+| 5 | Close during a save closes the camera at once | 1 | as the section Mutants names, matched exactly |
+| 6 | a failed save no longer cancels a pending exit | 1 | as the section Mutants names, matched exactly |
+| 7 | Retake loses "with the same target type and identity" | 1 | as the section Mutants names, matched exactly |
+| 8 | Retake deletes the saved photo first | 1 | as the section Mutants names, matched exactly |
+| 9 | "a confirmed replacement stays saved" to "is undone" | 1 | as the section Mutants names, matched exactly |
+| 10 | the photo run also exists under `ADVERSE_ONLY` | 1 | as the section Mutants names, matched exactly |
+| 11 | "unrated items are included" to "unrated items are excluded" | 1 | as the section Mutants names, matched exactly |
+| 12 | run items "in template order" to "in any order" | 1 | as the section Mutants names, matched exactly |
+| 13 | the rating no longer depends on `Rate OK on photo` | 1 | as the section Mutants names, matched exactly |
+| 14 | "it never changes an existing rating" to "it replaces an existing rating" | 1 | as the section Mutants names, matched exactly |
+| 15 | with the default off a save still rates the item | 1 | as the section Mutants names, matched exactly |
+| 16 | `Needs attention` on the last shot continues the run | 1 | as the section Mutants names, matched exactly |
+| 17 | Import in a run follows another rule | 1 | as the section Mutants names, matched exactly |
+| 18 | "does not close by itself" to "closes by itself" | 1 | as the section Mutants names, matched exactly |
+| 19 | the shutter rates an item outside a photo run | 1 | as the section Mutants names, matched exactly |
+| 20 | recreation submits the save again | 1 | as the section Mutants names, matched exactly |
+| 21 | a process restart restores the captured image | 1 | as the section Mutants names, matched exactly |
+| 22 | the photo run returns focus to the shutter | 1 | as the section Mutants names, matched exactly |
+| 23 | a single capture returns focus to the page heading | 1 | as the section Mutants names, matched exactly |
+| 24 | `Needs attention` on the last shot returns focus to the shutter | 1 | as the section Mutants names, matched exactly |
+| 25 | another word of the camera contract: `Oven, 3 of 12` to `Oven` | 1 | as the section Mutants names, matched exactly |
+| 26 | a required sentence of `context/DESIGN.md` put inside an HTML comment: "Close or Back during capture or save records a pending exit." | 1 | as the section Mutants names, matched exactly |
+| 27 | a page row for `CAMERA_REVIEW` added | 1 | as the section Mutants names, matched exactly |
+| 28 | a line with "Use photo" added | 1 | as the section Mutants names, matched exactly |
+| 29 | `camera-last-shot` removed from the element list of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 30 | `camera-last-shot` removed from the `CAMERA_CAPTURE` row of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 31 | a row for `CAMERA_REVIEW` added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 32 | a line with `DISCARD_CAPTURE` added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 33 | a line with "Use photo" added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 34 | a line with `camera-review-bar` added to `context/DESIGN.md` | 1 | as the section Mutants names, matched exactly |
+| 35 | a line with `DISCARD_CAPTURE` added to `context/DESIGN.md` | 1 | as the section Mutants names, matched exactly |
+| 36 | a line with `camera-review-bar` added to `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+
+### DoD
+`dod_command` from the worktree root: exit 0, `[DOD-PASS] one-tap save, last-shot panel, photo run, Retake, exit and restore rules present; no camera review step`.
+
+### Acceptance
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Section Owner approval A1 above, committed in 0e28f44f before the first document edit | Recorded |
+| A2 | A script applied the 29 blocks read from this card; each [before], [after-line] or [delete-line] text occurred exactly once. `git diff aecf31e4 -- context docs`: 42 added, 31 deleted, as the sketch | Applied, 73 lines |
+| A3 | `dod_command` on the candidate | exit 0, `[DOD-PASS] one-tap save, last-shot panel, photo run, Retake, exit and restore rules present; no camera review step` |
+| A4 | `dod_command` on base aecf31e4 | exit 1, `[DOD-FAIL] DESIGN.md lacks - camera-last-shot:` |
+| A5 | Guard sweep table above, one copy each outside the repository | 36 of 36 exit 1 with the named line; unchanged copy exits 0 |
+| A6 | Guard sweep mutants 27, 28 and 31 to 36 add CAMERA_REVIEW, DISCARD_CAPTURE, camera-review-bar or Use photo to either document | Each exits 1 with the `still holds` line |

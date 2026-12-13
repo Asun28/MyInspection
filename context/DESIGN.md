@@ -212,9 +212,9 @@ components:
   camera-capture-scaffold:
     compose: Box
     codeName: CameraCaptureScaffold
-    regions: [LIVE_PREVIEW, TOP_CONTROLS, OVERLAY_CONTROL, SHUTTER, REVIEW_BAR]
+    regions: [LIVE_PREVIEW, TOP_CONTROLS, OVERLAY_CONTROL, SHUTTER, LAST_SHOT_PANEL]
     edgeToEdge: true
-    states: [OPENING, PREVIEW_READY, CAPTURING, REVIEW, COMMITTING, ERROR]
+    states: [OPENING, PREVIEW_READY, CAPTURING, SAVING, RUN_COMPLETE, ERROR]
   modal-sheet:
     compose: ModalBottomSheet
     codeName: FieldLedgerModalSheet
@@ -396,7 +396,7 @@ components:
   confirmation-dialog:
     compose: AlertDialog
     codeName: ConfirmationDialog
-    variants: [FINALIZE, DISCARD_TEMP_PHOTO, CLEAR_CONTACT, REMOVE_LOCAL_MEDIA]
+    variants: [FINALIZE, CLEAR_CONTACT, REMOVE_LOCAL_MEDIA]
     states: [OPEN, CONFIRMING, ERROR, CLOSED]
   undo-snackbar:
     compose: Snackbar
@@ -428,13 +428,13 @@ components:
     rounded: "{rounded.full}"
     size: 72px
     states: [READY, PRESSED, CAPTURING, DISABLED]
-  camera-review-bar:
+  camera-last-shot:
     compose: Surface
-    codeName: CameraReviewBar
+    codeName: CameraLastShot
     backgroundColor: "{interaction.cameraScrim}"
     textColor: "{interaction.onCameraScrim}"
-    actions: [RETAKE, PRIVACY, USE_PHOTO]
-    states: [READY, COMMITTING, ERROR]
+    actions: [NEEDS_ATTENTION, PRIVACY, RETAKE]
+    states: [HIDDEN, READY, FAILED]
   privacy-action:
     compose: FilledTonalButton
     codeName: PrivacyAction
@@ -707,7 +707,7 @@ This document describes the target production UI for `T2-CAPTURE-UI` and later U
 2. **Evidence before decoration.** The decision-driving facts are current status, missing evidence, prior evidence, and save state. They outrank branding, illustration, and generic dashboard metrics.
 3. **One physical action at a time.** Each capture surface has one dominant next action. Secondary detail is progressively disclosed after `Needs attention` or an explicit request.
 4. **Local is the normal state.** Offline is not an error banner. Only an operation that genuinely needs a provider or network explains that dependency at the point of use.
-5. **Reversible until evidence is sealed.** Draft edits, inserted phrases, and temporary captures are easy to undo. Finalize, contact clearing, and local-byte removal use explicit review and confirmation.
+5. **Reversible until evidence is sealed.** Draft edits, inserted phrases, and the last photo are easy to undo. Finalize, contact clearing, and local-byte removal use explicit review and confirmation.
 
 ## Information architecture
 
@@ -813,7 +813,6 @@ flowchart TD
 | 2 | `REMEDIATION_SETTINGS` | `settings/remediation` | `PUSH_DETAIL` | `SETTINGS_ROOT` | Hidden | `T7-REMEDIATION` |
 | 2 | `COMPLIANCE_RULES_SETTINGS` | `settings/compliance-rules` | `PUSH_DETAIL` | `SETTINGS_ROOT` | Hidden | `T4-COMPLIANCE-OVERRIDE-IMPORT` after trust decision |
 | 3 | `CAMERA_CAPTURE` | `inspections/{inspectionId}/camera/{targetType}/{targetId}` | `CAMERA_TASK` | `INSPECTION_CAPTURE` | Hidden | `T2-CAPTURE-UI` |
-| 3 | `CAMERA_REVIEW` | `inspections/{inspectionId}/camera-review/{tempAssetId}` | `CAMERA_TASK` | `CAMERA_CAPTURE` | Hidden | `T2-CAPTURE-UI` |
 
 The page inventory is exhaustive for route-backed surfaces. The overlay/system-surface registry below is exhaustive for non-route surfaces.
 
@@ -828,7 +827,7 @@ Existing finalized inspections do not open an in-app report viewer. Selecting on
 | `PUSH_DETAIL` | `FieldLedgerDetailScaffold` | Push from parent | Restore scroll and selected row | Back Pops to parent |
 | `STREAM_CAPTURE` | `InspectionCaptureScaffold` | Focused task inside Properties stack | Persist draft + route/room/item/scroll/focus | Save barrier then Pop to Property hub |
 | `FULLSCREEN_TASK` | `FieldLedgerTaskScaffold` | Task subgraph | Persist step and task payload | Complete Replaces parent state; Cancel follows dirty-state table |
-| `CAMERA_TASK` | `CameraCaptureScaffold` | Edge-to-edge task subgraph | Persist temp asset ID only | Use Photo Pops to Capture; discard returns Preview; Close Pops to Capture |
+| `CAMERA_TASK` | `CameraCaptureScaffold` | Edge-to-edge task subgraph | Recreation keeps the target, the save in progress, the run position, the last confirmed photo and the Retake return target; a process restart restores confirmed evidence only | Close and `Done` Pop to Capture; an exit during a save waits for its result, and a failed save cancels the exit |
 | `MODAL_SHEET` | `FieldLedgerModalSheet` | Overlay, not back-stack destination | Persist committed selection only | Dismiss matrix controls Back/drag/scrim/Close |
 | `ALERT_DIALOG` | `FieldLedgerAlertDialog` | Blocking overlay | No route state | Cancel returns trigger; Confirm executes one named command |
 | `MODAL_DIALOG` | Component-owned full-screen dialog | Overlay, not back-stack destination | Persist selected asset and viewport state | Close returns to the exact source control |
@@ -848,7 +847,7 @@ These rules remove page-level interpretation from implementation. Cards group on
 | `PROPERTY_CREATE` | `Add property` heading and address | One scrolling form in decision order: address → occupancy → boarding-house status | Bottom CTA is `Save property` | Validation stays inline; Cancel returns to the originating Add property action without creating a partial property |
 | `PROPERTY_HUB` | Address, compliance block if present, then exactly one `Start inspection` or `Continue inspection` hero | One compact facts group for due inspection, last finalized inspection, last verified backup, and notice status; history is a dated list, not dashboard metrics | `Continue inspection` or `Start inspection` | Missing tenancy or baseline is explained beside the affected inspection type; no generic empty illustration |
 | `INSPECTION_SETUP` | Inspection type and date/time | One scrolling form in decision order: type → tenancy/baseline → date/time → template; conditional fields appear directly after their cause | Bottom CTA uses `Start inspection` and remains above IME/system insets | Core compliance failures show the entered value and valid correction inline; an unavailable tenancy-creation path is a blocking task-graph gap, never a fake selector value |
-| `INSPECTION_CAPTURE` | Property/room identity, exact missing evidence, room navigation | Room panorama, the safe bulk action under `ADVERSE_ONLY`, then the item stream | Dock shows only `Next room`, `Review {N} missing items`, or `Review inspection` | Save, permission, media, and restoration failures preserve the current room/item and expose one recovery action |
+| `INSPECTION_CAPTURE` | Property/room identity, exact missing evidence, room navigation | Room panorama, then `Photograph {N} items` under `EVERY_RATED_ITEM` or the safe bulk action under `ADVERSE_ONLY`, then the item stream | Dock shows only `Next room`, `Review {N} missing items`, or `Review inspection` | Save, permission, media, and restoration failures preserve the current room/item and expose one recovery action |
 | `INSPECTION_REVIEW` | Decision fact: `{complete} of {total} items complete` | Missing state groups by room; each row names item, exact missing evidence, and `Fix`; when complete, show evidence totals and the permanence handoff | `Review {N} missing items` until complete; then `Finish inspection` | No disabled `Finish inspection` button and no undifferentiated error list; selecting a row returns to and focuses the exact control |
 | `REPORT_IMPORT` | Current step, selected property, user-confirmed tenancy and report date, current locked Routine template, and exact blocker count | `Details → Choose file → Scan → Match → Review → Create draft`; Details owns tenancy and report-date fields, while mapping summary then leads stable rows/photos. Exact status suggestions start `MATCHED` and remain blockers until individual or previewed bulk confirmation; unknown status, photo association and transient `UNREVIEWED_EXCLUDED` privacy each require explicit resolution | `Create editable draft` appears as the sole primary action only when every manifest row is terminal (`CONFIRMED` or `EXCLUDED`), the preview is current, and blockers are zero | Existing draft blocks entry. Missing/invalid tenancy or report date, picker/provider/space/process failure, a `MATCHED`/`ACTION_REQUIRED` row, or stale preview is an adjacent blocker; focus moves to its exact field/row. Live recreation preserves the operation, while process death follows the reset/commit matrix below |
 | `REPORT_EXPORT` | Finalized summary plus selected `PDF` or `HTML` format | Landlord and tenant cards keep independent format-keyed `Generating / Ready / Failed` evidence; PDF shows contextual quality, HTML never shows quality | One context action: Generate, Retry, Open, Save or Share | A failed sibling never removes a verified artifact; completion means close/reopen verification, never delivery or backup |
@@ -992,8 +991,11 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Schedule due-property card | Property exists | Select Properties; replace its stack with `PROPERTIES_ROOT → PROPERTY_HUB(propertyId)`; then `PUSH` | Existing draft → `INSPECTION_CAPTURE`; no draft → `INSPECTION_SETUP` | Top-level crossfade, stack commit, then Push | Pop → target `PROPERTY_HUB`, then Properties root |
 | Setup `Start inspection` | Required fields valid | `REPLACE` setup entry | `INSPECTION_CAPTURE(inspectionId)` | Push visual | Save and exit → property primary card |
 | Room segment | Target room exists | No route; persist current room then select | Same `INSPECTION_CAPTURE` instance | `150ms` content crossfade | Focus selected room heading |
-| `Take photo` | Camera permission granted and the target accepts a photo | `PUSH` | `CAMERA_CAPTURE(targetType,targetId)` | Camera fade | Close → original Take photo button |
-| Camera shutter | Camera state `PREVIEW_READY` | `PUSH` | `CAMERA_REVIEW(tempAssetId)` | Camera fade | Retake → shutter; Use photo → evidence thumbnail |
+| `Take photo` | Camera permission granted and the target accepts a photo | `PUSH` | `CAMERA_CAPTURE(targetType,targetId)` | Camera fade | Close → the control that opened the camera |
+| `Photograph N items` | Photo policy `EVERY_RATED_ITEM`; camera permission granted; core lists at least one run item | `PUSH` | `CAMERA_CAPTURE(targetType,targetId)` on the first run item, as a photo run | Camera fade | Close or `Done` → `Photograph N items`, or the dock action when no run item remains |
+| Camera shutter | Camera state `PREVIEW_READY` | No route; save the photo, then show the last-shot panel | Same `CAMERA_CAPTURE` instance; in a photo run the next run item becomes the target after the confirmed save | None | Focus stays on the shutter |
+| Last shot `Needs attention` | The last confirmed save has an item target | End an active photo run, then `POP` | `INSPECTION_CAPTURE` with the item of that photo in `ATTENTION_EXPANDED` | Camera fade | Detailed status of that item |
+| Last shot `Retake` | The last save is confirmed | No route; the room or item of that photo becomes the camera target again | Same `CAMERA_CAPTURE` instance | None | Shutter |
 | `Review N missing items` | Missing count `N > 0` | `PUSH` | `INSPECTION_REVIEW(inspectionId)` | Push | Select gap → Pop capture and focus exact item status group |
 | `Review inspection` | Missing count `0`; latest revision durably saved | `PUSH` | `INSPECTION_REVIEW(inspectionId)` | Push | Back → editable capture at Review inspection action |
 | Review `Finish inspection` | Current page is `INSPECTION_REVIEW`; missing count `0`; state `READY` | `SHOW_DIALOG` | `FINALIZE_CONFIRMATION` | Dialog | Cancel → Finish inspection button; confirm → finalize progress heading |
@@ -1030,7 +1032,6 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Evidence source action | `SHOW_SHEET` | `MEDIA_SOURCE_SHEET(targetId)` | Dismiss after source choice or Close | Originating evidence source action |
 | Evidence tile `Open preview` | `SHOW_DIALOG` | `MEDIA_PREVIEW(assetId)` | Close dialog | Originating evidence tile |
 | Dirty task Cancel/Back | `SHOW_DIALOG` | `DISCARD_CHANGES` | Cancel keeps task; Discard exits | Original Cancel/Back action |
-| Camera review Back | `SHOW_DIALOG` | `DISCARD_CAPTURE` | Keep returns to review; Discard returns to shutter | Camera review Keep action |
 | Contact clear action | `SHOW_DIALOG` | `CLEAR_CONTACT_CONFIRMATION` | Cancel keeps data; confirm runs one clear command | Clear contact info action |
 | Local media removal action | `SHOW_DIALOG` | `REMOVE_LOCAL_MEDIA_CONFIRMATION` | Cancel keeps bytes; confirm runs one removal command | Remove local photos action |
 | Evidence `Import` | `LAUNCH_SYSTEM` | `MEDIA_IMPORT_PICKER` | System result | Source Import action |
@@ -1052,7 +1053,6 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | `PHRASE_SHEET(fieldId)` | `MODAL_SHEET` | Note field in `INSPECTION_CAPTURE` | `T2-CAPTURE-UI` | Insert/dismiss restores field insertion point | `sheet:phrase:{fieldId}:title` |
 | `MEDIA_SOURCE_SHEET(targetId)` | `MODAL_SHEET` | Evidence source action | `T2-CAPTURE-UI` | Choice/dismiss restores originating evidence action | `sheet:media-source:{targetId}:title` |
 | `MEDIA_PREVIEW(assetId)` | `MODAL_DIALOG` | Evidence tile in history/capture | `T2-CAPTURE-UI` | Close restores originating evidence tile and viewport | `dialog:media-preview:{assetId}:title` |
-| `DISCARD_CAPTURE` | `ALERT_DIALOG` | `CAMERA_REVIEW` | `T2-CAPTURE-UI` | Keep restores camera review; discard focuses shutter | `dialog:discard-capture:keep` |
 | `CLEAR_CONTACT_CONFIRMATION` | `ALERT_DIALOG` | Clear contact info action | `T5-RETENTION` | Cancel restores clear action; confirm focuses progress | `dialog:clear-contact:cancel` |
 | `REMOVE_LOCAL_MEDIA_CONFIRMATION` | `ALERT_DIALOG` | Local media removal action | `T5-LOCAL-MEDIA-RETENTION` | Cancel restores removal action; confirm focuses progress | `dialog:remove-local-media:cancel` |
 | `DOCUMENT_TREE_PICKER` | `SYSTEM_SURFACE` | `BACKUP_SETTINGS` destination row | `T5-BACKUP-IO` | Result restores Choose destination row | `system:document-tree-picker` |
@@ -1078,10 +1078,10 @@ Only `IDLE` accepts a new navigation intent. `TRANSITIONING`, overlay commit, an
 | Phrase sheet | Dismiss | Dismiss | Dismiss | Selection inserts, dismisses, and exposes Undo |
 | Destructive confirmation | No effect | Not applicable | Equivalent to Cancel | Confirm executes exactly one named command |
 | Finalize confirmation | No effect | Not applicable | Equivalent to Cancel before commit | Confirm enters non-dismissible `COMMITTING` |
-| Camera with uncommitted photo | No effect | Not applicable | Show `DISCARD_CAPTURE` dialog | Discard deletes temp bytes; Keep returns to review |
+| Camera during capture or save | No effect | Not applicable | Records a pending exit | Close records a pending exit; success completes it; failure cancels it and focuses `Try again` |
 | Restore while `COMMITTING` | No effect | Not applicable | Block and announce `Restore in progress` | Completion or failure changes state |
 
-Exit guards are evaluated in this order: `COMMITTING` block → temporary camera bytes → unsaved task payload → autosave barrier → route operation. Capture uses the autosave barrier and never shows a generic unsaved-changes dialog. If the save barrier fails, navigation is cancelled, the save error banner receives focus, and Retry is the primary action.
+Exit guards are evaluated in this order: `COMMITTING` block → a photo save in progress → unsaved task payload → autosave barrier → route operation. Capture uses the autosave barrier and never shows a generic unsaved-changes dialog. If the save barrier fails, navigation is cancelled, the save error banner receives focus, and Retry is the primary action.
 
 Permission flow is fixed: action → in-app rationale when required → system permission dialog → granted continues the original action once; denied returns to the triggering page with `Open settings` and a non-camera fallback when one exists. The app never relaunches a denied system dialog automatically.
 
@@ -1113,7 +1113,8 @@ Focus moves only after layout and transition completion. The destination lookup 
 | Active destination reselect | Root heading after scroll-to-top | Destination label once |
 | Sheet/dialog opens | Sheet/dialog heading; destructive dialog then focuses Cancel | Overlay title once |
 | Sheet/dialog closes | Original trigger; nearest enabled sibling if trigger was removed | Committed selection when changed |
-| Camera Use photo | New evidence thumbnail | `Photo added` |
+| Camera confirms a photo save | The shutter | `Photo added`; in a photo run also the next item and its position |
+| Camera Close or `Done` | Photo run: `Photograph {N} items`, or the dock action when no run item remains. Single capture: the control that opened the camera | None unless context changed |
 | Missing-item jump | Exact item's status group heading | Room, item, and missing requirement |
 | Dynamic insertion/removal | Inserted item heading; otherwise next sibling, previous sibling, then container heading | One concise change message |
 | Save failure blocks exit | Save error banner, then Retry action | Error and retained-page state |
@@ -1149,12 +1150,13 @@ Setup ends with an inline `Ready to inspect` summary rather than another route. 
 
 #### Routine fast path
 
-Routine uses an anomaly-first rhythm without weakening evidence rules:
+Routine uses a photo-first rhythm under `EVERY_RATED_ITEM` and an anomaly-first rhythm under `ADVERSE_ONLY`, without weakening evidence rules:
 
 1. Capture the room panorama.
-2. Review visible item names and mark exceptions `Needs attention`.
-3. Under `ADVERSE_ONLY`, use `Mark {N} remaining items OK` for the still-unrated eligible items.
-4. Complete the photo and note evidence that core reports as missing.
+2. Under `EVERY_RATED_ITEM`, start the photo run with `Photograph {N} items` and take one photo for each item.
+3. Review visible item names and mark exceptions `Needs attention`.
+4. Under `ADVERSE_ONLY`, use `Mark {N} remaining items OK` for the still-unrated eligible items.
+5. Complete the photo and note evidence that core reports as missing.
 
 The app never copies a previous status into the current inspection and never bulk-rates suppressed, already rated, or ineligible items. The bulk action remains reversible until the room save barrier succeeds. Ingoing, Exit, and Annual flows use the same components but may omit the Routine shortcut when their template requires explicit per-item decisions.
 
@@ -1639,7 +1641,7 @@ Admission never overrides a stricter component contract: where a component row o
 | `detail-scaffold` | top app bar, content, feedback host | `READY / LOADING / ERROR` | Bottom navigation stays hidden; loading preserves readable local content; error owns one recovery action | Back names the parent; error focus moves only after a failed action | `Scaffold` |
 | `task-scaffold` | task app bar, content, bottom action dock, feedback host | `CLEAN / DIRTY / COMMITTING / ERROR` | Dirty state survives recreation; committing rejects duplicate actions and disables Back only when replacement is unsafe | Heading precedes task fields; first invalid field receives focus after submit | `Scaffold` |
 | `inspection-capture-scaffold` | app bar, missing strip, room strip, item list, capture dock | `READY / SAVING / SAVE_FAILED / RESTORED` | Room changes cross a save barrier; failure retains edits and exposes Retry; restore returns to the exact item | Current room is announced once; stable room/item focus keys survive list changes | `Scaffold` |
-| `camera-capture-scaffold` | live preview, top controls, overlay, shutter, review bar | `OPENING / PREVIEW_READY / CAPTURING / REVIEW / COMMITTING / ERROR` | Preview is edge-to-edge; capture and commit are single-flight; error keeps Import or Retake available | Controls follow visual order; preview is not an unlabeled focus stop | `Box` |
+| `camera-capture-scaffold` | live preview, top controls, overlay, shutter, last-shot panel | `OPENING / PREVIEW_READY / CAPTURING / SAVING / RUN_COMPLETE / ERROR` | Preview is edge-to-edge; capture and save are single-flight; nothing advances before core confirms the save; a failed save keeps the target and the captured image and offers `Try again` or Import; an exit during a save waits for its result | Controls follow visual order; preview is not an unlabeled focus stop | `Box` |
 | `modal-sheet` | drag handle, header, content, optional footer | `OPENING / OPEN / COMMITTING / CLOSING` | One declared result closes the sheet; committing rejects duplicate actions; swipe and Close share cancellation output | `paneTitle` names the task; close restores the trigger focus key | `ModalBottomSheet` |
 | `alert-dialog` | title, concrete consequence, cancel, confirm | `OPEN / CONFIRMING / ERROR / CLOSED` | Scrim never dismisses; Cancel owns initial focus; error retains the dialog and exact recovery | `paneTitle` equals title; completion or cancel restores the trigger | `AlertDialog` |
 | `navigation-bar` | 3 destinations, icon, label, active indicator | `PROPERTIES / SCHEDULE / SETTINGS`; `ACTIVE / INACTIVE / DISABLED` | Exactly three labelled destinations; hidden on setup, capture, review, and camera routes | `selectableGroup()` + `isTraversalGroup=true`; no Role; selected destination exposes `selected=true`; Pop restores its prior focus key | `NavigationBar` |
@@ -1677,7 +1679,7 @@ Admission never overrides a stricter component contract: where a component row o
 | `feedback-banner` | icon, title, body, recovery, optional dismiss | `INFO / SUCCESS / WARNING / ERROR / BLOCKING`; machine `VISIBLE / ACTION_BUSY / DISMISSED` | Error and Blocking persist; every Error has exactly one primary recovery action | Polite live region; Blocking action focuses invalid field | `Surface` |
 | `compliance-block` | rule, entered value, valid range/time, correction | `BLOCKED / CORRECTING / CLEARED` | Cannot dismiss; removed only after core returns Pass | Heading + polite live region; action focuses exact field | `Surface` |
 | `undo-snackbar` | result text, Undo | `VISIBLE / ACTION_BUSY / DISMISSED` | Only reversible non-blocking actions; timeout `5000ms`; second action commits and replaces first | Undo is labelled; save failure never uses snackbar | `Snackbar` |
-| `confirmation-dialog` | title, concrete consequence, cancel, confirm | `FINALIZE / DISCARD_TEMP_PHOTO / CLEAR_CONTACT / REMOVE_LOCAL_MEDIA`; lifecycle axis; machine `OPEN / CONFIRMING / ERROR / CLOSED` | Default focus Cancel; destructive confirm uses error; Finalize uses primary; background tap never dismisses | `paneTitle` equals title; close returns to trigger | `AlertDialog` |
+| `confirmation-dialog` | title, concrete consequence, cancel, confirm | `FINALIZE / CLEAR_CONTACT / REMOVE_LOCAL_MEDIA`; lifecycle axis; machine `OPEN / CONFIRMING / ERROR / CLOSED` | Default focus Cancel; destructive confirm uses error; Finalize uses primary; background tap never dismisses | `paneTitle` equals title; close returns to trigger | `AlertDialog` |
 | `focus-indicator` | 3dp ring, 2dp external offset | `HIDDEN / VISIBLE` | Uses primary; never changes component bounds | Visual only; platform accessibility focus remains authoritative | Modifier |
 
 ### Camera component matrix
@@ -1687,7 +1689,7 @@ Admission never overrides a stricter component contract: where a component row o
 | `camera-control` | 24dp icon, opaque 48dp target | `FLASH / OVERLAY / CLOSE / IMPORT`; `OFF / ON / PRESSED / FOCUSED / DISABLED` | Uses 64% black scrim and white icon on every frame | Label describes action and current state | `IconButton` |
 | `camera-shutter` | outer 72dp circle, inner state mark | `READY / PRESSED / CAPTURING / DISABLED` | One activation per capture; Capturing blocks repeated taps without changing bounds | Role `button`; label `Take photo`; state announced once | Custom `Button` |
 | `camera-overlay-control` | thumbnail, on/off, opacity | `UNAVAILABLE / OFF / ON`; machine `UNAVAILABLE / OFF / ON / ADJUSTING / DISABLED` | Panorama default `ON` at 30%; item photo default `OFF`; overlay never enters output bytes | Switch state plus `Historical photo overlay, 30 percent` | `Switch` + slider |
-| `camera-review-bar` | Retake, privacy, Use photo | `READY / COMMITTING / ERROR` | Use photo is primary; commit error retains temp and exposes Retry | Entry focuses preview heading; success focuses new evidence tile | `Surface` |
+| `camera-last-shot` | thumbnail, target name, privacy action, `Retake`; for an item target also the recorded status and `Needs attention` | `HIDDEN / READY / FAILED` | Shows the photo of the last confirmed save and names its room or item; `FAILED` keeps the captured image and offers `Try again`; `Needs attention` and `Retake` act on the target of that photo only | One group after the shutter in focus order; a confirmed save announces `Photo added` once | `Surface` |
 
 ### Structure, list, and discovery component matrix
 
@@ -1812,13 +1814,15 @@ Status changes follow a preservation rule: changing `Needs attention` to `OK` or
 
 The photo policy of the inspection decides which photo tile is required. Under `EVERY_RATED_ITEM`, the default policy, core reports a photo gap for each recorded, applicable item without a photo, also when it is rated `OK`; the tile then shows `EMPTY_REQUIRED` and the missing-evidence sentence of the card reads `Photo needed`. Under `ADVERSE_ONLY`, only an adverse item reports a photo gap. An item that is not rated reports no gap under either policy. A tile shows `EMPTY_REQUIRED` only where core reports a photo gap; every other empty tile shows `EMPTY_OPTIONAL`. An item whose photo is the room photo shows that photo in its tile, labelled `Room photo`, or the missing room photo; it never shows an item-photo requirement. A compact tile keeps the state mark, the privacy state and the archived state of the full tile; source and capture time stay in its accessible description and in `MEDIA_PREVIEW`. An editable empty tile opens the camera for its evidence target: the room for a `ROOM_PANORAMA` item, otherwise the item. A filled tile opens `MEDIA_PREVIEW`. A `READ_ONLY` tile offers no capture and no import. `Mark remaining items OK` is offered only under `ADVERSE_ONLY`.
 
+Under `EVERY_RATED_ITEM` the place of the bulk action holds `Photograph {N} items`, which starts the photo run. `{N}` is the number of run items that core lists for the room.
+
 At widths where two 56dp choices cannot fit their full labels, they stack vertically instead of abbreviating. No card fixes its height; at 200% text the title, status, and exact missing reason wrap in full.
 
 ### Buttons and selection controls
 
 Use full-width or paired large buttons, never dropdowns, for condition/status choices. Only one visually primary action appears in a decision region. Secondary actions use a filled tonal treatment; tertiary actions use text plus icon without adding another card.
 
-Button labels describe the result: `Start inspection`, `Take room photo`, `Mark remaining items OK`, `Finish inspection`, and `Clear contact info`. Keep the same verb in confirmation and success feedback.
+Button labels describe the result: `Start inspection`, `Take room photo`, `Photograph 12 items`, `Mark remaining items OK`, `Finish inspection`, and `Clear contact info`. Keep the same verb in confirmation and success feedback.
 
 Use Material Symbols Outlined at `24dp` for ordinary actions and the filled equivalent only for the selected top-level destination or a committed state. Icons never replace labels for capture, compliance, privacy, delete, finalize, backup, or restore, with one named exception, the camera shutter, whose whole surface is the capture action and which symbol-only chrome admits. Every target is at least `48×48dp` with at least `8dp` between adjacent targets; pressed feedback begins within 100ms without changing layout bounds.
 
@@ -1832,7 +1836,15 @@ Product V2 voice recording and transcription states are explicit: `Listening`, `
 
 Photo slots use a 4:3 thumbnail, source label (`Camera` or `Imported`), capture time, and privacy state. A `FULL` tile shows source and capture time; a `COMPACT` tile keeps them in its accessible description and in `MEDIA_PREVIEW`. Required photos show an amber empty slot with the exact reason. Do not use a generic image placeholder when the user needs to know whether a room panorama, an item photo or a defect close-up is missing.
 
-The camera view keeps the shutter as the largest control. Ghost overlay is approximately 30% opacity with a labelled slider and `Overlay off/on`; it must never be baked into the saved photo. Capture first creates a temporary asset. The review step then shows the rotation-correct preview, source/time, `Retake`, privacy flag, and `Use photo`; only `Use photo` associates it with evidence. System Back from this review confirms discarding the temporary capture.
+The camera view keeps the shutter as the largest control. Ghost overlay is approximately 30% opacity with a labelled slider and `Overlay off/on`; it must never be baked into the saved photo. The shutter starts one single-flight save of the photo to its evidence target, a room or an item; there is no review step. When core confirms the save, the last-shot panel shows the saved photo and names its target. For an item photo it shows the item name, the recorded status, `Needs attention`, the privacy flag, and `Retake`. For a room photo it shows the room name, the privacy flag, and `Retake`, with no item status and no `Needs attention`. If the save fails, the camera keeps the target and the captured image and offers `Try again`; nothing advances.
+
+Close or Back during capture or save records a pending exit. Success completes the exit. Failure cancels it, keeps the target and the captured image, and focuses `Try again`.
+
+`Retake` replaces the photo of the last confirmed save. It makes the room or item of that photo the camera target again, with the same target type and identity. It keeps the saved photo and every other photo of the target, and for an item also its rating and its notes. When core confirms the replacement, the replaced photo leaves the draft in the same core operation, and a photo run continues at the item it had reached. Closing before a replacement starts keeps the old photo; a failed save keeps it too; a confirmed replacement stays saved.
+
+A **photo run** takes one photo for each item of the current room that still needs an item photo. It exists only under `EVERY_RATED_ITEM` and starts from `Photograph {N} items`. Core lists the run items in template order: the items of the room that are not suppressed, have no photo, are not rated `Not applicable` and do not use the room photo; unrated items are included. The camera names the current item and its position, such as `Oven, 3 of 12`. When `Rate OK on photo` was on at the start of the run, each confirmed save attaches the photo and rates an unrated item `OK` in one core operation; it never changes an existing rating, and core chooses the stored status that `OK` stands for under the inspection type. With that default off, a confirmed save attaches the photo and leaves an unrated item unrated. The camera then moves to the next run item. `Needs attention` on the last-shot panel ends the run and opens that item in `ATTENTION_EXPANDED` with its photo kept. `Import` in a run saves one imported photo to the current item under the same rating rule and the same advance; a cancelled or failed import keeps the item. After the last run item the camera shows `All {N} items photographed` and `Done` and does not close by itself. Outside a photo run the shutter never changes a rating, and the camera stays on the same target until Close.
+
+Activity recreation in the same process keeps the single-flight save, the captured image, the run position, the last confirmed photo and the Retake return target; it never submits the save again. A process restart restores confirmed evidence only: the app returns through `Continue inspection`, the room shows the photos that core confirmed, and `Photograph {N} items` counts the run items that remain. For a photo run, Close and `Done` focus `Photograph {N} items`, or the dock action when no run item remains. For a single capture, Close focuses the control that opened the camera. `Needs attention` on the last-shot panel focuses the detailed status of that item. Without camera permission `Photograph {N} items` follows the fixed permission flow, and Import on each photo tile stays available.
 
 The shutter remains operable with TalkBack and hardware volume keys where platform behaviour permits. Flash, overlay, privacy, and close controls sit on opaque scrims and never depend on the preview image for contrast. Rotation or camera failure preserves the inspection item and offers a specific retry or import fallback.
 
@@ -1883,7 +1895,7 @@ Motion must not cause layout shift.
 - Every meaningful photo description includes room/item, source, capture time if present, and privacy/archived state. Decorative rails and dividers have no separate content description.
 - Status, save, camera, and compliance changes are announced as state changes, not encoded only through color or motion. Repeated save announcements are suppressed.
 - At 200% system font size, labels wrap, bottom actions grow vertically, and counts use full words. No required action, date, status, or missing-evidence message is ellipsized.
-- Focus returns predictably after sheets, dialogs, camera review, and error correction. `Review missing evidence` focuses the exact missing control, not merely the containing screen.
+- Focus returns predictably after sheets, dialogs, the camera, and error correction. `Review missing evidence` focuses the exact missing control, not merely the containing screen.
 - Touch exploration and Android predictive Back must not conflict with room/history horizontal scrolling. Every swipe-only affordance has a visible control alternative.
 
 ## Do's and Don'ts
