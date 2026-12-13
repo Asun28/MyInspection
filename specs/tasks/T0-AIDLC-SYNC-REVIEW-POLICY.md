@@ -136,7 +136,7 @@ The budget of 55 is at least 1.25 times that count. The card file does not count
 | A2 | `dod_command` on the candidate | `[DOD-PASS]`, exit 0 |
 | A3 | `git diff b4c490d5 -- aidlc.config.json` | One line changed: `"reviewPolicyVersion": "REVIEW.md@5"` to `"REVIEW.md@9"` (numstat 1 1) |
 | A4 | `dod_command` on base b4c490d5 | exit 1; `[DOD-FAIL] REVIEW.md differs from its aidlc template at 72c0efd5`; `[DOD-FAIL] aidlc.config.json reviewPolicyVersion is REVIEW.md@5, not REVIEW.md@9` |
-| A5 | `pwsh -NoProfile -File scripts/selftest.ps1` on the candidate commit | SELFTEST-PENDING |
+| A5 | `pwsh -NoProfile -File scripts/selftest.ps1` on the candidate commit | Commit 41f075cc, exit 0. `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=5305.8s`; `selftest: PASS`. No failure, so no base comparison ran. The later card commit changes only this card file. |
 
 Diff: `REVIEW.md` 38 added, 4 deleted; `aidlc.config.json` 1 added, 1 deleted. Total 44 of budget 55.
 `REVIEW.md` was written with `git -C D:/Projects/AIDLC show 72c0efd5182ea0d08e7ac295c7158a5301ad8945:templates/REVIEW.md > REVIEW.md` in Git Bash.
