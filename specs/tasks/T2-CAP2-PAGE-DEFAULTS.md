@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PAGE-DEFAULTS
 title: DESIGN.md adds the Defaults page with seven settings in five groups and names the moment when the app reads each default
-status: todo
+status: merged
 depends_on: [T2-CAP2-PAGE-DRAFT]
 parallelizable_with: []
 allow_paths:
