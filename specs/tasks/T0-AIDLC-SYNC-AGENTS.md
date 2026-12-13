@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-SYNC-AGENTS
 title: The five aidlc agent files equal the aidlc templates at 72c0efd5, and the implementer keeps model sonnet
-status: todo
+status: merged
 depends_on: [T0-AIDLC-SYNC-SKILLS]
 parallelizable_with: [T0-AIDLC-SYNC-LOOP-SKILL, T0-AIDLC-SYNC-UI-VERIFY, T0-AIDLC-SYNC-REVIEW-POLICY]
 allow_paths:
