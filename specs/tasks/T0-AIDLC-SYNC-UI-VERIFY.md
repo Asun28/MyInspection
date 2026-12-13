@@ -104,4 +104,39 @@ The budget of 105 is at least 1.25 times that count. The card file does not coun
 - Expected exit code: 0
 - Assertion: `[DOD-PASS] the ui-verify skill equals the aidlc template at 72c0efd5`
 
+## PR summary
+
+### What
+This change replaces `.claude/skills/ui-verify/SKILL.md` with the aidlc template at commit 72c0efd5.
+The file is a byte copy of the template blob.
+
+### Why / Intent
+The installed skill was the template of 2026-11-25.
+The template changed twice after that date.
+
+### How / Behaviour
+A verify skill now stops each process that its check started, and a device recorder on the device.
+The evidence note names the capture commit and the SHA-256 of the installed build.
+
+### System impact
+Only the text of one skill file changes.
+No script, hook, setting or app code changes.
+
+### Security
+The template adds a rule that keeps host data off the screen.
+The change adds no secret, endpoint or permission.
+
+### Tests and review
+The DoD compares the SHA-256 of the file with the template hash.
+A full local selftest ran on the candidate commit, and R3 reviews the diff.
+
+### Risk
+Low. The DoD fails on any byte difference, including CRLF line endings.
+
+### Ownership
+The aidlc loop delivers this card under plan `plans/aidlc-install-refresh.md`.
+
+### Docs
+No other document changes. The card file records the evidence.
+
 ## Attempt evidence
