@@ -421,3 +421,80 @@ The card was registered before these answers. Each answer is the option the owne
 | 5 | does an Exit inspection start on its baseline, and every other inspection on the newest earlier one? | "Yes, as drafted" |
 | 6 | (differs from prototype v3): may comparison include earlier finalized inspections of another type or tenancy, including for Ingoing, with the toggle hidden only when no eligible inspection exists? Prototype v3 turns the switch off for Ingoing. | "Yes, as drafted" (the other option offered was "No, as prototype v3") |
 | 7 | does the overlay follow the first-selected inspection and become unavailable when that target has no usable photo? | "Yes, as drafted" |
+
+### RED (A4)
+On base bf6afcfb the DoD exits 1 with `[DOD-FAIL] DESIGN.md lacks - compare-panes:`.
+
+### Edit
+A script applied the 23 blocks of Replacement text in order, with 2026-12-13, the date of the owner's answer, in place of each `{date}`; each [before] and [after-line] text occurred exactly once. The diff is 44 added and 18 deleted lines: 37/12 in `context/DESIGN.md`, 4/4 in `docs/UI-UX-ELEMENTS.md`, 3/2 in `docs/inspection-app-requirements.md`, as the sketch.
+
+### Guard sweep (A5)
+Each mutant ran in its own scratch copy of the three candidate documents outside the repository. The unchanged copy exits 0 with `[DOD-PASS]`. Each mutant exits 1 with the line that the section Mutants names, with 2026-12-13 for `{answer-date}`; the script compared each line exactly.
+
+| # | Mutant | Exit | Line |
+|---|---|---|---|
+| 1 | `compare-panes:` to `compare-pane:` in the front matter | 1 | as the section Mutants names, matched exactly |
+| 2 | the earlier inspections become all inspections of the property | 1 | as the section Mutants names, matched exactly |
+| 3 | the UI may build the list from the property hub | 1 | as the section Mutants names, matched exactly |
+| 4 | the third-selection rule to "A third selection is added." | 1 | as the section Mutants names, matched exactly |
+| 5 | an Exit inspection starts on a baseline that is not in the list | 1 | as the section Mutants names, matched exactly |
+| 6 | the missing-baseline text removed | 1 | as the section Mutants names, matched exactly |
+| 7 | room pairing loses room key and instance number | 1 | as the section Mutants names, matched exactly |
+| 8 | item pairing by name in place of the stable ID | 1 | as the section Mutants names, matched exactly |
+| 9 | "The UI never pairs by name or position" to "The UI pairs by name" | 1 | as the section Mutants names, matched exactly |
+| 10 | the pane outcomes lose the no-match outcome | 1 | as the section Mutants names, matched exactly |
+| 11 | the relation label no longer needs core | 1 | as the section Mutants names, matched exactly |
+| 12 | the overlay may use a photo that is not ready | 1 | as the section Mutants names, matched exactly |
+| 13 | the overlay takes the photo of another inspection | 1 | as the section Mutants names, matched exactly |
+| 14 | a restored selection may stay empty | 1 | as the section Mutants names, matched exactly |
+| 15 | "the stored default stays" to "the stored default turns off" | 1 | as the section Mutants names, matched exactly |
+| 16 | the item card keeps its ordinary tile in compare mode | 1 | as the section Mutants names, matched exactly |
+| 17 | the bounded selection removed from the `filter-chip-group` row | 1 | as the section Mutants names, matched exactly |
+| 18 | the glyph of the toggle removed | 1 | as the section Mutants names, matched exactly |
+| 19 | another word of the Compare mode section: 200% to 150% | 1 | as the section Mutants names, matched exactly |
+| 20 | a required sentence of `context/DESIGN.md` put inside an HTML comment: "Compare state never changes a saved status, note or photo." | 1 | as the section Mutants names, matched exactly |
+| 21 | the old `STREAM_CAPTURE` actions "Overflow only" added | 1 | as the section Mutants names, matched exactly |
+| 22 | `compare-panes` removed from the element list of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 23 | `compare-panes` removed from the `INSPECTION_CAPTURE` row of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 24 | `compare-panes` removed from the `CAMERA_CAPTURE` row of `docs/UI-UX-ELEMENTS.md` | 1 | as the section Mutants names, matched exactly |
+| 25 | the card id removed from section 12 of the requirements file | 1 | as the section Mutants names, matched exactly |
+| 26 | the confirmation of section 6 removed from the requirements file | 1 | as the section Mutants names, matched exactly |
+| 27 | the date of the section 6 confirmation removed | 1 | as the section Mutants names, matched exactly |
+| 28 | the date of the section 6 confirmation changed to 2999-12-31 | 1 | as the section Mutants names, matched exactly |
+| 29 | the statement of section 12 cut after its colon | 1 | as the section Mutants names, matched exactly |
+| 30 | the date of the section 12 statement removed | 1 | as the section Mutants names, matched exactly |
+| 31 | the line of the section 12 statement deleted | 1 | as the section Mutants names, matched exactly |
+| 32 | the statement of section 6 put inside an HTML comment (取早前一次或两次巡检（业主确认，YYYY-MM-...) | 1 | as the section Mutants names, matched exactly |
+| 33 | the line of the statement of section 6 moved to the end of the file (取早前一次或两次巡检（业主确认，YYYY-MM-...) | 1 | as the section Mutants names, matched exactly |
+| 34 | a second copy of the statement of section 6 added with the date 2999-12-31 (取早前一次或两次巡检（业主确认，YYYY-MM-...) | 1 | as the section Mutants names, matched exactly |
+| 35 | the statement of section 12 put inside an HTML comment (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 36 | the line of the statement of section 12 moved to the end of the file (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 37 | a second copy of the statement of section 12 added with the date 2999-12-31 (YYYY-MM-DD 业主确认（卡 T2-CAP...) | 1 | as the section Mutants names, matched exactly |
+| 38 | the date of the section 12 statement written as 2026-13-45 | 1 | as the section Mutants names, matched exactly |
+| 39 | the date of the section 12 statement written as 2027-02-30, a day that does not exist | 1 | as the section Mutants names, matched exactly |
+| 40 | the date of the section 12 statement written as 1999-01-01, a day before the card was registered | 1 | as the section Mutants names, matched exactly |
+| 41 | one more digit before the date of the section 12 statement (a year of five digits) | 1 | as the section Mutants names, matched exactly |
+| 42 | a full-width digit (U+FF11) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 43 | an Arabic-Indic digit (U+0661) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 44 | a letter with an accent (U+00E9) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 45 | a mathematical bold digit (U+1D7CF, outside the basic plane) before the date of the section 12 statement | 1 | as the section Mutants names, matched exactly |
+| 46 | a bracket before the section 12 statement on its line | 1 | as the section Mutants names, matched exactly |
+| 47 | a text after the section 12 statement on its line | 1 | as the section Mutants names, matched exactly |
+| 48 | one more digit before the date of the statement of section 6 (取早前一次或两次巡检（业主确认，YYYY-MM-...) | 1 | as the section Mutants names, matched exactly |
+| 49 | a second copy of the statement of section 6 added without a date (取早前一次或两次巡检（业主确认，YYYY-MM-...) | 1 | as the section Mutants names, matched exactly |
+| 50 | a second heading line of section 12 added at the end of the file | 1 | as the section Mutants names, matched exactly |
+| 51 | a `{date}` left in the requirements file | 1 | as the section Mutants names, matched exactly |
+| 52 | the mark 次数是建议细节 added to the requirements file | 1 | as the section Mutants names, matched exactly |
+
+### DoD
+`dod_command` from the worktree root: exit 0, `[DOD-PASS] compare toggle, bar, panes, pairing, overlay and state rules present; requirements file marks the earlier-inspection count confirmed`.
+
+### Acceptance
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Section Owner approval A1 above, committed in 4a288ac0 before the first document edit | Recorded |
+| A2 | A script applied the 23 blocks read from this card; each [before] or [after-line] text occurred exactly once. `git diff bf6afcfb -- context docs`: 44 added, 18 deleted, as the sketch | Applied, 62 lines |
+| A3 | `dod_command` on the candidate | exit 0, `[DOD-PASS] ...` |
+| A4 | `dod_command` on base bf6afcfb | exit 1, `[DOD-FAIL] DESIGN.md lacks - compare-panes:` |
+| A5 | Guard sweep table above, one copy each outside the repository | 52 of 52 exit 1 with the named line; unchanged copy exits 0 |
+| A6 | Guard sweep mutants 25 to 52 remove, move, comment out, duplicate or corrupt the dated statements | Each exits 1 with the named line |
