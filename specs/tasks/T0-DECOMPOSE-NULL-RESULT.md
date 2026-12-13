@@ -1,7 +1,7 @@
 ---
 id: T0-DECOMPOSE-NULL-RESULT
 title: decompose-cards.mjs returns an empty card set marked decompose_skipped when the Decompose agent returns null
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
