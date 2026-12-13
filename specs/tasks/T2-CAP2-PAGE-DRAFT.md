@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PAGE-DRAFT
 title: DESIGN.md adds the Past inspections section and Discard draft, with confirmation and Undo, to the property hub
-status: todo
+status: merged
 depends_on: [T2-CAP2-PAGE-COMPARE]
 parallelizable_with: []
 allow_paths:
