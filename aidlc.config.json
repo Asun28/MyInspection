@@ -10,6 +10,7 @@
   "mode": "remote",
   "shipPath": "github",
   "reviewPool": "default",
+  "loopDod": { "timeoutMs": 2700000 },
   "reviewPolicyVersion": "REVIEW.md@9",
   "reviewer": "reviewer",
   "maxWorkers": 2,
