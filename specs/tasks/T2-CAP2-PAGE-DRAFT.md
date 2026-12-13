@@ -331,3 +331,16 @@ The budget of 45 is at least 1.25 times that count. The card file does not count
 - A statement that is absent, inside an HTML comment, without a valid date, or not a whole line where it must be one, gives `[DOD-FAIL] the requirements file lacks - ` and the statement with `YYYY-MM-DD`. A second copy of the statement, with or without a date, gives `holds more than once - `. A heading that is absent or occurs twice gives `holds no single heading of ` and the section. A statement in another section gives `holds outside `, the section and the statement. Two dates give `holds two answer dates - ` and both dates.
 
 ## Attempt evidence
+
+### Owner approval A1 (recorded before the first document edit)
+Session: 462b5ede-134c-4cb5-9979-2899f1eac675. Time of all answers: 2026-12-13T20:39:26Z, asked in two rounds (questions 1 to 4, then 5).
+Before asking, the session pointed the owner to prototype v3 (`_local/prototype/myinspection-v1-prototype.html`) and to the section Replacement text.
+The card was registered before these answers. Each answer is the option the owner chose, in its words; the owner added no note. No answer changes a rule, so no amendment is recorded.
+
+| # | Question as asked | Owner's answer |
+|---|---|---|
+| 1 | (property hub in DESIGN.md; differs from prototype v3): are past inspections a section of the property page, with no Reports tab? Prototype v3 shows a Reports screen. | "Yes, as drafted" (the other option offered was "No, as prototype v3") |
+| 2 | does a row open the report actions of that inspection, with no in-app report viewer? | "Yes, as drafted" |
+| 3 | is `Discard draft` an action on the inspection card of the property page, with a dialog before the discard? | "Yes, as drafted" |
+| 4 | (differs from prototype v3, which shows 6 s): is `Undo` available for up to five seconds, ending earlier when a new draft for this property is saved or the process ends, while merely opening setup or import does not end it? | "Yes, as drafted" (the other option offered was "No, 6 s as prototype") |
+| 5 | does leaving capture always keep the draft? | "Yes, as drafted" |
