@@ -282,3 +282,17 @@ The budget of 40 is at least 1.25 times that count. The card file does not count
 - A statement that is absent, inside an HTML comment, without a valid date, or not a whole line where it must be one, gives `[DOD-FAIL] the requirements file lacks - ` and the statement with `YYYY-MM-DD`. A second copy of the statement, with or without a date, gives `holds more than once - `. A heading that is absent or occurs twice gives `holds no single heading of ` and the section. A statement in another section gives `holds outside `, the section and the statement. Two dates give `holds two answer dates - ` and both dates.
 
 ## Attempt evidence
+
+### Owner approval A1 (recorded before the first document edit)
+Session: 462b5ede-134c-4cb5-9979-2899f1eac675. Time of all answers: 2026-12-13T21:06:20Z, asked in two rounds (questions 1 to 4, then 5 and 6).
+Before asking, the session pointed the owner to prototype v3 (`_local/prototype/myinspection-v1-prototype.html`) and to the section Replacement text. Q4 and Q6 were asked with the card's lists written out (section Facts and the registry's Read when column).
+The card was registered before these answers. Each answer is the option the owner chose, in its words; the owner added no note. No answer changes a rule, so no amendment is recorded.
+
+| # | Question as asked | Owner's answer |
+|---|---|---|
+| 1 | (Defaults page in DESIGN.md): is there one Defaults page under Settings, with the groups Inspection, Capture, Compare, Notice and Report? | "Yes, as drafted" |
+| 2 | does it hold these seven settings and no other: `Inspection type`, `Photo for`, `Rate OK on photo`, `Start with compare`, `Layout`, `Delivery method`, `Report format`? | "Yes, as drafted" |
+| 3 | (Delivery method differs from prototype v3, which starts on Text): are the first values `Routine`, `Every item`, on, off, `Side by side`, `Ask each time` and `PDF`? | "Yes, as drafted" |
+| 4 | do the five other settings of prototype v3 stay out? They are `On leaving` (leaving always keeps the draft), `After a photo` (a run always advances), `Camera overlay` (has its own control), `Quality` (QUALITY_SETTINGS holds it) and `Report for` (both reports generate after finalize). | "Yes, as drafted" |
+| 5 | does a default never change data that is already recorded? | "Yes, as drafted" |
+| 6 | do you approve each `Read when` entry: Inspection type when setup opens; Photo for when an inspection is created; Rate OK when a photo run starts; Start with compare and Layout when an inspection's capture route first opens; Delivery method when a delivery form opens (Ask each time suggests none); Report format when an export task opens? Open or restored work keeps its captured values and does not reread changed defaults. | "Yes, as drafted" |
