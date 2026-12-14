@@ -130,7 +130,7 @@ Windows 11, PowerShell 7. Logs: `_local/lanes/T0-LIVE-WORK-FILTERS-PROBE/` in th
 | Item | Proof | Result |
 |---|---|---|
 | A4 (RED) | `pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck` on `b36b0be9` | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 178 cases failed`: only the A1 and A2 cases fail their assertions. The rewritten deadline case passes. Log `red.txt` |
-| A1-A3 | `dod_command` in the card worktree | not run: the card stopped on A6 before `aidlc card attempt` |
+| A1-A3 | `dod_command` in the card worktree, run by `aidlc card attempt` after the delegated ruling | the DoD receipt of that attempt records the exit code and result lines; it must print `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10,15` and `[DOD-PASS]` |
 | A5 | `.SYNOPSIS` lines 4-8 of `scripts/live-work.ps1` | reviewer verifies against the diff |
 | A6 full run 1 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `61aeea56` | exit 1 in 1699 s, `selftest: FAIL`. Only shard 17post failed: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=23.9, merge=False)`. The other four shards print `failed=none`. Log `selftest-1.txt` |
 | A6 17post, candidate | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in scratch clone `D:/k/lwfp-cand` on `61aeea56` | exit 1 in 807 s, `[GATE-RESULT] 17post FAIL 800s`: `T37-CIGATE/DEADLINE: git-revparse-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24.4, merge=False)`. Log `17post-cand.txt` |
