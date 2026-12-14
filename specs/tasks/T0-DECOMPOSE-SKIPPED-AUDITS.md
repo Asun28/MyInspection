@@ -152,7 +152,7 @@ Each mutant applied alone to the candidate decompose-cards.mjs, then the DoD.
 R3 decision 1 blocked: A3 checked only the issue total. Sub-gate 1j now checks one issue per cardaudit<N> label in the null-audit run. Mutant M9 (cardaudit4 issue relabelled cardaudit1 when an audit is missing) exits 1 with `[null-audit] the return carries 2 issue(s) whose lens is cardaudit1, expected 1 (one per LENSES entry).` The candidate exits 0. M1-M8 ran before this repair; the repair only adds a check, so each still fails.
 
 ### Full selftest (A9)
-Commit c375bd68 (code unchanged since; later commits touch only this card file). Command: `pwsh -NoProfile -File scripts/selftest.ps1` from the card worktree. Exit 0. Result lines: `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=4387.9s` and `selftest: PASS`.
+Commit b1eea633, after the R3 decision 1 repair. Later commits change only this card file. Command: `pwsh -NoProfile -File scripts/selftest.ps1` from the card worktree. Exit 0. Result lines: `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=2980.1s` and `selftest: PASS`. An earlier run on c375bd68, before the repair, also passed; it does not prove A9 for this candidate.
 
 ## PR summary
 
