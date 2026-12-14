@@ -1755,6 +1755,10 @@ console.log(JSON.stringify({ lensCount, want, normal: await run(), nullDecomp: a
       $f1j += '[null-audit] the HIGH issue of cardaudit3 lacks a problem text, or its fix does not ask for a re-run of decompose-cards for cardaudit3.'
     }
     if ($ai1j.Count -ne $parsed1j.lensCount) { $f1j += "[null-audit] the return carries $($ai1j.Count) issue(s), expected $($parsed1j.lensCount) (one per LENSES entry)." }
+    foreach ($q1j in 1..([Math]::Max(1, [int]$parsed1j.lensCount))) {
+      $c1j = @($ai1j | Where-Object { $_.lens -ceq "cardaudit$q1j" }).Count
+      if ($c1j -ne 1) { $f1j += "[null-audit] the return carries $c1j issue(s) whose lens is cardaudit$q1j, expected 1 (one per LENSES entry)." }
+    }
     foreach ($s1j in @('FATAL', 'HIGH')) {
       $c1j = [string]@($ai1j | Where-Object { $_.severity -ceq $s1j }).Count
       $k1j = $s1j.ToLower() + '_count'
