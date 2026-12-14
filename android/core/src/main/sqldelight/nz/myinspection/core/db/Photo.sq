@@ -53,6 +53,34 @@ WHERE EXISTS (
   OR EXISTS (SELECT 1 FROM inspection_item WHERE id = :inspection_item_id AND room_instance_id = :room_instance_id)
 );
 
+-- An item photo by room instance and stable item id (plans/capture-2.md, wave 3). It needs no rating:
+-- inspection_item_id is the active item of that room and stable id, or NULL until setItemStatus creates it.
+-- The row is never a room photo, because item_stable_id is set. The stable id must be an item of the room's
+-- template room, not a ROOM_PANORAMA item (its photo is the room photo), not suppressed for the property,
+-- in an active DRAFT inspection.
+insertItemPhoto:
+INSERT INTO photo (id, inspection_item_id, room_instance_id, item_stable_id, rel_path, content_hash, exif_time_ms, source, privacy_flag, created_at, updated_at)
+SELECT :id,
+  (SELECT ii.id FROM inspection_item ii WHERE ii.room_instance_id = ri.id AND ii.stable_id = :item_stable_id AND ii.deleted_at IS NULL),
+  ri.id, :item_stable_id, :rel_path, :content_hash, :exif_time_ms, :source, :privacy_flag, :created_at, :updated_at
+FROM room_instance ri
+JOIN inspection i ON i.id = ri.inspection_id
+WHERE ri.id = :room_instance_id AND ri.deleted_at IS NULL AND i.finalized_at IS NULL AND i.deleted_at IS NULL
+  AND EXISTS (SELECT 1 FROM check_item_def d WHERE d.template_version_id = i.template_version_id
+    AND d.stable_id = :item_stable_id AND d.room = ri.room_key AND d.deleted_at IS NULL
+    AND (d.photo_rule IS NULL OR d.photo_rule <> 'ROOM_PANORAMA'))
+  AND NOT EXISTS (SELECT 1 FROM property_item_override o WHERE o.property_id = i.property_id
+    AND o.stable_id = :item_stable_id AND o.suppressed = 1 AND o.deleted_at IS NULL);
+
+-- Links the item photos of a stable id that were saved before the item had a row to that new row.
+linkPendingItemPhotos:
+UPDATE photo
+SET inspection_item_id = :inspection_item_id, updated_at = :updated_at
+WHERE inspection_item_id IS NULL AND deleted_at IS NULL
+  AND EXISTS (SELECT 1 FROM inspection_item ii JOIN inspection i ON i.id = ii.inspection_id
+    WHERE ii.id = :inspection_item_id AND ii.room_instance_id = photo.room_instance_id
+      AND ii.stable_id = photo.item_stable_id AND ii.deleted_at IS NULL AND i.finalized_at IS NULL);
+
 selectById:
 SELECT *
 FROM photo
