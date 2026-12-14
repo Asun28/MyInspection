@@ -173,6 +173,13 @@ Base comparison of gate 17post (owner 2026-12-14, session 462b5ede: "Compare, +3
 - Unverified on the candidate run: the seven checks after the failure, `TD134-CIMANUAL`, `TD134-CIWFMISS`, `TD134-CIAPIFAIL`, `TD134-CIHEADMOVE`, `TD134-CIMATRIX` and the two gate 15t checks. Full run 1 also left the checks after `T37-CIGATE/DEADLINE` unverified.
 - Result: neither failure meets the base-comparison conditions. Under Selftest before merge, the candidate failure stops the card for an owner ruling.
 
+Owner ruling (delegated):
+The owner delegated decisions on 2026-12-14 in session 462b5ede: "any decission disscuss with codex and go". Codex gpt-6-astra decided RULE-ACCEPT under that delegation. Ruling text, verbatim:
+
+> Under the owner's delegation of 2026-12-14, session 462b5ede, and the card's "Selftest before merge" owner-ruling provision, I accept the recorded T37-CIGATE/DEADLINE failure on 1b69e396 and T37-CIGATE/WORKFLOW-BINDING failure on b450a38e as host-load fixture timeouts independent of this card's code. Neither failure reproduced on base; do not describe either as satisfying the matching-base conditions. Preserve both failures and all skipped checks as unverified in their respective runs. Retain full selftest run 3 on a5668699 as passing evidence for the unchanged candidate code. This ruling resolves only these two failures; A7, full Tier-S acceptance, DoD, CI and R3 requirements remain unchanged. Proceed with the card attempt, continue record and the owner-authorized R3 decision 3.
+
+Codex's basis: the failing driver starts a separate `task.ps1 -Phase ship` process (`scripts/selftest.ps1:16138`). The only live-work call is in `start` (`scripts/task.ps1:1043`), and filter suppression is off by default (`scripts/live-work.ps1:47`). The deadline failure ran out of budget before the injected hang (`selftest-1.txt:1177`). Workflow binding timed out before final identity validation (`scripts/task.ps1:1817`, `:1824`). Full run 3 passed both checks (`selftest-3.txt:1177`, `:1220`).
+
 Mutants: one exact replacement per copy, in scratch copies outside the repository, each run with `live-work.ps1 -SelfCheck`.
 Rows marked r2 ran on `a5668699`; the unchanged copy of `a5668699` passed, `[LIVE-WORK-SELF-CHECK-PASS] 176 cases`, exit 0.
 The other rows ran on `1b69e396`, whose unchanged copy also passed. The repair changes only the lookup pattern and the fixture of the A1 case, so the text each of those mutants replaces is the same.
