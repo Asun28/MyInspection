@@ -131,7 +131,7 @@ const decomp = await agent(
 // 不请求卡审，照常返回全部键（空值）并以 decompose_skipped 标明，不抛错，也不当成干净结果。
 if (!decomp) {
   log('decompose_skipped: Decompose agent 没有返回结果，不请求卡审')
-  return { cards: [], freeze_point: null, topo_valid: false, parallel_window: null, audit_issues: [], fatal_count: 0, high_count: 0, decompose_skipped: true }
+  return { cards: [], freeze_point: null, topo_valid: false, parallel_window: null, audit_issues: [], fatal_count: 0, high_count: 0, decompose_skipped: true, skipped_audits: [] }
 }
 log('拆出 ' + ((decomp.cards && decomp.cards.length) || 0) + ' 张卡, 冻结点 ' + decomp.freeze_point + ', topo_valid=' + decomp.topo_valid)
 
@@ -156,7 +156,13 @@ const audits = await parallel(
   )
 )
 
-const allIssues = audits.filter(Boolean).flatMap((a) => (a.issues || []).map((i) => Object.assign({ lens: a.lens }, i)))
+// 返回 null 的卡审角度没有审过，不能读成「没发现问题」：列入 skipped_audits，每个记一条 HIGH 并计入 high_count。
+const skippedAudits = LENSES.map((_, i) => 'cardaudit' + (i + 1)).filter((_, i) => !audits[i])
+if (skippedAudits.length) log('skipped_audits: ' + skippedAudits.join(', ') + ' 没有返回结果，各记一条 HIGH')
+const allIssues = audits
+  .filter(Boolean)
+  .flatMap((a) => (a.issues || []).map((i) => Object.assign({ lens: a.lens }, i)))
+  .concat(skippedAudits.map((label) => ({ lens: label, card: '(all)', problem: '卡审角度 ' + label + ' 没有返回结果，这个角度未审', severity: 'HIGH', fix: '重跑 decompose-cards，补审 ' + label })))
 const fatal = allIssues.filter((i) => i.severity === 'FATAL')
 const high = allIssues.filter((i) => i.severity === 'HIGH')
 log('卡审完成: FATAL ' + fatal.length + ' / HIGH ' + high.length + ' / MEDIUM ' + (allIssues.length - fatal.length - high.length))
@@ -170,4 +176,5 @@ return {
   fatal_count: fatal.length,
   high_count: high.length,
   decompose_skipped: false,
+  skipped_audits: skippedAudits,
 }

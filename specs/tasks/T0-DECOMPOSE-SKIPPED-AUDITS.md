@@ -111,3 +111,74 @@ The budget of 75 is at least 1.25 times that count. The card file does not count
 - Assertion: `[DOD-PASS] selftest gate 1 passes with the skipped_audits checks of sub-gate 1j; docs/PLAN-FORGE.md names skipped_audits`
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | DoD, 1j null-audit run: `skipped_audits` is `["cardaudit3"]`; log line names `skipped_audits` and `cardaudit3` | pass on candidate; M3, M4 fail it |
+| A2 | DoD, 1j null-audit run: exactly one `cardaudit3` issue, HIGH, problem text, fix names decompose-cards and cardaudit3 | pass on candidate; M1, M7 fail it |
+| A3 | DoD, 1j null-audit run: 5 issues (one per LENSES entry); `fatal_count` and `high_count` equal the counts in `audit_issues` | pass; M1 (4 issues), M2 (`high_count is 2, expected 3`) fail it |
+| A4 | DoD, 1j normal and null-Decompose runs: `skipped_audits` `[]`, other keys unchanged; null-audit `decompose_skipped` false | pass; M5, M6, M8 fail it |
+| A5 | DoD: `[DECOMPOSE-SKIPPED-AUDITS-OK]` is on the 1j pass line, printed only when `$f1j` is empty | pass |
+| A6 | `docs/PLAN-FORGE.md` decompose-cards section, one new line | reviewer-verified |
+| A7 | RED commit f3605640 (selftest.ps1 only): DoD exit 1, `[DOD-FAIL] selftest -Only 1 exit 1` | see RED below |
+| A8 | Mutant runs below | 8 of 8 exit 1 with the named check; candidate exit 0 |
+| A9 | Full selftest on the candidate commit | see Full selftest below |
+
+### RED (A7)
+Commit f3605640, decompose-cards.mjs as T0-DECOMPOSE-NULL-RESULT leaves it. DoD exit 1. 1j lines:
+- `[null-decompose] skipped_audits is <omitted>, expected [].`
+- `[normal] skipped_audits is <omitted>, expected [].`
+- `[null-audit] skipped_audits is <omitted>, expected ["cardaudit3"].`
+- `[null-audit] no log line names skipped_audits and cardaudit3.`
+- `[null-audit] the return carries 0 HIGH issue(s) whose lens is cardaudit3, expected 1.`
+- `[null-audit] the return carries 4 issue(s), expected 5 (one per LENSES entry).`
+- `[DOD-FAIL] selftest -Only 1 exit 1`
+
+### Mutants (A8, guard sweep)
+Each mutant applied alone to the candidate decompose-cards.mjs, then the DoD.
+| Mutant | Exit | 1j check |
+|---|---|---|
+| unchanged candidate | 0 | `[DOD-PASS]` |
+| M1 no HIGH issue for a missing angle | 1 | `[null-audit] the return carries 0 HIGH issue(s) whose lens is cardaudit3, expected 1.` |
+| M2 `high` leaves out the missing-angle issue | 1 | `[null-audit] high_count is 2, expected 3.` |
+| M3 `skippedAudits` always `[]` | 1 | `[null-audit] skipped_audits is [], expected ["cardaudit3"].` |
+| M4 log line removed | 1 | `[null-audit] no log line names skipped_audits and cardaudit3.` |
+| M5 normal return omits `skipped_audits` | 1 | `[normal] skipped_audits is <omitted>, expected [].` |
+| M6 null-Decompose return omits `skipped_audits` | 1 | `[null-decompose] skipped_audits is <omitted>, expected [].` |
+| M7 fix does not name decompose-cards | 1 | `[null-audit] the HIGH issue of cardaudit3 lacks a problem text, or its fix does not ask for a re-run of decompose-cards for cardaudit3.` |
+| M8 `decompose_skipped: skippedAudits.length > 0` | 1 | `[null-audit] decompose_skipped is true, expected false.` |
+
+### R3 decision 1 repair
+R3 decision 1 blocked: A3 checked only the issue total. Sub-gate 1j now checks one issue per cardaudit<N> label in the null-audit run. Mutant M9 (cardaudit4 issue relabelled cardaudit1 when an audit is missing) exits 1 with `[null-audit] the return carries 2 issue(s) whose lens is cardaudit1, expected 1 (one per LENSES entry).` The candidate exits 0. M1-M8 ran before this repair; the repair only adds a check, so each still fails.
+
+### Full selftest (A9)
+Commit b1eea633, after the R3 decision 1 repair. Later commits change only this card file. Command: `pwsh -NoProfile -File scripts/selftest.ps1` from the card worktree. Exit 0. Result lines: `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=2980.1s` and `selftest: PASS`. An earlier run on c375bd68, before the repair, also passed; it does not prove A9 for this candidate.
+
+## PR summary
+
+### What
+decompose-cards.mjs lists each Card-Audit agent that returns null in `skipped_audits`. It adds one HIGH issue for each such agent.
+
+### Why / Intent
+Before this change, `audits.filter(Boolean)` dropped a null audit. A missing angle then read as an angle that found nothing.
+
+### How / Behaviour
+The workflow derives the labels of null audits and logs them. Each label adds one HIGH issue with card `(all)`. Both returns carry `skipped_audits`.
+
+### System impact
+Only the decompose-cards workflow return changes. It gains one key. Prompts, LENSES, schemas and labels do not change.
+
+### Security
+Not applicable. The change adds no input, secret or network call.
+
+### Tests and review
+Selftest sub-gate 1j adds a run where stub cardaudit3 returns null. RED, eight mutants and the DoD are in Attempt evidence. Codex R3 reviews the candidate.
+
+### Risk
+Low. A caller that reads `high_count` can see a higher count when an audit is missing. That is the intended result.
+
+### Ownership
+The planning workflow layer owns this change.
+
+### Docs
+docs/PLAN-FORGE.md gains one line in the decompose-cards section.

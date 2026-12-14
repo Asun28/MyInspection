@@ -18,7 +18,8 @@
        1i：**驱动** plan-forge.mjs 在 T0/T1/T2 与两种裁决下真跑（stub agent/parallel/pipeline），断言
        按 tier 路由的 agent 计数与「任何路径都不投影任务卡」（TD180，含 TD179 的 fix-first 停止）。
        1j：**驱动** decompose-cards.mjs（stub agent/parallel/log）：Decompose 返回 null 时不抛、不请求卡审、
-       返回空值与 decompose_skipped true；全员有结果时返回值不变（T0-DECOMPOSE-NULL-RESULT）。
+       返回空值与 decompose_skipped true；全员有结果时返回值不变（T0-DECOMPOSE-NULL-RESULT）；某卡审返回 null 时
+       其 label 列入 skipped_audits 并记一条 HIGH，各返回都带 skipped_audits（T0-DECOMPOSE-SKIPPED-AUDITS）。
     2. 经验系统自检：转调 lessons.ps1 check（必须层封顶 / id 唯一 / 字段完整 / 无漂移）。
     3. 模板哨兵完好：CLAUDE.template.md 仍含 TEMPLATE-NOTE:START/END 哨兵（init 据此删头注）。
     4. 模板占位符完好：模板产物仍含 {{TOKEN}}（init 据此替换）；缺失即模板被「就地初始化」了（违规，见 CLAUDE.md 双形态文件）。
@@ -1661,6 +1662,9 @@ console.log(JSON.stringify({
 #     decompose_skipped true. The run where every agent answers is the negative control: one Decompose, one
 #     Card-Audit per LENSES entry (length read from the file), the values the stubs imply, and
 #     decompose_skipped false. Failures accumulate, as in 1i (L265).
+#     T0-DECOMPOSE-SKIPPED-AUDITS adds a third run where stub cardaudit3 returns null: its label must be in
+#     skipped_audits and in one log line, one HIGH issue must stand for the missing angle and be counted, and
+#     the other two runs must return skipped_audits [].
 Step '1j/17 decompose-cards null agent results (T0-DECOMPOSE-NULL-RESULT)'
 $dcFlowPath = Join-Path $RepoRoot '.claude/workflows/decompose-cards.mjs'
 if (-not (Test-Path $dcFlowPath)) {
@@ -1675,7 +1679,7 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 const workflow = new AsyncFunction('args', 'log', 'agent', 'parallel', src.replace('export const meta =', 'const meta ='))
 const lensText = /^const LENSES = (\[[\s\S]*?\n\])/m.exec(src)
 const lensCount = lensText ? new Function('return ' + lensText[1])().length : 0
-const KEYS = ['cards', 'freeze_point', 'topo_valid', 'parallel_window', 'audit_issues', 'fatal_count', 'high_count', 'decompose_skipped']
+const KEYS = ['cards', 'freeze_point', 'topo_valid', 'parallel_window', 'audit_issues', 'fatal_count', 'high_count', 'decompose_skipped', 'skipped_audits']
 const DECOMP = { cards: [{ id: 'T0-STUB' }], freeze_point: 'T0-STUB', topo_valid: true, parallel_window: 'none' }
 const issueOf = (i) => ({ card: 'T0-STUB', problem: 'stub', severity: ['FATAL', 'HIGH', 'MEDIUM'][i % 3], fix: 'stub' })
 const has = (r, k) => r !== null && typeof r === 'object' && Object.prototype.hasOwnProperty.call(r, k)
@@ -1687,19 +1691,21 @@ async function run(fixture = {}) {
     if (!Object.prototype.hasOwnProperty.call(counts, opts.phase)) throw new Error('unexpected phase: ' + opts.phase)
     const n = counts[opts.phase]++
     if (opts.phase === 'Decompose') return fixture.nullDecomp ? null : DECOMP
+    if (opts.label === fixture.nullAudit) return null
     return { lens: opts.label, graph_ok: true, issues: [issueOf(n)] }
   }
   const parallel = async (thunks) => Promise.all(thunks.map((t) => t()))
   try {
-    return { error: '', counts, logs, shape: shapeOf(await workflow({}, (m) => logs.push(String(m)), agent, parallel)) }
+    const r = await workflow({}, (m) => logs.push(String(m)), agent, parallel)
+    return { error: '', counts, logs, shape: shapeOf(r), issues: has(r, 'audit_issues') && Array.isArray(r.audit_issues) ? r.audit_issues : [] }
   } catch (e) {
-    return { error: String((e && e.message) || e), counts, logs, shape: shapeOf(null) }
+    return { error: String((e && e.message) || e), counts, logs, shape: shapeOf(null), issues: [] }
   }
 }
 const issues = Array.from({ length: lensCount }, (_, i) => Object.assign({ lens: 'cardaudit' + (i + 1) }, issueOf(i)))
 const count = (s) => issues.filter((x) => x.severity === s).length
-const want = shapeOf(Object.assign({}, DECOMP, { audit_issues: issues, fatal_count: count('FATAL'), high_count: count('HIGH'), decompose_skipped: false }))
-console.log(JSON.stringify({ lensCount, want, normal: await run(), nullDecomp: await run({ nullDecomp: true }) }))
+const want = shapeOf(Object.assign({}, DECOMP, { audit_issues: issues, fatal_count: count('FATAL'), high_count: count('HIGH'), decompose_skipped: false, skipped_audits: [] }))
+console.log(JSON.stringify({ lensCount, want, normal: await run(), nullDecomp: await run({ nullDecomp: true }), nullAudit: await run({ nullAudit: 'cardaudit3' }) }))
 '@
   $tmp1j = Join-Path ([System.IO.Path]::GetTempPath()) "selftest-1j-$PID.mjs"
   Set-Content -LiteralPath $tmp1j -Value $node1j -Encoding utf8
@@ -1713,13 +1719,13 @@ console.log(JSON.stringify({ lensCount, want, normal: await run(), nullDecomp: a
     $f1j += "driving decompose-cards.mjs under the stub harness produced no JSON - its call shape (args, log, agent, parallel) no longer matches. Output=$(($out1j -replace '\s+', ' ').Trim())"
   } else {
     if ($parsed1j.lensCount -lt 1) { $f1j += '[lenses] no LENSES array could be read from decompose-cards.mjs, so the Card-Audit count compares with nothing.' }
-    foreach ($k1j in @('normal', 'nullDecomp')) {
+    foreach ($k1j in @('normal', 'nullDecomp', 'nullAudit')) {
       if ($parsed1j.$k1j.error) { $f1j += "[$k1j] the workflow threw: $($parsed1j.$k1j.error)" }
     }
     # A null Decompose result: no card set exists, so nothing is audited and every usual key reads empty.
     $z1j = $parsed1j.nullDecomp
     if ($z1j.counts.'Card-Audit' -ne 0) { $f1j += "[null-decompose] requested $($z1j.counts.'Card-Audit') Card-Audit agent(s), expected 0: there is no card set to audit." }
-    $want1j = [ordered]@{ cards = '[]'; freeze_point = 'null'; topo_valid = 'false'; parallel_window = 'null'; audit_issues = '[]'; fatal_count = '0'; high_count = '0'; decompose_skipped = 'true' }
+    $want1j = [ordered]@{ cards = '[]'; freeze_point = 'null'; topo_valid = 'false'; parallel_window = 'null'; audit_issues = '[]'; fatal_count = '0'; high_count = '0'; decompose_skipped = 'true'; skipped_audits = '[]' }
     foreach ($k1j in @($want1j.Keys)) {
       if ($z1j.shape.$k1j -cne $want1j[$k1j]) { $f1j += "[null-decompose] $k1j is $($z1j.shape.$k1j), expected $($want1j[$k1j])." }
     }
@@ -1734,11 +1740,36 @@ console.log(JSON.stringify({ lensCount, want, normal: await run(), nullDecomp: a
     foreach ($k1j in @($parsed1j.want.PSObject.Properties.Name)) {
       if ($n1j.shape.$k1j -cne $parsed1j.want.$k1j) { $f1j += "[normal] $k1j is $($n1j.shape.$k1j), expected $($parsed1j.want.$k1j)." }
     }
+    # Stub cardaudit3 returns null: the missing angle is listed, logged and counted as one HIGH issue, never read as clean.
+    $a1j = $parsed1j.nullAudit
+    if ($a1j.shape.skipped_audits -cne '["cardaudit3"]') { $f1j += "[null-audit] skipped_audits is $($a1j.shape.skipped_audits), expected [""cardaudit3""]." }
+    if (-not @($a1j.logs | Where-Object { ([string]$_).Contains('skipped_audits') -and ([string]$_).Contains('cardaudit3') }).Count) {
+      $f1j += '[null-audit] no log line names skipped_audits and cardaudit3.'
+    }
+    $ai1j = @($a1j.issues)
+    $l1j = @($ai1j | Where-Object { $_.lens -ceq 'cardaudit3' })
+    $h1j = @($l1j | Where-Object { $_.severity -ceq 'HIGH' })
+    if ($h1j.Count -ne 1) { $f1j += "[null-audit] the return carries $($h1j.Count) HIGH issue(s) whose lens is cardaudit3, expected 1." }
+    elseif ($l1j.Count -ne 1) { $f1j += "[null-audit] the return carries $($l1j.Count) issue(s) whose lens is cardaudit3, expected 1." }
+    elseif (-not ([string]$h1j[0].problem).Trim() -or -not ([string]$h1j[0].fix).Contains('decompose-cards') -or -not ([string]$h1j[0].fix).Contains('cardaudit3')) {
+      $f1j += '[null-audit] the HIGH issue of cardaudit3 lacks a problem text, or its fix does not ask for a re-run of decompose-cards for cardaudit3.'
+    }
+    if ($ai1j.Count -ne $parsed1j.lensCount) { $f1j += "[null-audit] the return carries $($ai1j.Count) issue(s), expected $($parsed1j.lensCount) (one per LENSES entry)." }
+    foreach ($q1j in 1..([Math]::Max(1, [int]$parsed1j.lensCount))) {
+      $c1j = @($ai1j | Where-Object { $_.lens -ceq "cardaudit$q1j" }).Count
+      if ($c1j -ne 1) { $f1j += "[null-audit] the return carries $c1j issue(s) whose lens is cardaudit$q1j, expected 1 (one per LENSES entry)." }
+    }
+    foreach ($s1j in @('FATAL', 'HIGH')) {
+      $c1j = [string]@($ai1j | Where-Object { $_.severity -ceq $s1j }).Count
+      $k1j = $s1j.ToLower() + '_count'
+      if ($a1j.shape.$k1j -cne $c1j) { $f1j += "[null-audit] $k1j is $($a1j.shape.$k1j), expected $c1j." }
+    }
+    if ($a1j.shape.decompose_skipped -cne 'false') { $f1j += "[null-audit] decompose_skipped is $($a1j.shape.decompose_skipped), expected false." }
   }
   if ($f1j.Count) {
     foreach ($x1j in $f1j) { Fail "1j decompose-null: $x1j Re-check with: selftest.ps1 -Only 1" }
   } else {
-    Write-Host "  1j [DECOMPOSE-NULL-GUARD-OK] a null Decompose result requests no Card-Audit and returns the usual keys empty with decompose_skipped true; a full run requests 1 Decompose and $($parsed1j.lensCount) Card-Audit and returns the stub values with decompose_skipped false" -ForegroundColor Green
+    Write-Host "  1j [DECOMPOSE-NULL-GUARD-OK] a null Decompose result requests no Card-Audit and returns the usual keys empty with decompose_skipped true; a full run requests 1 Decompose and $($parsed1j.lensCount) Card-Audit and returns the stub values with decompose_skipped false; [DECOMPOSE-SKIPPED-AUDITS-OK] a null cardaudit3 is listed in skipped_audits, logged and counted as one HIGH issue, and every return carries skipped_audits" -ForegroundColor Green
   }
 }
 
