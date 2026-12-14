@@ -84,6 +84,7 @@ tasks.withType<Test>().configureEach {
     inputs.files(
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt"),
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
+        layout.projectDirectory.dir("src/main/assets/fonts"),
         repositoryRoot.file("data/templates/routine-v2.json"),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
     // T0-APP-TEST-INPUT-GATE: JFR records the jdk.FileRead events of the test JVM; after the tests, a repository file
