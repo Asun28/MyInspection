@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-ANDROID-FONT-METRICS
 title: PdfTextPaints resolves each font role to one typeface and paint for measuring and drawing, and AndroidPdfFontMetricsPort answers the measurer's port with Paint.breakText and Paint.getTextBounds
-status: todo
+status: merged
 depends_on: [T3-PDF-FONT-ASSET, T3-PDF-METRICS-MEASURER]
 parallelizable_with: []
 allow_paths:
