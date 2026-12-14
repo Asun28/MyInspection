@@ -124,6 +124,12 @@ Each imported photo row stores `source = IMPORTED`, `content_hash` = the source 
 Two reviewed photos with the same bytes in one room break `idx_photo_active`. The transaction then fails whole, and the committer removes the attempt.
 A receipt for the source digest makes a later commit return `SOURCE_ALREADY_IMPORTED`. Recovery uses the receipt of an inspection id to tell a committed attempt from an uncommitted one.
 
+### Schema v7 (plans/capture-2.md, wave 3)
+
+`inspection_photo_policy` holds one immutable row per inspection created on schema v7: `ADVERSE_ONLY` or `EVERY_RATED_ITEM`.
+`createInspection` writes the row in its transaction; the report import keeps `ADVERSE_ONLY`.
+Capture and finalize read the row. An inspection with no row, created before v7, keeps `ADVERSE_ONLY`.
+
 ## 8. Diagnostics database schema
 
 ### `diagnostic_run`

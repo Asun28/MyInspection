@@ -80,6 +80,40 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 
 Each failing test is in PhotoPolicyStoreTest. Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Run of 2026-12-15 by the orch lane (session 462b5ede, goal g-20261214220115-c6a4a5), on base c36f9745:
+- Target check on c36f9745: the places that the prototype changes are unchanged since 47731434 (`InspectionRepository.kt` 133, 184 and 458; `CompletenessPort.kt` 206). `docs/DATABASE-DESIGN.md` has no schema v7 section yet.
+- Every Gradle run used `:core:test --rerun`, and each report timestamp was checked to be from that run.
+
+| Step | Result |
+| --- | --- |
+| RED (A6), the DoD in the card worktree on base c36f9745 with only the new test | exit 1 in 45 s: `PhotoPolicyStoreTest.kt:36:98 No parameter with name 'photoPolicy' found` |
+| Behavioural RED, a throwaway clone at c36f9745 (`D:/k/mi-ps-red`) with the new test and a stub: the parameter exists and the row is stored, the readers do not read it | exit 1 in 93 s: 85 tests, 1 failed. `EVERY_RATED_ITEM is stored at creation ...` fails with `expected [[MissingItemPhoto(..., stableId=BED-WALL-01)]] but found [[]]` |
+| GREEN DoD on the candidate | exit 0 in 66 s: PhotoPolicyStoreTest 3/3, InspectionRepositoryTest 65/65, DbCompletenessCheckerTest 17/17 |
+
+Acceptance proof on the candidate:
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | PhotoPolicyStoreTest `EVERY_RATED_ITEM is stored at creation and capture and finalize report the GOOD item without a photo` | pass |
+| A2 | PhotoPolicyStoreTest `no policy argument stores ADVERSE_ONLY and the GOOD item needs no photo` | pass |
+| A3 | PhotoPolicyStoreTest `an inspection without a policy row reads ADVERSE_ONLY` | pass |
+| A4 | InspectionRepositoryTest 65/65 and DbCompletenessCheckerTest 17/17 in the same DoD run, both files unchanged | pass |
+| A5 | `docs/DATABASE-DESIGN.md`, section "Schema v7": (a) line 1, (b) line 2, (c) line 3 | reviewer |
+| A6 | the RED rows above | exit 1 |
+
+Mutants and guard sweep on the candidate worktree, on the final test file. Each mutant changed one place alone and ran the DoD with `--rerun`. The file was restored and compared by SHA-256 after each.
+"EVERY" is `EVERY_RATED_ITEM is stored at creation ...`; "no policy" is `no policy argument stores ADVERSE_ONLY ...`; "no row" is `an inspection without a policy row ...`.
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| M1 | creation stores ADVERSE_ONLY whatever the argument | EVERY: `expected [EVERY_RATED_ITEM] but found [ADVERSE_ONLY]` |
+| M2 | missingPhotos passes no policy | EVERY: `expected [[MissingItemPhoto(...)]] but found [[]]` |
+| M3 | DbCompletenessChecker passes no policy | EVERY: `expected [[MissingItem(...)]] but found [[]]` |
+| M4 | a missing row reads EVERY_RATED_ITEM | no row: `expected [[]] but found [[MissingItemPhoto(...)]]`; 4 DbCompletenessCheckerTest tests also fail |
+| M6 | the default argument is EVERY_RATED_ITEM | no policy: `expected [ADVERSE_ONLY] but found [EVERY_RATED_ITEM]` |
+| M7 | creation writes no row | EVERY and no policy: `ResultSet returned null for InspectionPhotoPolicy.sq:selectByInspection` |
+| M5 | the guard `check(policyAffected == 1L)` loosened to `>= 0L` | equivalent: the insert runs in the transaction right after the DRAFT row with the same id, so its `WHERE EXISTS` always holds, and a second row fails on the primary key before the check |
+
 ## PR summary
 
 ### What

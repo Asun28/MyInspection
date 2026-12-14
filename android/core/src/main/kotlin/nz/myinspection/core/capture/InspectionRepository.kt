@@ -131,6 +131,7 @@ class InspectionRepository(
         templateVersionId: String,
         scheduledAt: Long,
         inspectionId: String = uuid.next(),
+        photoPolicy: ItemPhotoPolicy = ItemPhotoPolicy.ADVERSE_ONLY,
     ): CreatedInspection {
         checkNotNull(db.propertyQueries.selectActiveById(propertyId).executeAsOneOrNull()) {
             "no such active property: $propertyId"
@@ -182,6 +183,8 @@ class InspectionRepository(
                 created_at = now,
                 updated_at = now,
             )
+            val policyAffected = db.inspectionPhotoPolicyQueries.insert(inspectionId, photoPolicy.name, now).value
+            check(policyAffected == 1L) { "inspection_photo_policy insert affected $policyAffected rows (guard rejected the write)" }
             // 建 INGOING 时，若该 tenancy 尚无基线指针，把这次 INGOING 自身立成基线（需求 §6「baseline_inspection
             // = 该 tenancy 的 Ingoing」）。不覆盖已有指针——一个 tenancy 只能有一个权威基线，重复建 INGOING
             // 不应该悄悄把基线换掉；"没有 Ingoing 时改指某次 finalized Routine" 那条例外路径只走
@@ -455,7 +458,7 @@ class InspectionRepository(
         val inspection = checkNotNull(db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()) {
             "no such inspection: $inspectionId"
         }
-        return computeMissingPhotos(inspection.type, loadRoomSnapshots(inspection))
+        return computeMissingPhotos(inspection.type, loadRoomSnapshots(inspection), storedPhotoPolicy(db, inspectionId))
     }
 
     /** 不利发现强制备注的缺口。 */
