@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-TEXT-LINE-BREAK
 title: pdfTextLineBreak breaks a text into final lines - a hard line break starts a new line, and each paragraph wraps greedily by word, else by character, never inside a surrogate pair
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T3-PDF-FONT-ASSET, T3-PDF-TEXT-LINE-BOX]
 allow_paths:
