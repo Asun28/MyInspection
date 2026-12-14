@@ -1,0 +1,11 @@
+-- v6 -> v7 (plans/capture-2.md, wave 3): expand only; existing rows keep their meaning.
+-- A v6 photo names its item only through inspection_item_id, so item_stable_id stays NULL.
+ALTER TABLE photo ADD COLUMN item_stable_id TEXT;
+
+-- A v6 inspection has no row and keeps the adverse-only rule it was created under.
+CREATE TABLE inspection_photo_policy (
+    inspection_id TEXT NOT NULL PRIMARY KEY,
+    photo_policy TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    CHECK (photo_policy IN ('ADVERSE_ONLY', 'EVERY_RATED_ITEM'))
+);
