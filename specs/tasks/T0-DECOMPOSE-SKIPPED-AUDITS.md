@@ -149,7 +149,7 @@ Each mutant applied alone to the candidate decompose-cards.mjs, then the DoD.
 | M8 `decompose_skipped: skippedAudits.length > 0` | 1 | `[null-audit] decompose_skipped is true, expected false.` |
 
 ### Full selftest (A9)
-Pending.
+Commit c375bd68 (code unchanged since; later commits touch only this card file). Command: `pwsh -NoProfile -File scripts/selftest.ps1` from the card worktree. Exit 0. Result lines: `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=4387.9s` and `selftest: PASS`.
 
 ## PR summary
 
