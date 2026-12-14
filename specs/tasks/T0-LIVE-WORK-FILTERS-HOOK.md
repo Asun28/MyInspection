@@ -158,8 +158,20 @@ Windows 11, git 2.56.1, PowerShell 7, UTF-8 console. Logs: `_local/lanes/T0-LIVE
 | R3 decision 1 F1 (RED) | `a5668699` with the pattern of `1b69e396` (`clean|smudge|process`), in a scratch copy | exit 1, only the A1 case fails: git status exits 128 on the driver that sets only `required`, so the hook leaves wtA unasked |
 | A1-A4 | `dod_command` in the card worktree on `1b69e396` | exit 0 in 967 s: `[LIVE-WORK-SELF-CHECK-PASS] 176 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10`, `[DOD-PASS]`. `aidlc card attempt` reruns it on the final candidate |
 | A6 | Header lines 8-11 of `.claude/hooks/guard-dirty-worktree.ps1` | reviewer verifies against the diff |
-| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `a5668699` | exit 0 in 1923 s, `selftest: PASS`; shards 1-14+16, 15, 17pre, 17post and 17t,17ac each print `failed=none`. No failure, so no base comparison applies. Log `selftest-3.txt` |
-| A7 (superseded) | The same command on `1b69e396`, twice | Run 1 exit 1: its only failure was `T37-CIGATE/DEADLINE` `[CI-GATE-TIMEOUT]` in 17post; run 2 exit 0. Neither run is on the candidate, and run 1 has no base comparison. Logs `selftest-1.txt`, `selftest-2.txt` |
+| A7 full run 1 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `1b69e396` | exit 1 in 1318 s, `selftest: FAIL`. Only shard 17post failed: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24, merge=False)`. The other four shards print `failed=none`. Log `selftest-1.txt` |
+| A7 full run 2 (the allowed rerun) | The same command on `1b69e396` | exit 0 in 1583 s, `selftest: PASS`; `T37-CIGATE/DEADLINE OK`. Log `selftest-2.txt` |
+| A7 full run 3 | The same command on `a5668699` (same code as the candidate `b450a38e`) | exit 0 in 1923 s, `selftest: PASS`; every shard prints `failed=none`. Log `selftest-3.txt` |
+| A7 17post, candidate | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in scratch clone `D:/k/lwfh-cand` on `b450a38e` | exit 1 in 883 s, `[GATE-RESULT] 17post FAIL 877.5s`, `[SELFTEST-ONLY-FAIL] gates=17post`. `T37-CIGATE/DEADLINE OK`. New failure: `T37-CIGATE/WORKFLOW-BINDING: wfid-final-drift: missing sentinel [CI-GATE-WORKFLOW-IDENTITY]`, thrown as `[CI-GATE-TIMEOUT] final checks: check_runs timeout/1` at fixture `task.ps1:1817`. Log `17post-cand.txt` |
+| A7 17post, base | The same command in scratch clone `D:/k/lwfh-base` on base `c95c7956` | exit 0 in 1636 s, `[GATE-RESULT] 17post PASS 1621.7s`, `[SELFTEST-ONLY-PASS] gates=17post`; `T37-CIGATE/DEADLINE OK` and `T37-CIGATE/WORKFLOW-BINDING OK`. Log `17post-base.txt` |
+
+Base comparison of gate 17post (owner 2026-12-14, session 462b5ede: "Compare, +3 h, 1 R3"):
+- The two runs ran one after the other on the same host, 02:31Z and 02:46Z, each under the Gradle gate. Both clones have a local branch `T0-LIVE-WORK-FILTERS-HOOK`.
+- `T37-CIGATE/DEADLINE` failed in full run 1 only. It does not reproduce on the candidate or on base.
+- `T37-CIGATE/WORKFLOW-BINDING` failed on the candidate only. It does not reproduce on base, and it passed in full runs 2 and 3.
+- Both failures are `[CI-GATE-TIMEOUT]` in a CI-gate fixture of `task.ps1 -Phase ship`. That phase does not load `scripts/live-work.ps1`; only `-Phase start` runs it, in `-TaskId` mode, which the card leaves unchanged.
+- Ignored differences: run times (883 s against 1636 s) and the temporary fixture paths under `%TEMP%`.
+- Unverified on the candidate run: the seven checks after the failure, `TD134-CIMANUAL`, `TD134-CIWFMISS`, `TD134-CIAPIFAIL`, `TD134-CIHEADMOVE`, `TD134-CIMATRIX` and the two gate 15t checks. Full run 1 also left the checks after `T37-CIGATE/DEADLINE` unverified.
+- Result: neither failure meets the base-comparison conditions. Under Selftest before merge, the candidate failure stops the card for an owner ruling.
 
 Mutants: one exact replacement per copy, in scratch copies outside the repository, each run with `live-work.ps1 -SelfCheck`.
 Rows marked r2 ran on `a5668699`; the unchanged copy of `a5668699` passed, `[LIVE-WORK-SELF-CHECK-PASS] 176 cases`, exit 0.
