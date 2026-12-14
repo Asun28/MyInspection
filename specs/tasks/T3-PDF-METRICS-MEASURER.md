@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-METRICS-MEASURER
 title: PdfReportTextMeasurer implements TextMeasurer over a narrow font-metrics port, binding the style profile and the language role to every port call and returning one snapshot per request
-status: todo
+status: merged
 depends_on: [T3-PDF-TEXT-LINE-BOX, T3-PDF-TEXT-LINE-BREAK]
 parallelizable_with: [T3-PDF-FONT-ASSET]
 allow_paths:
