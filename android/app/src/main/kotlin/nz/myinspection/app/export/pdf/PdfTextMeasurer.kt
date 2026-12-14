@@ -7,6 +7,7 @@ import nz.myinspection.core.report.TextLanguage
 import nz.myinspection.core.report.TextMeasurer
 import nz.myinspection.core.report.TextMetricSnapshot
 import nz.myinspection.core.report.TextStyle
+import nz.myinspection.core.report.pdf.PdfGeometry
 
 /** The platform text metrics of one font role and size, in PDF points. */
 interface PdfFontMetricsPort {
@@ -17,11 +18,26 @@ interface PdfFontMetricsPort {
     fun glyphBounds(role: TextFontRole, fontSizePt: Double, line: String): PdfGlyphBounds?
 }
 
-/** RED skeleton: the whole text as one line with a fixed snapshot. */
+/**
+ * [TextMeasurer] over [PdfFontMetricsPort]. The style selects the profile and the language selects the font role;
+ * the column width and the line height convert to points through [PdfGeometry]. The final lines come from
+ * [pdfTextLineBreak], and the one snapshot of the request is the [pdfTextLineBox] of the bounds of every final line.
+ * The measurer keeps no state between requests, and a refusal of either rule propagates as thrown.
+ */
 class PdfReportTextMeasurer(
-    @Suppress("unused") private val typography: ReportTypography,
-    @Suppress("unused") private val port: PdfFontMetricsPort,
+    private val typography: ReportTypography,
+    private val port: PdfFontMetricsPort,
 ) : TextMeasurer {
-    override fun measure(text: String, language: TextLanguage, style: TextStyle, widthMm: Int): MeasuredText =
-        MeasuredText(listOf(text), 1, TextMetricSnapshot(TextStyle.BODY, TextLanguage.EN, TextFontRole.LATIN_SANS, 1.0, 0.0, 0.0, 0.0))
+    override fun measure(text: String, language: TextLanguage, style: TextStyle, widthMm: Int): MeasuredText {
+        val profile = typography.profileFor(style)
+        val role = typography.roleFor(language)
+        val widthPt = PdfGeometry.mmToPt(widthMm).toDouble()
+        val lines = pdfTextLineBreak(text) { port.fitCount(role, profile.fontSizePt, it, widthPt) }
+        val bounds = lines.map { port.glyphBounds(role, profile.fontSizePt, it) }
+        val box = pdfTextLineBox(lines, bounds, PdfGeometry.mmToPt(profile.lineHeightMm))
+        val snapshot = TextMetricSnapshot(
+            style, language, role, profile.fontSizePt, box.baselineOffsetPt, box.glyphTopPt, box.glyphBottomPt,
+        )
+        return MeasuredText(lines, profile.lineHeightMm, snapshot)
+    }
 }
