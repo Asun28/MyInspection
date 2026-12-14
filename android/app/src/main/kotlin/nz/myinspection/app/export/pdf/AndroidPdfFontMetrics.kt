@@ -1,0 +1,43 @@
+package nz.myinspection.app.export.pdf
+
+import android.content.res.AssetManager
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
+import nz.myinspection.core.report.TextFontRole
+
+/**
+ * The one font-role resolution that measurement and drawing share. LATIN_SANS is the platform sans-serif family and
+ * CJK_FALLBACK is the packaged asset [CJK_FALLBACK_ASSET], loaded once. A paint from [paint] carries the typeface
+ * and the size in PDF points, where one canvas unit of a PdfDocument page is one point. No JVM test executes this
+ * file (Paint and Typeface are device code, L280); AndroidPdfFontMetricsTest reads its source text.
+ */
+class PdfTextPaints(assets: AssetManager) {
+    private val cjkFallback: Typeface = Typeface.createFromAsset(assets, CJK_FALLBACK_ASSET)
+
+    fun typeface(role: TextFontRole): Typeface = when (role) {
+        TextFontRole.LATIN_SANS -> Typeface.SANS_SERIF
+        TextFontRole.CJK_FALLBACK -> cjkFallback
+    }
+
+    fun paint(role: TextFontRole, fontSizePt: Double): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = typeface(role)
+        textSize = fontSizePt.toFloat()
+    }
+
+    companion object {
+        const val CJK_FALLBACK_ASSET = "fonts/DroidSansFallback.ttf"
+    }
+}
+
+/** [PdfFontMetricsPort] over [Paint.breakText] and the integer [Paint.getTextBounds] of a [PdfTextPaints] paint. */
+class AndroidPdfFontMetricsPort(private val paints: PdfTextPaints) : PdfFontMetricsPort {
+    override fun fitCount(role: TextFontRole, fontSizePt: Double, text: String, maxWidthPt: Double): Int =
+        paints.paint(role, fontSizePt).breakText(text, true, maxWidthPt.toFloat(), null)
+
+    override fun glyphBounds(role: TextFontRole, fontSizePt: Double, line: String): PdfGlyphBounds? {
+        val bounds = Rect()
+        paints.paint(role, fontSizePt).getTextBounds(line, 0, line.length, bounds)
+        return if (bounds.isEmpty) null else PdfGlyphBounds(bounds.top.toDouble(), bounds.bottom.toDouble())
+    }
+}
