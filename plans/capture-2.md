@@ -39,7 +39,13 @@ Working interpretation and proposed details of 2026-12-12:
 Prototype v3 shows U1 to U7. It is `_local/prototype/myinspection-v1-prototype.html` on the owner's machine, with screenshots in `_local/prototype/shots/v3/`; both are gitignored.
 The evidence for the interpretation and for the solutions is `_local/deep-review/2026-12-12.md` on the owner's machine.
 
-In scope, registered with this plan: wave 1 of stage A, the first four cards of section 7, all merged; and wave 2a, the five page-contract cards of section 7, registered by the revision of 2026-12-13.
+In scope, registered with this plan: wave 1 of stage A, the first four cards of section 7, all merged; wave 2a, the five page-contract cards of section 7, registered by the revision of 2026-12-13, all merged; and wave 3, the fourteen core cards of section 7, registered by the revision of 2026-12-14.
+
+Wave 3 supplies the core operations that the page contracts name. No UI card is registered before the wave 3 card that supplies its operation.
+- Capture: durable attachment of an item photo before a rating exists, by inspection, room instance and stable item ID, with no invented rating and no change into room evidence. One command that attaches a photo and, in a photo run with `Rate OK on photo` on, rates an unrated item in the same transaction. One command that replaces a photo and keeps the old photo until the new one is saved. The run-item query. Where the photo policy of an inspection is stored, and its use by finalize. A change that these need in a frozen contract receives its version review first.
+- Compare, as a rewrite of `T3-HISTORY-COMPARE`: the earlier inspections of the current inspection, the relation of each to it, the pair of a room by room key and instance number, the pair of an item also by stable ID, the one photo of each pane, and the outcome of each pane.
+- Draft discard and restore in `:core`, serialized with draft creation, so a property never holds two drafts: soft delete, the baseline pointer of an Ingoing draft, photo files kept through the Undo window, then cleanup. The authoritative counts of ratings, photos and notes for the discard confirmation.
+- A typed defaults store with the seven settings of the Defaults registry.
 
 Cut:
 - An in-app report viewer and a difference PDF.
@@ -49,11 +55,6 @@ Cut:
 - `T2-CAPTURE-UI` and `T3-HISTORY-COMPARE` in wave 1. A revision of this plan rewrites them.
 
 Deferred to revisions of this plan (no card is registered for these now):
-- Wave 3, after wave 2a has merged: the core operations that the page contracts name. No UI card is registered before the wave 3 card that supplies its operation.
-  - Capture: durable attachment of an item photo before a rating exists, by inspection, room instance and stable item ID, with no invented rating and no change into room evidence. One command that attaches a photo and, in a photo run with `Rate OK on photo` on, rates an unrated item in the same transaction. One command that replaces a photo and keeps the old photo until the new one is saved. The run-item query. Where the photo policy of an inspection is stored, and its use by finalize. A change that these need in a frozen contract receives its version review first.
-  - Compare, as a rewrite of `T3-HISTORY-COMPARE`: the earlier inspections of the current inspection, the relation of each to it, the pair of a room by room key and instance number, the pair of an item also by stable ID, the one photo of each pane, and the outcome of each pane.
-  - Draft discard and restore in `:core`, serialized with draft creation: soft delete, the baseline pointer of an Ingoing draft, photo files kept through the Undo window, then cleanup. The authoritative counts of ratings, photos and notes for the discard confirmation.
-  - A typed defaults store with the seven settings of the Defaults registry.
 - Wave 2b, after wave 3 has merged: the rewrite of `T2-CAPTURE-UI` as cards of at most 150 changed lines, without `T1-SHARE-SCREEN-PRIVACY` as a dependency (U5). Each UI card depends on the wave 3 card that supplies its core operation. The service operations follow `plans/app-boundary-assembly.md`.
 - Wave 4: durable publication before the photo-row commit, including a force of the destination directory and its ancestors up to a named durable root after `MediaFileStore.publish`. One database connection shared with the cleanup worker. Storage paths through `AppStoragePolicy`. A preview file written at ingest. A forced-kill test matrix and a timing harness.
 - Stage B, photo alignment. Entry gate: the compare panes have merged, and the owner has supplied a fixed set of real old and new photo pairs from two inspections of one property. The revision that registers stage B sets the size of the set and the pass thresholds before the trial runs. The owner rules on the trial report.
@@ -71,7 +72,8 @@ Targets, proposed in the deep review. A later wave turns each into an acceptance
 
 Wave 1 success: the four cards merge. The requirements file states U1 to U7. `:core` reports photo gaps under both photo policies, lists the finalized inspections of a property, and forces a staged photo file before it verifies it.
 Wave 2a succeeds when its five cards merge and `context/DESIGN.md` states the page contracts of U1, U2, U3, U6 and U7.
-Waves 1 and 2a change no screen. The new capture flow is not usable before wave 3 and wave 2b have merged.
+Wave 3 succeeds when its fourteen cards merge. `:core` then supplies each operation that the five page-contract cards name, and changes no screen.
+Waves 1, 2a and 3 change no screen. The new capture flow is not usable before wave 3 and wave 2b have merged.
 U2 is delivered only when a `Past inspections` row opens working report actions. `T3-REPORT-EXPORT-UI` owns those actions, and the revision that registers wave 2b names the dependency.
 
 ## 2. Minimal acceptable loop
@@ -92,11 +94,24 @@ One new package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, w
 - `:app` `media/MediaFileStore.kt` publishes a staged file with `Files.move` and forces no directory. Wave 4 covers it.
 - `context/DESIGN.md` is the page and component contract. On d61fc9bb no existing automated check reads it. Wave 2a adds document-contract DoDs: each page-contract card holds its exact replacement text, and its DoD finds the new rule texts and the removed texts, compares one main section with its registered text by SHA-256, and finds each dated owner-confirmation statement of the requirements file once, in its section, outside an HTML comment, with one answer date.
 - Wave 1 adds no caller in `:app`. Wave 2b connects the report list. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
+- Wave 3 places each operation beside the code it extends. `capture/` gains the stored policy and the run items. `media/` gains the item target and the retake. `history/` gains compare. `application/` gains the run save and draft discard. A new package `defaults/` holds the typed defaults.
+- Wave 3 adds no caller in `:app`. Wave 2b connects each operation, holds one `DraftDiscard` for the process, routes every draft creation through `DraftDiscard.create`, report import included, and stores the defaults in its preferences.
 
 ## 5. Data model and state machine
 No schema change and no migration in wave 1. `Inspection.sq` gains one named query, `selectFinalizedByProperty`, under a query-only freeze exception for T2-CAP2-REPORT-LIST.
 The owner granted the exception in orchestrator session aidlc-7a on 2026-12-12 (UTC), with the answer "Grant query-only (Recommended)". The card is the version review. Its run removes the FrozenPaths entry `android/core/src/main/sqldelight/` and restores it unchanged before merge. Its DoD adds the migration verification and the schema snapshot gate.
-The photo policy is an argument in wave 1. Wave 3 decides where an inspection stores it.
+The photo policy is an argument in wave 1. Wave 3 stores it, subject to owner question 3 below.
+
+Wave 3 adds schema v7 under the version review of T2-CAP2-SCHEMA-V7. It is expand only, and every v6 row keeps its meaning:
+- `photo.item_stable_id TEXT` names the item of an item photo, also before the item has a rating. A v6 photo keeps NULL.
+- `inspection_photo_policy (inspection_id PRIMARY KEY, photo_policy, created_at)` holds one row per inspection created on v7, with a CHECK for the two policy names. No query updates or deletes it. A v6 inspection has no row and reads `ADVERSE_ONLY`.
+- A photo is a room photo when `inspection_item_id` and `item_stable_id` are both NULL. The first rating of an item links its pending photos.
+
+Two query-only version reviews follow: `insertItemPhoto` and `linkPendingItemPhotos` in `Photo.sq` (T2-CAP2-ITEM-PHOTO-SQL); `discardDraft`, `restoreDiscardedDraft` and `selectDiscardedDrafts` in `Inspection.sq` and `clearDiscardedBaseline` in `Tenancy.sq` (T2-CAP2-DRAFT-DISCARD-SQL).
+Each frozen card runs steps 1 to 5 of T2-CAP2-REPORT-LIST with the step-3 script of T2-CAP2-SCHEMA-V7, its own prompt and the git blob of each target before and after step 3. Its DoD adds the migration verification, check-secrets and the `scripts/_config.ps1` baseline.
+A trial in a clone at 47731434 ran step 3 of the three cards in order. Each `claude -p` session wrote every target as its expected blob, and the script restored the baseline.
+
+Draft discard state: an active DRAFT has `deleted_at` NULL. Discard sets `deleted_at` and opens a 5 s Undo window in memory. Restore inside the window clears `deleted_at`. The window ends after 5 s, at a later discard, when a new draft of its property is saved, or when the process ends. One window is open at a time: the `undo-snackbar` component commits the first action at the second. `DraftDiscard.create` refuses a second draft of a property. After the window ends, the cleanup soft-deletes the photos of the draft, and `OrphanedAssetCleanup` removes their files.
 
 ## 6. Contracts and core interfaces
 Photo policy, in `capture/Completeness.kt`:
@@ -140,6 +155,17 @@ class PastInspections(private val db: MyInspectionDatabase) {
 
 The new query `selectFinalizedByProperty` of `Inspection.sq` selects the rows with the given `property_id`, `status = 'FINALIZED'` and `deleted_at IS NULL`, ordered by `scheduled_at DESC, id DESC`.
 
+Wave 3 operations, one line each; each card holds the exact signature:
+- `InspectionRepository.createInspection(..., photoPolicy = ADVERSE_ONLY)` stores the policy; `storedPhotoPolicy(db, id)` reads it for capture and finalize.
+- `PhotoTarget.itemStableId` saves an item photo before a rating; `setItemStatus` links it when it creates the item row.
+- `InspectionRepository.photoRunItems(inspectionId, roomInstanceId): List<PhotoRunItem>`, in template order, empty under `ADVERSE_ONLY`.
+- `PhotoRunSave.save(..., rateOk, record)` attaches the photo and rates an unrated item `GOOD` (`NO_ISSUE` for `ANNUAL`) in one transaction.
+- `PhotoReplacer.replace(oldPhotoId, ...)` records the new photo on the old target, then removes the old photo, in one transaction.
+- `EarlierInspections.of(inspectionId)` lists finalized inspections of the property scheduled strictly before, newest first, each `PREVIOUS`, `BASELINE` or `NONE`.
+- `ComparePanes.pane(roomInstanceId, stableId?, earlierInspectionId)` returns `READY`, `NO_MATCH`, `NO_PHOTO`, `ARCHIVED` or `FAILED`, with the one photo of the pane. An item pane takes the photos of its stable id or its item row, so an earlier photo saved before its rating counts.
+- `DraftDiscard.discard`, `restore`, `create(propertyId) { ... }` and `removeEndedDiscardPhotos`, under one lock of the one instance of the process; `create` returns null while the property holds a draft; `draftCounts(db, id)` for the dialog.
+- `CaptureDefaults`, `CaptureDefaultsCodec` and `readCaptureDefaults`, with the seven first values of the Defaults registry.
+
 ## Files that change
 - plans/capture-2.md (new)
 - specs/tasks/T2-CAP2-RULINGS.md (new)
@@ -161,6 +187,19 @@ The new query `selectFinalizedByProperty` of `Inspection.sq` selects the rows wi
 - specs/tasks/T2-CAP2-PAGE-DRAFT.md (new)
 - specs/tasks/T2-CAP2-PAGE-DEFAULTS.md (new)
 - context/DESIGN.md
+- specs/tasks/T2-CAP2-SCHEMA-V7.md, T2-CAP2-POLICY-STORE.md, T2-CAP2-ITEM-PHOTO-SQL.md, T2-CAP2-ITEM-PHOTO.md, T2-CAP2-RUN-ITEMS.md, T2-CAP2-RUN-SAVE.md, T2-CAP2-PHOTO-REPLACE.md (new, wave 3)
+- specs/tasks/T2-CAP2-COMPARE-EARLIER.md, T2-CAP2-COMPARE-PANES.md, T2-CAP2-DRAFT-DISCARD-SQL.md, T2-CAP2-DRAFT-DISCARD.md, T2-CAP2-DRAFT-CREATE.md, T2-CAP2-DRAFT-CLEANUP.md, T2-CAP2-DEFAULTS-STORE.md (new, wave 3)
+- android/core/src/main/sqldelight/nz/myinspection/core/db/6.sqm (new), InspectionPhotoPolicy.sq (new), Photo.sq, Inspection.sq, Tenancy.sq
+- android/core/src/main/sqldelight/databases/6.db (new), configs/secrets/tracked-sensitive-allowlist.json
+- android/core/src/main/kotlin/nz/myinspection/core/capture/InspectionRepository.kt, PhotoPolicyStore.kt (new), PhotoRun.kt (new)
+- android/core/src/main/kotlin/nz/myinspection/core/media/PhotoAssociation.kt, PhotoReplace.kt (new)
+- android/core/src/main/kotlin/nz/myinspection/core/finalize/CompletenessPort.kt, InspectionSnapshotAssembler.kt
+- android/core/src/main/kotlin/nz/myinspection/core/model/InspectionSnapshot.kt (one KDoc line)
+- android/core/src/main/kotlin/nz/myinspection/core/history/EarlierInspections.kt (new), ComparePanes.kt (new)
+- android/core/src/main/kotlin/nz/myinspection/core/application/PhotoRunSave.kt (new), DraftDiscard.kt (new), DraftCleanup.kt (new), DraftRecheck.kt
+- android/core/src/main/kotlin/nz/myinspection/core/defaults/CaptureDefaults.kt (new)
+- one new test class per card under android/core/src/test/kotlin/nz/myinspection/core/, and the three schema version pins
+- docs/DATABASE-DESIGN.md
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -168,7 +207,8 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 2. The four cards run in any order. No two of them change the same file.
 3. The revision of 2026-12-13 registers wave 2a, the five page-contract cards. They run in the serial order of section 7, because each changes `context/DESIGN.md`. Each asks the owner its own questions before it edits a line.
 4. Wave 3 follows wave 2a, wave 2b follows wave 3, and wave 4 follows wave 2b. Each is a revision of this plan, registered after the wave before it has merged.
-5. Stage B and stage C follow, each after its entry gate.
+5. The revision of 2026-12-14 registers wave 3, the fourteen core cards. The three frozen cards run one at a time, each after its owner ruling: T2-CAP2-SCHEMA-V7, then T2-CAP2-ITEM-PHOTO-SQL, then T2-CAP2-DRAFT-DISCARD-SQL. The other cards follow depends_on.
+6. Stage B and stage C follow, each after its entry gate.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -183,19 +223,59 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T2-CAP2-PAGE-COMPARE | MUST | Compare mode: one toggle, date chips, layout choice, `compare-panes`, pairing by core, overlay rule | T2-CAP2-PAGE-PHOTO-RUN | W2a, serial | 80 (62) |
 | T2-CAP2-PAGE-DRAFT | MUST | `Past inspections` on the property hub; `Discard draft` with confirmation and Undo | T2-CAP2-PAGE-COMPARE | W2a, serial | 45 (35) |
 | T2-CAP2-PAGE-DEFAULTS | MUST | The page `DEFAULTS_SETTINGS` with seven settings in five groups and their read moments | T2-CAP2-PAGE-DRAFT | W2a, serial | 40 (31) |
+| T2-CAP2-SCHEMA-V7 | MUST | Schema v7: `photo.item_stable_id` and `inspection_photo_policy`, migration, snapshot `6.db` | - | W3a, frozen | 145 (116) |
+| T2-CAP2-COMPARE-EARLIER | MUST | `EarlierInspections.of`: finalized, same property, strictly before, with the relation | - | W3a | 123 (99) |
+| T2-CAP2-DEFAULTS-STORE | MUST | `CaptureDefaults`: the seven settings, their first values and a strict codec | - | W3a | 133 (107) |
+| T2-CAP2-POLICY-STORE | MUST | `createInspection` stores the policy; capture and finalize read it | T2-CAP2-SCHEMA-V7 | W3b | 115 (92) |
+| T2-CAP2-ITEM-PHOTO-SQL | MUST | `insertItemPhoto` and `linkPendingItemPhotos` in `Photo.sq` | T2-CAP2-SCHEMA-V7 | W3b, frozen | 150 (124) |
+| T2-CAP2-COMPARE-PANES | MUST | `ComparePanes.pane`: pairing, an earlier pending photo, and the five outcomes | T2-CAP2-SCHEMA-V7 | W3b | 150 (127) |
+| T2-CAP2-ITEM-PHOTO | MUST | An item photo before its rating, linked at the first rating, never a room photo | T2-CAP2-ITEM-PHOTO-SQL, T2-CAP2-POLICY-STORE | W3c | 136 (109) |
+| T2-CAP2-DRAFT-DISCARD-SQL | MUST | `discardDraft`, `restoreDiscardedDraft`, `selectDiscardedDrafts`, `clearDiscardedBaseline` | T2-CAP2-ITEM-PHOTO-SQL | W3c, frozen | 127 (102) |
+| T2-CAP2-RUN-ITEMS | MUST | `photoRunItems`: the run items of a room in template order | T2-CAP2-ITEM-PHOTO | W3d | 113 (91) |
+| T2-CAP2-RUN-SAVE | MUST | `PhotoRunSave.save`: attach plus rate OK in one transaction | T2-CAP2-ITEM-PHOTO | W3d | 148 (119) |
+| T2-CAP2-PHOTO-REPLACE | MUST | `PhotoReplacer.replace`: retake on the same target, old photo removed | T2-CAP2-ITEM-PHOTO | W3d | 150 (126) |
+| T2-CAP2-DRAFT-DISCARD | MUST | `DraftDiscard`: discard, restore, the 5 s window, one window at a time | T2-CAP2-DRAFT-DISCARD-SQL | W3d | 150 (124) |
+| T2-CAP2-DRAFT-CREATE | MUST | `DraftDiscard.create`: one draft per property, and a new draft of the property ends its window | T2-CAP2-DRAFT-DISCARD | W3e | 107 (86) |
+| T2-CAP2-DRAFT-CLEANUP | MUST | `draftCounts` and the photo cleanup after the window | T2-CAP2-DRAFT-CREATE | W3f | 150 (120) |
 
 Each budget counts production, test and document lines; the card file does not count.
 The sketch count in brackets is the changed lines (added plus deleted) of a complete sketch of the card (2026-12-12). The base is 45134bdf for the three code cards and 48b4bee8 for T2-CAP2-RULINGS. Each budget is at least 1.25 times the count.
 For the five page-contract cards the sketch date is 2026-12-13 and the base is d61fc9bb. Each sketch applies the cards before it.
 No existing card gains a dependency. T2-CAP2-PAGE-ITEM-PHOTO depends on T2-CAP2-RULINGS, and each later page-contract card depends on the one before it.
+For the fourteen wave 3 cards the prototype date is 2026-12-14 and the base is 47731434. The prototypes were stacked in depends_on order: SCHEMA-V7, POLICY-STORE, ITEM-PHOTO-SQL, ITEM-PHOTO, RUN-ITEMS, RUN-SAVE, PHOTO-REPLACE, COMPARE-EARLIER, COMPARE-PANES, DRAFT-DISCARD-SQL, DRAFT-DISCARD, DRAFT-CREATE, DRAFT-CLEANUP, DEFAULTS-STORE. The count in brackets is the changed lines of the prototype. Each budget is 1.25 times the count, rounded down, and at most 150.
+Cards that change the same file are serialized through depends_on. The three frozen cards also change `scripts/_config.ps1` inside step 3, so each waits for the one before it.
+
+### Wave 3 owner questions
+Each frozen card stops before step 3 until the owner answers question 1. The other questions have a recommendation that the cards implement; the owner confirms it or amends the cards before a run starts.
+1. Version reviews: grant schema v7 (T2-CAP2-SCHEMA-V7) and the two query-only reviews (T2-CAP2-ITEM-PHOTO-SQL, T2-CAP2-DRAFT-DISCARD-SQL), each run through steps 1 to 5 of T2-CAP2-REPORT-LIST with the step-3 script of T2-CAP2-SCHEMA-V7 and its own prompt. Recommendation: grant all three.
+2. An item photo before its rating: `photo.item_stable_id`, linked at the first rating (recommended); or a nullable `inspection_item.status`, which rebuilds the table and changes every reader of a status; or a separate pending table.
+3. Where the photo policy lives: a separate table with a CHECK and no update query (recommended); or a rebuilt `inspection` table with a CHECK column; or a column with no CHECK that Kotlin decodes and fails closed on.
+4. Compare: the pane shows the first photo of its target by creation time (recommended), or the newest. An inspection that is both previous and baseline reads `BASELINE` (recommended), or `PREVIOUS`.
+5. Draft discard: a discarded Ingoing draft stops being its tenancy baseline, and restore sets it again (recommended). After the window the cleanup soft-deletes the photos of the draft, and `OrphanedAssetCleanup` removes the files (recommended); the draft row stays soft-deleted. One Undo window is open at a time, so a second discard inside 5 s ends the first (recommended, the `undo-snackbar` rule of `context/DESIGN.md`); or each property keeps its own window, which the one snackbar cannot offer.
+
+Owner answers of 2026-12-14, in orchestrator session 462b5ede, given as AskUserQuestion answers:
+1. "Grant all three (Recommended)": the three version reviews are granted. Each frozen card records the ruling in its section Frozen-path version review.
+2. "item_stable_id link (Recommended)".
+3. "Own table + CHECK (Recommended)".
+4. and 5. "Accept both (Recommended)": the compare and draft-discard recommendations, as the cards implement them.
+
+Open items that the cards record and leave to a later card:
+6. A pending photo whose item has no rating at finalize stays pending, for example when the item is suppressed after the photo. The snapshot lists it with `isRoomLevel` false and no item row. Compare shows it on the pane of its item, by stable id (T2-CAP2-COMPARE-PANES). `ReportContentProjector` admits it neither as a room photo nor as an item photo, so the card that builds a report from database rows decides its place in a report.
+7. `T3-HISTORY-COMPARE` keeps status todo. The registration commit leaves it unchanged; the revision that registers wave 2b supersedes its core part with T2-CAP2-COMPARE-EARLIER and T2-CAP2-COMPARE-PANES.
+8. `DraftDiscard.create` refuses a second draft of a property (T2-CAP2-DRAFT-CREATE). `createInspection` itself does not, so wave 2b routes every draft creation through `create`, with `ImportDraftWriter` and `ImportCommitter` of report import.
+9. The draft row of a discarded draft stays in the database. A purge of old discarded drafts belongs to a retention card.
 
 ## Risks
 - The session reads "yes please" and "A B C" as stated in section 1. If the owner meant otherwise, the owner amends the cards before a run starts. Each page-contract card of wave 2a asks the owner its own questions and stops without the owner's words. T2-CAP2-PAGE-COMPARE, T2-CAP2-PAGE-DRAFT and T2-CAP2-PAGE-DEFAULTS then mark their proposed details of section 1 as confirmed in the requirements file. The stage order A, B, C and its gates stay a proposed detail.
 - U1 increases the required photo evidence. The count depends on the repeatable room instances and on the applicable items, and 92 is not an upper bound. Capture time and storage rise with it. The setting of U1 restores the earlier rule, and wave 4 measures the time.
 - T2-CAP2-RULINGS and T2-LOOK2-TYPE-DOC change different lines of `docs/UI-UX-ELEMENTS.md`. The card that merges second takes master first.
-- `EVERY_RATED_ITEM` has no caller until wave 3 stores the policy and finalize reads it. Until then every caller keeps `ADVERSE_ONLY`, and the requirements file is ahead of the app.
+- `EVERY_RATED_ITEM` has no caller until T2-CAP2-POLICY-STORE stores the policy and finalize reads it. Until wave 2b passes the default, every caller keeps `ADVERSE_ONLY`, and the requirements file is ahead of the app.
 - Between wave 1 and wave 2a, `context/DESIGN.md` still states the adverse-only photo marks and the split screen as a fallback. The page-contract cards of wave 2a remove the difference.
 - After wave 2a, `context/DESIGN.md` names core operations that do not exist: an item photo attached before a rating exists, the save command of the photo run, the replace command, the run-item query, the compare queries, draft discard and restore, and the defaults store. Until wave 3 supplies them, the page contracts are ahead of `:core`.
+- Schema v7 is a version change of a frozen contract. A wrong migration damages stored inspections. The migration test copies the v6 snapshot with a photo row, and `verifyMainMyInspectionDatabaseMigration` compares the migrated and the fresh schema.
+- Three readers change the room-photo rule. A v6 photo has `item_stable_id` NULL, so no stored result and no `data_hash` changes. Only rows that wave 3 writes reach the new branch.
+- The Undo window lives in memory. A process death inside 5 s ends it, as the page contract states, and the draft stays discarded. A second discard inside 5 s ends the first window in the same way.
+- Each frozen card starts a headless `claude -p` in step 3. The step-3 script of T2-CAP2-SCHEMA-V7 keeps the restore of T2-CAP2-REPORT-LIST on every exit path, and each DoD checks the baseline. A target with another blob at the start stops the run.
 - The page contracts differ from prototype v3 in named points: no Reports tab, seven default settings where the prototype shows twelve, an Undo window of 5 s where it shows 6 s, and the status buttons `OK` and `Needs attention`. A filled photo tile opens the preview where the prototype retakes. The shutter rates an item only in a photo run. Compare is offered for an Ingoing inspection when core lists an earlier inspection. Each card asks the owner about its own points.
 - The five page-contract cards change `context/DESIGN.md` one after the other. A card of another plan that changes the same lines merges first or waits; `T4-DESIGN-PAIR-USAGE-DUTIES` is the one open card that lists the file.
 - The force adds one synchronous device write for each staged photo. It runs on the caller's thread. Wave 2b must place ingest off the main thread, and wave 4 measures the shutter-to-next time against the 1 s target.
@@ -211,6 +291,7 @@ No existing card gains a dependency. T2-CAP2-PAGE-ITEM-PHOTO depends on T2-CAP2-
 - Prototype v3: a scripted click test passes 63 of 63 checks in light and dark, English and Chinese.
 - Wave 2a trial of 2026-12-13 on d61fc9bb: for each of the five cards the DoD exits 1 on the documents before the card and 0 on the sketch. The 205 mutants that the cards list, one per copy, each gave its expected line, and an unchanged copy exits 0. The mutants prove the checks that they name. Requirement coverage and consistency are the subject of the Codex review rounds.
 - The blocks of each card's Replacement text, read back from the card file, rebuild the sketch byte for byte. Each DoD also exits 0 on the documents after all five cards.
+- Wave 3 prototype of 2026-12-14 on 47731434, in a scratch worktree, stacked in depends_on order: each DoD exits 1 with only the card's test added and 0 on the prototype, and each named mutant fails a named test or check. Codex review round 1 of 2026-12-14 agreed with 6 cards and named changes to 7 cards and this plan; round 2 agreed with all fourteen cards and this plan, with no required change. The record is `_local/wave3-2026-12-14/` on the owner's machine.
 - A Codex design consult of 2026-12-12 on the wave 2a decisions agreed with 11, changed 12 and added 8. Codex review round 1 of 2026-12-13 named 17 changes, round 2 named 4, and rounds 3, 4 and 5 named 3 each. The cards and this revision carry all of them. The record is `_local/cap2-w2-consensus/` on the owner's machine.
 
 ## 10. After merge
