@@ -102,3 +102,11 @@ purgeContactInfo:
 UPDATE tenancy
 SET tenant_name = NULL, contact = NULL, purged_at = :purged_at, updated_at = :updated_at
 WHERE id = :id AND :purged_at IS NOT NULL;
+
+-- Draft discard (plans/capture-2.md, wave 3): a discarded Ingoing DRAFT stops being the baseline of its tenancy.
+-- Restore sets it again through assignInitialIngoingBaseline, which writes only a NULL pointer.
+clearDiscardedBaseline:
+UPDATE tenancy
+SET baseline_inspection_id = NULL, updated_at = :updated_at
+WHERE baseline_inspection_id = :inspection_id
+  AND EXISTS (SELECT 1 FROM inspection WHERE id = :inspection_id AND status = 'DRAFT' AND deleted_at IS NOT NULL);

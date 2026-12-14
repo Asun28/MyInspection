@@ -66,3 +66,27 @@ finalizeIfDraft:
 UPDATE inspection
 SET status = 'FINALIZED', finalized_at = :finalized_at, data_hash = :data_hash, updated_at = :updated_at
 WHERE id = :id AND finalized_at IS NULL;
+
+-- Draft discard (plans/capture-2.md, wave 3): soft-deletes an active DRAFT; a FINALIZED or deleted row does not change.
+-- `:deleted_at IS NOT NULL` keeps a NULL argument at 0 rows, as in photo.softDelete.
+discardDraft:
+UPDATE inspection
+SET deleted_at = :deleted_at, updated_at = :deleted_at
+WHERE id = :id AND status = 'DRAFT' AND finalized_at IS NULL AND deleted_at IS NULL AND :deleted_at IS NOT NULL;
+
+-- Undo of one discard: the row must carry that discard time, and its property must have no active DRAFT.
+restoreDiscardedDraft:
+UPDATE inspection
+SET deleted_at = NULL, updated_at = :updated_at
+WHERE id = :id AND status = 'DRAFT' AND deleted_at = :deleted_at
+  AND NOT EXISTS (
+    SELECT 1 FROM inspection o
+    WHERE o.property_id = inspection.property_id AND o.status = 'DRAFT' AND o.deleted_at IS NULL
+  );
+
+-- The discarded drafts, oldest discard first, for the photo cleanup after their Undo window.
+selectDiscardedDrafts:
+SELECT id, deleted_at
+FROM inspection
+WHERE status = 'DRAFT' AND deleted_at IS NOT NULL
+ORDER BY deleted_at ASC, id ASC;
