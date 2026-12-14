@@ -108,7 +108,7 @@
 
 本卡按许可政策对调试字体逐项登记；字体与完整上游 NOTICE 同目录打包。
 
-- 资产：`android/app/src/debug/assets/fonts/DroidSansFallback.ttf`，3,451,900 bytes，Apache-2.0。
+- 资产：`android/app/src/main/assets/fonts/DroidSansFallback.ttf`（本卡时在 `src/debug/assets/fonts/`，T3-PDF-FONT-ASSET 移入 main），3,451,900 bytes，Apache-2.0。
 - 固定来源：[AOSP android-15.0.0_r3 字体](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r3/data/fonts/DroidSansFallback.ttf)。Git blob `1099b177c881c96bf298989dcdca5fda7841133d`。
 - SHA-256：`21b96a0377f067833a93af3082eb28d4ffab7a8cd46bfd513286f1d64b7b0949`。
 - 许可依据：同固定版本 [MODULE_LICENSE_APACHE2](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r3/data/fonts/MODULE_LICENSE_APACHE2) 和 [NOTICE](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r3/data/fonts/NOTICE)。NOTICE SHA-256 `38751245389e1e23f73e6f5384b5cbe7fa972cc4410c5adc9c04b082a0b9561a`。
