@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-FONT-ASSET
 title: The CJK fallback font and its NOTICE move once from the debug asset set to the main asset set, so every APK packages them, and LICENSE-POLICY registers the font
-status: todo
+status: merged
 depends_on: [T1-SPIKE-PLATFORM]
 parallelizable_with: [T3-PDF-TEXT-LINE-BOX, T3-PDF-TEXT-LINE-BREAK, T3-PDF-METRICS-MEASURER]
 allow_paths:
