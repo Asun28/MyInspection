@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-TEXT-LINE-BOX
 title: pdfTextLineBox unites zero with the glyph bounds of every final line of a request, centres that range in the line box, and refuses a range taller than the box
-status: todo
+status: merged
 depends_on: [T3-PDF-TEXT-METRICS-OPS]
 parallelizable_with: [T3-PDF-FONT-ASSET, T3-PDF-TEXT-LINE-BREAK]
 allow_paths:
