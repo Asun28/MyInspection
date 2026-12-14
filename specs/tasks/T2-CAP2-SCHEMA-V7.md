@@ -432,12 +432,20 @@ Run of 2026-12-14 by the orch lane (session 462b5ede, goal g-20261214115941-5f16
 | --- | --- |
 | RED (A7), SchemaV7Test and the three pins on base, no schema file changed | DoD exit 1 in 38 s: `SchemaV7Test.kt:49:20 Unresolved reference 'inspectionPhotoPolicyQueries'` |
 | Behavioural RED, the three pins on base without SchemaV7Test | DoD exit 1: 20 tests, 3 failed, each `expected [7] but found [6]` |
+| Behavioural RED of SchemaV7Test (R3 decision 1), on base b41e23f6 in a throwaway clone with `6.db` generated on base | `:core:test --rerun --tests SchemaV7Test` exit 1: 2 tests, 2 failed |
 | `6.db`, `:core:generateMainMyInspectionDatabaseSchema` on base before step 3, entry in place | exit 0, 323584 bytes, SHA-256 e45930ba205a1b040535cf2dc99ed95bca4ca4d07b7dd88bae21bb2052398b89 |
 | Step 2, script saved from section Step-3 script | 167 lines, SHA-256 c0cc41433fd6b01644d2d302f3f38a26eb525eedbb5f781a6edc8f12b845c881 |
 | Step 2, prompt saved from section Step-3 prompt | 45 lines, SHA-256 980d4c1107ed67dd74456cabf18861bf6e3bceb12294a2c886dfd440b65dd97b |
 | Step 3, command of section Step-3 invocation | exit 0 in 29 s; claude 2.1.346, claude-sonnet-5-5, session 81a18fda-1833-4bae-a320-ee82810b51bd |
 | Restore check after step 3 | `scripts/_config.ps1` SHA-256 1159885c...d9da, no `git diff`; process 34072 has ended; `stop.txt` left none |
 | GREEN DoD on candidate 97d2dc71 | exit 0 in 21 s: SchemaV7Test 2/2, MediaArchiveSchemaTest 9/9, ReportInterchangeSchemaTest 5/5, TemplateRoomSchemaTest 6/6, migration verification passed, `check-secrets: PASS`, `[DOD-PASS]` |
+
+Behavioural RED of SchemaV7Test, added after R3 decision 1 blocked the RED above as non-behavioural:
+- The clone holds base b41e23f6, the candidate's four test files and the `6.db` generated on base. No schema file changed.
+- One test-only file stubs the missing generated API: `MyInspectionDatabase.inspectionPhotoPolicyQueries` returns an object whose `insert` returns 0 and whose reads return null or "". The candidate does not hold it.
+- `fresh v7 stores an item stable id and the policy contract` fails its assertion: `java.lang.AssertionError: expected [7] but found [6]`.
+- `migration 6 keeps every photo row with no item stable id and adds no policy row` keeps the eleven photo values, then fails: `org.sqlite.SQLiteException: [SQLITE_ERROR] SQL error or missing database (no such column: item_stable_id)`. On base, the migration from 6 to 7 adds nothing.
+- Gradle exit 1, `BUILD FAILED`, report timestamp 2026-12-14T12:16:29.770Z.
 
 Acceptance proof on candidate 97d2dc71:
 
