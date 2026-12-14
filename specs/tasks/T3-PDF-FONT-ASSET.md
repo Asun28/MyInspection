@@ -77,3 +77,20 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## Attempt evidence
+Candidate: the commit that holds this section. Its parent is 547c1636, a merge of master 9859d902 plus the amended fonts input. Commands ran from the worktree root. Logs are under `_local/lanes/T3-PDF-FONT-ASSET/` (v2-*).
+
+| Check | Command | Exit | Assertion or output |
+|---|---|---|---|
+| A5 RED, first run (e102c2bd, old input `dir("src/main/assets/fonts")`) | dod_command | 1 | both tests failed on assertions (red.txt, red-results.xml) |
+| A5 RED, amended input `fileTree("src") { include("*/assets/fonts/**") }`, both files moved back to `src/debug/assets/fonts/` | dod_command | 1 | `expected [[]] but found [[src/debug/assets/fonts/DroidSansFallback.ttf, src/debug/assets/fonts/NOTICE]]`; `missing ...\src\main\assets\fonts\DroidSansFallback.ttf` |
+| DoD before mutants | dod_command | 0 | 2 tests pass |
+| M1 font copied to `src/debug/assets/fonts/` | dod_command, no rerun, clean or cache change | 1 | other-source-set test: `expected [[]] but found [[src/debug/assets/fonts/DroidSansFallback.ttf]]` |
+| M2 first byte of main NOTICE xor 1 | dod_command, plain | 1 | SHA-256 test: `expected [92d33619...58ab2] but found [4b00b2e4...68794]` |
+| M3 main NOTICE deleted | dod_command, plain | 1 | SHA-256 test: `missing ...\src\main\assets\fonts\NOTICE` |
+| Restore after each mutant and after RED | Get-FileHash, git status | - | ttf 21B96A03...0949, NOTICE 92D33619...8AB2, no debug fonts dir, clean status |
+| DoD after mutants | dod_command | 0 | 2 tests pass |
+| A3 | Design notes command (cwd set to the worktree for .NET) | 0 | app-debug.apk and app-release-unsigned.apk each hold assets/fonts/DroidSansFallback.ttf 21B96A0377F067833A93AF3082EB28D4FFAB7A8CD46BFD513286F1D64B7B0949 and assets/fonts/NOTICE 92D336191C9EC51CC39F0B2FC44E5153F685C661C3D1E44E088FAD4E68358AB2 |
+
+Guard sweep: the test adds two guards. The hash equality loosened to "file exists" fails M2. The empty other-source-set list loosened to "main exists" fails M1. M3 fails the existence step of the hash test.
