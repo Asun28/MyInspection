@@ -148,6 +148,9 @@ Each mutant applied alone to the candidate decompose-cards.mjs, then the DoD.
 | M7 fix does not name decompose-cards | 1 | `[null-audit] the HIGH issue of cardaudit3 lacks a problem text, or its fix does not ask for a re-run of decompose-cards for cardaudit3.` |
 | M8 `decompose_skipped: skippedAudits.length > 0` | 1 | `[null-audit] decompose_skipped is true, expected false.` |
 
+### R3 decision 1 repair
+R3 decision 1 blocked: A3 checked only the issue total. Sub-gate 1j now checks one issue per cardaudit<N> label in the null-audit run. Mutant M9 (cardaudit4 issue relabelled cardaudit1 when an audit is missing) exits 1 with `[null-audit] the return carries 2 issue(s) whose lens is cardaudit1, expected 1 (one per LENSES entry).` The candidate exits 0. M1-M8 ran before this repair; the repair only adds a check, so each still fails.
+
 ### Full selftest (A9)
 Commit c375bd68 (code unchanged since; later commits touch only this card file). Command: `pwsh -NoProfile -File scripts/selftest.ps1` from the card worktree. Exit 0. Result lines: `[GATE-RESULT-SUMMARY] failed=none ran=17 wall=4387.9s` and `selftest: PASS`.
 
