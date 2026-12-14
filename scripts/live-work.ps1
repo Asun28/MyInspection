@@ -2,8 +2,11 @@
 <#
 .SYNOPSIS
   Read-only report of the work other sessions hold (T0-LIVE-WORK-GUARD, L218): worktrees with uncommitted or unmerged
-  changes, branches named after a card, and handoff files. It never writes to the repository, fetches or pushes, and
-  every git call it makes passes --no-optional-locks.
+  changes, branches named after a card, and handoff files. Its own git commands write, fetch and push nothing. Each
+  one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. Git can
+  still run a filter driver that only a submodule's own configuration defines, and can fetch an object that a partial
+  clone lacks. A file whose time changed, and that only its clean filter turns into the committed content, counts as
+  uncommitted.
 .DESCRIPTION
   live-work.ps1 [-RepoPath <dir>] [-Base master] [-SinceHours 48] [-BudgetSec 10]
       One [LIVE-WORK] line per worktree holding work, one [LIVE-WORK-STALE] line counting those whose newest change
@@ -415,7 +418,7 @@ if ($AsLibrary) { return }
 if ($SelfCheck) { exit (Invoke-LiveWorkSelfCheck) }
 try {
   $budget = if ($BudgetSec -gt 0) { $BudgetSec } elseif ($TaskId) { 120 } else { 10 }
-  $script:LiveWorkDeadline = [DateTime]::UtcNow.AddSeconds($budget)
+  $script:LiveWorkDeadline = [DateTime]::UtcNow.AddSeconds($budget); $script:LiveWorkNoFilter = $true
   if ($TaskId) {
     $lines = @(Get-LiveWorkOverlap $RepoPath $TaskId $Base $SinceHours)
     $lines | ForEach-Object { Write-Output $_ }
