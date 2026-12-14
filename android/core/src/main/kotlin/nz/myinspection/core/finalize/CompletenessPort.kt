@@ -9,6 +9,7 @@ import nz.myinspection.core.capture.RoomSnapshot
 import nz.myinspection.core.capture.computeMissingNotes
 import nz.myinspection.core.capture.computeMissingPhotos
 import nz.myinspection.core.capture.planRoomInstances
+import nz.myinspection.core.capture.storedPhotoPolicy
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.template.TemplateDomains
 
@@ -203,7 +204,7 @@ class DbCompletenessChecker(private val database: MyInspectionDatabase) : Comple
         // 不能退化成按 room_key 匹配**：同一 room_key 今天已可对应多个 room_instance（唯一索引是
         // `(inspection_id, room_key, instance_no)`，不是单纯 `room_key`）；按 room_key 匹配会把
         // "只有其中一个实例缺全景"误报成"两个实例都缺"。
-        val photoCompleteness = computeMissingPhotos(inspection.type, roomSnapshots)
+        val photoCompleteness = computeMissingPhotos(inspection.type, roomSnapshots, storedPhotoPolicy(database, inspectionId))
         val missingPanoramaRoomInstanceIds = photoCompleteness.missingRoomPanoramas.mapTo(mutableSetOf()) { it.roomInstanceId }
         val missingPhoto = mutableListOf<MissingItem>()
         for (room in roomInstances) {
