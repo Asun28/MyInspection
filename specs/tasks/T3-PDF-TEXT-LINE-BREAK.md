@@ -77,3 +77,46 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New internal `pdfTextLineBreak` in `:app` file `export/pdf/PdfTextLineBreak.kt`, with `PdfTextLineBreakTest`.
+### Why / Intent
+One of five cards split from `T3-PDF-ANDROID-TEXT-MEASURER` (plan `plans/pdf-android-text-measurer.md`). R1 to R3, R5 and R6 record the owner's answer to Q2 of the plan.
+### How / Behaviour
+CR LF, CR and LF each start a new line. An empty paragraph becomes one line that holds a single space. A tab counts as one space.
+The function offers each remainder of a paragraph to the fit count. A line ends at the last space from index 1 to n, and that space is dropped.
+Else the line ends after n characters, or after n - 1 when character n is the high half of a surrogate pair.
+Empty text, a fit count outside 1 to the remainder length and a fit that leaves no whole character are refused.
+### System impact
+One new source file and one new test file in `:app`. No change to `:core`, `MeasuredText`, `ReportComposer` or `PdfTextOp`. Nothing calls the function yet; T3-PDF-METRICS-MEASURER does.
+### Security
+No new input surface. The function is pure and reads no file, network or platform state.
+### Tests and review
+Nine JVM tests cover A1 to A9. The RED skeleton failed all nine on assertions. The eight card mutants and eight guard loosenings each fail a named test. R3 review is by Codex.
+### Risk
+Low. The fit count on a device comes from `Paint.breakText`, which T3-PDF-ANDROID-FONT-METRICS adds.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-PDF-TEXT-LINE-BREAK.
+### Docs
+No document changes. The plan defers the TASK-BOARD rows to the closure of T3-PDF-ANDROID-FONT-METRICS.
+
+## Attempt evidence
+All runs use the card DoD in worktree `D:/wt/MyInspection/T3-PDF-TEXT-LINE-BREAK`. The column is six characters wide (`minOf(length, 6)`).
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a line ends at the column width and not before`: xxxxxx gives [xxxxxx]; xxxxxxx gives [xxxxxx, x] | pass |
+| A2 | `a line ends at the last space that fits and that space is dropped`: [aaaa, bbbb]; [aa bb, cc dd]; aaaaaa bb gives [aaaaaa, bb]; guard assertion: aaaaaa followed by a space gives [aaaaaa] | pass |
+| A3 | `a remainder without a space that fits breaks after the last character that fits`: [abcdef, gh]; seven CJK characters give six and one; [abcdef, g hij]; guard assertion: a space at index 0 is no break, so " abcdefg" gives [" abcde", fg] | pass |
+| A4 | `a hard line break starts a new line and each paragraph breaks on its own`: ab LF cd CR LF ef CR gh gives [ab, cd, ef, gh]; aaaa bbbb LF cc gives [aaaa, bbbb, cc] | pass |
+| A5 | `an empty paragraph becomes one line holding a single space`: a LF LF b gives [a, " ", b]; a LF gives [a, " "] | pass |
+| A6 | `a tab counts as one space`: a TAB b gives [a b]; aaaa TAB bbbb gives [aaaa, bbbb] | pass |
+| A7 | `a break never splits a surrogate pair`: abcde, U+1F600 and f give [abcde, U+1F600 f]; the pair alone with a fit count of 1 is refused; guard assertion: a lone high surrogate "\uD83D" before f is no pair, so the line ends after it | pass |
+| A8 | `each remainder of a paragraph is offered whole, without a line break or a tab`: offered [aaaa bbbb cc x, bbbb cc x, cc x, d] | pass |
+| A9 | `empty text and a fit count outside the remainder are refused`: "", a with a count of 2, a with a count of 0 | pass |
+| A10 | RED commit c3472946 on base 3efbef53, skeleton returns `listOf(text)`: DoD exit 1, `tests="9" failures="9" errors="0"`, every failure a `java.lang.AssertionError`, for example `expected [[abcde, U+1F600 f]] but found [[abcde U+1F600 f]]` and `Expected an exception of class java.lang.IllegalArgumentException ... completed successfully` | pass |
+| DoD | GREEN commit 28a8721c: exit 0, `TEST-nz.myinspection.app.export.pdf.PdfTextLineBreakTest.xml` reports `tests=9 skipped=0 failures=0 errors=0` | pass |
+| Size | 109 added lines, 0 deleted, outside this card file: `PdfTextLineBreak.kt` 35, `PdfTextLineBreakTest.kt` 74. Budget 125 | pass |
+| Hygiene | Each mutant ran alone under the DoD on 28a8721c; every run has a new test-result timestamp, so no result came from cache. The source SHA-256 afdf8d63 matched before and after the batch. M1 first space that fits: exit 1, `a line ends at the last space ...` fails. M2 keep the dropped space: exit 1, 3 tests fail, the last-space test among them. M3 search before index n only: exit 1, the last-space test fails. M4 drop the fit-count range check: exit 1, `empty text and a fit count outside the remainder are refused` fails. M5 drop the surrogate step back: exit 1, `a break never splits a surrogate pair` fails. M6 drop an empty paragraph: exit 1, `an empty paragraph becomes ...` fails. M7 keep tabs: exit 1, `a tab counts as one space` and the remainder test fail. M8 split at LF only: exit 1, `a hard line break starts a new line ...` fails | pass |
+| Guards | Each loosening ran alone under the DoD in the same batch. G1 drop the empty-text check: exit 1, refusal test fails. G2 accept a fit count of 0: exit 1, refusal test fails. G3 drop the upper bound: exit 1, refusal test fails. G4 drop the whole-remainder return: exit 1, 8 tests fail. G5 break at a space at index 0: exit 1, the A3 test fails. G6 drop the return on an empty remainder after a dropped space: exit 1, the A2 test fails. G7 step back on any high surrogate: exit 1, the surrogate test fails. G8 drop the whole-character check: exit 1, the surrogate test fails (the loop never ends and the test JVM reports `OutOfMemoryError` instead of `IllegalArgumentException`). No guard is equivalent | pass |
