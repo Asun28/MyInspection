@@ -38,7 +38,7 @@ dod_exit: 0
 dod_assert: PdfFontAssetTest passes - the main asset set holds the font and the NOTICE with the registered SHA-256 values, and no other source set of the app holds a fonts asset. On base, with the files still in the debug asset set, both tests fail on assertions.
 review_gate: codex {verdict:pass}
 budget: 55
-hygiene: R4 mutants, each must fail a named test of PdfFontAssetTest - M1 copy the font back to src/debug/assets/fonts/ (the other-source-set test); M2 change one byte of the main NOTICE (the SHA-256 test); M3 delete the main NOTICE (the SHA-256 test)
+hygiene: R4 mutants, each applied separately after a successful unmodified dod_command run. M1 copies the font back to src/debug/assets/fonts/ and must fail the other-source-set test. M2 changes one byte of the main NOTICE and must fail the SHA-256 test. M3 deletes the main NOTICE and must fail the SHA-256 test. Run the exact dod_command for each mutant, without forced reruns, cleaning, disabling caches or deleting cache entries. Each run must exit 1 with the named assertion failure; record the command, exit code and assertion in Attempt evidence. Restore the original files and verify their hashes after each mutant; the unmodified dod_command must pass again.
 doc_sync: TASK-BOARD row
 ---
 
@@ -55,7 +55,7 @@ The PDF text measurer and the executor load it in every build type.
 ## Design notes
 - A debug build packages main assets too, so `PdfStressProbe` still loads `fonts/DroidSansFallback.ttf` unchanged.
 - No copy stays in debug. A debug copy would be a second source that overrides main in debug builds only.
-- The test reads two repository files. `build.gradle.kts` declares `src/main/assets/fonts` as a test input, as the test-read gate T0-APP-TEST-INPUT-GATE requires.
+- The test hashes the two main font assets and checks every other source set for duplicates. Declare `fileTree("src") { include("*/assets/fonts/**") }` in the existing `inputs.files(...)` list, retaining `PathSensitivity.RELATIVE`. This pattern tracks font files across existing and newly added source sets without declaring unrelated sources. Keep the list open for T3-PDF-ANDROID-FONT-METRICS to add its separate source-file input. (Amended 2026-12-14 under the owner delegation "any decission disscuss with codex and go", session 462b5ede, Codex decision AMEND: hygiene mutant M1 survived the plain DoD because Gradle served the test FROM-CACHE.)
 - The test checks the source sets, not the APK. A3 checks both APKs once, with this command from the worktree root:
 
 ```powershell
