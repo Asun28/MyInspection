@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-FILTERS-HOOK
 title: The dirty-worktree hook runs no fsmonitor program and no filter driver of the worktree it checks
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
