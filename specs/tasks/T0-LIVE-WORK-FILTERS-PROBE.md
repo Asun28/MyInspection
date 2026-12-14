@@ -121,3 +121,26 @@ The aidlc loop delivers this card.
 
 ### Docs
 The probe's `.SYNOPSIS` states the change. It also says what git can still run or fetch on its own.
+
+## Attempt evidence
+
+Base `dafb968d`. RED commit `b36b0be9` (self-check part only). Code commit `14a1de07`.
+Windows 11, PowerShell 7. Logs: `_local/lanes/T0-LIVE-WORK-FILTERS-PROBE/` in the main checkout.
+
+| Item | Proof | Result |
+|---|---|---|
+| A4 (RED) | `pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck` on `b36b0be9` | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 178 cases failed`: only the A1 and A2 cases fail their assertions. The rewritten deadline case passes. Log `red.txt` |
+| A1-A3 | `dod_command` in the card worktree | DOD-PENDING |
+| A5 | `.SYNOPSIS` lines 4-8 of `scripts/live-work.ps1` | reviewer verifies against the diff |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1` in the card worktree | SELFTEST-PENDING |
+
+Mutants: one exact replacement per copy, in scratch copies under `D:/k/probe-mut/`, each run with `live-work.ps1 -SelfCheck` on `14a1de07`.
+The unchanged copy passed: `[LIVE-WORK-SELF-CHECK-PASS] 178 cases`, exit 0.
+
+| Mutant | Result |
+|---|---|
+| the script does not set `$script:LiveWorkNoFilter` | exit 1, 2 failed: the A1 and A2 cases |
+| the switch is set only for the summary | exit 1, 1 failed: the A2 case |
+| the summary's deadline case sets no slow attributes file on wtB (`core.attributesFile none`) | exit 1, 1 failed: the deadline case |
+
+Guard sweep: the change adds one guard, the switch set with the deadline for both modes. Its two loosened forms are rows 1 and 2 above.
