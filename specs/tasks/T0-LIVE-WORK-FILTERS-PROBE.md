@@ -135,6 +135,7 @@ Windows 11, PowerShell 7. Logs: `_local/lanes/T0-LIVE-WORK-FILTERS-PROBE/` in th
 | A6 full run 1 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `61aeea56` | exit 1 in 1699 s, `selftest: FAIL`. Only shard 17post failed: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=23.9, merge=False)`. The other four shards print `failed=none`. Log `selftest-1.txt` |
 | A6 17post, candidate | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in scratch clone `D:/k/lwfp-cand` on `61aeea56` | exit 1 in 807 s, `[GATE-RESULT] 17post FAIL 800s`: `T37-CIGATE/DEADLINE: git-revparse-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24.4, merge=False)`. Log `17post-cand.txt` |
 | A6 17post, base | The same command in scratch clone `D:/k/lwfp-base` on base `dafb968d` | exit 0 in 1403 s, `[GATE-RESULT] 17post PASS 1396.4s`, `[SELFTEST-ONLY-PASS] gates=17post`; `T37-CIGATE/DEADLINE OK`. Log `17post-base.txt` |
+| A6 17post, candidate rerun | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in scratch clone `D:/k/lwfp-cand` on `61aeea56` (clean), alone under the Gradle gate, 05:59Z to 06:16Z | exit 0 in 984 s, `[GATE-RESULT] 17post PASS 978.8s`, `[GATE-RESULT-SUMMARY] failed=none`, `[SELFTEST-ONLY-PASS] gates=17post`. `T37-CIGATE/DEADLINE OK`, `T37-CIGATE/WORKFLOW-BINDING OK`, the five TD134 checks OK, both gate 15t checks OK. Explicit skips, the same as on base: 17aa(8) (`[SELFTEST-POSTINIT-R3-FIXTURE-SKIP]`), `[META-SKIP] 17ad`, `[META-SKIP] 17ad'`. Log `17post-rerun.txt` |
 
 Mutants: one exact replacement per copy, in scratch copies under `D:/k/probe-mut/`, each run with `live-work.ps1 -SelfCheck` on `14a1de07`.
 The unchanged copy passed: `[LIVE-WORK-SELF-CHECK-PASS] 178 cases`, exit 0.
@@ -153,3 +154,12 @@ Base comparison of gate 17post:
 - Ignored differences: run times and temporary fixture paths under `%TEMP%`.
 - Unverified on the candidate runs: the checks after `T37-CIGATE/DEADLINE` in shard 17post.
 - Result: the failure does not meet the base-comparison conditions. Under Selftest before merge, it stops the card for an owner ruling.
+- The isolated candidate rerun passed afterwards (row "A6 17post, candidate rerun"). It is separate evidence and does not change the two failed runs or their unverified checks.
+
+Owner ruling (delegated):
+The owner delegated decisions on 2026-12-14 in session 462b5ede: "any decission disscuss with codex and go". Codex gpt-6-astra decided RERUN-FIRST under that delegation. Ruling text, verbatim:
+
+> Under the owner's delegation of 2026-12-14, session 462b5ede, this ruling applies only after `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` passes on candidate `61aeea56`, or its verified code-identical evidence head, alone under the shared gate. Record the actual commit, command, log, exit code and result lines. Upon that pass, accept the two recorded T37-CIGATE/DEADLINE failures as host-load fixture timeouts for proceeding to card attempt: full run `selftest-1.txt` failed at `git-fetch-hang` in 1699 s; `17post-cand.txt` failed at `git-revparse-hang` in 807 s; base `dafb968d` passed in `17post-base.txt` in 1403 s. Neither failure satisfies the matching-base conditions. Preserve both failed runs and their unverified checks, including WORKFLOW-BINDING, the five TD134 checks, both gate 15t checks, and every explicitly skipped check. A later pass supplies separate evidence; it does not change those historical results. This ruling resolves only these recorded failures. It neither declares the full selftest green nor replaces full Tier-S acceptance, DoD, R3, CI or integrated acceptance. If the isolated rerun fails, stop for the owner; no repeated retries or broader exemption is authorized.
+
+Codex's basis: the card requires matching base diagnostics (Selftest before merge). HOOK's acceptance relied on passing full runs of its candidate code; this card had none, so one isolated rerun was needed.
+The condition held: the rerun on `61aeea56` passed alone under the gate.
