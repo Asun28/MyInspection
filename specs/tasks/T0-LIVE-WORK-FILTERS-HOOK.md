@@ -144,6 +144,68 @@ Any other failure stops the card for an owner ruling.
 - Expected exit code: 0
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
 
+## Attempt evidence
+
+
+Base `c95c7956`. RED commit `b99f0e53` (self-check part only). First code commit `1b69e396`.
+R3 decision 1 repair commit `a5668699`: the lookup pattern also lists `required`, and the A1 case adds a driver that sets only `required`.
+Windows 11, git 2.56.1, PowerShell 7, UTF-8 console. Logs: `_local/lanes/T0-LIVE-WORK-FILTERS-HOOK/` in the main checkout.
+
+| Item | Proof | Result |
+|---|---|---|
+| A5 (RED) | `pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck` on `b99f0e53` | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 176 cases failed`: the cases of A1 and A2 fail their assertions; the case of A3 throws, because `$script:LiveWorkNoFilterArgs` is not set on base |
+| A5 (behavioural A3) | Mutant "the cache is `@{}`" below: the A3 case runs against a cache whose keys ignore case | exit 1, only the A3 case fails |
+| R3 decision 1 F1 (RED) | `a5668699` with the pattern of `1b69e396` (`clean|smudge|process`), in a scratch copy | exit 1, only the A1 case fails: git status exits 128 on the driver that sets only `required`, so the hook leaves wtA unasked |
+| A1-A4 | `dod_command` in the card worktree on `1b69e396` | exit 0 in 967 s: `[LIVE-WORK-SELF-CHECK-PASS] 176 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10`, `[DOD-PASS]`. `aidlc card attempt` reruns it on the final candidate |
+| A6 | Header lines 8-11 of `.claude/hooks/guard-dirty-worktree.ps1` | reviewer verifies against the diff |
+| A7 full run 1 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `1b69e396` | exit 1 in 1318 s, `selftest: FAIL`. Only shard 17post failed: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24, merge=False)`. The other four shards print `failed=none`. Log `selftest-1.txt` |
+| A7 full run 2 (the allowed rerun) | The same command on `1b69e396` | exit 0 in 1583 s, `selftest: PASS`; `T37-CIGATE/DEADLINE OK`. Log `selftest-2.txt` |
+| A7 full run 3 | The same command on `a5668699` (same code as the candidate `b450a38e`) | exit 0 in 1923 s, `selftest: PASS`; every shard prints `failed=none`. Log `selftest-3.txt` |
+| A7 17post, candidate | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in scratch clone `D:/k/lwfh-cand` on `b450a38e` | exit 1 in 883 s, `[GATE-RESULT] 17post FAIL 877.5s`, `[SELFTEST-ONLY-FAIL] gates=17post`. `T37-CIGATE/DEADLINE OK`. New failure: `T37-CIGATE/WORKFLOW-BINDING: wfid-final-drift: missing sentinel [CI-GATE-WORKFLOW-IDENTITY]`, thrown as `[CI-GATE-TIMEOUT] final checks: check_runs timeout/1` at fixture `task.ps1:1817`. Log `17post-cand.txt` |
+| A7 17post, base | The same command in scratch clone `D:/k/lwfh-base` on base `c95c7956` | exit 0 in 1636 s, `[GATE-RESULT] 17post PASS 1621.7s`, `[SELFTEST-ONLY-PASS] gates=17post`; `T37-CIGATE/DEADLINE OK` and `T37-CIGATE/WORKFLOW-BINDING OK`. Log `17post-base.txt` |
+
+Base comparison of gate 17post (owner 2026-12-14, session 462b5ede: "Compare, +3 h, 1 R3"):
+- The two runs ran one after the other on the same host, 02:31Z and 02:46Z, each under the Gradle gate. Both clones have a local branch `T0-LIVE-WORK-FILTERS-HOOK`.
+- `T37-CIGATE/DEADLINE` failed in full run 1 only. It does not reproduce on the candidate or on base.
+- `T37-CIGATE/WORKFLOW-BINDING` failed on the candidate only. It does not reproduce on base, and it passed in full runs 2 and 3.
+- Both failures are `[CI-GATE-TIMEOUT]` in a CI-gate fixture of `task.ps1 -Phase ship`. That phase does not load `scripts/live-work.ps1`; only `-Phase start` runs it, in `-TaskId` mode, which the card leaves unchanged.
+- Ignored differences: run times (883 s against 1636 s) and the temporary fixture paths under `%TEMP%`.
+- Unverified on the candidate run: the seven checks after the failure, `TD134-CIMANUAL`, `TD134-CIWFMISS`, `TD134-CIAPIFAIL`, `TD134-CIHEADMOVE`, `TD134-CIMATRIX` and the two gate 15t checks. Full run 1 also left the checks after `T37-CIGATE/DEADLINE` unverified.
+- Result: neither failure meets the base-comparison conditions. Under Selftest before merge, the candidate failure stops the card for an owner ruling.
+
+Owner ruling (delegated):
+The owner delegated decisions on 2026-12-14 in session 462b5ede: "any decission disscuss with codex and go". Codex gpt-6-astra decided RULE-ACCEPT under that delegation. Ruling text, verbatim:
+
+> Under the owner's delegation of 2026-12-14, session 462b5ede, and the card's "Selftest before merge" owner-ruling provision, I accept the recorded T37-CIGATE/DEADLINE failure on 1b69e396 and T37-CIGATE/WORKFLOW-BINDING failure on b450a38e as host-load fixture timeouts independent of this card's code. Neither failure reproduced on base; do not describe either as satisfying the matching-base conditions. Preserve both failures and all skipped checks as unverified in their respective runs. Retain full selftest run 3 on a5668699 as passing evidence for the unchanged candidate code. This ruling resolves only these two failures; A7, full Tier-S acceptance, DoD, CI and R3 requirements remain unchanged. Proceed with the card attempt, continue record and the owner-authorized R3 decision 3.
+
+Codex's basis: the failing driver starts a separate `task.ps1 -Phase ship` process (`scripts/selftest.ps1:16138`). The only live-work call is in `start` (`scripts/task.ps1:1043`), and filter suppression is off by default (`scripts/live-work.ps1:47`). The deadline failure ran out of budget before the injected hang (`selftest-1.txt:1177`). Workflow binding timed out before final identity validation (`scripts/task.ps1:1817`, `:1824`). Full run 3 passed both checks (`selftest-3.txt:1177`, `:1220`).
+
+Mutants: one exact replacement per copy, in scratch copies outside the repository, each run with `live-work.ps1 -SelfCheck`.
+Rows marked r2 ran on `a5668699`; the unchanged copy of `a5668699` passed, `[LIVE-WORK-SELF-CHECK-PASS] 176 cases`, exit 0.
+The other rows ran on `1b69e396`, whose unchanged copy also passed. The repair changes only the lookup pattern and the fixture of the A1 case, so the text each of those mutants replaces is the same.
+
+| Mutant | Result |
+|---|---|
+| the hook does not set `$script:LiveWorkNoFilter` | exit 1, 2 failed: the A1 case and the core.fsmonitor case |
+| the options leave out `-c core.fsmonitor=` | exit 1, 2 failed: the A1 case and the core.fsmonitor case |
+| `-c filter.<name>.<key>=` in place of `--config-env` | exit 1, the A1 case |
+| `required` not cleared | exit 1, the A1 case |
+| `process` not cleared | exit 1, the A1 case |
+| r2: the pattern needs a name of one character or more | exit 1, the A1 case |
+| r2: the pattern does not list `required` | exit 1, the A1 case |
+| the configuration is read in the first directory the lookup saw | exit 1, the A1 case |
+| `LIVE_WORK_NO_FILTER` is not set in git's environment | exit 1, 69 failed, the A1 case among them: the machine's git configuration defines `filter.lfs`, so git refuses the unset variable on every call |
+| the deadline case sets no slow attributes file on wtS | exit 1, the deadline case |
+| the time left is measured before the lookup | exit 1, the A2 case |
+| the cache is `@{}`, whose keys ignore case | exit 1, the A3 case |
+| `clean` not cleared (equivalent) | exit 0, 176 cases pass |
+| `smudge` not cleared (equivalent) | exit 0, 176 cases pass |
+
+Guard sweep: each guard the change adds and its loosened form is a row above.
+`equivalent:` `clean` and `smudge` not cleared, because an empty `process` already makes git skip both commands (Planning measurements).
+
+Diff: 74 lines outside this card, 61 added and 13 deleted, inside the budget of 95.
+
 ## PR summary
 
 ### What
