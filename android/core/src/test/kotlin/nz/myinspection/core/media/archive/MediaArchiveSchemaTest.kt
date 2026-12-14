@@ -27,7 +27,7 @@ class MediaArchiveSchemaTest {
 
     @Test
     fun `schema v6 exposes four exact text-and-integer archive tables`() {
-        assertEquals(6L, MyInspectionDatabase.Schema.version)
+        assertEquals(7L, MyInspectionDatabase.Schema.version)
         assertArchiveTables(includeFormat = true)
     }
 

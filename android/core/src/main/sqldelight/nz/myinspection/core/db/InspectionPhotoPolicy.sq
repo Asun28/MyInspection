@@ -1,0 +1,21 @@
+-- The item photo policy of one inspection, fixed when the inspection is created (plans/capture-2.md, wave 3).
+-- inspection_id reuses the inspection's UUID identity. The row is immutable, as a report import receipt is:
+-- no query updates or deletes it, so a changed default never changes an existing inspection.
+-- An inspection without a row was created before schema v7, under the adverse-only rule.
+CREATE TABLE inspection_photo_policy (
+    inspection_id TEXT NOT NULL PRIMARY KEY,
+    photo_policy TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    CHECK (photo_policy IN ('ADVERSE_ONLY', 'EVERY_RATED_ITEM'))
+);
+
+-- Only for a DRAFT inspection; the primary key refuses a second row.
+insert:
+INSERT INTO inspection_photo_policy (inspection_id, photo_policy, created_at)
+SELECT :inspection_id, :photo_policy, :created_at
+WHERE EXISTS (SELECT 1 FROM inspection WHERE id = :inspection_id AND status = 'DRAFT');
+
+selectByInspection:
+SELECT photo_policy
+FROM inspection_photo_policy
+WHERE inspection_id = :inspection_id;

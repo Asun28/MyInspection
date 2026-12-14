@@ -56,7 +56,7 @@ class ReportInterchangeSchemaTest {
     }
 
     @Test fun `fresh v6 has the same closed receipt constraints as migration`() {
-        assertEquals(6L, MyInspectionDatabase.Schema.version)
+        assertEquals(7L, MyInspectionDatabase.Schema.version)
         assertImportContract()
         assertExportContract()
     }
