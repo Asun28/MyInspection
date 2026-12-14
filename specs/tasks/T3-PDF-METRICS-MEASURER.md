@@ -66,3 +66,40 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New `PdfFontMetricsPort` and `PdfReportTextMeasurer` in `:app` file `export/pdf/PdfTextMeasurer.kt`, with `PdfTextMeasurerTest`.
+### Why / Intent
+One of five cards split from `T3-PDF-ANDROID-TEXT-MEASURER` (plan `plans/pdf-android-text-measurer.md`). `ReportComposer` takes a `TextMeasurer`, and this card gives it one that is not a test fake.
+### How / Behaviour
+The style selects the profile and the language selects the font role from the injected `ReportTypography`. Every port call carries that role and font size.
+The column width converts to points through `PdfGeometry.mmToPt`. `pdfTextLineBreak` makes the final lines, and the port gives the glyph bounds of each final line once, in order.
+`pdfTextLineBox` unites the bounds in the converted line box. The measurer returns one snapshot for each request and keeps no state. A refusal of either rule is thrown.
+### System impact
+One new source file and one new test file in `:app`. No change to `:core`, `TextMeasurer`, `MeasuredText`, `ReportComposer` or `PdfTextOp`. Nothing in the app uses the measurer yet.
+### Security
+No new input surface. The measurer reads no file, network or platform state. Only the port touches the platform.
+### Tests and review
+Three JVM tests cover A1 to A4 through a fake port that advances one point for each character. The RED skeleton failed all three tests on assertions. The five card mutants and one extra mutant each fail a named test. R3 review is by Codex.
+### Risk
+Low. The real port comes from T3-PDF-ANDROID-FONT-METRICS, which adds `Paint` and `Typeface`.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-PDF-METRICS-MEASURER.
+### Docs
+No document changes. The plan defers the TASK-BOARD rows to the closure of T3-PDF-ANDROID-FONT-METRICS.
+
+## Attempt evidence
+All runs use the card DoD in worktree `D:/wt/MyInspection/T3-PDF-METRICS-MEASURER`. The fake port returns `minOf(length, column)` and records every call. The test typography is TITLE 20.0pt 9mm, BODY 10.0pt 6mm and CAPTION 7.0pt 4mm.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `the style profile, the language role and the column width bind the port calls and the snapshot`: calls `fit CJK_FALLBACK 7.0 28.0 ab`, `bounds CJK_FALLBACK 7.0 ab`, `fit LATIN_SANS 20.0 28.0 ab`, `bounds LATIN_SANS 20.0 ab`; line heights 4 and 9; baselines 8.5 and 16.0 | pass |
+| A2 | `every final line reaches the port once and each request gets a snapshot of its own lines only`: lines [aaaa, bbbb]; bounds asked for aaaa then bbbb; snapshot top -9, bottom 3, baseline 11.5; a second request bbbb gets top -6, bottom 3, baseline 10 | pass |
+| A3 | Same test: with bounds (-14,1) and (-3,4), aaaa alone and bbbb alone each measure inside the 17pt BODY box; aaaa bbbb throws `IllegalArgumentException` | pass |
+| A4 | `an empty paragraph reaches the port as a blank line and adds no ink`: aa LF LF bb gives [aa, " ", bb]; bounds asked for all three; the blank line returns null; snapshot top -6, bottom 3, baseline 10 | pass |
+| A5 | RED commit 6ddc9c68 on base 16ba469e, skeleton returns `listOf(text)`, line height 1 and a fixed snapshot: DoD exit 1, `tests="3" failures="3" errors="0"`, each a `java.lang.AssertionError`: `expected [([ab], 4)] but found [([ab], 1)]`, `expected [[aaaa, bbbb]] but found [[aaaa bbbb]]`, `expected [[aa,  , bb]] but found [[aa&#10;&#10;bb]]` | pass |
+| DoD | GREEN commit 161bb604: exit 0, `TEST-nz.myinspection.app.export.pdf.PdfTextMeasurerTest.xml` reports `tests=3 skipped=0 failures=0 errors=0` | pass |
+| Size | 114 added lines, 0 deleted, outside this card file: `PdfTextMeasurer.kt` 43, `PdfTextMeasurerTest.kt` 71. Budget 140 | pass |
+| Hygiene | Each mutant ran alone under the DoD with `--rerun` on 161bb604; every run has a new test-result timestamp, so no result came from cache. The source SHA-256 54AB9DD0 matched before and after the batch. M1 always BODY: exit 1, the binding test fails. M2 always LATIN_SANS: exit 1, the binding test fails. M3 widthMm without conversion: exit 1, the binding test and the every-final-line test fail. M4 bounds of the first line for each line: exit 1, the every-final-line test and the empty-paragraph test fail. M5 keep the first snapshot: exit 1, the every-final-line test fails. Extra E1 line height in mm without conversion: exit 1, all three tests fail | pass |
+| Guards | equivalent: the measurer adds no guard. It has no bound, comparison, filter, early return or loop of its own. The refusals of R5 are the guards of `pdfTextLineBreak` and `pdfTextLineBox`, which their own cards test; A3 shows the measurer passes the refusal through | pass |
