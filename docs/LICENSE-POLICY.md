@@ -107,6 +107,7 @@
 | 模型/权重/素材 | 代码许可 | 权重/数据许可 | 结论 |
 |---|---|---|---|
 | _(待填)_ | | | |
+| `android/app/src/main/assets/fonts/DroidSansFallback.ttf` with its packaged `NOTICE` (CJK fallback font in every APK) | n/a (font data) | Apache-2.0. Source AOSP `android-15.0.0_r3` `data/fonts/`, Git blob `1099b177c881c96bf298989dcdca5fda7841133d`. Font SHA-256 `21b96a0377f067833a93af3082eb28d4ffab7a8cd46bfd513286f1d64b7b0949`; packaged NOTICE SHA-256 `92d336191c9ec51cc39f0b2fc44e5153f685c661c3d1e44e088fad4e68358ab2`. No Gradle or runtime dependency | ✅ |
 | `docs/references/claude-*-llms.txt`（7 份，vendored 第三方**文档**提炼件） | n/a（非代码） | © Anthropic，公开文档、**无再分发授权** | ⚖️ **按最小引用保留，非再分发**：正文自行提炼（中文改写 + 本仓注解），仅保留**要照字面喂给模型才生效**的功能性提示语短片段并逐条标注出处；超出功能必要长度的整块示例改写为要点 + 链接（已执行：4.8 篇 AEFRM 整份 brief）。逐条基准见 `docs/references/README.md`「来源与引用基准」，每份文件头注含源 URL + © + 校核日期。**本判断是工程约束非法律意见**——若本仓或下游要**对外分发**含本目录的产物，须法务复核 |
 
 > **为什么单列这一行**：本目录不是依赖、不是权重，是**第三方文档的提炼件**，`check-licenses.ps1` 的自动许可扫描覆盖不到（§5.1 生态缺口的一个具体实例），故按 §4「逐项人工登记」在此登记。新增任何 vendored 文档类 reference 时**在此追加一行**。

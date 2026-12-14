@@ -85,6 +85,7 @@ tasks.withType<Test>().configureEach {
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt"),
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
         repositoryRoot.file("data/templates/routine-v2.json"),
+        fileTree("src") { include("*/assets/fonts/**") },
     ).withPathSensitivity(PathSensitivity.RELATIVE)
     // T0-APP-TEST-INPUT-GATE: JFR records the jdk.FileRead events of the test JVM; after the tests, a repository file
     // read that way outside the scratch paths must be one of the declared inputs of this task. maxsize=0 keeps every chunk.
