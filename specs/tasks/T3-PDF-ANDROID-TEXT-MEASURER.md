@@ -4,6 +4,7 @@ title: Android Paint/Typeface text measurement adapter and packaged CJK fallback
 depends_on: [T3-PDF-TEXT-METRICS-OPS, T1-SPIKE-PLATFORM]
 parallelizable_with: [T1-APP-STORAGE-POLICY]
 status: todo
+superseded_by: T3-PDF-ANDROID-FONT-METRICS
 branch: T3-PDF-ANDROID-TEXT-MEASURER
 worktree: C:\wt\T3-PDF-ANDROID-TEXT-MEASURER
 allow_paths:

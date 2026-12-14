@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-RENDER-DEVICE
 title: Android PdfDocument executor for the render program and tested lifecycle
-depends_on: [T3-PDF-RENDERER, T1-SPIKE-PLATFORM, T3-PDF-TEXT-METRICS-OPS, T3-PDF-ANDROID-TEXT-MEASURER, T3-PDF-IMAGE-BRIDGE]
+depends_on: [T3-PDF-RENDERER, T1-SPIKE-PLATFORM, T3-PDF-TEXT-METRICS-OPS, T3-PDF-ANDROID-FONT-METRICS, T3-PDF-FONT-ASSET, T3-PDF-IMAGE-BRIDGE]
 parallelizable_with: []
 status: todo
 branch: T3-PDF-RENDER-DEVICE
@@ -14,9 +14,9 @@ allow_paths:
 forbid:
   - 执行器重排、重新分页、测量、换行、tail-ellipsis 或改变布局；不复制或更改已交付 IMAGE-BRIDGE 的采样、FIT_CENTER 或资源逻辑
   - 引入 PDF 三方库（iText=AGPL 禁；平台 PdfDocument 足够，ADR-0003）
-  - 修改/复制字体资产、NOTICE 或 LICENSE-POLICY；这些只归前置测量器
+  - 修改/复制字体资产、NOTICE 或 LICENSE-POLICY；这些只归 T3-PDF-FONT-ASSET
 non_goals:
-  - 字体加载、Paint/Typeface metrics、文本 wrap/ellipsis、资产许可登记（T3-PDF-ANDROID-TEXT-MEASURER）
+  - 字体加载与 Paint/Typeface metrics（T3-PDF-ANDROID-FONT-METRICS）、文本 wrap 与行框（T3-PDF-TEXT-LINE-BREAK、T3-PDF-TEXT-LINE-BOX、T3-PDF-METRICS-MEASURER）、ellipsis、资产许可登记（T3-PDF-FONT-ASSET）
   - bounds/decode、固定 FIT_CENTER、图片源流与位图生命周期实现（T3-PDF-IMAGE-BRIDGE）；本卡只接线并验证跨页集成
   - 质量档位、dpi、采样算术、mm→pt 几何、产物路径派生（T3-PDF-RENDERER 已定，只消费不重判）
   - 落盘位置、原子发布、重开逐字节核验与 receipt（T3-REPORT-EXPORT-CORE）；完整真机验收（T3-PDF-DEVICE-ACCEPTANCE）
