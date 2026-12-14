@@ -75,12 +75,12 @@ function Invoke-LiveWorkGit([string]$Dir, [string[]]$GitArgs) {
 }
 
 # The git options that keep the programs a repository configures from running when git reads $Dir: core.fsmonitor
-# off, and for each filter driver (filter.<name>.clean, smudge or process) of the configuration git reads there,
-# the empty name of filter= included, its three commands empty and required off. --config-env reads the last = as the
+# off, and for each filter driver (filter.<name>.clean, smudge, process or required) of the configuration git reads
+# there, the empty name of filter= included, its three commands empty and required off. --config-env reads the last = as the
 # end of the key, so a name may hold = (-c reads the first). Git still applies its own end-of-line and encoding rules.
 function Get-LiveWorkNoFilterArgs([string]$Dir) {
   if (-not $script:LiveWorkNoFilterArgs.ContainsKey($Dir)) {
-    $r = Invoke-LiveWorkGitRaw $Dir @('config', '--name-only', '--get-regexp', '^filter\..*\.(clean|smudge|process)$') -Plain
+    $r = Invoke-LiveWorkGitRaw $Dir @('config', '--name-only', '--get-regexp', '^filter\..*\.(clean|smudge|process|required)$') -Plain
     if ($r.Code -gt 1) { throw "[LIVE-WORK-PROBE-FAIL] git config --get-regexp ^filter. exited $($r.Code) in $Dir" }
     $names = @($r.Lines | ForEach-Object { $_.Substring(7, $_.LastIndexOf('.') - 7) } | Select-Object -Unique)
     $script:LiveWorkNoFilterArgs[$Dir] = @('-c', 'core.fsmonitor=') + @(foreach ($n in $names) { foreach ($k in 'clean', 'smudge', 'process', 'required') { "--config-env=filter.$n.$k=LIVE_WORK_NO_FILTER" } })
@@ -230,18 +230,18 @@ function Invoke-LiveWorkSelfCheck {
   $has = { param($r, [string]$Prefix, [string]$Part) @($r.Lines | Where-Object { $_.StartsWith($Prefix) -and $_.Contains($Part) }).Count }
   $card = { param($id, $allow) "---`nid: $id`nstatus: todo`nallow_paths:`n  - $allow`n---`n`n# $id`n" }
   # Programs that write $ran when they run, set on one worktree or taken off it: core.fsmonitor, and filter drivers for
-  # a clean filter, the empty name of filter=, a name holding = and a required process filter. Each file they apply to
-  # keeps its size but not its time, so git status reads it through its driver.
+  # a clean filter, the empty name of filter=, a name holding =, a required process filter and a driver with only
+  # required set. Each file they apply to keeps its size but not its time, so git status reads it through its driver.
   $ran = Join-Path $root 'program-ran'
   $marked = { param($wt, [bool]$On)
     if (-not $On) { foreach ($k in 'core.attributesFile', 'core.fsmonitor') { & $g $wt config --worktree --unset $k }; return }
     $m = $ran.Replace('\', '/'); $af = Join-Path $root 'marked.attributes'; $fs = Join-Path $root 'mark.sh'
-    [IO.File]::WriteAllText($af, "docs/free.md filter=mark`n.gitignore filter=`nspecs/tasks/T9-DEMO.md filter=eq=x`nspecs/tasks/T9-NAME.md filter=proc`n")
+    [IO.File]::WriteAllText($af, "docs/free.md filter=mark`n.gitignore filter=`nspecs/tasks/T9-DEMO.md filter=eq=x`nspecs/tasks/T9-NAME.md filter=proc`nspecs/tasks/T9-FREE.md filter=req`n")
     [IO.File]::WriteAllText($fs, "#!/bin/sh`necho ran > '$m'`n"); if (-not $IsWindows) { & chmod +x $fs }
     & $g $wt config --worktree core.attributesFile $af.Replace('\', '/'); & $g $wt config --worktree core.fsmonitor $fs.Replace('\', '/')
     foreach ($n in 'mark', '', 'eq=x') { & $g $wt config --worktree "filter.$n.clean" "echo ran > '$m'; cat" }
-    & $g $wt config --worktree filter.proc.process "sh -c 'echo ran > $m'"; & $g $wt config --worktree filter.proc.required true
-    foreach ($f in 'docs/free.md', '.gitignore', 'specs/tasks/T9-DEMO.md', 'specs/tasks/T9-NAME.md') { [IO.File]::SetLastWriteTimeUtc((Join-Path $wt $f), [DateTime]::UtcNow.AddMinutes(-5)) }
+    & $g $wt config --worktree filter.proc.process "sh -c 'echo ran > $m'"; & $g $wt config --worktree filter.proc.required true; & $g $wt config --worktree filter.req.required true
+    foreach ($f in 'docs/free.md', '.gitignore', 'specs/tasks/T9-DEMO.md', 'specs/tasks/T9-NAME.md', 'specs/tasks/T9-FREE.md') { [IO.File]::SetLastWriteTimeUtc((Join-Path $wt $f), [DateTime]::UtcNow.AddMinutes(-5)) }
   }
   # An attributes file no one writes holds a git status that reads a file whose time changed until git is killed: a
   # named pipe on Windows, where only the first git to open it waits, and a FIFO elsewhere.
