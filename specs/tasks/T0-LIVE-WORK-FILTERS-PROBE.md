@@ -130,12 +130,13 @@ Windows 11, PowerShell 7. Logs: `_local/lanes/T0-LIVE-WORK-FILTERS-PROBE/` in th
 | Item | Proof | Result |
 |---|---|---|
 | A4 (RED) | `pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck` on `b36b0be9` | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 178 cases failed`: only the A1 and A2 cases fail their assertions. The rewritten deadline case passes. Log `red.txt` |
-| A1-A3 | `dod_command` in the card worktree, run by `aidlc card attempt` after the delegated ruling | the DoD receipt of that attempt records the exit code and result lines; it must print `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10,15` and `[DOD-PASS]` |
+| A1-A3 | `dod_command` in the card worktree, run by `aidlc card attempt` after the delegated ruling | attempt 1 on `ebfc92b0`: exit 0 in 1257 s, `[GATE-RESULT-SUMMARY] failed=none ran=4`, `[SELFTEST-ONLY-PASS] gates=1,7,10,15`, `[DOD-PASS]`. The repair attempt reruns it; its receipt records the result |
 | A5 | `.SYNOPSIS` lines 4-8 of `scripts/live-work.ps1` | reviewer verifies against the diff |
 | A6 full run 1 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `61aeea56` | exit 1 in 1699 s, `selftest: FAIL`. Only shard 17post failed: `T37-CIGATE/DEADLINE: git-fetch-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=23.9, merge=False)`. The other four shards print `failed=none`. Log `selftest-1.txt` |
 | A6 17post, candidate | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in scratch clone `D:/k/lwfp-cand` on `61aeea56` | exit 1 in 807 s, `[GATE-RESULT] 17post FAIL 800s`: `T37-CIGATE/DEADLINE: git-revparse-hang ... (exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24.4, merge=False)`. Log `17post-cand.txt` |
 | A6 17post, base | The same command in scratch clone `D:/k/lwfp-base` on base `dafb968d` | exit 0 in 1403 s, `[GATE-RESULT] 17post PASS 1396.4s`, `[SELFTEST-ONLY-PASS] gates=17post`; `T37-CIGATE/DEADLINE OK`. Log `17post-base.txt` |
 | A6 17post, candidate rerun | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in scratch clone `D:/k/lwfp-cand` on `61aeea56` (clean), alone under the Gradle gate, 05:59Z to 06:16Z | exit 0 in 984 s, `[GATE-RESULT] 17post PASS 978.8s`, `[GATE-RESULT-SUMMARY] failed=none`, `[SELFTEST-ONLY-PASS] gates=17post`. `T37-CIGATE/DEADLINE OK`, `T37-CIGATE/WORKFLOW-BINDING OK`, the five TD134 checks OK, both gate 15t checks OK. Explicit skips, the same as on base: 17aa(8) (`[SELFTEST-POSTINIT-R3-FIXTURE-SKIP]`), `[META-SKIP] 17ad`, `[META-SKIP] 17ad'`. Log `17post-rerun.txt` |
+| A6 full run 2 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on `ebfc92b0`, alone under the Gradle gate, 06:49Z to 07:10Z. `ebfc92b0` changes only this card file against `61aeea56` | exit 0 in 1255 s, `[SELFTEST-PARALLEL] 5 分片退出码全 0 · 并集恒等全 17 闸`, `selftest: PASS`. Each of the five shards prints `failed=none`; `[GATE-RESULT] 17post PASS 1217.2s` with `T37-CIGATE/DEADLINE OK` and `T37-CIGATE/WORKFLOW-BINDING OK`. It prints 27 explicit skip lines, the same count as full run 1. Log `selftest-2.txt` |
 
 Mutants: one exact replacement per copy, in scratch copies under `D:/k/probe-mut/`, each run with `live-work.ps1 -SelfCheck` on `14a1de07`.
 The unchanged copy passed: `[LIVE-WORK-SELF-CHECK-PASS] 178 cases`, exit 0.
@@ -163,3 +164,9 @@ The owner delegated decisions on 2026-12-14 in session 462b5ede: "any decission 
 
 Codex's basis: the card requires matching base diagnostics (Selftest before merge). HOOK's acceptance relied on passing full runs of its candidate code; this card had none, so one isolated rerun was needed.
 The condition held: the rerun on `61aeea56` passed alone under the gate.
+
+A6 result: full run 2 completed and passed on the candidate code, so it reports no failure to compare with base.
+Full run 1 and the first 17post candidate run stay failed, with their unverified checks as recorded above.
+
+R3 decision 1 (block, F1 `full-selftest-acceptance-gap`): A6 needed a full selftest that passed.
+Repair: full run 2 above. The repair changes only this card file and adds no code, so it handles no new input form or failure path.
