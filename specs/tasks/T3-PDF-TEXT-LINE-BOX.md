@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-TEXT-LINE-BOX
 title: pdfTextLineBox unites zero with the glyph bounds of every final line of a request, centres that range in the line box, and refuses a range taller than the box
-status: todo
+status: merged
 depends_on: [T3-PDF-TEXT-METRICS-OPS]
 parallelizable_with: [T3-PDF-FONT-ASSET, T3-PDF-TEXT-LINE-BREAK]
 allow_paths:
@@ -67,3 +67,40 @@ cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compile
 ```
 - Expected exit code: 0
 - Assertion: see dod_assert.
+
+## PR summary
+### What
+New `PdfGlyphBounds`, `PdfTextLineBox` and internal `pdfTextLineBox` in `:app` file `export/pdf/PdfTextLineBox.kt`, with `PdfTextLineBoxTest`.
+### Why / Intent
+One of five cards split from `T3-PDF-ANDROID-TEXT-MEASURER` (plan `plans/pdf-android-text-measurer.md`). The rule is the measurement decision of 2026-09-17 in ADR-0007.
+### How / Behaviour
+The function unites zero with the glyph bounds of every final line of one request.
+It returns top = min(0, tops), bottom = max(0, bottoms) and baseline = (H - bottom - top) / 2.
+It refuses a range taller than H, also when each line fits alone. An exact fit passes.
+It refuses non-finite or inverted bounds, a null entry for a non-blank line, an empty request and a size mismatch.
+### System impact
+One new source file and one new test file in `:app`. No change to `:core`, `ReportTypography`, `TextMetricSnapshot`, `MeasuredText`, `ReportComposer` or the `PdfTextOp` builder. Nothing calls the function yet; T3-PDF-METRICS-MEASURER does.
+### Security
+No new input surface. The function is pure and reads no file, network or platform state.
+### Tests and review
+Eight JVM tests cover A1 to A5. The RED skeleton failed all eight on assertions. The five card mutants and the guard sweep each fail a named test, apart from one equivalent guard. R3 review is by Codex.
+### Risk
+Low. Accented TITLE lines that measure 15pt are refused at DEFAULT, as ADR-0007 line 135 rules.
+### Ownership
+The repository owner owns the change. The aidlc loop delivers it as card T3-PDF-TEXT-LINE-BOX.
+### Docs
+No document changes. The plan defers the TASK-BOARD rows to the closure of T3-PDF-ANDROID-FONT-METRICS.
+
+## Attempt evidence
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `later lines extend the top and the bottom of the one range`: (-8,1), (-10,2), (-9,3) in 17pt give (-10, 3, 12). `the range always includes the baseline`: (-9,-6) gives (-9, 0, 11.5) and (2,4) gives (0, 4, 5) in 14pt | pass |
+| A2 | `two lines that each fit are refused when their union does not`: (-12,1) and (-2,3) fit 14pt alone and are refused together. `a range equal to the line box fits and one point more is refused`: (-11,3) gives baseline 11; (-11,4) is refused | pass |
+| A3 | `non-finite or inverted bounds are refused`: NaN top, NaN bottom, -infinite top, infinite bottom and (3,-3) are each refused | pass |
+| A4 | `only a blank line may report no ink`: "Kitchen" (-9,0) with a null " " gives (-9, 0, 11.5); a null entry for "x" and for "\u200B" is refused. `an all-blank request centres the baseline in the line box`: gives (0, 0, 7) in 14pt | pass |
+| A5 | `bounds are required for every final line`: two lines with one entry, and an empty request, are refused | pass |
+| A6 | RED commit 17e47a76 on base 50c6a095, skeleton returns (0, 0, 0): DoD exit 1, `tests="8" failures="8" errors="0"`, every failure a `java.lang.AssertionError` (wrong value or `Expected an exception of class java.lang.IllegalArgumentException ... completed successfully`) | pass |
+| DoD | GREEN commit 99be72e0: exit 0, `TEST-nz.myinspection.app.export.pdf.PdfTextLineBoxTest.xml` reports `tests=8 skipped=0 failures=0 errors=0` | pass |
+| Size | 99 added lines, 0 deleted, outside this card file: `PdfTextLineBox.kt` 33, `PdfTextLineBoxTest.kt` 66. Budget 125 | pass |
+| Hygiene | Each mutant ran alone under the DoD; the source SHA-256 d21e5ca1 matched before and after the batch. M1 start at the first entry: exit 1, `the range always includes the baseline` fails. M2 keep the last line only: exit 1, `later lines extend ...` fails (and two others). M3 `<` for `<=`: exit 1, `a range equal to the line box fits ...` fails. M4 accept any null entry: exit 1, `only a blank line may report no ink` fails. M5 drop top <= bottom: exit 1, `non-finite or inverted bounds are refused` fails | pass |
+| Guards | Drop `lines.isNotEmpty()`: exit 1, `bounds are required for every final line` fails. Drop the size check: exit 1, the same test fails. `equivalent:` drop both `isFinite` checks: exit 0, because a NaN or infinite bound makes `bottom - top <= H` false and the range check refuses it; only the message differs, as the card's hygiene line records | pass |
