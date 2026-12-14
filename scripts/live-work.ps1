@@ -271,14 +271,12 @@ function Invoke-LiveWorkSelfCheck {
     Check 'summary: a registered worktree whose directory is missing is [LIVE-WORK-UNKNOWN] and no [LIVE-WORK-NONE] follows' { $m.Code -eq 0 -and (& $has $m '[LIVE-WORK-UNKNOWN] path=' 'wtD has no directory') -eq 1 -and -not (& $has $m '[LIVE-WORK-NONE]' '') }
     Check 'overlap: a registered worktree whose directory is missing exits 2' { $mt.Code -eq 2 -and (& $has $mt '[LIVE-WORK-PROBE-FAIL]' 'wtD has no directory') -eq 1 }
     & $g $main worktree prune
-    # A per-worktree core.fsmonitor hook that sleeps holds only wtB's git status, the way a slow disk would. The 6 s
-    # budget leaves the calls before wtB's status room on a loaded machine; killing git can leave the shell's sleep
-    # running on Windows, so it sleeps 15 s, past the deadline but not much longer.
-    $slow = Join-Path $root 'slow-fsmonitor.sh'; [IO.File]::WriteAllText($slow, "#!/bin/sh`nsleep 15`n"); if (-not $IsWindows) { & chmod +x $slow }
-    & $g $main config extensions.worktreeConfig true; & $g $wtB config --worktree core.fsmonitor $slow.Replace('\', '/')
+    # The attributes file of $slowAttr holds only wtB's git status, the way a slow disk would: wtB's src/app.txt keeps
+    # its content but not its time. The 6 s budget leaves the calls before that status room on a loaded machine.
+    & $g $main config extensions.worktreeConfig true; & $slowAttr $wtB; [IO.File]::SetLastWriteTimeUtc((Join-Path $wtB 'src/app.txt'), [DateTime]::UtcNow.AddMinutes(-5))
     $clock = [Diagnostics.Stopwatch]::StartNew(); $sl = & $run @('-RepoPath', $main, '-BudgetSec', '6'); $slowSec = $clock.Elapsed.TotalSeconds
-    & $g $wtB config --worktree --unset core.fsmonitor
-    Check 'summary: a git status a slow fsmonitor hook holds past -BudgetSec is killed at the deadline and reported [LIVE-WORK-UNKNOWN], no [LIVE-WORK-NONE] follows, and the run ends within the budget plus 10 s' { $sl.Code -eq 0 -and @($sl.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-UNKNOWN] path=') -and $_.Contains('wtB') -and $_.Contains('status') -and $_.Contains('was still running at the deadline and was killed') }).Count -eq 1 -and -not (& $has $sl '[LIVE-WORK-NONE]' '') -and $slowSec -lt 16 }
+    & $g $wtB config --worktree --unset core.attributesFile
+    Check 'summary: a git status a slow attributes file holds past -BudgetSec is killed at the deadline and reported [LIVE-WORK-UNKNOWN], no [LIVE-WORK-NONE] follows, and the run ends within the budget plus 10 s' { $sl.Code -eq 0 -and @($sl.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-UNKNOWN] path=') -and $_.Contains('wtB') -and $_.Contains('status') -and $_.Contains('was still running at the deadline and was killed') }).Count -eq 1 -and -not (& $has $sl '[LIVE-WORK-NONE]' '') -and $slowSec -lt 16 }
 
     Set-Content (Join-Path $wtA 'src/app.txt') 'changed by another session' -Encoding utf8
     & $g $main worktree add -q --detach $wtC origin/master; Set-Content (Join-Path $wtC 'docs/c.md') 'c' -Encoding utf8; & $g $wtC add -A; & $g $wtC commit -q -m c
@@ -294,6 +292,10 @@ function Invoke-LiveWorkSelfCheck {
     Check 'summary: a handoff line for progress.md and for _local/handoff-*.md' { @($s.Lines | Where-Object { $_ -ceq '[LIVE-WORK-HANDOFF] file=progress.md task=T9-DEMO updated=2026-09-25' -or $_ -ceq '[LIVE-WORK-HANDOFF] file=_local/handoff-T9-NAME.md task=T9-NAME updated=2026-09-24' }).Count -eq 2 }
     $st = & $run @('-RepoPath', $main, '-SinceHours', '0')
     Check 'summary: work older than -SinceHours collapses into one [LIVE-WORK-STALE] line' { -not (& $has $st '[LIVE-WORK] ' '') -and (& $has $st '[LIVE-WORK-STALE] count=3 ' '') -eq 1 }
+    & $marked $wtA $true; $sf = & $run @('-RepoPath', $main); $sfRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $of = & $run @('-RepoPath', $main, '-TaskId', 'T9-DEMO'); $ofRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue; & $marked $wtA $false
+    Check 'summary: no filter driver or core.fsmonitor program the repository configures runs (wtA is still listed)' { -not $sfRan -and (& $has $sf '[LIVE-WORK] ' 'branch=T9-OTHER uncommitted=1 ') -eq 1 }
+    Check 'overlap: no filter driver or core.fsmonitor program the repository configures runs (wtA still overlaps)' { -not $ofRan -and $of.Code -eq 3 -and (& $has $of '[LIVE-WORK-OVERLAP] worktree=' 'branch=T9-OTHER') -eq 1 }
 
     $o = & $run @('-RepoPath', $main, '-TaskId', 'T9-DEMO')
     Check 'overlap: a worktree changing the card''s allow_paths exits 3' { $o.Code -eq 3 -and @($o.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-OVERLAP] worktree=') -and $_.Contains('branch=T9-OTHER') -and $_.EndsWith('paths=src/app.txt') }).Count -eq 1 }
