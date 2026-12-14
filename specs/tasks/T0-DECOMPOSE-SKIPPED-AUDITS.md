@@ -1,7 +1,7 @@
 ---
 id: T0-DECOMPOSE-SKIPPED-AUDITS
 title: decompose-cards.mjs lists a Card-Audit agent that returns null in skipped_audits and counts one HIGH issue for it
-status: todo
+status: merged
 depends_on: [T0-DECOMPOSE-NULL-RESULT]
 parallelizable_with: []
 allow_paths:
