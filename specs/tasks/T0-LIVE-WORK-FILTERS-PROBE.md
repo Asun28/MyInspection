@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-FILTERS-PROBE
 title: The live-work probe runs no fsmonitor program and no filter driver of a worktree it summarises or checks for overlap
-status: todo
+status: merged
 depends_on: [T0-LIVE-WORK-FILTERS-HOOK]
 parallelizable_with: []
 allow_paths:
