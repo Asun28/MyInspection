@@ -68,6 +68,24 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Run of 2026-12-15 on base 2dff249c. Every Gradle run used `--rerun`, and each test report carried the time of its run.
+- The test builds the baseline through a tenancy and `createInspection`, so the earlier inspections have no tenancy and the current one has one.
+- RED A3, test only on the base: the DoD exits 1 in 61 s, `Unresolved reference 'EarlierInspection'` in `:core:compileTestKotlin`.
+- Behavioural RED: a throwaway clone of the base with a test-only stub. The stub returns `PastInspections.finalizedFor` of the property, each with relation NONE. The DoD exits 1 in 87 s, and both tests fail on assertions. `expected [[BASELINE]] but found [[NONE]]` is one of them.
+- GREEN: the DoD exits 0 in 20 s; EarlierInspectionsTest 2/2.
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| E0 | control, no change | none, exit 0 |
+| E1 | `<=` in place of `<` on scheduled_at | `earlier inspections are finalized, ...` |
+| E2 | PREVIOUS before BASELINE | `an inspection that is both previous and baseline reads BASELINE` |
+| E3 | no BASELINE branch | both tests |
+| E4 | no PREVIOUS branch | `earlier inspections are finalized, ...` |
+| E5 | no time filter | `earlier inspections are finalized, ...` |
+| E6 | query rows reversed, oldest first | `earlier inspections are finalized, ...` |
+
+Each mutant ran alone through the DoD. Each production file was restored, and its SHA-256 matched the original.
+
 ## PR summary
 
 ### What
