@@ -78,6 +78,26 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 
 K5 ran again on the final test, exit 1 in 35 s: `expected [WINDOW_ENDED] but found [RESTORED]`. K1 to K4 ran on the test before the bounded waits, which change no assertion.
 
+Run of 2026-12-15 on base cb63da00, where `DraftDiscard` takes a third argument, the monotonic clock `elapsed`.
+`DraftCreateTest` supplies that clock as a constant 0, so every window stays inside its 5 s. `DraftDiscardTest` is unchanged.
+Each run below is the `dod_command` with `--rerun`, and each report timestamp follows its run.
+- A5 RED, compile: the new test on cb63da00, exit 1 in 47 s, `Unresolved reference 'create'` at DraftCreateTest.kt lines 43, 44, 54, 55, 56 and 64.
+- A5 RED, behavioural: a throwaway worktree on cb63da00 with a stub `create` that only runs the creation, exit 1 in 99 s.
+  DraftCreateTest 2 of 3 fail on assertions: line 44 `did not expect to find [null]` (second draft accepted) and line 71 `expected [WINDOW_ENDED] but found [RESTORED]`. DraftDiscardTest 3/3.
+- GREEN: exit 0 in 66 s. DraftCreateTest 3/3, DraftDiscardTest 3/3.
+
+Guard sweep on the final test and the final `DraftDiscard.kt` (SHA-256 3945998616e16f5a...), one mutant at a time. Every mutant compiled.
+A control run through the same mutation tool, with the file unchanged, exited 0 with 3/3 and 3/3.
+
+| Mutant | Guard loosened | Exit | Failing test, line |
+| --- | --- | --- | --- |
+| K1 | `if (hasDraft(propertyId)) return null` becomes `if (false)` | 1 | `a new draft of the property ends its window, and a second draft of the property is refused`, line 44 |
+| K2 | `open?.propertyId == propertyId` becomes `open != null` | 1 | `a draft of another property, a failed create and a create that saves no draft keep the window open`, line 57 |
+| K3 | the check `hasDraft(propertyId)` after the creation is removed | 1 | `a draft of another property, a failed create and a create that saves no draft keep the window open`, line 57 |
+| K4 | `open = null` after the creation becomes `Unit` | 1 | `a new draft of the property ends its window, and a second draft of the property is refused`, line 48 |
+| K5 | `synchronized(lock)` becomes `run` | 1 | `a restore that starts during a create of the property waits for it and then reads WINDOW_ENDED`, line 71 |
+| K6 | the window ends before the creation runs, without the draft check | 1 | `a draft of another property, a failed create and a create that saves no draft keep the window open`, line 57 |
+
 ## PR summary
 
 ### What

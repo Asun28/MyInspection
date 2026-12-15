@@ -48,4 +48,15 @@ class DraftDiscard(private val db: MyInspectionDatabase, private val clock: Cloc
         open = null
         result
     }
+
+    /**
+     * Runs [create], which saves a new draft of [propertyId], under the same lock. Returns null without running it while the property
+     * holds an active draft. The window of the property ends only if a draft of the property exists once [create] returns.
+     */
+    fun <T : Any> create(propertyId: String, create: () -> T): T? = synchronized(lock) {
+        if (hasDraft(propertyId)) return null
+        create().also { if (open?.propertyId == propertyId && hasDraft(propertyId)) open = null }
+    }
+
+    private fun hasDraft(propertyId: String) = db.inspectionQueries.selectDraftByProperty(propertyId).executeAsList().isNotEmpty()
 }
