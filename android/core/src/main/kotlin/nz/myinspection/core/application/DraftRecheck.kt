@@ -6,12 +6,12 @@ import nz.myinspection.core.db.MyInspectionDatabase
 enum class DraftRejection { NOT_FOUND, FINALIZED, PROPERTY_INACTIVE, TENANCY_MISMATCH, ROOM_NOT_IN_INSPECTION }
 
 /**
- * Rechecks that [inspectionId] is a draft on an active property, that its tenancy (if any) is active and on the same
+ * Rechecks that [inspectionId] is a draft, not discarded, on an active property, that its tenancy (if any) is active and on the same
  * property, and that [roomInstanceId] (if given) belongs to it. Only reads [db]; the caller runs it inside its own
  * transaction, so the result holds for the writes that follow there. Returns null when every check holds.
  */
 internal fun recheckDraft(db: MyInspectionDatabase, inspectionId: String, roomInstanceId: String?): DraftRejection? {
-    val inspection = db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()
+    val inspection = db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()?.takeIf { it.deleted_at == null }
         ?: return DraftRejection.NOT_FOUND
     if (inspection.finalized_at != null) return DraftRejection.FINALIZED
     db.propertyQueries.selectActiveById(inspection.property_id).executeAsOneOrNull()

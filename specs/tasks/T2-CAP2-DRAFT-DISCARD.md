@@ -69,6 +69,41 @@ The budget of 150 is the cap; 1.25 times the count is 155. The card file does no
 - Assertion: the Gradle run ends with exit code 0, and every test of the two classes passes.
 
 ## Attempt evidence
+Run of 2026-12-15, goal g-20261215010908-b2d777, base master 64cdb579. Every Gradle run used `--rerun`, and each report time was checked.
+- RED (A6): the DoD with only `DraftDiscardTest.kt` added on 64cdb579 exits 1 in 78 s: `Execution failed for task ':core:compileTestKotlin'`, `Unresolved reference 'DraftDiscard'`.
+- Behavioural RED: a throwaway clone of 64cdb579 with the new test and a test-only stub of the API (`discard` returns a token and writes nothing, `restore` returns WINDOW_ENDED) exits 1. DraftDiscardTest fails 3 of 3 on assertions, DraftRecheckTest passes 7 of 7.
+- GREEN: the DoD exits 0. DraftDiscardTest 3/3, DraftRecheckTest 7/7.
+- Changed lines outside this card file: 134 (51 `DraftDiscard.kt`, 4 `DraftRecheck.kt`, 79 `DraftDiscardTest.kt`), within the budget of 150.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | DraftDiscardTest, `undo inside 5 s restores the draft and its Ingoing baseline, and recheck finds no discarded draft` | pass |
+| A2 | DraftDiscardTest, `the window ends after 5 s, at a later discard and in a new process, and a finalized inspection is not discarded` | pass |
+| A3 | DraftDiscardTest, `a database failure during restore is FAILED and keeps the window open` | pass |
+| A4 | `DraftDiscard.kt`: `discard` and `restore` run in `synchronized(lock)` on one private `lock`; the class KDoc names the one instance of the process | for the reviewer |
+| A5 | DraftRecheckTest 7/7 in the same Gradle run, test file unchanged | pass |
+| A6 | RED above: exit 1, `Unresolved reference 'DraftDiscard'` | exit 1 |
+
+Guard sweep of this run: each mutant ran alone through the DoD with `--rerun`. Each file was restored and compared by SHA-256 (`DraftDiscard.kt` 79380818, `DraftRecheck.kt` 4960e0d8).
+
+| Mutant | Change | Failing test and line of `DraftDiscardTest.kt` |
+| --- | --- | --- |
+| U1 | the window never times out | A2 test, line 61, restore at 5000 ms |
+| U1b | the window stays open at exactly 5000 ms (`>` for `>=`) | A2 test, line 61. U1b changes only the 5000 ms case, which U1 also changes, so no assertion can fail one and not the other. |
+| U2 | a later discard keeps the earlier window (`open == null` for `open != token`) | A2 test, line 64, restore of the first token |
+| U2b | one window shared by all instances | A2 test, line 65, the second instance |
+| U3 | the baseline is not cleared | A1 test, line 49 |
+| U4 | restore gives no baseline back | A1 test, line 54 |
+| U5 | a failure ends the window | A3 test, line 77 |
+| U6 | recheck accepts a discarded draft | A1 test, line 50 |
+| U7 | restore reads RESTORED when the SQL guard updates no row | A1 test, line 55 |
+| U8 | a non-draft discard returns a token | A2 test, line 68 |
+The first form of U4 did not compile, so its run does not count; the row above is the rerun of a form that compiles.
+
+| Mutant | Change | Result |
+| --- | --- | --- |
+| U3b | the baseline clear runs also when `discardDraft` changes no row | equivalent: it survives. `clearDiscardedBaseline` changes only a tenancy whose baseline names a discarded DRAFT. No write path of `:core` makes that state: `discardDraft` clears the baseline in the same transaction, and `assignInitialIngoingBaseline` needs an active inspection. |
+
 Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the earlier wave 3 cards applied:
 - RED, test only: exit 1 in 52 s with `DraftDiscard.kt` and the later draft files set aside and `DraftRecheck.kt` as on master, `Unresolved reference 'DraftDiscard'`.
 - GREEN: exit 0 in 24 s on the compact prototype: `DraftDiscard.kt` at the stage of this card, without the files of T2-CAP2-DRAFT-CREATE and T2-CAP2-DRAFT-CLEANUP.
@@ -104,7 +139,7 @@ No caller yet; wave 2b connects the dialog and holds the one instance. `recheckD
 Not applicable: no new input from outside the app.
 
 ### Tests and review
-`DraftDiscardTest` has 3 tests on real SQLite. Six mutants each fail a named test.
+`DraftDiscardTest` has 3 tests on real SQLite. Ten mutants each fail a named test, and one equivalent mutant is explained in the card.
 
 ### Risk
 Low to medium: a discarded draft disappears from every draft list at once.
