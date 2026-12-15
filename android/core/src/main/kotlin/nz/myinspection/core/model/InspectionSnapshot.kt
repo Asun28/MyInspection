@@ -65,7 +65,7 @@ data class InspectionItemSnapshot(
     val wearOrDamage: String?,
 )
 
-/** `isRoomLevel` = 该照片是否为房间级全景（对应 `photo.inspection_item_id IS NULL`），而非绑定某具体检查项。 */
+/** `isRoomLevel` = 该照片是否为房间级全景（对应 `photo.inspection_item_id IS NULL` 且 `photo.item_stable_id IS NULL`），而非绑定某具体检查项。 */
 data class PhotoSnapshot(
     val contentHash: String,
     val source: String,

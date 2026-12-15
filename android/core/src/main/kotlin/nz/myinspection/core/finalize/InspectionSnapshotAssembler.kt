@@ -52,7 +52,7 @@ object InspectionSnapshotAssembler {
                     contentHash = row.content_hash,
                     source = row.source,
                     exifTimeMs = row.exif_time_ms,
-                    isRoomLevel = row.inspection_item_id == null,
+                    isRoomLevel = row.inspection_item_id == null && row.item_stable_id == null,
                 )
             }
 
