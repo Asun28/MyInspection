@@ -11,13 +11,22 @@ allow_paths:
   - .claude/rules/
   - .claude/commands/
   - .claude/agents/
+  - .claude/hooks/route-new-work.ps1
+  - .claude/hooks/lessons-reminder.ps1
+  - .claude/workflows/
   - docs/
   - context/
   - specs/README.md
   - specs/android-module-boundaries.md
   - scripts/context/
   - tests/test_context_audit.py
+  - tests/test_context_domain.py
   - scripts/check-context.py
+  - scripts/selftest.ps1
+  - scripts/_config.ps1
+  - scripts/task.ps1
+  - android/core/src/main/kotlin/nz/myinspection/core/retention/ContactRetentionPolicy.kt
+  - android/core/src/test/kotlin/nz/myinspection/core/defaults/CaptureDefaultsTest.kt
   - specs/tasks/T1-CONTEXT-PRUNE.md
 plan_ref: plans/agent-context.md
 tier: S
@@ -34,17 +43,25 @@ acceptance:
   - "A2 [R2] The scorecard names all nine outcomes, probe and judge scores, exposures and limits. Tests check scoring and leak rejection (dod and reviewer-verified)."
   - "A3 [R3] The root and optional advice shrink according to issue 597. Regression tests reject regrowth and required workflow inputs remain usable (dod and reviewer-verified)."
   - "A4 Record a behavioral RED and GREEN, full selftest and verify results in Attempt evidence."
-dod_command: python -B -m unittest discover -s tests -p test_context*.py && python -B scripts/check-context.py && pwsh -NoProfile -File scripts/lessons.ps1 check
+  - "A5 [R3] CI tests enforce component parity, contrast metadata and media schema boundaries, exercise the defaults registry with independent expected values and reject local copies of the inspection-type set (dod)."
+dod_command: python -B -m unittest discover -s tests -p test_context*.py && python -B scripts/check-context.py && pwsh -NoProfile -File scripts/lessons.ps1 check && cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.defaults.CaptureDefaultsTest"
 dod_exit: 0
 dod_assert: All named tests pass and the repository checks exit zero on the candidate.
 review_gate: codex {verdict:pass}
 budget: 9500
 hygiene: Check one disallowed input per guard against a passing control, recording the observable failure.
-sweep: "Baseline d2940ace. No direct test references in cards impact. T1-CONTEXT-GATES precedes this card. T0-MAIN-CHECKOUT-READONLY and T0-RECEIPT-LOSS-FOUNDATION are pending scaffold changes to CLAUDE.md and do not run concurrently. Check directory references, active skill links and selftest expectations before pruning."
+sweep: "On e82258a9 cards impact lists no direct test references. T1-CONTEXT-GATES precedes this card. Pending scaffold cards do not run concurrently - T0-MAIN-CHECKOUT-READONLY, T0-RECEIPT-LOSS-FOUNDATION, T0-LESSONS-COLD-RECALL-R3-CLOSURE, T0-LICENSE-CI-INTEGRATION-R3-CLOSURE, T0-PREREVIEW-FACTS, T0-PREREVIEW-FACTS-EXTRACT, T0-PREREVIEW-RUNNER, T0-R3-DIFF-BUDGET-R3-CLOSURE, T0-R3-DIFF-INPUT-TRUST, T0-RECEIPT-LOSS-FAIL-CLOSED, T0-RECEIPT-LOSS-SOURCE-CONTRACT. Active references in hooks, workflows, scripts, the retention comment and documentation need updates. No check relaxation."
 doc_sync: None after merge.
 ---
 
 # T1-CONTEXT-PRUNE
+
+## Scope clarification before PREPARE
+The owner requested executable replacements and retirement of losing text. Issue 597 fixed the decision rule before generation.
+Remove the obsolete vendored name exception when its directory leaves. Keep every selftest assertion.
+Update references at their callers, including the legacy ship hint, hook prompts and retention comment. Keep product decisions and evidence.
+Probe the 84-component registry, color metadata and SQLDelight definitions without changing frozen sources.
+Check the two recurring issues in the defaults replay. The delivery branch never contains the model solutions.
 
 ## Attempt evidence
 
