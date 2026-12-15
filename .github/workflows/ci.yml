@@ -85,6 +85,11 @@ jobs:
           $f = 'scripts/archive.ps1'
           if (Test-Path $f) { pwsh -NoProfile -File $f -CheckCardsIndex -Quiet } else { Write-Error 'archive.ps1 missing (gate removed?)'; exit 1 }
 
+      # Use the runner's Python standard library, including on docs-only pull requests.
+      - name: Check repository and core boundaries
+        shell: pwsh
+        run: python -B -m unittest discover -s tests -p 'test_context*.py' && python -B scripts/check-context.py
+
       - name: Setup Python
         if: ${{ steps.docs_scope.outputs.docs_only != 'true' && hashFiles('pyproject.toml') != '' }}
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
