@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-DRAFT-CREATE
 title: DraftDiscard.create saves a new draft under the discard lock, refuses a second draft of a property, and ends that property's Undo window
-status: todo
+status: merged
 depends_on: [T2-CAP2-DRAFT-DISCARD]
 parallelizable_with: [T2-CAP2-COMPARE-EARLIER, T2-CAP2-DEFAULTS-STORE, T2-CAP2-POLICY-STORE, T2-CAP2-COMPARE-PANES, T2-CAP2-ITEM-PHOTO, T2-CAP2-RUN-ITEMS, T2-CAP2-RUN-SAVE, T2-CAP2-PHOTO-REPLACE]
 allow_paths:
@@ -60,69 +60,3 @@ The budget of 107 is 1.25 times that count, rounded down. The card file does not
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two classes passes.
-
-## Attempt evidence
-Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the earlier wave 3 cards applied:
-- RED, test only, before the thread test bounded its waits: exit 1 in 54 s with `DraftDiscard.kt` at the stage of T2-CAP2-DRAFT-DISCARD and the files of T2-CAP2-DRAFT-CLEANUP set aside, `Unresolved reference 'create'`.
-- GREEN on the final test: exit 0 in 36 s with `DraftDiscard.kt` at the stage of this card, without the files of T2-CAP2-DRAFT-CLEANUP. DraftCreateTest 3/3, DraftDiscardTest 3/3.
-- Control of the first mutant batch: the same DoD on the stack of all fourteen prototypes, before the thread test bounded its waits, exit 0 in 17 s. DraftCreateTest 3/3, DraftDiscardTest 3/3.
-- Control on the final test: the DoD of T2-CAP2-DRAFT-CLEANUP, which runs both classes, on the stack of all fourteen prototypes, exit 0 in 23 s. DraftCreateTest 3/3, DraftDiscardTest 3/3.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| K1 | a second draft of the property is accepted | DraftCreateTest, `a new draft of the property ends its window, and a second draft of the property is refused` |
-| K2 | a draft of another property ends the window | DraftCreateTest, `a draft of another property, a failed create and a create that saves no draft keep the window open` |
-| K3 | a create that saves no draft ends the window | DraftCreateTest, `a draft of another property, a failed create and a create that saves no draft keep the window open` |
-| K4 | a new draft of the property keeps the window open | DraftCreateTest, `a new draft of the property ends its window, and a second draft of the property is refused` |
-| K5 | create runs outside the lock | DraftCreateTest, `a restore that starts during a create of the property waits for it and then reads WINDOW_ENDED` |
-
-K5 ran again on the final test, exit 1 in 35 s: `expected [WINDOW_ENDED] but found [RESTORED]`. K1 to K4 ran on the test before the bounded waits, which change no assertion.
-
-Run of 2026-12-15 on base cb63da00, where `DraftDiscard` takes a third argument, the monotonic clock `elapsed`.
-`DraftCreateTest` supplies that clock as a constant 0, so every window stays inside its 5 s. `DraftDiscardTest` is unchanged.
-Each run below is the `dod_command` with `--rerun`, and each report timestamp follows its run.
-- A5 RED, compile: the new test on cb63da00, exit 1 in 47 s, `Unresolved reference 'create'` at DraftCreateTest.kt lines 43, 44, 54, 55, 56 and 64.
-- A5 RED, behavioural: a throwaway worktree on cb63da00 with a stub `create` that only runs the creation, exit 1 in 99 s.
-  DraftCreateTest 2 of 3 fail on assertions: line 44 `did not expect to find [null]` (second draft accepted) and line 71 `expected [WINDOW_ENDED] but found [RESTORED]`. DraftDiscardTest 3/3.
-- GREEN: exit 0 in 66 s. DraftCreateTest 3/3, DraftDiscardTest 3/3.
-
-Guard sweep on the final test and the final `DraftDiscard.kt` (SHA-256 3945998616e16f5a...), one mutant at a time. Every mutant compiled.
-A control run through the same mutation tool, with the file unchanged, exited 0 with 3/3 and 3/3.
-
-| Mutant | Guard loosened | Exit | Failing test, line |
-| --- | --- | --- | --- |
-| K1 | `if (hasDraft(propertyId)) return null` becomes `if (false)` | 1 | `a new draft of the property ends its window, and a second draft of the property is refused`, line 44 |
-| K2 | `open?.propertyId == propertyId` becomes `open != null` | 1 | `a draft of another property, a failed create and a create that saves no draft keep the window open`, line 57 |
-| K3 | the check `hasDraft(propertyId)` after the creation is removed | 1 | `a draft of another property, a failed create and a create that saves no draft keep the window open`, line 57 |
-| K4 | `open = null` after the creation becomes `Unit` | 1 | `a new draft of the property ends its window, and a second draft of the property is refused`, line 48 |
-| K5 | `synchronized(lock)` becomes `run` | 1 | `a restore that starts during a create of the property waits for it and then reads WINDOW_ENDED`, line 71 |
-| K6 | the window ends before the creation runs, without the draft check | 1 | `a draft of another property, a failed create and a create that saves no draft keep the window open`, line 57 |
-
-## PR summary
-
-### What
-Draft creation under the discard lock: one draft per property, and a new draft of the property ends its Undo window.
-
-### Why / Intent
-U6 of `plans/capture-2.md` and the draft discard contract: a property never holds two drafts.
-
-### How / Behaviour
-`create` returns null while the property holds a draft. Otherwise it runs the creation and ends the window of that property once its new draft exists.
-
-### System impact
-No caller yet; wave 2b routes every draft creation through `create`.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`DraftCreateTest` has 3 tests on real SQLite, one with a second thread. Five mutants each fail a named test.
-
-### Risk
-Low: no caller changes. Until wave 2b routes every creation through `create`, a direct `createInspection` can still save a second draft.
-
-### Ownership
-Card T2-CAP2-DRAFT-CREATE, plan `plans/capture-2.md`.
-
-### Docs
-None.
