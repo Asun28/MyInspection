@@ -3,8 +3,8 @@ package nz.myinspection.core.application
 import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.MyInspectionDatabase
 
-/** One discard that Undo can restore while its window is open. [propertyId] names the property of the draft. */
-data class DiscardToken(val inspectionId: String, val propertyId: String, val discardedAt: Long)
+/** One discard that Undo can restore while its window is open. Equality is identity: each discard has its own token. */
+class DiscardToken(val inspectionId: String, val propertyId: String, val discardedAt: Long)
 
 /** WINDOW_ENDED: 5 s passed, a later discard ended the window, the process ended, or the property has another draft. FAILED: the user can try again. */
 enum class RestoreResult { RESTORED, WINDOW_ENDED, FAILED }
@@ -12,40 +12,40 @@ enum class RestoreResult { RESTORED, WINDOW_ENDED, FAILED }
 /**
  * Discard and restore of a draft (context/DESIGN.md, draft discard contract). The process holds one instance, and its
  * one open window lives only in memory: a later discard replaces it, as the second action of `undo-snackbar` commits the first.
- * Every discard and restore runs under [lock] of that instance.
+ * Every discard and restore runs under [lock] of that instance. [clock] stamps the rows; the window is timed on the
+ * monotonic [elapsed], so a change of the wall clock does not move it.
  */
-class DraftDiscard(private val db: MyInspectionDatabase, private val clock: ClockMs) {
+class DraftDiscard(private val db: MyInspectionDatabase, private val clock: ClockMs, private val elapsed: ClockMs) {
     private val lock = Any()
     private var open: DiscardToken? = null
+    private var openedAt = 0L
 
     /** Discards [inspectionId], clears a tenancy baseline that names it and opens its window; null when it is not an active DRAFT. */
     fun discard(inspectionId: String): DiscardToken? = synchronized(lock) {
         val now = clock.nowMs()
-        val discarded = db.transactionWithResult {
-            (db.inspectionQueries.discardDraft(deleted_at = now, id = inspectionId).value == 1L)
-                .also { if (it) db.tenancyQueries.clearDiscardedBaseline(updated_at = now, inspection_id = inspectionId) }
-        }
-        if (!discarded) return null
-        val property = db.inspectionQueries.selectById(inspectionId).executeAsOne().property_id
-        DiscardToken(inspectionId, property, now).also { open = it }
+        val token = db.transactionWithResult<DiscardToken?> {
+            if (db.inspectionQueries.discardDraft(deleted_at = now, id = inspectionId).value != 1L) return@transactionWithResult null
+            db.tenancyQueries.clearDiscardedBaseline(updated_at = now, inspection_id = inspectionId)
+            DiscardToken(inspectionId, db.inspectionQueries.selectById(inspectionId).executeAsOne().property_id, now)
+        } ?: return null
+        token.also { open = it; openedAt = elapsed.nowMs() }
     }
 
-    /** Restores the draft of [token] and the baseline of an Ingoing draft while its window is open. FAILED keeps the window open. */
+    /** Restores the draft of [token] and the baseline of an Ingoing draft while its window is open. FAILED keeps the window open; any other result ends it. */
     fun restore(token: DiscardToken): RestoreResult = synchronized(lock) {
-        val now = clock.nowMs()
-        if (open != token || now - token.discardedAt >= WINDOW_MS) return RestoreResult.WINDOW_ENDED
-        try {
+        if (open !== token) return RestoreResult.WINDOW_ENDED
+        val result = if (elapsed.nowMs() - openedAt >= 5_000) RestoreResult.WINDOW_ENDED else try {
             db.transactionWithResult {
-                val restored = db.inspectionQueries.restoreDiscardedDraft(updated_at = now, id = token.inspectionId, deleted_at = token.discardedAt)
-                if (restored.value != 1L) return@transactionWithResult RestoreResult.WINDOW_ENDED
+                val now = clock.nowMs()
+                if (db.inspectionQueries.restoreDiscardedDraft(updated_at = now, id = token.inspectionId, deleted_at = token.discardedAt).value != 1L) return@transactionWithResult RestoreResult.WINDOW_ENDED
                 val tenancy = db.inspectionQueries.selectById(token.inspectionId).executeAsOne().tenancy_id
                 if (tenancy != null) db.tenancyQueries.assignInitialIngoingBaseline(baseline_inspection_id = token.inspectionId, updated_at = now, id = tenancy)
                 RestoreResult.RESTORED
             }
         } catch (e: Exception) {
-            RestoreResult.FAILED
+            return RestoreResult.FAILED
         }
+        open = null
+        result
     }
-
-    private companion object { const val WINDOW_MS = 5_000L }
 }

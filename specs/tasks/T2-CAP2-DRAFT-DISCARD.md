@@ -71,38 +71,46 @@ The budget of 150 is the cap; 1.25 times the count is 155. The card file does no
 ## Attempt evidence
 Run of 2026-12-15, goal g-20261215010908-b2d777, base master 64cdb579. Every Gradle run used `--rerun`, and each report time was checked.
 - RED (A6): the DoD with only `DraftDiscardTest.kt` added on 64cdb579 exits 1 in 78 s: `Execution failed for task ':core:compileTestKotlin'`, `Unresolved reference 'DraftDiscard'`.
-- Behavioural RED: a throwaway clone of 64cdb579 with the new test and a test-only stub of the API (`discard` returns a token and writes nothing, `restore` returns WINDOW_ENDED) exits 1. DraftDiscardTest fails 3 of 3 on assertions, DraftRecheckTest passes 7 of 7.
+- Behavioural RED: a throwaway clone of 64cdb579 with the first test and a test-only stub of the API (`discard` returns a token and writes nothing, `restore` returns WINDOW_ENDED) exits 1. DraftDiscardTest fails 3 of 3 on assertions, DraftRecheckTest passes 7 of 7.
+- Attempt 1, candidate d5199421: DoD exit 0. R3 decision 1 blocked it with three findings: a read after the commit of the discard, a window timed on the wall clock, and tokens equal by value.
+- Repair RED: the final test on the d5199421 code exits 1. The only change to that code is an unused third constructor argument. The read after commit fails line 50 (`expected [[<id>]] but found [[]]`), and the value-equal token fails line 74 (`expected [WINDOW_ENDED] but found [RESTORED]`).
+- Repair: the discard transaction reads the property and builds the token. The window is timed on an injected monotonic clock `elapsed` and ends for good at 5 s. Each discard has its own token (identity equality), and a restore that does not fail ends the window.
 - GREEN: the DoD exits 0. DraftDiscardTest 3/3, DraftRecheckTest 7/7.
-- Changed lines outside this card file: 134 (51 `DraftDiscard.kt`, 4 `DraftRecheck.kt`, 79 `DraftDiscardTest.kt`), within the budget of 150.
+- Changed lines outside this card file: 150 (51 `DraftDiscard.kt`, 4 `DraftRecheck.kt`, 95 `DraftDiscardTest.kt`), within the budget of 150.
 
 | Item | Proof | Result |
 | --- | --- | --- |
-| A1 | DraftDiscardTest, `undo inside 5 s restores the draft and its Ingoing baseline, and recheck finds no discarded draft` | pass |
+| A1 | DraftDiscardTest, `a failed discard changes nothing, undo inside 5 s restores the draft and its Ingoing baseline, and recheck finds no discarded draft` | pass |
 | A2 | DraftDiscardTest, `the window ends after 5 s, at a later discard and in a new process, and a finalized inspection is not discarded` | pass |
 | A3 | DraftDiscardTest, `a database failure during restore is FAILED and keeps the window open` | pass |
 | A4 | `DraftDiscard.kt`: `discard` and `restore` run in `synchronized(lock)` on one private `lock`; the class KDoc names the one instance of the process | for the reviewer |
 | A5 | DraftRecheckTest 7/7 in the same Gradle run, test file unchanged | pass |
 | A6 | RED above: exit 1, `Unresolved reference 'DraftDiscard'` | exit 1 |
 
-Guard sweep of this run: each mutant ran alone through the DoD with `--rerun`. Each file was restored and compared by SHA-256 (`DraftDiscard.kt` 79380818, `DraftRecheck.kt` 4960e0d8).
+Guard sweep on the final test file: each mutant ran alone through the DoD with `--rerun`, after the old test reports were deleted. Each file was restored and compared by SHA-256 (`DraftDiscard.kt` 0a38f391, `DraftRecheck.kt` 4960e0d8). The line is the first failing line of `DraftDiscardTest.kt`.
 
-| Mutant | Change | Failing test and line of `DraftDiscardTest.kt` |
+| Mutant | Change | Failing test and line |
 | --- | --- | --- |
-| U1 | the window never times out | A2 test, line 61, restore at 5000 ms |
-| U1b | the window stays open at exactly 5000 ms (`>` for `>=`) | A2 test, line 61. U1b changes only the 5000 ms case, which U1 also changes, so no assertion can fail one and not the other. |
-| U2 | a later discard keeps the earlier window (`open == null` for `open != token`) | A2 test, line 64, restore of the first token |
-| U2b | one window shared by all instances | A2 test, line 65, the second instance |
-| U3 | the baseline is not cleared | A1 test, line 49 |
-| U4 | restore gives no baseline back | A1 test, line 54 |
-| U5 | a failure ends the window | A3 test, line 77 |
-| U6 | recheck accepts a discarded draft | A1 test, line 50 |
-| U7 | restore reads RESTORED when the SQL guard updates no row | A1 test, line 55 |
-| U8 | a non-draft discard returns a token | A2 test, line 68 |
-The first form of U4 did not compile, so its run does not count; the row above is the rerun of a form that compiles.
+| U1 | the window never times out | A2 test, line 80, restore at 5000 ms |
+| U1b | the window stays open at exactly 5000 ms (`>` for `>=`) | A2 test, line 80. U1b changes only the 5000 ms case, which U1 also changes, so no assertion can fail one and not the other. |
+| U1c | the window is timed on the wall clock | A1 test, line 58, wall clock a minute ahead; A2 test, line 80, wall clock a minute back |
+| U1d | an expired window stays open | A2 test, line 82 |
+| U2 | any token restores while a window is open (`open == null`) | A2 test, line 67, restore of the first token |
+| U2b | one window shared by all instances | A2 test, line 68, the second instance |
+| U2c | tokens equal by value (`data class`, `!=`) | A2 test, line 74, restore of a token after a discard of the same draft in the same millisecond |
+| U3 | the baseline is not cleared | A1 test, line 54 |
+| U4 | restore gives no baseline back | A1 test, line 60 |
+| U5 | a failure ends the window | A3 test, line 93 |
+| U6 | recheck accepts a discarded draft | A1 test, line 55 |
+| U7 | restore reads RESTORED when the SQL guard updates no row | A2 test, line 76, the property has another draft |
+| U8 | a non-draft discard returns a token | A2 test, line 84 |
+| U9 | the property is read after the commit | A1 test, line 50, the draft stays in the list |
 
 | Mutant | Change | Result |
 | --- | --- | --- |
-| U3b | the baseline clear runs also when `discardDraft` changes no row | equivalent: it survives. `clearDiscardedBaseline` changes only a tenancy whose baseline names a discarded DRAFT. No write path of `:core` makes that state: `discardDraft` clears the baseline in the same transaction, and `assignInitialIngoingBaseline` needs an active inspection. |
+| U10 | a RESTORED token keeps the window open | equivalent under R6: it survives. After a restore, only a later discard can make the token's `deleted_at` match again. In the one instance of the process, that discard replaces the window first. |
+
+Void runs: a first sweep on the repair did not compile (`transactionWithResult` needed its type argument), and the first forms of U1d and U9 did not compile; none of them counts. A sweep before the last test change let U1, U1b and U1d survive, because another draft of the property hid the timer; the test now discards that draft.
 
 Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the earlier wave 3 cards applied:
 - RED, test only: exit 1 in 52 s with `DraftDiscard.kt` and the later draft files set aside and `DraftRecheck.kt` as on master, `Unresolved reference 'DraftDiscard'`.
@@ -130,16 +138,16 @@ Discard and restore of a draft with a 5 s Undo window, one window at a time.
 U6 of `plans/capture-2.md`: discard a draft with confirmation and Undo.
 
 ### How / Behaviour
-Discard soft-deletes the draft and clears its Ingoing baseline. Restore inside the window undoes both. The window ends at 5 s, at a later discard, or with the process.
+Discard soft-deletes the draft and clears its Ingoing baseline in one transaction. Restore inside the window undoes both. The window ends at 5 s on a monotonic clock, at a later discard, or with the process. Each discard has its own token.
 
 ### System impact
-No caller yet; wave 2b connects the dialog and holds the one instance. `recheckDraft` now refuses a discarded draft.
+No caller yet; wave 2b connects the dialog and holds the one instance. It passes a monotonic clock, such as `SystemClock.elapsedRealtime`. `recheckDraft` now refuses a discarded draft.
 
 ### Security
 Not applicable: no new input from outside the app.
 
 ### Tests and review
-`DraftDiscardTest` has 3 tests on real SQLite. Ten mutants each fail a named test, and one equivalent mutant is explained in the card.
+`DraftDiscardTest` has 3 tests on real SQLite. Fourteen mutants each fail a named test. One equivalent mutant is explained in the card.
 
 ### Risk
 Low to medium: a discarded draft disappears from every draft list at once.
