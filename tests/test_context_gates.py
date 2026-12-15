@@ -104,3 +104,15 @@ class ContextGates(unittest.TestCase):
         for source in ('val s = "unfinished', 'val s = """unfinished', 'val s = "${run { 0 }', '/*'):
             with self.subTest(source=source):
                 self.assertIn("unclosed", self.check(CORE, source, rejected=True))
+
+    def test_project_arguments(self):
+        path = "android/core/build.gradle.kts"
+        for argument in ('":app" + "le"', '(":app") + suffix', 'path = (":app".plus("le"))',
+                         'app', '":apple", ":app"', '":apple", configuration = ":app"', r'"""\u003aapp"""',
+                         'lookup("key", path = ":app")', 'paths[i, j]', 'run { name }', 'path = (":app") + ("le")'):
+            with self.subTest(argument=argument):
+                self.check(path, "dependencies { implementation(project(" + argument + ")) }")
+        for argument in ('(":app")', '(":app"), "default"', 'path = (":app")', '(( """:app""" )),',
+                         'configuration = name("x", "y"), path = (":app")', r'"\u003aapp"'):
+            with self.subTest(argument=argument):
+                self.check(path, "dependencies { implementation(project(" + argument + ")) }", rejected=True)

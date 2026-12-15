@@ -74,18 +74,48 @@ def tokens(path):
         raise SystemExit(f"{path}: unclosed string or template")
 
 
+def arguments(parts, start):
+    # Commas in a nested call, lambda or index are not project argument separators.
+    depth = 0
+    for i in range(start, len(parts)):
+        token = parts[i]
+        if not depth and token in {",", ")"}:
+            yield parts[start:i]
+            if token == ")":
+                return
+            start = i + 1
+        elif token in {"(", "{", "["}:
+            depth += 1
+        elif token in {")", "}", "]"}:
+            depth -= 1
+
+
+def app_literal(expr):
+    # Accept only a complete literal, possibly wrapped in parentheses.
+    while expr[:1] == ["("] and expr[-1:] == [")"]:
+        expr = expr[1:-1]
+    if len(expr) != 1 or not expr[0].startswith('"'):
+        return False
+    word = expr[0]
+    if word.startswith('"""'):
+        return word[3:-3] in {":app", "app"}
+    value = re.sub(r"\\u([a-fA-F0-9]{4})", lambda m: chr(int(m[1], 16)), word[1:-1])
+    return value in {":app", "app"}
+
+
 def references_app(path):
     parts = [word.strip("`") for word in tokens(path)]
     for i, word in enumerate(parts):
         if parts[i:i + 3] == ["projects", ".", "app"]:
             return True
         if word == "project" and parts[i + 1:i + 2] == ["("]:
-            for j in range(i + 2, len(parts)):
-                if parts[j] == ")":
-                    break
-                if j == i + 2 or parts[j - 2:j] == ["path", "="]:
-                    if parts[j].strip('"') in {":app", "app"}:
-                        return True
+            for n, arg in enumerate(arguments(parts, i + 2)):
+                if arg[:2] == ["path", "="]:
+                    arg = arg[2:]
+                elif n:
+                    continue
+                if app_literal(arg):
+                    return True
     return False
 
 
