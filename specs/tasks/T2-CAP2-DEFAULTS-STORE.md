@@ -74,6 +74,45 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Run of 2026-12-15 by the orch lane (session 462b5ede, goal g-20261215055245-6f84b8), on base e2486e43:
+- Target check on e2486e43: both target files are still new, and `context/DESIGN.md` (Defaults registry) still names the seven settings and first values.
+- The type check reuses `SUPPORTED_INSPECTION_TYPES` of `ComplianceConfig.kt` (`ROUTINE`, `INGOING`, `EXIT`, `ANNUAL`) in place of a new list.
+- Every Gradle run used `:core:test --rerun`, and each report timestamp was checked to be from that run.
+
+| Step | Result |
+| --- | --- |
+| RED (A4), the DoD in the card worktree on base e2486e43 with only the new test | exit 1 in 39 s: `CaptureDefaultsTest.kt:11:21 Unresolved reference 'CaptureDefaults'` |
+| Behavioural RED, a throwaway clone at e2486e43 (`D:/k/mi-ds-red`) with the new test and a stub: the API exists, `encode` returns no strings and the read ignores the store | exit 1 in 87 s: 3 tests, 2 failed on assertions. Round-trip: `expected [Loaded(...inspectionType=ANNUAL...)] but found [Loaded(...ROUTINE...)]`. Failed: `expected [Failed] but found [Loaded(...)]` |
+| GREEN DoD on the candidate | exit 0 in 56 s: CaptureDefaultsTest 3/3 |
+
+Acceptance proof on the candidate:
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | CaptureDefaultsTest `nothing stored reads the seven first values` | pass |
+| A2 | CaptureDefaultsTest `every setting round-trips through the stored strings and a key never stored reads its first value`: the seven fixed keys and strings, the round-trip of seven changed values and of each type and delivery method, and `start_with_compare` alone | pass |
+| A3 | CaptureDefaultsTest `a store failure, an unknown value and an unknown key read Failed`: the throwing store, `MOVE_OUT`, `yes`, `DOCX`, `photo_for`, and `yes` under each of the seven keys | pass |
+| A4 | the RED rows above | exit 1 |
+
+Mutants and guard sweep on the candidate worktree, on the final test file. Each mutant changed one place alone and ran the DoD with `--rerun`. The file was restored and compared by SHA-256 after each.
+"First" is `nothing stored reads the seven first values`; "round-trip" is `every setting round-trips ...`; "Failed" is `a store failure, an unknown value and an unknown key read Failed`.
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| F1 | the photo policy starts on ADVERSE_ONLY | First |
+| F2 | `rate_ok_on_photo` uses the lenient `toBoolean` | Failed: `yes` reads Loaded |
+| F2b | `start_with_compare` uses the lenient `toBoolean` | Failed: `start_with_compare` `yes` reads Loaded |
+| F3 | an unknown key is ignored | Failed: `photo_for` reads Loaded |
+| F4 | an unknown type is accepted | Failed: `MOVE_OUT` reads Loaded |
+| F4b | the type list holds only `ROUTINE` and `ANNUAL` | round-trip: `unknown inspection type: INGOING` |
+| F5 | the layout is not stored | round-trip (the stored strings) and First |
+| F6 | stored values do not override first values | round-trip and Failed |
+| F7 | an unknown photo policy reads its first value | Failed: `photo_policy` `yes` reads Loaded |
+| F8 | an unknown layout reads its first value | Failed: `compare_layout` `yes` reads Loaded |
+| F9 | an unknown delivery method reads its first value | Failed: `delivery_method` `yes` reads Loaded |
+| F10 | an unknown report format reads its first value | Failed: `DOCX` reads Loaded |
+| F11 | the read catches only `IllegalArgumentException` | Failed: `java.io.IOException: disk` escapes |
+
 ## PR summary
 
 ### What
@@ -83,7 +122,7 @@ A typed model and a strict stored form for the seven defaults.
 U7 of `plans/capture-2.md`: one Defaults page with seven settings and their read moments.
 
 ### How / Behaviour
-Each setting is one string under a fixed key. A missing key reads its first value. Any unreadable value fails the whole read.
+Each setting is one string under a fixed key. A missing key reads its first value. A store error, an unknown key or an unknown value fails the whole read.
 
 ### System impact
 No caller yet; wave 2b adds the preferences adapter and the page.
@@ -92,7 +131,7 @@ No caller yet; wave 2b adds the preferences adapter and the page.
 Not applicable: the stored strings come from the app's own preferences.
 
 ### Tests and review
-`CaptureDefaultsTest` has 3 tests, with no database. Five mutants each fail a named test.
+`CaptureDefaultsTest` has 3 tests, with no database. Thirteen mutants each fail a named test, the five hygiene mutants among them.
 
 ### Risk
 Low.
