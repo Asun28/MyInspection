@@ -66,6 +66,21 @@ class EarlierInspectionsTest {
         )
     }
 
+    @Test fun `an earlier inspection that is neither previous nor baseline is listed in its place and reads NONE`() {
+        val oldAnnual = inspection("ANNUAL", 1_000, finalized = true)
+        val other = inspection("ROUTINE", 1_500, finalized = true)
+        val previous = inspection("ROUTINE", 2_000, finalized = true)
+        val current = current(3_000, baseline = oldAnnual)
+        assertEquals(
+            listOf(
+                EarlierInspection(previous, "ROUTINE", 2_000, EarlierRelation.PREVIOUS),
+                EarlierInspection(other, "ROUTINE", 1_500, EarlierRelation.NONE),
+                EarlierInspection(oldAnnual, "ANNUAL", 1_000, EarlierRelation.BASELINE),
+            ),
+            EarlierInspections(db).of(current),
+        )
+    }
+
     @Test fun `an inspection that is both previous and baseline reads BASELINE`() {
         val first = inspection("ROUTINE", 1_000, finalized = true)
         val current = current(2_000, baseline = first)

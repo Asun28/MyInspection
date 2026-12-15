@@ -69,22 +69,32 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
 Run of 2026-12-15 on base 2dff249c. Every Gradle run used `--rerun`, and each test report carried the time of its run.
-- The test builds the baseline through a tenancy and `createInspection`, so the earlier inspections have no tenancy and the current one has one.
+- The tests build the baseline through a tenancy and `createInspection`. The earlier inspections have no tenancy, and the current one has one.
 - RED A3, test only on the base: the DoD exits 1 in 61 s, `Unresolved reference 'EarlierInspection'` in `:core:compileTestKotlin`.
-- Behavioural RED: a throwaway clone of the base with a test-only stub. The stub returns `PastInspections.finalizedFor` of the property, each with relation NONE. The DoD exits 1 in 87 s, and both tests fail on assertions. `expected [[BASELINE]] but found [[NONE]]` is one of them.
-- GREEN: the DoD exits 0 in 20 s; EarlierInspectionsTest 2/2.
+- Behavioural RED: a throwaway clone of the base with a test-only stub. The stub returns `PastInspections.finalizedFor` of the property, each with relation NONE. The DoD exits 1, and every test fails on an assertion. `expected [[BASELINE]] but found [[NONE]]` is one of them.
+- GREEN: the DoD exits 0; EarlierInspectionsTest 3/3.
+- R3 decision 1 blocked: no test exercised NONE (F1). The repair adds the test `an earlier inspection that is neither previous nor baseline is listed in its place and reads NONE`, and mutants E7 and E8. On the stub it fails on its assertion.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `earlier inspections are finalized, of the property, strictly before, newest first, with their relation` | pass |
+| A2 | `an inspection that is both previous and baseline reads BASELINE` | pass |
+| A3 | the DoD on the base with the new test only | exit 1, compile error above |
+| R2, NONE | `an earlier inspection that is neither previous nor baseline is listed in its place and reads NONE` | pass |
 
 | Mutant | Change | Failing test |
 | --- | --- | --- |
 | E0 | control, no change | none, exit 0 |
-| E1 | `<=` in place of `<` on scheduled_at | `earlier inspections are finalized, ...` |
-| E2 | PREVIOUS before BASELINE | `an inspection that is both previous and baseline reads BASELINE` |
-| E3 | no BASELINE branch | both tests |
-| E4 | no PREVIOUS branch | `earlier inspections are finalized, ...` |
-| E5 | no time filter | `earlier inspections are finalized, ...` |
-| E6 | query rows reversed, oldest first | `earlier inspections are finalized, ...` |
+| E1 | `<=` in place of `<` on scheduled_at | A1 test |
+| E2 | PREVIOUS before BASELINE | A2 test |
+| E3 | no BASELINE branch | all three tests |
+| E4 | no PREVIOUS branch | A1 test and NONE test |
+| E5 | no time filter | A1 test |
+| E6 | query rows reversed, oldest first | A1 test and NONE test |
+| E7 | NONE reads PREVIOUS | NONE test |
+| E8 | an entry with neither relation is left out | NONE test |
 
-Each mutant ran alone through the DoD. Each production file was restored, and its SHA-256 matched the original.
+Each mutant ran alone through the DoD on the final test file, and each compiled. Each production file was restored, and its SHA-256 matched the original.
 
 ## PR summary
 
@@ -104,7 +114,7 @@ No caller yet; wave 2b connects the compare bar.
 Not applicable: no new input from outside the app.
 
 ### Tests and review
-`EarlierInspectionsTest` has 2 tests on real SQLite. Three mutants each fail a named test.
+`EarlierInspectionsTest` has 3 tests on real SQLite. Eight mutants each fail a named test. R3 decision 1 asked for a NONE test, which the repair adds.
 
 ### Risk
 Low.
