@@ -43,7 +43,7 @@ doc_sync: None after merge.
 | A1 | `ContextGates.test_android_import`, `test_import_syntax_and_scope`, `test_only_real_imports_in_core_sources`, `test_direct_app_dependency` | RED on 09554e10 with the new command stubbed to succeed. Kotlin control passed, then android.os.Bundle returned 0 instead of 1. The first Gradle case also returned 0 before that guard. GREEN with exit 1 and the offending path for each violation. |
 | A2 | `test_root_placement`, `test_reference_names` | notes.md and docs/references/uv.txt each returned 0 before its guard and 1 after. README.md, docs/references/uv-llms.txt and untracked notes passed. |
 | A3 | `pwsh -File scripts/ci-docs-scope.ps1 -SelfTest` and the CI command | PASS. The verify job runs unittest and the checker before conditional Python setup, with no step condition. |
-| A4 | Card DoD, `pwsh -File scripts/verify.ps1`, `pwsh -File scripts/selftest.ps1` | DoD exit 0, nine tests and 1122 tracked paths. Verify passed both gates. The initial parallel run failed 17post when T37-CIGATE/DEADLINE timed out before git-revparse-hang started. Full serial selftest passed all 17 gates (2372.9 s). After F1, verify passed both gates again and full serial selftest passed all 17 gates (exit 0, 2370.6 s). |
+| A4 | Card DoD, `pwsh -File scripts/verify.ps1`, `pwsh -File scripts/selftest.ps1` | DoD exit 0, ten tests and 1122 tracked paths. Verify passed both gates. The initial parallel run failed 17post when T37-CIGATE/DEADLINE timed out before git-revparse-hang started. Full serial selftest passed all 17 gates (2372.9 s). After F1, verify and all 17 gates passed (2370.6 s). After F2, verify passed both gates. Full serial selftest passed all 17 gates again (exit 0, 2364.2 s). |
 
 `aidlc cards impact T1-CONTEXT-GATES` checked all four paths against 09554e10. It found no test references and named T1-CONTEXT-PRUNE for the checker.
 Mutation checks used separate copies of Git blob f7e675d4. Tests caught 18 of 20 changes on the first run.
@@ -65,6 +65,22 @@ Two changes were equivalent at the command boundary. Emitting partial strings ad
 Moving the start offset to an inner quote keeps the closing brace in the final token.
 Neither token can match a keyword or a direct project path.
 
+### R3 repair F2
+
+The original checker matched individual tokens. Removing the comparison would also allow direct dependencies.
+The checker now separates top-level arguments, then checks only a complete literal path in the first position or a named path.
+The checker does not evaluate Gradle or diagnose invalid Gradle syntax.
+
+| Inputs | Evidence |
+|---|---|
+| Positional or named paths, reordered arguments, nested calls, parentheses, trailing comma, ordinary and raw quotes, Unicode escapes | `test_project_arguments` rejects direct app paths. It accepts raw text containing a literal backslash escape. |
+| Variables, concatenation, method calls, indexing, lambdas, configuration values, unrelated nested named arguments | `test_project_arguments` accepts these inputs. Eight assertions failed on e5152578 before repair. |
+| Commented and multiline arguments, project accessor, quoted text | `test_direct_app_dependency` and `test_gradle_templates` still pass. |
+
+Mutation checks on 0d1d8102 caught ten of eleven changes with the committed cases.
+A separate fixture used `describe(project(":apple"), path = ":app")` in a temporary copy.
+It passed on the checker and failed when argument scanning continued past the closing parenthesis.
+
 ## PR summary
 
 ### What
@@ -83,7 +99,7 @@ The verify job runs the checks on documentation changes too. The app stays uncha
 The checks use Git and the Python standard library offline. They do not execute Gradle scripts.
 
 ### Tests and review
-Nine tests run the command against temporary Git repositories. The repair covers nested Kotlin templates in source and build scripts.
+Ten tests run the command against temporary Git repositories. They cover nested Kotlin templates and complete Gradle path arguments.
 
 ### Risk
 The checker recognises direct project declarations and accessors. It does not evaluate computed Gradle paths.
