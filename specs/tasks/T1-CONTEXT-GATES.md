@@ -43,11 +43,27 @@ doc_sync: None after merge.
 | A1 | `ContextGates.test_android_import`, `test_import_syntax_and_scope`, `test_only_real_imports_in_core_sources`, `test_direct_app_dependency` | RED on 09554e10 with the new command stubbed to succeed. Kotlin control passed, then android.os.Bundle returned 0 instead of 1. The first Gradle case also returned 0 before that guard. GREEN with exit 1 and the offending path for each violation. |
 | A2 | `test_root_placement`, `test_reference_names` | notes.md and docs/references/uv.txt each returned 0 before its guard and 1 after. README.md, docs/references/uv-llms.txt and untracked notes passed. |
 | A3 | `pwsh -File scripts/ci-docs-scope.ps1 -SelfTest` and the CI command | PASS. The verify job runs unittest and the checker before conditional Python setup, with no step condition. |
-| A4 | Card DoD, `pwsh -File scripts/verify.ps1`, `pwsh -File scripts/selftest.ps1` | DoD exit 0, six tests and 1122 tracked paths. Verify passed both gates. The initial parallel selftest failed only 17post (T37-CIGATE/DEADLINE timed out before git-revparse-hang started). Full serial selftest passed all 17 gates, including T37-CIGATE/DEADLINE (exit 0, 2372.9 s). |
+| A4 | Card DoD, `pwsh -File scripts/verify.ps1`, `pwsh -File scripts/selftest.ps1 -Parallel` | DoD exit 0, nine tests and 1122 tracked paths. Verify passed both gates. The initial parallel run failed 17post when T37-CIGATE/DEADLINE timed out before git-revparse-hang started. Full serial selftest passed all 17 gates (2372.9 s). After F1, verify passed both gates again and full serial selftest passed all 17 gates (exit 0, 2370.6 s). |
 
 `aidlc cards impact T1-CONTEXT-GATES` checked all four paths against 09554e10. It found no test references and named T1-CONTEXT-PRUNE for the checker.
 Mutation checks used separate copies of Git blob f7e675d4. Tests caught 18 of 20 changes on the first run.
 A comment before the project argument and a trailing Markdown suffix caught the other two on rerun.
+
+### R3 repair F1
+
+The initial checker split nested strings at inner quotes. Removing string handling would also expose plain literals to import checks.
+The revised scanner tracks literal delimiters and braces until the outer string ends. Both source and build checks consume that token.
+
+| Inputs and failure paths | Evidence |
+|---|---|
+| Ordinary and raw templates, nested expressions, lambda braces, comments, escaped quotes and dollars, trailing quotes, actual import | `test_nested_templates`. Ordinary and raw examples returned 1 on 7145d323 instead of 0. They now pass. A real Android import still fails. |
+| Build script with quoted project text, computed path, actual project dependency after a template | `test_gradle_templates`. The old checker rejected literal project text. The new checker rejects the actual edge. |
+| Unclosed ordinary or raw string, expression or block comment | `test_unclosed_literal_or_comment`. Each fails with the file path and an unclosed delimiter diagnostic. |
+
+Mutation checks on 1c6aed46 caught eight of ten changes, including dropping nested brace tracking after adding the lambda example.
+Two changes were equivalent at the command boundary. Emitting partial strings adds quoted prefixes containing the template marker.
+Moving the start offset to an inner quote keeps the closing brace in the final token.
+Neither token can match a keyword or a direct project path.
 
 ## PR summary
 
@@ -67,7 +83,7 @@ The verify job runs the checks on documentation changes too. The app stays uncha
 The checks use Git and the Python standard library offline. They do not execute Gradle scripts.
 
 ### Tests and review
-Six tests run the command against temporary Git repositories. The workflow retains the existing CI gates.
+Nine tests run the command against temporary Git repositories. The repair covers nested Kotlin templates in source and build scripts.
 
 ### Risk
 The checker recognises direct project declarations and accessors. It does not evaluate computed Gradle paths.
