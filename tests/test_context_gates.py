@@ -31,6 +31,7 @@ class ContextGates(unittest.TestCase):
         self.assertEqual(result.returncode, int(rejected), result)
         if rejected:
             self.assertIn(path, result.stderr)
+        return result.stderr
 
     def test_android_import(self):
         self.check(CORE, "import kotlin.time.Duration")
@@ -78,3 +79,28 @@ class ContextGates(unittest.TestCase):
         self.check("docs/references/sub/README.md", rejected=True)
         self.check("docs/references/uv-llmsXtxt", rejected=True)
         self.check("docs/references/uv-llms.txt.md", rejected=True)
+
+    def test_nested_templates(self):
+        for text in (
+            'val text = "${"import android.os.Bundle"}"',
+            'val raw = """${"""import androidx.core.*"""}"""',
+            'val lambda = "${run { 1 }.toString() + "import android.os.Bundle"}"',
+            'val nested = "${run { /* } */ "${"import android.os.Bundle"}" }}"',
+            'val escaped = "\\\" \\${import android.os.Bundle}"',
+            'val literal = """${"}"} import android.view.View""""',
+        ):
+            with self.subTest(text=text):
+                self.check(CORE, text)
+        self.check(CORE, 'import android.os.Bundle\nval text = "${"safe"}"', rejected=True)
+
+    def test_gradle_templates(self):
+        path = "android/core/build.gradle.kts"
+        text = 'val s = "${"""project(":app")"""}"\n'
+        self.check(path, 'val p = project("${":app".plus("le")}")')
+        self.check(path, text)
+        self.check(path, text + 'dependencies { implementation(project(":app")) }', rejected=True)
+
+    def test_unclosed_literal_or_comment(self):
+        for source in ('val s = "unfinished', 'val s = """unfinished', 'val s = "${run { 0 }', '/*'):
+            with self.subTest(source=source):
+                self.assertIn("unclosed", self.check(CORE, source, rejected=True))

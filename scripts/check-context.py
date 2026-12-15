@@ -16,15 +16,37 @@ ROOT_DIRS = set("""
 
 # Keep quoted text in one token so a literal or comment cannot supply an import.
 TOKEN = re.compile(
-    r'//[^\n]*|/\*|"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|'
+    r'//[^\n]*|/\*|"""|"|'
     r"'(?:\\.|[^'\\])*'|`[^`]*`|\w+|\S"
 )
+STRING_MARKERS = {
+    '"': re.compile(r'\\.|\$\{|"'),
+    '"""': re.compile(r'\$\{|"{3,}'),
+}
 
 
 def tokens(path):
     source = Path(path).resolve().read_text(encoding="utf-8-sig")
     offset = 0
-    while match := TOKEN.search(source, offset):
+    # Strings and template expressions may nest. Only emit the outer literal.
+    stack = []
+    while offset < len(source):
+        if stack and stack[-1] in STRING_MARKERS:
+            marker = STRING_MARKERS[stack[-1]].search(source, offset)
+            if not marker:
+                break
+            offset = marker.end()
+            if marker[0] == "${":
+                stack.append("}")
+            elif marker[0].startswith('"'):
+                stack.pop()
+                if not stack:
+                    yield source[start:offset]
+            continue
+
+        match = TOKEN.search(source, offset)
+        if not match:
+            break
         token = match[0]
         offset = match.end()
         if token == "/*":
@@ -36,9 +58,20 @@ def tokens(path):
                 if not depth:
                     break
             if depth:
-                raise ValueError(f"{path}: unclosed comment")
+                raise SystemExit(f"{path}: unclosed comment")
+        elif token in STRING_MARKERS:
+            if not stack:
+                start = match.start()
+            stack.append(token)
+        elif stack:
+            if token == "{":
+                stack.append("}")
+            elif token == "}":
+                stack.pop()
         elif not token.startswith("//"):
             yield token
+    if stack:
+        raise SystemExit(f"{path}: unclosed string or template")
 
 
 def references_app(path):
