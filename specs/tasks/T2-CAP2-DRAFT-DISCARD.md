@@ -110,6 +110,18 @@ Guard sweep on the final test file: each mutant ran alone through the DoD with `
 | --- | --- | --- |
 | U10 | a RESTORED token keeps the window open | equivalent under R6: it survives. After a restore, only a later discard can make the token's `deleted_at` match again. In the one instance of the process, that discard replaces the window first. |
 
+Failure paths and input forms of the repair hunks, each with its test (line of `DraftDiscardTest.kt`):
+- `discard` of an inspection that is not an active DRAFT: null, no window change (line 84, finalized).
+- A statement of the discard transaction fails after the update: `discard` throws, the transaction rolls back, and the draft and its baseline stay (lines 48-51).
+- `restore` of a token that is not the open one: an earlier token (line 67), a token of another instance (line 68), a token of an earlier discard of the same draft in the same millisecond (line 74).
+- `restore` at 5000 ms or later on the monotonic clock: WINDOW_ENDED, and the window stays ended (lines 80, 82).
+- The wall clock moves a minute ahead (line 58) or back (line 80): the window does not move.
+- The SQL guard updates no row because the property has another draft: WINDOW_ENDED (line 76).
+- The restore transaction fails: FAILED, and the window stays open (line 93).
+- A restore reads RESTORED: the window ends (line 61; U10 above is equivalent).
+
+No `aidlc review repro` is recorded. The test needs the new third constructor argument, so at the reviewed candidate d5199421 it does not compile, and a repro there would exit 1 on compilation, not on a finding. The repair RED above, with the old code given an unused third argument, is the evidence for F1 and F3. U1c is the evidence for F2.
+
 Void runs: a first sweep on the repair did not compile (`transactionWithResult` needed its type argument), and the first forms of U1d and U9 did not compile; none of them counts. A sweep before the last test change let U1, U1b and U1d survive, because another draft of the property hid the timer; the test now discards that draft.
 
 Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the earlier wave 3 cards applied:
