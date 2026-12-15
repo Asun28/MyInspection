@@ -180,7 +180,7 @@ class DbCompletenessChecker(private val database: MyInspectionDatabase) : Comple
                     disallowedStatus += MissingItem(room.id, def.stable_id)
                 }
             }
-            val roomPhotoCount = roomPhotos.count { it.inspection_item_id == null }
+            val roomPhotoCount = roomPhotos.count { it.inspection_item_id == null && it.item_stable_id == null }
             val itemPhotoCounts = roomPhotos.mapNotNull { it.inspection_item_id }
                 .mapNotNull { itemIdToStableId[it] }
                 .groupingBy { it }

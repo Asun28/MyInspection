@@ -284,11 +284,12 @@ class InspectionRepository(
                     statusAffected
                 }
             } else {
+                val itemId = uuid.next()
                 db.inspectionItemQueries.insert(
-                    id = uuid.next(), inspection_id = inspectionId, room_instance_id = roomInstanceId,
+                    id = itemId, inspection_id = inspectionId, room_instance_id = roomInstanceId,
                     stable_id = stableId, status = status, note = note, wear_or_damage = null,
                     created_at = now, updated_at = now,
-                ).value
+                ).value.also { if (it == 1L) db.photoQueries.linkPendingItemPhotos(inspection_item_id = itemId, updated_at = now) }
             }
             check(affected == 1L) {
                 "inspection_item write affected $affected rows for '$stableId' (finalize guard rejected the write)"
@@ -529,7 +530,7 @@ class InspectionRepository(
                 val itemIdToStableId = roomItems.associate { it.id to it.stable_id }
 
                 val roomPhotos = db.photoQueries.selectByRoomInstance(ri.id).executeAsList()
-                val roomPhotoCount = roomPhotos.count { it.inspection_item_id == null }
+                val roomPhotoCount = roomPhotos.count { it.inspection_item_id == null && it.item_stable_id == null }
                 val itemPhotoCounts = roomPhotos
                     .mapNotNull { p -> p.inspection_item_id?.let { itemIdToStableId[it] } }
                     .groupingBy { it }

@@ -8,14 +8,18 @@ import nz.myinspection.core.db.SystemClockMs
 enum class PhotoSource { CAMERA, IMPORTED }
 
 /**
- * 这次关联挂到哪里：[roomInstanceId] 必填（room 级全景照只挂房间），[inspectionItemId] 为空表示全景照。
+ * 这次关联挂到哪里：[roomInstanceId] 必填（room 级全景照只挂房间），[inspectionItemId] 与 [itemStableId] 都为空表示全景照。
  * [privacyFlag] = 含租客物品，报告据此排除（需求 §10 / `Photo.sq` 该列注释）。
  */
 data class PhotoTarget(
     val roomInstanceId: String,
     val inspectionItemId: String? = null,
     val privacyFlag: Boolean = false,
-)
+    /** The stable id of an item photo saved before the item has a row; [inspectionItemId] is then NULL. */
+    val itemStableId: String? = null,
+) {
+    init { require(inspectionItemId == null || itemStableId == null) { "an item photo names its item by row or by stable id, not both" } }
+}
 
 /** 新资产的存储路径上下文，唯一来源是 [PhotoAssociationRecorder.resolvePathContext]（不由调用方自带）。 */
 data class PhotoPathContext(val propertyId: String, val inspectionId: String)
@@ -90,7 +94,11 @@ class PhotoAssociationRecorder(
             // clock.nowMs() 在 try 内：本函数是"落盘之后的入库半步"（KDoc），字节在调用前已落定——时钟本身
             // 抛出也不能跳过下面的补偿，否则一次时钟故障就留下一份 orphanedAssets() 永远发现不了的文件。
             val now = clock.nowMs()
-            db.photoQueries.insert(
+            if (target.itemStableId != null) db.photoQueries.insertItemPhoto(
+                id = photoId, room_instance_id = target.roomInstanceId, item_stable_id = target.itemStableId,
+                rel_path = plan.relPath, content_hash = plan.contentHash, exif_time_ms = exifTimeMs, source = source.name,
+                privacy_flag = if (target.privacyFlag) 1L else 0L, created_at = now, updated_at = now,
+            ).value else db.photoQueries.insert(
                 id = photoId,
                 inspection_item_id = target.inspectionItemId,
                 room_instance_id = target.roomInstanceId,

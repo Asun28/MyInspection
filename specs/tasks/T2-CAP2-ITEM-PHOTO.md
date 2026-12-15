@@ -86,6 +86,42 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 The first form of I1, `if (false)`, failed at compile, so I1b keeps the smart cast and fails a test.
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Run of 2026-12-15 by the orch lane (session 462b5ede, goal g-20261214235628-dd6abb), on base 55c9950b:
+- Target check on 55c9950b: the room-photo rule is read at `InspectionRepository.kt:532`, `CompletenessPort.kt:183` and `InspectionSnapshotAssembler.kt:55`, and stated at `InspectionSnapshot.kt:68`. The lines 529 and 182 of the text above are from 47731434.
+- `PhotoTarget(` has one caller outside tests, `GoldenEvidenceCoreHarness.kt:276`, with three positional arguments. The new last field keeps it valid.
+- Every Gradle run used the DoD with `:core:test --rerun`, except RED A. Each report timestamp was checked to be from that run.
+
+| Step | Result |
+| --- | --- |
+| RED A (A7), the DoD in the card worktree on base 55c9950b with only the new test | exit 1 in 39 s: `ItemPhotoBeforeRatingTest.kt:58:85 No parameter with name 'itemStableId' found` |
+| Behavioural RED, a throwaway worktree at 55c9950b (`D:/k/mi-ip-red`) with the new test and a stub: the field `itemStableId` exists, and no code reads it | exit 1 in 98 s: 111 tests, 4 failed, all in ItemPhotoBeforeRatingTest, each on an assertion. Example: `did not expect to find [BED-WALL-01] but found [null]` |
+| GREEN DoD on the candidate | exit 0 in 27 s: ItemPhotoBeforeRatingTest 4/4, PhotoAssociationRecorderTest 18/18, InspectionRepositoryTest 65/65, DbCompletenessCheckerTest 17/17, InspectionSnapshotAssemblerTest 7/7 |
+
+Acceptance proof on the candidate:
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | ItemPhotoBeforeRatingTest `a photo of an unrated item is recorded with its stable id and no item row` | pass |
+| A2 | ItemPhotoBeforeRatingTest `a target with both an item row and a stable id is refused` | pass |
+| A3 | ItemPhotoBeforeRatingTest `the first rating links the pending photo to the new item row` | pass |
+| A4 | ItemPhotoBeforeRatingTest `a pending item photo is not a room photo for capture, finalize and the snapshot` | pass |
+| A5 | KDoc of `PhotoSnapshot` (`InspectionSnapshot.kt:68`) and of `PhotoTarget` (`PhotoAssociation.kt:11`) name both columns | reviewer |
+| A6 | PhotoAssociationRecorderTest 18/18, InspectionRepositoryTest 65/65, DbCompletenessCheckerTest 17/17, InspectionSnapshotAssemblerTest 7/7 in the same DoD run, all four files unchanged | pass |
+| A7 | the RED rows above | exit 1 |
+
+Mutants and guard sweep on the candidate worktree, on the final test file. Each mutant changed one place alone and ran the DoD with `--rerun`. The file was restored and compared by SHA-256 after each.
+"pending" is `a pending item photo is not a room photo for capture, finalize and the snapshot`.
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| I1 | the recorder never uses insertItemPhoto (`itemStableId != null && itemStableId.isEmpty()`) | A1 test: `did not expect to find [BED-WALL-01] but found [null]`; the A3 test and "pending" also fail |
+| I2 | the target accepts both ids (`require(true)`) | A2 test: `Expected an exception of class java.lang.IllegalArgumentException to be thrown` |
+| I3 | the first rating does not link (`if (false)`) | A3 test: `did not expect to find [<item id>] but found [null]` |
+| I4 | capture counts a pending photo as a room photo | "pending": `Expected value to be true.` |
+| I5 | finalize counts it | "pending": `Expected value to be true.` |
+| I6 | the snapshot marks it room level | "pending": `expected [[false]] but found [[true]]` |
+| I3b | the link guard `if (it == 1L)` loosened to `it >= 0L` | equivalent: the item insert writes 1 row or 0 when the finalize guard refuses it. With 0 rows no item row has that id, so the `EXISTS` of `linkPendingItemPhotos` matches no photo, and `.also` keeps the insert result |
+
 ## PR summary
 
 ### What
@@ -104,7 +140,7 @@ Existing callers pass no stable id and keep their behaviour. The snapshot of v6 
 Not applicable: no new input from outside the app.
 
 ### Tests and review
-`ItemPhotoBeforeRatingTest` has 4 tests on real SQLite. Six mutants each fail a named test.
+`ItemPhotoBeforeRatingTest` has 4 tests on real SQLite. Six mutants each fail a named test. One loosened guard is equivalent, with the reason in Attempt evidence.
 
 ### Risk
 Low to medium: the room-photo rule changes in three readers, for rows that only wave 3 writes.
