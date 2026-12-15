@@ -38,5 +38,42 @@ doc_sync: None after merge.
 
 ## Attempt evidence
 
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ContextGates.test_android_import`, `test_import_syntax_and_scope`, `test_only_real_imports_in_core_sources`, `test_direct_app_dependency` | RED on 09554e10 with the new command stubbed to succeed. Kotlin control passed, then android.os.Bundle returned 0 instead of 1. The first Gradle case also returned 0 before that guard. GREEN with exit 1 and the offending path for each violation. |
+| A2 | `test_root_placement`, `test_reference_names` | notes.md and docs/references/uv.txt each returned 0 before its guard and 1 after. README.md, docs/references/uv-llms.txt and untracked notes passed. |
+| A3 | `pwsh -File scripts/ci-docs-scope.ps1 -SelfTest` and the CI command | PASS. The verify job runs unittest and the checker before conditional Python setup, with no step condition. |
+| A4 | Card DoD, `pwsh -File scripts/verify.ps1`, `pwsh -File scripts/selftest.ps1` | DoD exit 0, six tests and 1122 tracked paths. Verify passed both gates. The initial parallel selftest failed only 17post (T37-CIGATE/DEADLINE timed out before git-revparse-hang started). Full serial selftest passed all 17 gates, including T37-CIGATE/DEADLINE (exit 0, 2372.9 s). |
+
+`aidlc cards impact T1-CONTEXT-GATES` checked all four paths against 09554e10. It found no test references and named T1-CONTEXT-PRUNE for the checker.
+Mutation checks used separate copies of Git blob f7e675d4. Tests caught 18 of 20 changes on the first run.
+A comment before the project argument and a trailing Markdown suffix caught the other two on rerun.
+
 ## PR summary
-Enforce core module and repository boundaries in CI. See Asun28/MyInspection issues 596 and 597.
+
+### What
+Check core imports, direct app references, root entries and reference filenames on pull requests.
+
+### Why / Intent
+Issues #596 and #597 require executable checks before we remove optional agent guidance.
+
+### How / Behaviour
+The checker reads tracked paths and tokenises core Kotlin sources and the module build script. It reports offending paths and exits with failure.
+
+### System impact
+The verify job runs the checks on documentation changes too. The app stays unchanged.
+
+### Security
+The checks use Git and the Python standard library offline. They do not execute Gradle scripts.
+
+### Tests and review
+Six tests run the command against temporary Git repositories. The workflow retains the existing CI gates.
+
+### Risk
+The checker recognises direct project declarations and accessors. It does not evaluate computed Gradle paths.
+
+### Ownership
+The repository maintainers own the checks and the workflow.
+
+### Docs
+This card records the checks and results. No documentation update follows the merge.
