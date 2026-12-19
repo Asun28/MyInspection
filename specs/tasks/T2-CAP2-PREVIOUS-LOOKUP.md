@@ -116,6 +116,18 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master b28aee59:
 Each mutant ran alone through the DoD. Its file was restored and compared by SHA-256.
 A control rewrite kept both SHA-256 values, and no mutant failed to compile.
 
+Run of 2026-12-19 on 413f0547:
+- RED at 22edcc69, test only: DoD exit 1. 72 tests ran; only A1 failed, `found [[([1], <id>), ([1000], <id>)]]`.
+- GREEN: DoD exit 0. M1-M7 reran as above; each failed the named test, and each file was restored by SHA-256.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | PreviousLookupCostTest `the lookup reads one inspection row whether another property has 0 or 999 finalized Routines` | pass |
+| A2 | PreviousLookupCostTest `the lookup keeps the strict earlier time, the type, the finalized active rows, the id tie-break and the baseline` | pass |
+| A3 | InspectionRepositoryTest 65/65, EarlierInspectionsTest 3/3, ImportDraftHistoryTest 2/2 in the GREEN run | pass |
+| A4 | The diff changes only `resolvePrevious` | R3 verifies |
+| A5 | The RED line above | exit 1 on the read-count assertion |
+
 ## PR summary
 
 ### What
