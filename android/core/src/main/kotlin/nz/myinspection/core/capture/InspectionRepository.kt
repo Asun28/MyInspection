@@ -423,8 +423,7 @@ class InspectionRepository(
 
     /** [setItemSuppression] 恢复路径的补建逻辑——见其 KDoc。逐个仍是 DRAFT 的巡检补齐全部计划实例。 */
     private fun ensureRoomInstancesForRestoredItem(propertyId: String, stableId: String, now: Long) {
-        db.inspectionQueries.selectActive().executeAsList()
-            .filter { it.property_id == propertyId && it.status == "DRAFT" }
+        db.inspectionQueries.selectDraftByProperty(propertyId).executeAsList()
             .forEach { inspection ->
                 val def = db.checkItemDefQueries.selectByTemplateVersion(inspection.template_version_id).executeAsList()
                     .find { it.stable_id == stableId } ?: return@forEach
