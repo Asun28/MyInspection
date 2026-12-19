@@ -92,7 +92,10 @@ class PhotoOrphanCleanupRunner(
             mediaRoot = mediaRoot,
             findPhoto = { photoId ->
                 database.photoQueries.selectById(photoId).executeAsOneOrNull()?.let { photo ->
-                    PendingPhotoReference(relPath = photo.rel_path, active = photo.deleted_at == null)
+                    // This row names rel_path, so orphanedAssets omits that path exactly when an active row names it.
+                    val active = photo.deleted_at == null ||
+                        photo.rel_path !in database.photoQueries.orphanedAssets().executeAsList()
+                    PendingPhotoReference(relPath = photo.rel_path, active = active)
                 }
             },
             deleter = deleter,

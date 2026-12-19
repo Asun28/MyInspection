@@ -11,14 +11,19 @@ import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 
-/** The minimal DB fact the sidecar recovery path needs; the Android worker supplies it from `selectById(photoId)`. */
+/**
+ * The minimal DB fact the sidecar recovery path needs; [PhotoOrphanCleanupRunner] reads it from `selectById(photoId)`.
+ * [relPath] is the path of the row of this id, and recovery readopts only when it is the marker's exact path.
+ * [active] is true when an active photo row names [relPath]: the row of this id, or a row that reuses its file (#605).
+ */
 data class PendingPhotoReference(val relPath: String, val active: Boolean)
 
 /**
  * Recovers only sidecars shaped as `photos/<property>/<inspection>/<photo>.jpg.pending`.
  *
- * A path is considered adopted only when that exact photo id has an active row pointing to that exact relative path.
- * This intentionally does not guess at cross-id aliases: those are a separately tracked schema-era repair.
+ * A path is considered adopted only when that exact photo id has a row pointing to that exact relative path, and an
+ * active row names that path; that row may be another photo that reuses the file. This intentionally does not guess at
+ * cross-id aliases: those are a separately tracked schema-era repair.
  */
 class PendingPhotoAssetCleanup private constructor(
     private val mediaRoot: File,
