@@ -1,7 +1,7 @@
 ---
 id: T2-PENDING-SHARED-FILE
 title: Pending photo recovery keeps a JPEG that another active photo names, and deletes it only when no active photo names it
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-COMPARE-PANES, T2-CAP2-PHOTO-REPLACE]
 allow_paths:
@@ -95,62 +95,3 @@ The run meets that cap under both readings, so it needs no owner ruling.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
-
-## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master aae7fc46:
-- RED, tests only: the DoD exits 1 in 26 s, PhotoOrphanCleanupRunnerTest 12/15. A1 fails with readopted `[]` and the JPEG deleted. A2 fails because the deleter ran. A4 fails with readopted `[]`, as the base rejects the marker. A3 passes on the base, as R2 keeps that behaviour.
-- GREEN: the DoD below is the green run.
-- DoD: exit 0 in 43 s. PhotoOrphanCleanupRunnerTest 15/15, PendingPhotoAssetCleanupTest 26/28 with 2 skipped, OrphanedAssetCleanupTest 10/11 with 1 skipped. The skips are the existing symbolic-link cases, which this Windows host cannot create.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | `active` reads only the own row's `deleted_at` | PhotoOrphanCleanupRunnerTest, `runner keeps a pending JPEG that an active photo of another room names, on two passes`; PhotoOrphanCleanupRunnerTest, `runner keeps a shared pending JPEG while the draft of its active photo is discarded`; PhotoOrphanCleanupRunnerTest, `runner readopts a shared JPEG behind a malformed marker, on two passes` |
-| M2 | a soft-deleted row always counts as active | PhotoOrphanCleanupRunnerTest, `runner still deletes a shared pending JPEG once no active photo names it` |
-| M3 | liveness from `selectActiveAssetIdentitiesByPath`, which skips a photo of a discarded draft | PhotoOrphanCleanupRunnerTest, `runner keeps a shared pending JPEG while the draft of its active photo is discarded` |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-Lane run of 2026-12-19 on origin/master 4d3959a7:
-- RED at d0d2e45a, tests only: the DoD exits 1. PhotoOrphanCleanupRunnerTest fails 3 of 15, with the same causes as the prototype.
-- DoD on the candidate: exit 0. PhotoOrphanCleanupRunnerTest 15/15; the skips are the symbolic-link cases above.
-- Guard sweep on the candidate: M1, M2 and M3 above each exit 1 and fail the same named tests. Each file was restored and compared by SHA-256.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | `runner keeps a pending JPEG that an active photo of another room names, on two passes` | pass; RED on base |
-| A2 | `runner keeps a shared pending JPEG while the draft of its active photo is discarded` | pass; RED on base |
-| A3 | `runner still deletes a shared pending JPEG once no active photo names it` | pass; passes on base too (R2) |
-| A4 | `runner readopts a shared JPEG behind a malformed marker, on two passes` | pass; RED on base |
-| A5 | PendingPhotoAssetCleanupTest 28 (2 skipped), OrphanedAssetCleanupTest 11 (1 skipped), unchanged | pass |
-| A6 | KDoc of `PendingPhotoReference` and `PendingPhotoAssetCleanup` | for R3 |
-| A7 | RED line above | exit 1 |
-
-## PR summary
-
-### What
-Pending photo recovery no longer deletes a JPEG that another active photo names.
-
-### Why / Intent
-Issue #605: a reused photo file lost its bytes when the photo that first wrote it was removed with its marker still present.
-
-### How / Behaviour
-When the marker's own photo row is soft-deleted, the runner asks `orphanedAssets()` whether an active row still names the path.
-If one does, recovery readopts the file and clears the marker. A malformed marker in that case is now readopted, not rejected.
-
-### System impact
-The periodic photo cleanup worker. No schema, query or dependency change.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`PhotoOrphanCleanupRunnerTest` gains 4 tests on real SQLite. Three mutants each fail a named test.
-
-### Risk
-Low. A file that no active photo names is deleted as before.
-
-### Ownership
-Card T2-PENDING-SHARED-FILE, plan `plans/capture-2.md`, issue #605.
-
-### Docs
-None.
