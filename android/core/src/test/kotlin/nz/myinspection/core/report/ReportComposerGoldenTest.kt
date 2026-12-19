@@ -361,6 +361,7 @@ class ReportComposerGoldenTest {
             is SectionTitleBlock -> "section:${content.key}"
             is StatusDefinitionBlock -> "status:${content.status}"
             is SummaryItemBlock -> "summary:${content.itemId}"
+            is RoomStatusCountBlock -> "room-count:${content.roomId}:${content.status}"
             is RoomTitleBlock -> "room:${content.roomId}"
             is ItemRowBlock -> "item:${content.itemId}"
             is ImageSlotBlock -> "image:${content.photoId}:${content.purpose.name.lowercase()}"

@@ -1,6 +1,9 @@
 package nz.myinspection.core.report
 
 import nz.myinspection.core.model.PhotoSnapshot
+import nz.myinspection.core.report.pdf.PdfExportQuality
+import nz.myinspection.core.report.pdf.PdfRenderProgramBuilder
+import nz.myinspection.core.report.pdf.PdfTextOp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -524,6 +527,63 @@ class ReportComposerPaginationTest {
 
         // Neither branch may be empty, or the loop above asserts nothing about the outcome it never saw.
         assertEquals(setOf("composed", "refused"), outcomes.toSet(), "the sweep must cross the refusal boundary")
+    }
+
+    /**
+     * Issue 609. The cover marker sends the reader to the summary for the rows it leaves out, so the drawn
+     * PDF holds every room status row once, in breakdown order, and the summary adverse rows follow them.
+     */
+    @Test
+    fun `the cover and the summary draw every room status row once, in order`() {
+        val countRow = Regex("room-\\d+ · [A-Z]+ · \\d+")
+        val reports = listOf(
+            manyRoomReport(rooms = 50, poorRooms = setOf(2)),
+            manyRoomReport(rooms = 60),
+            manyRoomReport(rooms = 200, poorRooms = setOf(2, 150)),
+        )
+        val spread = reports.flatMap { report ->
+            Audience.entries.map { audience ->
+                val plan = composer.compose(report, audience)
+                val drawn = plan.drawnText()
+                val rows = drawn.filter { countRow.matches(it.second) }
+                val case = "${report.rooms.size} rooms, $audience"
+                val expected = report.rooms.map { "${it.id} · ${it.items.single().snapshot.status} · 1" }
+                assertEquals(expected, rows.map { it.second }, "$case: a row is missing, repeated or out of order")
+                val onCover = rows.count { it.first == 1 }
+                val left = expected.size - onCover
+                assertEquals(
+                    if (left > 0) listOf("… $left more rows / 另有 $left 行见摘要") else emptyList(),
+                    drawn.filter { it.first == 1 && it.second.startsWith("…") }.map { it.second },
+                    "$case: the cover marker does not count the rows left out",
+                )
+                val summary = plan.pages.first { page ->
+                    page.blocks.any { (it.content as? SectionTitleBlock)?.key == "summary" }
+                }.number
+                val rooms = plan.pages.first { page -> page.blocks.any { it.content is RoomTitleBlock } }.number
+                assertTrue(rows.drop(onCover).all { it.first in summary until rooms }, "$case: a row left the summary")
+                val adverse = report.rooms.filter { it.items.single().snapshot.status == "POOR" }
+                    .map { "${it.id} · ${it.items.single().id} · POOR" }
+                val texts = drawn.map { it.second }
+                assertEquals(adverse, texts.filter { it in adverse }, "$case: the adverse summary rows changed")
+                assertTrue(adverse.all { texts.indexOf(it) > texts.lastIndexOf(expected.last()) }, case)
+                plan.assertNothingOverflows()
+                val footers = plan.pages.map { page -> page.blocks.mapNotNull { it.content as? FooterBlock }.single() }
+                val numbering = footers.map { it.pageNumber to it.totalPages }
+                assertEquals(plan.pages.map { it.number to plan.pages.size }, numbering, "$case: a footer is wrong")
+                "$case: $onCover on the cover, ${rows.drop(onCover).map { it.first }.distinct()}"
+            }
+        }
+        assertEquals(
+            listOf(
+                "50 rooms, LANDLORD: 50 on the cover, []",
+                "50 rooms, TENANT: 50 on the cover, []",
+                "60 rooms, LANDLORD: 56 on the cover, [3]",
+                "60 rooms, TENANT: 58 on the cover, [3]",
+                "200 rooms, LANDLORD: 56 on the cover, [3, 4, 5, 6]",
+                "200 rooms, TENANT: 58 on the cover, [3, 4, 5, 6]",
+            ),
+            spread,
+        )
     }
 
     @Test
@@ -1210,13 +1270,13 @@ class ReportComposerPaginationTest {
         )
     }
 
-    /** One GOOD item per room, so the cover's room-by-status breakdown has exactly one line per room. */
-    private fun manyRoomReport(rooms: Int, address: String? = null): ReportSnapshot {
+    /** One item per room, POOR in [poorRooms] and GOOD elsewhere, so the breakdown has one line per room. */
+    private fun manyRoomReport(rooms: Int, address: String? = null, poorRooms: Set<Int> = emptySet()): ReportSnapshot {
         val base = ReportTestFixtures.canonical()
-        val item = base.items.first()
+        val items = (1..rooms).map { if (it in poorRooms) base.items.last() else base.items.first() }
         return ReportSnapshot(
             canonical = base.copy(
-                items = List(rooms) { item },
+                items = items,
                 photos = emptyList(),
                 property = base.property.copy(address = address ?: base.property.address),
             ),
@@ -1225,7 +1285,7 @@ class ReportComposerPaginationTest {
                 ReportRoom(
                     "room-$index",
                     BilingualText("Room $index", "房间 $index"),
-                    listOf(ReportItem("item-$index", item, BilingualText("Wall", "墙面"))),
+                    listOf(ReportItem("item-$index", items[index - 1], BilingualText("Wall", "墙面"))),
                 )
             },
             statusDefinitions = ReportTestFixtures.report().statusDefinitions,
@@ -1301,6 +1361,11 @@ class ReportComposerPaginationTest {
             }
             listOf(DrawnUnit(placed.content::class.simpleName.orEmpty(), placed.yMm, placed.heightMm)) + nested
         }
+
+    /** Every line the PDF program draws, as page number and text, in draw order. */
+    private fun DocumentPlan.drawnText(): List<Pair<Int, String>> =
+        PdfRenderProgramBuilder().build(this, "insp-0001", "f".repeat(64), PdfExportQuality.MEDIUM).pages
+            .flatMap { page -> page.ops.filterIsInstance<PdfTextOp>().map { page.number to it.text } }
 
     private fun DocumentPlan.assertNothingOverflows() = pages.forEach { page ->
         page.drawn().forEach { unit ->

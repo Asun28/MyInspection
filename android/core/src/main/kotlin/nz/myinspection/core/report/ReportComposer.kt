@@ -36,14 +36,15 @@ class ReportComposer(
         val pages = mutableListOf<MutableList<PlacedBlock>>()
         val paginator = Paginator(pages)
 
-        paginator.forcePage(listOf(coverBlock(content)))
+        val (cover, leftOutCounts) = coverBlock(content)
+        paginator.forcePage(listOf(cover))
         paginator.startSection(
             sectionTitle("status-glossary", BilingualText("Status glossary", "评级词表")),
             content.statusDefinitions.map(::statusBlock),
         )
         paginator.startSection(
             sectionTitle("summary", BilingualText("Summary", "摘要")),
-            content.summary.adverseItems.map(::summaryBlock),
+            leftOutCounts.map(::roomStatusCountBlock) + content.summary.adverseItems.map(::summaryBlock),
         )
 
         if (content.rooms.isNotEmpty()) paginator.newPage()
@@ -144,10 +145,10 @@ class ReportComposer(
 
     /**
      * The answer sheet, and it is one page. The room-by-status breakdown grows with the property, so the
-     * drawn part is capped and says how many rows it left out; [CoverBlock.roomStatusCounts] still carries
-     * the whole breakdown, and the summary section lists every adverse item in full.
+     * drawn part is capped and says how many rows it left out. It returns those rows, in breakdown order,
+     * for the summary section to draw; [CoverBlock.roomStatusCounts] still carries the whole breakdown.
      */
-    private fun coverBlock(content: ReportContent): SizedBlock {
+    private fun coverBlock(content: ReportContent): Pair<SizedBlock, List<RoomStatusCount>> {
         val identity = content.identity
         val adverseCount = content.summary.adverseItems.size
         // Pending work is the number of distinct items carrying a remediation, not a second copy of the
@@ -201,13 +202,7 @@ class ReportComposer(
         val lines = head.toMutableList()
         var drawnCounts = 0
         for (count in counts) {
-            val line = runs(
-                "${count.roomId} · ${count.status} · ${count.count}",
-                TextLanguage.NEUTRAL,
-                TextStyle.BODY,
-                BODY_WIDTH_MM,
-                lines.endY(),
-            )
+            val line = roomStatusCountRuns(count, lines.endY())
             val reserve = if (drawnCounts + 1 < counts.size) elisionReserve else 0
             if (line.endY() + reserve > budget) break
             lines += line
@@ -234,8 +229,19 @@ class ReportComposer(
                 lines,
             ),
             100,
-        )
+        ) to counts.drop(drawnCounts)
     }
+
+    private fun roomStatusCountRuns(count: RoomStatusCount, startY: Int = 0): List<TextRun> {
+        val text = "${count.roomId} · ${count.status} · ${count.count}"
+        return runs(text, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, startY)
+    }
+
+    /** A breakdown row the cover left out, drawn in the summary with the text the cover would have drawn. */
+    private fun roomStatusCountBlock(count: RoomStatusCount): SizedBlock = sized(
+        RoomStatusCountBlock(count.roomId, count.status, count.count, roomStatusCountRuns(count)),
+        0,
+    )
 
     private fun coverElision(remaining: Int): String = "$CAPTION_ELISION $remaining more rows / 另有 $remaining 行见摘要"
 
@@ -634,6 +640,7 @@ class ReportComposer(
         is SectionTitleBlock -> "section title $key"
         is StatusDefinitionBlock -> "status definition $status"
         is SummaryItemBlock -> "summary row $itemId"
+        is RoomStatusCountBlock -> "room status row $roomId $status"
         is RoomTitleBlock -> "room title $roomId"
         is ItemRowBlock -> "item $itemId"
         is ImageSlotBlock -> "image slot $photoId"
@@ -655,6 +662,7 @@ class ReportComposer(
         is SectionTitleBlock -> copy(textRuns = runs)
         is StatusDefinitionBlock -> copy(textRuns = runs)
         is SummaryItemBlock -> copy(textRuns = runs)
+        is RoomStatusCountBlock -> copy(textRuns = runs)
         is RoomTitleBlock -> copy(textRuns = runs)
         is ItemRowBlock -> copy(textRuns = runs)
         is ImageSlotBlock -> copy(textRuns = runs)
