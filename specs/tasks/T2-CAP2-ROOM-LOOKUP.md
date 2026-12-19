@@ -87,18 +87,24 @@ The budget of 87 is 1.25 times that count, rounded down. Issue #606 allows at mo
 - Assertion: the Gradle run ends with exit code 0, and every test of the six classes passes.
 
 ## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master 4d3959a7:
-- RED, test only: exit 1 in 80 s. 83 tests ran and only RoomLookupCostTest failed: `expected [[0, 18]] but found [[4186, 1656]]`.
-- GREEN, the DoD on the prototype: exit 0 in 22 s. RoomLookupCostTest 1/1, RoomSaveUseCaseTest 6/6, CommandSharedTxTest 3/3, InspectionRepositoryTest 65/65, ItemPhotoBeforeRatingTest 4/4, ImportDraftWriterTest 4/4.
+Card run of 2026-12-19 in the card worktree on origin/master 0f47ac26.
+- RED, test only, commit 6e77138b: the DoD exits 1 in 60 s. 83 tests ran, and only RoomLookupCostTest failed: `expected [[0, 18]] but found [[4186, 1656]]`.
+- GREEN, commit 1239a31d: the DoD exits 0 in 19 s. RoomLookupCostTest 1/1, RoomSaveUseCaseTest 6/6, CommandSharedTxTest 3/3, InspectionRepositoryTest 65/65, ItemPhotoBeforeRatingTest 4/4, ImportDraftWriterTest 4/4.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | RoomLookupCostTest in the DoD | Pass: a first save of 92 answers reads 0 rows, and the GENERAL resave reads 18 |
+| A2 | InspectionRepositoryTest, ItemPhotoBeforeRatingTest, RoomSaveUseCaseTest, CommandSharedTxTest and ImportDraftWriterTest in the same DoD run, files unchanged | Pass: 82/82 |
+| A3 | The DoD on commit 6e77138b, the new test on the base | Exit 1, `inspection_item rows read by the first save and the GENERAL resave expected [[0, 18]] but found [[4186, 1656]]` |
+
+Guard sweep of the card run. Each mutant ran alone through the DoD, and its file was restored and compared by SHA-256.
 
 | Mutant | Change | Failing test |
 | --- | --- | --- |
-| M1 | the broad read is restored | RoomLookupCostTest, `expected [[0, 18]] but found [[4186, 1656]]` |
+| M1 | the broad read is restored | RoomLookupCostTest, `expected [[0, 18]] but found [[4186, 1656]]` (the RED run) |
 | M2 | the point query swaps the room instance id and the stable id | RoomLookupCostTest and 4 tests of InspectionRepositoryTest, for example `setItemStatus creates the row on first write and updates the same row on the next`, each on the active unique index |
-| M3 | the row counter of the test counts list results only | RoomLookupCostTest, `expected [[0, 18]] but found [[0, 0]]` |
+| M3 | the row counter of the test counts a one-row result as 0 | RoomLookupCostTest, `expected [[0, 18]] but found [[0, 0]]` |
 | M4 | the lookup ignores the room instance and takes the first row of the stable id | RoomLookupCostTest, and InspectionRepositoryTest `setWearOrDamage ignores baseline item insertion order` and `restoring a suppressed item during an in-progress draft creates the missing room instance` |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
 
 ## PR summary
 
