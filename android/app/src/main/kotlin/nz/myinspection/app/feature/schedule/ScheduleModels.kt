@@ -294,10 +294,10 @@ object ScheduleReducer {
 
     fun reduce(state: ScheduleUiState, event: ScheduleEvent): ScheduleTransition = when (event) {
         is ScheduleEvent.OccurrencesLoaded ->
-            ScheduleTransition(project(state.copy(occurrences = event.occurrences)), emptyList())
+            ScheduleTransition(refresh(state.copy(occurrences = event.occurrences)), emptyList())
 
         is ScheduleEvent.FilterSelected ->
-            ScheduleTransition(project(state.copy(filter = event.filter)), emptyList())
+            ScheduleTransition(refresh(state.copy(filter = event.filter)), emptyList())
 
         is ScheduleEvent.ScrollChanged ->
             ScheduleTransition(state.copy(scrollIndex = event.index), emptyList())
@@ -329,6 +329,13 @@ object ScheduleReducer {
         }
         return state.copy(screen = screen)
     }
+
+    /**
+     * Stores a new list or filter. An Error keeps its screen, because it offers the only Retry;
+     * the admission projects the stored list and filter through [withoutError].
+     */
+    private fun refresh(state: ScheduleUiState): ScheduleUiState =
+        if (state.screen is ScheduleScreenState.Error) state else project(state)
 
     /** One activation at a time: the marker is consulted, not the caller's memory. */
     private fun activate(
