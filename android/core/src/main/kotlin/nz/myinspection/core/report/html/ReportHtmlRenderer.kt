@@ -30,18 +30,22 @@ class ReportHtmlRenderer(
     private val images: ReportImageSource,
     private val bounds: HtmlImageBounds = HtmlImageBounds(),
 ) {
-    fun render(content: ReportContent): String = Document(content).build()
+    fun render(content: ReportContent): String = StringBuilder().also { renderTo(content, it) }.toString()
 
-    fun renderTo(content: ReportContent, out: Appendable) { out.append(render(content)) }
+    /**
+     * Appends the document [render] returns to [out], in document order, with each picture's Base64 in pieces.
+     * A picture is read only after the text before its figure was appended. A failed append propagates at once,
+     * and no later picture is read. The caller owns [out], and renderTo never closes it.
+     */
+    fun renderTo(content: ReportContent, out: Appendable) = Document(content, out).build()
 
-    private inner class Document(private val content: ReportContent) {
-        private val out = StringBuilder()
+    private inner class Document(private val content: ReportContent, private val out: Appendable) {
         private val roomLabels = content.rooms.associate { it.id to it.label }
 
         /** Spent in [Long] so a report with thousands of photographs cannot wrap the running total. */
         private var spentImageBytes = 0L
 
-        fun build(): String {
+        fun build() {
             val identity = content.identity
             line("<!DOCTYPE html>")
             line("<html lang=\"en\">")
@@ -66,7 +70,6 @@ class ReportHtmlRenderer(
             integrity()
             line("</body>")
             line("</html>")
-            return out.toString()
         }
 
         private fun header() {
@@ -194,8 +197,13 @@ class ReportHtmlRenderer(
                         "${bilingual("Photograph not embedded", "照片未内嵌")}</p>",
                 )
             } else {
-                val encoded = Base64.getEncoder().encodeToString(image.bytes)
-                line("<img src=\"data:${attribute(image.mediaType)};base64,$encoded\" alt=\"${attribute(alt)}\">")
+                out.append("<img src=\"data:${attribute(image.mediaType)};base64,")
+                val pieceBytes = 3_072 // 1,024 whole groups, 4,096 characters: only the last piece pads
+                for (start in image.bytes.indices step pieceBytes) {
+                    val piece = image.bytes.copyOfRange(start, minOf(image.bytes.size, start + pieceBytes))
+                    out.append(String(Base64.getEncoder().encode(piece), Charsets.ISO_8859_1))
+                }
+                line("\" alt=\"${attribute(alt)}\">")
             }
             line(
                 "<figcaption class=\"${HtmlClass.EVIDENCE_CAPTION.cssName}\">" +
