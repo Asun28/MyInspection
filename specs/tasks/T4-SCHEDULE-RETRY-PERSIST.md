@@ -90,6 +90,19 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master 231af984. The two
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Lane run of 2026-12-19 in the card worktree on f5e1995c.
+- RED at e35fa474 (tests only): the DoD exits 1, 74 tests with 2 failed. A1 and A2 fail on `assertIs<Error>`: the actual screen is Content.
+- GREEN at 40db304a: the DoD exits 0 in 23 s, 74 of 74 tests pass.
+- Guard sweep: the new guard is the Error check in `refresh`. M1, M2, M4 and M5 loosen it; M1 to M6 above each fail the same tests again.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `A1 a refresh keeps the one retry and its admission shows the refreshed list` | pass |
+| A2 | `A2 a filter change keeps the one retry and its admission shows the filtered list` | pass |
+| A3 | the 72 existing ScheduleUiTest tests in the same DoD run | pass |
+| A4 | the diff changes only `ScheduleModels.kt`, `ScheduleUiTest.kt` and this card | reviewer-verified |
+| A5 | the RED run at e35fa474 above | exit 1, A1 and A2 fail |
+
 ## PR summary
 
 ### What
