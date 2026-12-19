@@ -90,6 +90,10 @@ This card adds no caller of `renderTo` and changes no file of that card. Their a
 A prototype on origin/master 19fe0373 changes 133 lines: 24 in `ReportHtmlRenderer.kt` and 109 in the new test.
 The budget of 135 is the fix budget of issue #616. It counts the added and deleted lines of every file in the fix diff.
 Register this card before implementation. A later edit of this card in the fix diff counts toward the budget.
+IF the card PR exceeds 135 added plus deleted lines across all files, THEN the lane stops before ship and reports.
+The lane makes room for concise run records by tightening the new tests while preserving every acceptance assertion and every required mutant kill.
+The acceptance table keeps one row per acceptance item and records evidence from this run.
+About 15 added lines is a planning estimate; the actual whole-PR diff determines whether the cap is met.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.

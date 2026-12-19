@@ -90,7 +90,12 @@ The lane records RED and the DoD on its own base, after both dependencies.
 
 ## Size estimate
 A prototype on origin/master 3dad0b69 changes 135 lines: 39 in `Completeness.kt`, 6 in `InspectionRepository.kt` and 90 in the new test.
-The budget of 136 is the fix budget of issue #611. It counts added plus deleted lines outside the card file, as `budget:` in `specs/tasks/_TEMPLATE.md` defines it.
+Issue #611 caps the fix PR at 136 added plus deleted lines across all files.
+Every later card-file change counts, including run records.
+IF the total exceeds 136, THEN the lane stops before ship and reports.
+The lane makes room for concise run records by tightening the new tests while preserving every acceptance assertion and every required mutant kill.
+The acceptance table keeps one row per acceptance item and records evidence from this run.
+About 15 added lines is a planning estimate; the actual whole-PR diff determines whether the cap is met.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.

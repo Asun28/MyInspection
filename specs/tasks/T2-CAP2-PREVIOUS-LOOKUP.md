@@ -88,6 +88,9 @@ The budget of 90 is the fix budget of issue #617. It counts the added and delete
 Register this card before implementation. A later edit of this card in the fix diff counts toward the budget.
 The prototype leaves 12 lines for the run records in this file.
 IF the card PR exceeds 90 changed lines, THEN the lane stops before ship and reports.
+The lane makes room for concise run records by tightening the new tests while preserving every acceptance assertion and every required mutant kill.
+The acceptance table keeps one row per acceptance item and records evidence from this run.
+About 15 added lines is a planning estimate; the actual whole-PR diff determines whether the cap is met.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.

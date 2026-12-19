@@ -74,6 +74,9 @@ The issue caps the implementation PR at 139 added plus deleted lines across all 
 The card is registered in its own commit before the run.
 The card PR total counts every later change to this file, the run records included.
 IF that total exceeds 139, THEN the lane stops before ship and reports.
+The lane makes room for concise run records by tightening the new tests while preserving every acceptance assertion and every required mutant kill.
+The acceptance table keeps one row per acceptance item and records evidence from this run.
+About 15 added lines is a planning estimate; the actual whole-PR diff determines whether the cap is met.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.
