@@ -121,3 +121,29 @@ IF the card PR exceeds 150 added plus deleted lines across all files, THEN the l
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, every test of the six classes that runs passes, and `:app:compileDebugKotlin` succeeds.
 - Skips: three existing symlink tests skip on a host without symlink rights, one in `OrphanedAssetCleanupTest` and two in `PendingPhotoAssetCleanupTest`. The four new tests never skip.
+## PR summary
+### What
+A photo reuse and both orphan cleanups now share one process lock, `PhotoAssetLock`. Issue #620.
+### Why / Intent
+A cleanup could delete a reused file between the reuse plan and its new row. The new row then named a missing file.
+### How / Behaviour
+`VerifiedAssetWorkflow` holds the lock from plan to lease close, after staging. The import reuse holds it from candidate lookup to row insert. Each cleanup holds it per path, from liveness check to delete.
+### System impact
+Five media files change. No query, schema, recorder or dependency changes.
+### Security
+No new input, storage or permission.
+### Tests and review
+Two race tests wait on the lock through JMX. A hold test and a wiring test cover the other spans. R3 reviews the candidate.
+### Risk
+Medium. A capture can wait for one cleanup step. No caller waits for the lock while it holds a database write.
+### Ownership
+Media module of core and the app import pipeline.
+### Docs
+Not applicable.
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1-A5 | DoD on the GREEN candidate: 6 classes, 77 tests, 3 symlink skips; race tests 5 reruns | exit 0, 0 failures |
+| A6 | KDoc of `PhotoAssetLock.kt` | reviewer |
+| A7 | DoD on RED commit 3ad3a107 (tests and the lock object only) | exit 1; the 4 new tests fail |
+| Guards | Mutants M1-M10 of the hygiene line, with a rewrite and an unmutated control | 10 of 10 killed by their named tests |
