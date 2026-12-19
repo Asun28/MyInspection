@@ -488,6 +488,12 @@ class InspectionRepository(
         return computeMissingNotes(inspection.type, loadRoomSnapshots(inspection))
     }
 
+    /** The missing evidence of the inspection in walk order (issue #611). One read transaction loads the policy and one snapshot. */
+    fun missingEvidence(inspectionId: String): MissingEvidence = db.transactionWithResult {
+        val inspection = checkNotNull(db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()) { "no such inspection: $inspectionId" }
+        computeMissingEvidence(inspection.type, loadRoomSnapshots(inspection), storedPhotoPolicy(db, inspectionId))
+    }
+
     /** 本物业当前 suppressed=1 的 stable_id 集合。 */
     private fun suppressedStableIds(propertyId: String): Set<String> =
         db.propertyItemOverrideQueries.selectByProperty(propertyId).executeAsList()
