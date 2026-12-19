@@ -43,6 +43,7 @@ dod_exit: 0
 dod_assert: ReportComposerPaginationTest passes - for both audiences the drawn PDF text holds every room status row once, in order, the summary carries the rows the cover leaves out before its adverse rows, and a breakdown that fits the cover adds nothing. The five other classes pass.
 review_gate: codex {verdict:pass}
 budget: 133
+size_exception: "owner pre-approval 2026-12-13: growth below 200 lines; card PR 178 lines (122 code and tests, 56 run records), recorded after merge 2026-12-19"
 hygiene: R4 mutants, each must fail a named test of ReportComposerPaginationTest - the cover returns no left-out rows (A1); it returns one drawn row again (A1); a breakdown that fits still repeats its last row (A3); the adverse rows precede the left-out rows (A2); only the landlord summary gets the rows (A1); a left-out row draws no text (A1); the cover marker is removed (A3, also the sixty-room test)
 doc_sync: None after merge.
 ---
