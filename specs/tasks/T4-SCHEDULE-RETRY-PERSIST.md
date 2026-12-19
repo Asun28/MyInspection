@@ -1,7 +1,7 @@
 ---
 id: T4-SCHEDULE-RETRY-PERSIST
 title: After a failed reminder registration, a schedule refresh or filter change keeps the error and its one Retry until a retry is admitted
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -73,62 +73,3 @@ IF the card PR would exceed 105 changed lines, THEN the lane stops before ship a
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ScheduleUiTest passes.
-
-## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master 231af984. The two schedule files are unchanged since aae7fc46.
-- RED, tests only: the DoD exits 1 in 32 s, 74 tests with 2 failed. A1 and A2 fail on `assertIs<Error>`: the actual screen is Content.
-- GREEN: the DoD exits 0 in 21 s, 74 of 74 tests pass.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | `OccurrencesLoaded` calls `project` | `A1 a refresh keeps the one retry and its admission shows the refreshed list` |
-| M2 | `FilterSelected` calls `project` | `A2 a filter change keeps the one retry and its admission shows the filtered list` |
-| M3 | `project` returns an Error state unchanged | A1, A2 and `A3 a retry that is admitted takes the error state down` |
-| M4 | a refresh under an Error keeps the old list | A1 |
-| M5 | a filter change under an Error keeps the old filter | A2 |
-| M6 | the in-flight guard of `submit` does not return | A1, A2 and both REQ-022 tests |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-Lane run of 2026-12-19 in the card worktree on f5e1995c.
-- RED at e35fa474 (tests only): the DoD exits 1, 74 tests with 2 failed. A1 and A2 fail on `assertIs<Error>`: the actual screen is Content.
-- GREEN at 40db304a: the DoD exits 0 in 23 s, 74 of 74 tests pass.
-- Guard sweep: the new guard is the Error check in `refresh`. M1, M2, M4 and M5 loosen it; M1 to M6 above each fail the same tests again.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | `A1 a refresh keeps the one retry and its admission shows the refreshed list` | pass |
-| A2 | `A2 a filter change keeps the one retry and its admission shows the filtered list` | pass |
-| A3 | the 72 existing ScheduleUiTest tests in the same DoD run | pass |
-| A4 | the diff changes only `ScheduleModels.kt`, `ScheduleUiTest.kt` and this card | reviewer-verified |
-| A5 | the RED run at e35fa474 above | exit 1, A1 and A2 fail |
-
-## PR summary
-
-### What
-After a failed reminder registration, a schedule refresh or filter change keeps the error and its one Retry.
-
-### Why / Intent
-Issue #610: one ordinary refresh removed the only Retry, though the failed submission stayed for it.
-
-### How / Behaviour
-While the screen is Error, `OccurrencesLoaded` and `FilterSelected` store their data and keep the screen.
-The admitted retry ends the Error and shows the latest list and filter.
-
-### System impact
-The schedule reducer only. No change to the presenter, the scheduler, the screen or stored data.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`ScheduleUiTest` gains 2 presenter tests. Six mutants each fail a named test.
-
-### Risk
-Low. A screen that is not Error projects as before.
-
-### Ownership
-Card T4-SCHEDULE-RETRY-PERSIST, issue #610.
-
-### Docs
-None.
