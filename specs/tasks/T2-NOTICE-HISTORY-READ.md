@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-HISTORY-READ
 title: Generating a notice reads the current inspection by id and the full inspection history once
-status: todo
+status: merged
 depends_on: [T2-NOTICE-DATE-SUGGESTION]
 parallelizable_with: []
 allow_paths:
@@ -70,64 +70,3 @@ IF that total exceeds 99, THEN the lane stops before ship and reports.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of NoticeServiceTest passes.
-
-## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master f5e1995c, without T2-NOTICE-DATE-SUGGESTION. The notice files are unchanged since aae7fc46.
-- RED, tests only: the DoD exits 1 in 20 s. The read-count test fails with `expected [[by id, full]] but found [[full, full]]`. The other 8 tests pass.
-- GREEN: the DoD exits 0 in 17 s, 9 of 9 tests pass.
-- DoD: the `dod_command` exits 0 in 10 s, 9 of 9 tests pass.
-- Probe: on the prototype, a delivery record of a soft-deleted inspection reads `isCompliant` false with `INVALID_HISTORY_ENTRY`. The delivery reads are those of master.
-- Merge: `git merge-file` of this prototype and the T2-NOTICE-DATE-SUGGESTION prototype over f5e1995c reports 0 conflicts in both shared files.
-- Merged tree: the DoD of T2-NOTICE-DATE-SUGGESTION exits 0 in 45 s. 15 of 15 tests pass, and `:app:compileDebugKotlin` succeeds.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | generate skips the `deleted_at` check | `a deleted inspection cannot generate and its earlier notice still records delivery` |
-| M2 | recordDelivery also applies the check | `a deleted inspection cannot generate and its earlier notice still records delivery` |
-| M3 | a scan of `selectActive` finds the current row | `generate reads the full history once and the current inspection by id` and the deletion test |
-| M4 | the history holds the current row only | `generate reads the full history once and the current inspection by id` |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-Run of 2026-12-19 on master 869a967c, after PR 640, with the two Kotlin hunks of the prototype.
-- RED, tests only: the DoD exits 1. `generate reads the full history once and the current inspection by id` fails with `expected [[by id, full]] but found [[full, full]]`. 14 of 15 tests pass.
-- GREEN: the DoD exits 0, 15 of 15 tests pass.
-- Guard sweep on this base: M1 to M4 of the table above each fail the named tests. Each file was restored to its SHA-256.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | `generate reads the full history once and the current inspection by id` | pass |
-| A2 | The same test: the 40 h generate is blocked for NOTICE_TOO_SHORT alone, and its reads stay by id and full | pass |
-| A3 | `a deleted inspection cannot generate and its earlier notice still records delivery` | pass |
-| A4 | The DoD run: 15 of 15 NoticeServiceTest tests pass | pass |
-| A5 | The diff of `NoticeService.kt`: the `selectActive` history read is unchanged | for the reviewer |
-| A6 | The RED run above: exit 1 and the Gradle message | pass |
-
-## PR summary
-
-### What
-Generating a notice reads the current inspection by id and the full inspection history once.
-
-### Why / Intent
-Issue #618: each generate read every active inspection twice.
-
-### How / Behaviour
-`loadContext` reads the current inspection with `selectById`. Generate still refuses a soft-deleted inspection. The history read and every verdict stay as before.
-
-### System impact
-`NoticeService.loadContext` in core. No stored data, query, rule or engine changes.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`NoticeServiceTest` gains 2 tests on real SQLite: a read count with 1 and with 1,001 active rows, and a soft-deleted inspection. Four mutants each fail a named test.
-
-### Risk
-Low. The verdicts, the notice text and the writes do not change.
-
-### Ownership
-Card T2-NOTICE-HISTORY-READ, issue #618.
-
-### Docs
-None.
