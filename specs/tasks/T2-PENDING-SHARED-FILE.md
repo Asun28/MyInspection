@@ -110,6 +110,21 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master aae7fc46:
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Lane run of 2026-12-19 on origin/master 4d3959a7:
+- RED at d0d2e45a, tests only: the DoD exits 1. PhotoOrphanCleanupRunnerTest fails 3 of 15, with the same causes as the prototype.
+- DoD on the candidate: exit 0. PhotoOrphanCleanupRunnerTest 15/15; the skips are the symbolic-link cases above.
+- Guard sweep on the candidate: M1, M2 and M3 above each exit 1 and fail the same named tests. Each file was restored and compared by SHA-256.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `runner keeps a pending JPEG that an active photo of another room names, on two passes` | pass; RED on base |
+| A2 | `runner keeps a shared pending JPEG while the draft of its active photo is discarded` | pass; RED on base |
+| A3 | `runner still deletes a shared pending JPEG once no active photo names it` | pass; passes on base too (R2) |
+| A4 | `runner readopts a shared JPEG behind a malformed marker, on two passes` | pass; RED on base |
+| A5 | PendingPhotoAssetCleanupTest 28 (2 skipped), OrphanedAssetCleanupTest 11 (1 skipped), unchanged | pass |
+| A6 | KDoc of `PendingPhotoReference` and `PendingPhotoAssetCleanup` | for R3 |
+| A7 | RED line above | exit 1 |
+
 ## PR summary
 
 ### What
