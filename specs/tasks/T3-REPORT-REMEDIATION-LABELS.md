@@ -90,10 +90,21 @@ Register this card before implementation. A later edit of this card in the fix d
 - Assertion: the Gradle run ends with exit code 0, and every test of the six classes passes.
 
 ## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master 7ccea941, without T3-REPORT-SUMMARY-OVERFLOW:
-- RED, test only: exit 1 in 29 s. Both tests of RemediationLabelsTest failed on assertions; the five other classes passed. The first test reported `did not expect to find [...]`: the landlord PdfTextOp texts for the two targets were equal.
-- GREEN, the DoD on the prototype: exit 0 in 29 s. RemediationLabelsTest 2/2, ReportContentProjectorTest 8/8, ReportComposerGoldenTest 9/9, ReportComposerPaginationTest 30/30, ReportContentAdapterTest 8/8, ReportHtmlRendererTest 24/24.
-- ReportComposerLayoutContractTest 22/22, ReportHtmlStylesheetTest 5/5, PdfRenderProgramBuilderTest 16/16 and ReportSourcePurityTest 1/1 also passed on the prototype.
+Card run of 2026-12-19 on master b28aee59, after T3-REPORT-SUMMARY-OVERFLOW (PR 628):
+- RED, test only (commit a2cc634d): the DoD exits 1. Both tests of RemediationLabelsTest fail on assertions; the five other classes pass (80/80).
+- The first test reports `did not expect to find [...]`; the second test reports `expected [Bedroom &lt;2&gt; ...`.
+- GREEN: the DoD exits 0. RemediationLabelsTest 2/2, ReportContentProjectorTest 8/8, ReportComposerGoldenTest 9/9, ReportComposerPaginationTest 31/31, ReportContentAdapterTest 8/8, ReportHtmlRendererTest 24/24.
+- ReportComposerLayoutContractTest 22/22, ReportHtmlStylesheetTest 5/5, PdfRenderProgramBuilderTest 16/16 and ReportSourcePurityTest 1/1 also pass.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1, A2, A4 | `moving a remediation to the other bedroom moves its drawn room, in list order, in both landlord formats` | pass; fails on base |
+| A3 | `a long label with markup characters wraps, is escaped in HTML and is drawn once when the block splits` | pass; fails on base |
+| A5 | the five other DoD classes in the same Gradle run | pass, unchanged |
+| A6 | `itemLocations` is internal and built in ReportContent; `reportContentFingerprint` does not read it; the two KDoc lines | reviewer-verified |
+| A7 | the RED run above | exit 1 on assertions |
+
+The mutants below ran again on this candidate, with the same results.
 
 | Mutant | Change | Failing test |
 | --- | --- | --- |

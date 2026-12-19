@@ -87,7 +87,8 @@ class ReportComposer(
             )
         }
 
-        val closingBody = content.remediations.map(::remediationBlock) + content.supplements.map(::supplementBlock)
+        val closingBody = content.remediations.map { remediationBlock(it, content.itemLocations.getValue(it.itemId)) } +
+            content.supplements.map(::supplementBlock)
         paginator.startSection(sectionTitle("closing", BilingualText("Closing", "报告结尾")), closingBody)
         val closingTail = buildList {
             add(disclaimerBlock(content.disclaimer))
@@ -424,9 +425,11 @@ class ReportComposer(
     /** Locale-independent, fixed-offset rendering. Renderers must never be handed raw epoch milliseconds. */
     private fun isoUtc(epochMillis: Long): String = ISO_UTC.format(Instant.ofEpochMilli(epochMillis))
 
-    private fun remediationBlock(remediation: ReportRemediation): SizedBlock {
+    /** Draws NEUTRAL location runs after the en/zh pair, also across pages, so a long label cannot refuse a block. */
+    private fun remediationBlock(remediation: ReportRemediation, location: BilingualText): SizedBlock {
         val textRuns = buildList {
             addAll(bilingualRuns(remediation.text, TextStyle.BODY, 180))
+            addAll(runs("${location.en} / ${location.zh}", TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
             addAll(runs(remediation.urgency.name, TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
         }
         return sized(RemediationBlock(remediation.itemId, remediation.urgency, remediation.text, textRuns), 20)
