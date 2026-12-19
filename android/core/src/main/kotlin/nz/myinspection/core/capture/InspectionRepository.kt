@@ -578,9 +578,10 @@ class InspectionRepository(
 
     /** previous_inspection = 同物业、同类型、时间上严格前一次**已 FINALIZED** 的巡检（ANNUAL 同规则=上次年检）。 */
     private fun resolvePrevious(propertyId: String, type: String, scheduledAt: Long): String? =
-        db.inspectionQueries.selectActive().executeAsList()
+        // Only the finalized rows of this property (issue #617). The Kotlin comparator, not the SQL order, breaks a tie.
+        db.inspectionQueries.selectFinalizedByProperty(propertyId).executeAsList()
             .asSequence()
-            .filter { it.property_id == propertyId && it.type == type && it.status == "FINALIZED" && it.scheduled_at < scheduledAt }
+            .filter { it.type == type && it.scheduled_at < scheduledAt }
             .maxWithOrNull(compareBy({ it.scheduled_at }, { it.id }))
             ?.id
 
