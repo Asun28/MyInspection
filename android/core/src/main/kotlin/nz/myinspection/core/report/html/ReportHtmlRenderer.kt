@@ -254,6 +254,7 @@ class ReportHtmlRenderer(
                 line("<h3>${bilingual("Remediation", "整改建议")}</h3>")
                 content.remediations.forEach { remediation ->
                     line("<div class=\"${HtmlClass.REMEDIATION.cssName}\">")
+                    line("<p>${bilingual(content.itemLocations.getValue(remediation.itemId))}</p>")
                     line(
                         "<p class=\"${HtmlClass.REMEDIATION_URGENCY.cssName}\">" +
                             "${bilingual("Urgency", "紧急度")}: ${text(remediation.urgency.name)}</p>",
