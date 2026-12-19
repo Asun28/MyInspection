@@ -60,6 +60,29 @@ The budget of 148 is 1.25 times that count, rounded down. The card file does not
 - Assertion: the Gradle run ends with exit code 0, and every test of `PhotoRunSaveTest` passes.
 
 ## Attempt evidence
+Run of 2026-12-19 in the card worktree on origin/master 7bb46986. The test is commit 74c6de51.
+- RED, test only (A4): the DoD exits 1. Gradle reports `Execution failed for task ':core:compileTestKotlin'`, with `Unresolved reference 'PhotoRunSave'` and `Unresolved reference 'okStatus'`.
+- Behavioural RED: a stub with the new API records only and returns GOOD for every type. The DoD exits 1, 3 tests, 1 failed: `expected [[GOOD, GOOD, GOOD, NO_ISSUE]] but found [[GOOD, GOOD, GOOD, GOOD]]`.
+- GREEN: the DoD exits 0 in 29 s. PhotoRunSaveTest 3/3, 0 skipped.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | PhotoRunSaveTest, `rate OK rates an unrated item GOOD, or NO_ISSUE for ANNUAL, and links the photo` | pass |
+| A2 | PhotoRunSaveTest, `rate OK off, an existing rating and an item without the OK status keep their rating` | pass |
+| A3 | PhotoRunSaveTest, `a refused photo rolls the rating back` (KIT-ROOM-01 is a room panorama, so the recorder refuses an item photo) | pass |
+| A4 | The two RED runs above | exit 1 |
+
+Guard sweep of 2026-12-19. Each mutant ran alone with the DoD, exit 1 each. The file was restored and compared by SHA-256.
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| V1 | ANNUAL rates GOOD | `rate OK rates an unrated item GOOD, or NO_ISSUE for ANNUAL, and links the photo` |
+| V2 | an existing rating is overwritten | `rate OK off, an existing rating and an item without the OK status keep their rating` |
+| V3 | rate OK off still rates | `rate OK off, an existing rating and an item without the OK status keep their rating` |
+| V4 | a refused photo keeps the rating | `a refused photo rolls the rating back` |
+| V5 | no check of the allowed statuses | `rate OK off, an existing rating and an item without the OK status keep their rating` |
+| V6 | the first item definition of the template, not the one of the stable id | `rate OK off, an existing rating and an item without the OK status keep their rating` |
+
 Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the five earlier cards applied:
 - RED, test only: exit 1 in 25 s with the first form of the test and exit 1 in 39 s with the final form, each `Unresolved reference 'PhotoRunSave'`.
 - GREEN: exit 0 in 27 s on the compact prototype, with every other prototype applied except T2-CAP2-DRAFT-CLEANUP.
@@ -92,7 +115,7 @@ No caller yet; wave 2b connects the camera.
 Not applicable: no new input from outside the app.
 
 ### Tests and review
-`PhotoRunSaveTest` has 3 tests on real SQLite. Four mutants each fail a named test.
+`PhotoRunSaveTest` has 3 tests on real SQLite. Six mutants each fail a named test.
 
 ### Risk
 Low.
