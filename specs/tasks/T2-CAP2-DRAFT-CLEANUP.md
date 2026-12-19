@@ -32,6 +32,7 @@ dod_exit: 0
 dod_assert: DraftCleanupTest passes on real SQLite - the dialog counts ratings, active photos and non-blank notes, and the photos of a discarded draft are soft-deleted only after its window ends at 5 s, at a new draft of its property or with the process. DraftCreateTest and DraftDiscardTest pass.
 review_gate: codex {verdict:pass}
 budget: 150
+size_exception: "owner pre-approval 2026-12-13: growth below 200 lines; card PR 153 lines (125 code and tests, 28 run records), recorded after merge 2026-12-19"
 hygiene: R4 mutants, each must fail a named test - the cleanup ignores the open window (A2, A4); a blank note counts (A1); the window check ignores time (A2)
 doc_sync: None after merge.
 ---
