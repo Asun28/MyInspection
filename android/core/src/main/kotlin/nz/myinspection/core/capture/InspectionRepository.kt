@@ -445,13 +445,13 @@ class InspectionRepository(
             }
     }
 
-    /** 整次巡检的走查进度（房间粒度）。无状态查询——process-death 恢复即"再查一次"。 */
-    fun walkProgress(inspectionId: String): WalkProgress {
+    /** 整次巡检的走查进度（房间粒度）。无状态查询——process-death 恢复即"再查一次"。One transaction reads the stored policy and the snapshots. */
+    fun walkProgress(inspectionId: String): WalkProgress = db.transactionWithResult {
         val inspection = checkNotNull(db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()) {
             "no such inspection: $inspectionId"
         }
-        val rooms = loadRoomSnapshots(inspection)
-        return WalkProgress(inspectionId, rooms.map { computeRoomProgress(inspection.type, it) })
+        val policy = storedPhotoPolicy(db, inspectionId)
+        WalkProgress(inspectionId, loadRoomSnapshots(inspection).map { computeRoomProgress(inspection.type, it, policy) })
     }
 
     /** 两级拍照完备性：哪些房间还缺全景照、哪些不利发现项还缺项目照。 */
