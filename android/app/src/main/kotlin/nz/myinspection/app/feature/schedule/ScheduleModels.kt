@@ -811,9 +811,11 @@ object SchedulePresentation {
      * never a word standing in for one. Zero is written `0` rather than `No`, because the rendered
      * text is the whole of what reaches the screen: a value that spells its number away has lost
      * it, which is what REQ-037 and REQ-053 are both about.
+     *
+     * Listed, not due: the count covers every visible row, and some row kinds have no due date.
      */
     fun countPhrase(count: Int): ScheduleContentValue.CountPhrase {
-        val text = if (count == 1) "1 inspection due" else "$count inspections due"
+        val text = if (count == 1) "1 inspection listed" else "$count inspections listed"
         return ScheduleContentValue.CountPhrase(count = count, text = text)
     }
 

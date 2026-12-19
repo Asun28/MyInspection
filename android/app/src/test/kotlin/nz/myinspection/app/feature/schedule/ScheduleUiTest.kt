@@ -957,7 +957,7 @@ class ScheduleUiTest {
     fun `A2 the content screen opens with the count of the rows it carries`() {
         val rows = ScheduleReducer.rowsOf(listOf(due(), first(), oneOff()))
         assertEquals(
-            ScheduleContentValue.CountPhrase(count = 3, text = "3 inspections due"),
+            ScheduleContentValue.CountPhrase(count = 3, text = "3 inspections listed"),
             SchedulePresentation.contentOf(ScheduleScreenState.Content(rows), may19, nzZone).first(),
         )
     }
@@ -970,7 +970,7 @@ class ScheduleUiTest {
     @Test
     fun `A2 a content state built with no rows at all still says something true`() {
         assertEquals(
-            listOf("0 inspections due"),
+            listOf("0 inspections listed"),
             SchedulePresentation.contentOf(
                 ScheduleScreenState.Content(emptyList()),
                 may19,
@@ -1122,8 +1122,8 @@ class ScheduleUiTest {
 
     @Test
     fun `A3 a count of one is singular and any other count is plural`() {
-        assertEquals("1 inspection due", SchedulePresentation.countPhrase(1).text)
-        assertEquals("3 inspections due", SchedulePresentation.countPhrase(3).text)
+        assertEquals("1 inspection listed", SchedulePresentation.countPhrase(1).text)
+        assertEquals("3 inspections listed", SchedulePresentation.countPhrase(3).text)
     }
 
     /**
@@ -1132,13 +1132,13 @@ class ScheduleUiTest {
       */
     @Test
     fun `A3 a zero count keeps its numeral inside a complete phrase`() {
-        assertEquals("0 inspections due", SchedulePresentation.countPhrase(0).text)
+        assertEquals("0 inspections listed", SchedulePresentation.countPhrase(0).text)
         assertEquals(0, SchedulePresentation.countPhrase(0).count)
     }
 
     @Test
     fun `A3 a count phrase keeps the whole count where a badge would clamp it`() {
-        assertEquals("120 inspections due", SchedulePresentation.countPhrase(120).text)
+        assertEquals("120 inspections listed", SchedulePresentation.countPhrase(120).text)
         assertEquals(120, SchedulePresentation.countPhrase(120).count)
     }
 
@@ -1167,7 +1167,7 @@ class ScheduleUiTest {
         val content = SchedulePresentation.contentOf(loaded(due()).screen, may19, nzZone)
 
         assertEquals(
-            listOf("1 inspection due", "12 Rimu Street", "Routine", "20 September 2026"),
+            listOf("1 inspection listed", "12 Rimu Street", "Routine", "20 September 2026"),
             content.map { it.text },
         )
     }
@@ -1178,7 +1178,7 @@ class ScheduleUiTest {
 
         assertTrue(content.none { it is ScheduleContentValue.DueLine }, content.toString())
         assertEquals(
-            listOf("2 inspections due", "8 Kauri Lane", "Annual home check", "3 Totara Way", "Ingoing"),
+            listOf("2 inspections listed", "8 Kauri Lane", "Annual home check", "3 Totara Way", "Ingoing"),
             content.map { it.text },
         )
     }
@@ -1191,6 +1191,40 @@ class ScheduleUiTest {
         )
         InspectionScheduleType.entries.forEach { type ->
             assertFalse(SchedulePresentation.typeLabel(type).text == type.name)
+        }
+    }
+
+    // ------------------------- T4-SCHEDULE-LISTED-COUNT the count names the rows listed (issue 614)
+
+    @Test
+    fun `A1 a dated row beside two undated rows keeps all three rows in the count`() {
+        assertEquals(
+            listOf(
+                "3 inspections listed", "8 Kauri Lane", "Annual home check", "3 Totara Way", "Ingoing",
+                "12 Rimu Street", "Routine", "20 September 2026",
+            ),
+            SchedulePresentation.contentOf(loaded(first(), oneOff(), due()).screen, may19, nzZone).map { it.text },
+        )
+    }
+
+    @Test
+    fun `A2 a filter that leaves one row counts that row in the singular`() {
+        val ingoing = ScheduleEvent.FilterSelected(InspectionScheduleType.INGOING)
+        val filtered = ScheduleReducer.reduce(loaded(due(), first(), oneOff()), ingoing).state
+
+        assertEquals(
+            listOf("1 inspection listed", "3 Totara Way", "Ingoing"),
+            SchedulePresentation.contentOf(filtered.screen, may19, nzZone).map { it.text },
+        )
+    }
+
+    @Test
+    fun `A3 at 0 and 120 rows the screen count and the content projection agree`() {
+        listOf(0 to "0 inspections listed", 120 to "120 inspections listed").forEach { (count, text) ->
+            val rows = ScheduleReducer.rowsOf((1..count).map { oneOff(propertyId = "property-$it") })
+            val phrase = ScheduleContentValue.CountPhrase(count = count, text = text)
+            assertEquals(phrase, SchedulePresentation.countPhrase(rows.size))
+            assertEquals(phrase, SchedulePresentation.contentOf(ScheduleScreenState.Content(rows), may19, nzZone)[0])
         }
     }
 

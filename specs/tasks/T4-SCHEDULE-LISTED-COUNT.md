@@ -78,9 +78,9 @@ IF the card PR would exceed 64 changed lines, THEN the lane stops before ship an
 - Assertion: the Gradle run ends with exit code 0, and every test of ScheduleUiTest passes.
 
 ## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master 6dac0130. The schedule files are unchanged since aae7fc46.
-- RED, tests only: the DoD exits 1 in 46 s, 75 tests with 10 failed. Each fails on `inspections due` where `inspections listed` is expected.
-- GREEN: the DoD exits 0 in 37 s, 75 of 75 tests pass.
+Card run of 2026-12-19 on origin/master 1c95f735, after PR 629. ScheduleUiTest had 74 tests there, so A4's 72 reads 74.
+- RED, tests only (commit 671339b0): the DoD exits 1 in 46 s, 77 tests with 10 failed. Each fails on `inspections due` where `inspections listed` is expected.
+- GREEN: the DoD exits 0 in 20 s, 77 of 77 tests pass. Each mutant is killed; M1 also fails the reducer-produced A3 test, M4 and M6 the row-by-row A2 test.
 
 | Mutant | Change | Failing tests |
 | --- | --- | --- |
