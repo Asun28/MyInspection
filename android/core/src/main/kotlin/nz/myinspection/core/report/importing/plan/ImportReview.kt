@@ -56,14 +56,18 @@ class ImportReview private constructor(
             ImportPlanningBlocker(code, listOf(source.id))
         })
 
-    fun decide(source: ImportSourceId, decision: ImportDecision): ImportReview {
-        require(source !in decisions) { "SOURCE_ALREADY_DECIDED" }
-        return change(source, decision)
+    fun decide(source: ImportSourceId, decision: ImportDecision): ImportReview = decideAll(mapOf(source to decision))
+
+    /** Checks every new decision, then builds one revision; an empty batch returns this review. */
+    internal fun decideAll(batch: Map<ImportSourceId, ImportDecision>): ImportReview {
+        if (batch.isEmpty()) return this
+        require(batch.keys.none { it in decisions }) { "SOURCE_ALREADY_DECIDED" }
+        return change(batch)
     }
 
     fun replace(source: ImportSourceId, decision: ImportDecision): ImportReview {
         require(source in decisions) { "SOURCE_NOT_DECIDED" }
-        return change(source, decision)
+        return change(mapOf(source to decision))
     }
 
     fun selectSummaryStatus(status: String): ImportReview {
@@ -72,14 +76,16 @@ class ImportReview private constructor(
         return ImportReview(inventory, decisions, status)
     }
 
-    private fun change(source: ImportSourceId, decision: ImportDecision): ImportReview {
-        require(source in inventory.idSet && source !in inventory.aliases && source.category != Category.WARNING) { "SOURCE_NOT_EDITABLE" }
-        validate(source, decision)
-        val updated = decisions + (source to decision)
+    private fun change(batch: Map<ImportSourceId, ImportDecision>): ImportReview {
+        batch.forEach { (source, decision) ->
+            require(source in inventory.idSet && source !in inventory.aliases && source.category != Category.WARNING) { "SOURCE_NOT_EDITABLE" }
+            validate(source, decision)
+        }
+        val updated = decisions + batch
         val writers = updated.values.filterIsInstance<ImportDecision.Item>().map { it.target }
         require(writers.distinct().size == writers.size) { "DUPLICATE_TARGET" }
         if (ImportDecision.Summary in updated.values) require(summaryTarget() !in writers) { "SUMMARY_TARGET_CONFLICT" }
-        return ImportReview(inventory, updated, if (source.category == Category.SUMMARY) null else summaryStatus)
+        return ImportReview(inventory, updated, if (batch.keys.any { it.category == Category.SUMMARY }) null else summaryStatus)
     }
 
     private fun validate(source: ImportSourceId, decision: ImportDecision) {

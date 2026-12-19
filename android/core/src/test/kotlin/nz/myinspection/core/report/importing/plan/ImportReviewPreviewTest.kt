@@ -1,5 +1,6 @@
 package nz.myinspection.core.report.importing.plan
 
+import java.lang.management.ManagementFactory
 import kotlin.test.*
 import org.testng.annotations.Test
 import nz.myinspection.core.report.importing.docx.extract.*
@@ -153,6 +154,54 @@ class ImportReviewPreviewTest {
         assertTrue(ImportReviewPreview.capture(excluded).isReady(excluded))
         assertTrue(excluded.photos.isEmpty())
         assertEquals(ImportDecisionState.EXCLUDED, excluded.sources.single().state)
+    }
+
+    @Test fun `exact batch equals per-item decisions and receipt with at most half the allocation`() {
+        val template = LoadedTemplate.parse(javaClass.getResourceAsStream("/routine-v2.json")!!.readBytes()).template
+        val binding = RoutineTemplateBinding("routine-v2", "b".repeat(64), template)
+        val rooms = template.rooms.map { ImportRoomInstance(it.key, 1, it.key) }
+        val empty = ImportReview.start(pInput(pManifest(), binding = binding, rooms = rooms))
+        assertSame(empty, ImportReviewPreview.capture(empty).confirmExact(empty, emptyList()))
+        listOf(1, 16, 64, 92).forEach { n ->
+            val items = template.items.take(n).mapIndexed { i, item -> ExtractedItem(item.room, pText(2 * i, item.textEn), pText(2 * i + 1, "GOOD"), null) }
+            val review = ImportReview.start(pInput(pManifest(items = items), binding = binding, rooms = rooms))
+            val preview = ImportReviewPreview.capture(review)
+            assertEquals(n, preview.bulkSources.size)
+            val perItem = {
+                preview.bulkSources.fold(review) { revision, source ->
+                    val candidate = review.plan.rows.single { source in it.sourceIds }.candidate!!
+                    revision.decide(source, ImportDecision.Item(candidate.target!!, candidate.suggestedStatus!!))
+                }
+            }
+            val control = perItem()
+            val batch = preview.confirmExact(review, preview.bulkSources)
+            assertTrue(batch.blockers.isEmpty())
+            assertTrue(review.items.isEmpty())
+            assertEquals(control.sources, batch.sources)
+            assertEquals(control.items, batch.items)
+            assertEquals(control.notes + control.photos, batch.notes + batch.photos)
+            assertEquals(control.unratedTargets, batch.unratedTargets)
+            assertEquals(control.summaryStatus, batch.summaryStatus)
+            val receipts = listOf(control, batch).map { ImportMappingReceipt.create(it, ImportReviewPreview.capture(it)) }
+            assertEquals(receipts[0].canonicalJson, receipts[1].canonicalJson)
+            assertEquals(receipts[0].sha256, receipts[1].sha256)
+            if (n == 92) {
+                val batchBytes = allocated { preview.confirmExact(review, preview.bulkSources) }
+                assertTrue(batchBytes > 0 && 2 * batchBytes <= allocated(perItem))
+            }
+        }
+    }
+
+    /** Median bytes the calling thread allocates in one run, after warm-up; compared only within one JVM. */
+    private fun allocated(block: () -> ImportReview): Long {
+        val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        assertTrue(threads.isThreadAllocatedMemoryEnabled)
+        repeat(5) { block() }
+        return List(7) {
+            val start = threads.getThreadAllocatedBytes(Thread.currentThread().id)
+            block()
+            threads.getThreadAllocatedBytes(Thread.currentThread().id) - start
+        }.sorted()[3]
     }
 }
 
