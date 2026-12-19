@@ -184,11 +184,9 @@ class NoticeService(
         activeOnly: Boolean,
         scheduledAt: Instant? = null,
     ): NoticeContext {
-        val inspection = if (activeOnly) {
-            database.inspectionQueries.selectActive().executeAsList().singleOrNull { it.id == inspectionId }
-        } else {
-            database.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()
-        }
+        // Generate refuses a soft-deleted inspection; a delivery record still reads one.
+        val inspection = database.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()
+            ?.takeIf { !activeOnly || it.deleted_at == null }
         checkNotNull(inspection) { "no such active inspection: $inspectionId" }
         val property = if (activeOnly) {
             database.propertyQueries.selectActiveById(inspection.property_id).executeAsOneOrNull()
@@ -197,6 +195,7 @@ class NoticeService(
         }
         checkNotNull(property) { "no such property: ${inspection.property_id}" }
 
+        // The one full read: ComplianceEngine needs every active inspection and the current id, unfiltered.
         val history = database.inspectionQueries.selectActive().executeAsList().map {
             ExistingScheduledEntry(
                 entryId = it.id,

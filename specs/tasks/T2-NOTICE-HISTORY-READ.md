@@ -89,6 +89,20 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master f5e1995c, without
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Run of 2026-12-19 on master 869a967c, after PR 640, with the two Kotlin hunks of the prototype.
+- RED, tests only: the DoD exits 1. `generate reads the full history once and the current inspection by id` fails with `expected [[by id, full]] but found [[full, full]]`. 14 of 15 tests pass.
+- GREEN: the DoD exits 0, 15 of 15 tests pass.
+- Guard sweep on this base: M1 to M4 of the table above each fail the named tests. Each file was restored to its SHA-256.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `generate reads the full history once and the current inspection by id` | pass |
+| A2 | The same test: the 40 h generate is blocked for NOTICE_TOO_SHORT alone, and its reads stay by id and full | pass |
+| A3 | `a deleted inspection cannot generate and its earlier notice still records delivery` | pass |
+| A4 | The DoD run: 15 of 15 NoticeServiceTest tests pass | pass |
+| A5 | The diff of `NoticeService.kt`: the `selectActive` history read is unchanged | for the reviewer |
+| A6 | The RED run above: exit 1 and the Gradle message | pass |
+
 ## PR summary
 
 ### What

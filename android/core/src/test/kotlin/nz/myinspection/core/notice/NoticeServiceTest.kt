@@ -1,5 +1,9 @@
 package nz.myinspection.core.notice
 
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import nz.myinspection.core.compliance.ComplianceConfigLoader
 import nz.myinspection.core.compliance.ComplianceEngine
@@ -18,6 +22,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -29,6 +34,7 @@ class NoticeServiceTest {
     private lateinit var uuid: Uuid7Generator
     private lateinit var inspectionId: String
     private var clockMs = 0L
+    private val reads = mutableListOf<String>()
 
     private val zone = ZoneId.of("Pacific/Auckland")
     private val scheduledAt = ZonedDateTime.of(2026, 8, 21, 10, 0, 0, 0, zone).toInstant()
@@ -37,7 +43,7 @@ class NoticeServiceTest {
     fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         MyInspectionDatabase.Schema.create(driver)
-        db = MyInspectionDatabase(driver)
+        db = MyInspectionDatabase(QueryRecorder(driver, reads))
         clockMs = scheduledAt.minus(Duration.ofHours(72)).toEpochMilli()
         uuid = Uuid7Generator(ClockMs { clockMs }, Uuid7RandomSource { 0L })
 
@@ -76,6 +82,51 @@ class NoticeServiceTest {
         val blocked = assertIs<NoticeGeneration.Blocked>(result)
         assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT), blocked.reasonKeys)
         assertTrue(db.noticeQueries.selectByInspection(inspectionId).executeAsList().isEmpty())
+    }
+
+    @Test
+    fun `generate reads the full history once and the current inspection by id`() {
+        // Break caught: a second full history read; issue 618 measured two reads of 1,001 rows.
+        val current = db.inspectionQueries.selectById(inspectionId).executeAsOne()
+        fun finalizedRoutine(propertyId: String, at: Instant) = db.inspectionQueries.insert(uuid.next(), "ROUTINE",
+            propertyId, null, current.template_version_id, at.toEpochMilli(), null, null, "FINALIZED", clockMs, "h", clockMs, clockMs)
+        reads.clear()
+        db.inspectionQueries.selectById(inspectionId).executeAsOne()
+        db.inspectionQueries.selectActive().executeAsList()
+        val labels = mapOf(reads[0] to "by id", reads[1] to "full")
+        fun generateReasons(): List<ComplianceReasonKey> {
+            reads.clear()
+            val reasons = (service().generate(request()) as? NoticeGeneration.Blocked)?.reasonKeys.orEmpty()
+            assertEquals(listOf("by id", "full"), reads.mapNotNull(labels::get))
+            return reasons
+        }
+
+        assertEquals(emptyList(), generateReasons()) // 1 active row: the current draft.
+        finalizedRoutine(current.property_id, scheduledAt.minus(Duration.ofDays(51)))
+        val otherProperty = DbTestFixtures.insertProperty(db, uuid, clockMs)
+        db.transaction { repeat(999) { finalizedRoutine(otherProperty, scheduledAt) } }
+        clockMs = scheduledAt.minus(Duration.ofHours(40)).toEpochMilli()
+        assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT), generateReasons()) // 1,001 active rows.
+        finalizedRoutine(current.property_id, scheduledAt.minus(Duration.ofDays(27)))
+        val both = listOf(ComplianceReasonKey.NOTICE_TOO_SHORT, ComplianceReasonKey.FREQUENCY_LIMIT)
+        assertEquals(both, generateReasons())
+        assertEquals(1, db.noticeQueries.selectByInspection(inspectionId).executeAsList().size)
+    }
+
+    @Test
+    fun `a deleted inspection cannot generate and its earlier notice still records delivery`() {
+        // Break caught: generate accepting a soft-deleted inspection, or the delivery record refusing one.
+        val created = createNotice()
+        assertEquals(1L, db.inspectionQueries.discardDraft(deleted_at = clockMs, id = inspectionId).value)
+        val refused = assertFailsWith<IllegalStateException> { service().generate(request()) }
+        assertEquals("no such active inspection: $inspectionId", refused.message)
+
+        val sentAt = scheduledAt.minus(Duration.ofHours(60))
+        clockMs = sentAt.toEpochMilli()
+        assertIs<NoticeDeliveryResult.Recorded>(service().recordDelivery(created.notice.id, NoticeDeliveryMethod.SMS, sentAt))
+        val row = db.noticeQueries.selectById(created.notice.id).executeAsOne()
+        assertEquals(Triple("SMS", sentAt.toEpochMilli(), 60L), Triple(row.sent_via, row.sent_at, row.lead_hours))
+        assertEquals(1, db.noticeQueries.selectByInspection(inspectionId).executeAsList().size)
     }
 
     @Test
@@ -309,4 +360,11 @@ class NoticeServiceTest {
 
     private fun createNotice(): NoticeGeneration.Created =
         assertIs<NoticeGeneration.Created>(service().generate(request()))
+}
+
+/** Records the SQL of each query, so that a test counts the reads of one call. */
+private class QueryRecorder(private val delegate: SqlDriver, private val reads: MutableList<String>) : SqlDriver by delegate {
+    override fun <R> executeQuery(identifier: Int?, sql: String, mapper: (SqlCursor) -> QueryResult<R>, parameters: Int,
+                                  binders: (SqlPreparedStatement.() -> Unit)?): QueryResult<R> =
+        delegate.executeQuery(identifier, sql, mapper, parameters, binders).also { reads += sql }
 }
