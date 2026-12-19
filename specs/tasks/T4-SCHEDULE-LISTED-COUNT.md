@@ -1,7 +1,7 @@
 ---
 id: T4-SCHEDULE-LISTED-COUNT
 title: The schedule count phrase reads "N inspections listed", because it counts every visible row and some rows have no due date
-status: todo
+status: merged
 depends_on: [T4-SCHEDULE-RETRY-PERSIST]
 parallelizable_with: []
 allow_paths:
@@ -76,49 +76,3 @@ IF the card PR would exceed 64 changed lines, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ScheduleUiTest passes.
-
-## Attempt evidence
-Card run of 2026-12-19 on origin/master 1c95f735, after PR 629. ScheduleUiTest had 74 tests there, so A4's 72 reads 74.
-- RED, tests only (commit 671339b0): the DoD exits 1 in 46 s, 77 tests with 10 failed. Each fails on `inspections due` where `inspections listed` is expected.
-- GREEN: the DoD exits 0 in 20 s, 77 of 77 tests pass. Each mutant is killed; M1 also fails the reducer-produced A3 test, M4 and M6 the row-by-row A2 test.
-
-| Mutant | Change | Failing tests |
-| --- | --- | --- |
-| M1 | the singular phrase says due | A2, `A3 a count of one is singular and any other count is plural` |
-| M2 | the plural phrase says due | A1, A3 and six updated tests of A4 |
-| M3 | `count == 1` never matches, so one row reads plural | A2, `A3 a count of one is singular and any other count is plural` |
-| M4 | `contentOf` counts only the rows with a due date | A1, A2, A3, `A3 a row kind that declares no due date carries no due line` |
-| M5 | `contentOf` clamps the count at 99 | A3 |
-| M6 | `contentOf` drops the rows with no due date | A1, A2, `A3 a row kind that declares no due date carries no due line` |
-| M7 | zero reads `No inspections listed` | A3, `A3 a zero count keeps its numeral inside a complete phrase` |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-## PR summary
-
-### What
-The schedule count phrase reads `N inspections listed` in place of `N inspections due`.
-
-### Why / Intent
-Issue #614: first-inspection and one-off rows have no due date, but the phrase called them due.
-
-### How / Behaviour
-`countPhrase` changes one word. The count, the filter and the rows stay as they were.
-
-### System impact
-The schedule presentation only. No change to the reducer, the screen, the scheduler or stored data.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`ScheduleUiTest` gains 3 tests and updates 8 count assertions. Seven mutants each fail a named test.
-
-### Risk
-Low. One authored string changes.
-
-### Ownership
-Card T4-SCHEDULE-LISTED-COUNT, issue #614.
-
-### Docs
-None. Only history records name the old wording.
