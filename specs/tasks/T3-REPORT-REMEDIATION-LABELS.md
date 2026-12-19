@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-REMEDIATION-LABELS
 title: Each landlord remediation in the PDF and HTML reports names the room and the item it targets
-status: todo
+status: merged
 depends_on: [T3-REPORT-SUMMARY-OVERFLOW]
 parallelizable_with: []
 allow_paths:
@@ -88,61 +88,3 @@ Register this card before implementation. A later edit of this card in the fix d
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the six classes passes.
-
-## Attempt evidence
-Card run of 2026-12-19 on master b28aee59, after T3-REPORT-SUMMARY-OVERFLOW (PR 628):
-- RED, test only (commit a2cc634d): the DoD exits 1. Both tests of RemediationLabelsTest fail on assertions; the five other classes pass (80/80).
-- The first test reports `did not expect to find [...]`; the second test reports `expected [Bedroom &lt;2&gt; ...`.
-- GREEN: the DoD exits 0. RemediationLabelsTest 2/2, ReportContentProjectorTest 8/8, ReportComposerGoldenTest 9/9, ReportComposerPaginationTest 31/31, ReportContentAdapterTest 8/8, ReportHtmlRendererTest 24/24.
-- ReportComposerLayoutContractTest 22/22, ReportHtmlStylesheetTest 5/5, PdfRenderProgramBuilderTest 16/16 and ReportSourcePurityTest 1/1 also pass.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1, A2, A4 | `moving a remediation to the other bedroom moves its drawn room, in list order, in both landlord formats` | pass; fails on base |
-| A3 | `a long label with markup characters wraps, is escaped in HTML and is drawn once when the block splits` | pass; fails on base |
-| A5 | the five other DoD classes in the same Gradle run | pass, unchanged |
-| A6 | `itemLocations` is internal and built in ReportContent; `reportContentFingerprint` does not read it; the two KDoc lines | reviewer-verified |
-| A7 | the RED run above | exit 1 on assertions |
-
-The mutants below ran again on this candidate, with the same results.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | the PDF draws no location line | both tests |
-| M2 | the HTML draws no location paragraph | both tests |
-| M3 | the PDF takes the location by list position, not by item id | both tests |
-| M4 | the HTML takes the location by list position, not by item id | both tests |
-| M5 | the location line is an EN run | `a long label with markup characters wraps, is escaped in HTML and is drawn once when the block splits`: the composer refuses a 262 mm en/zh pair |
-| M6 | the HTML location is not escaped | `a long label with markup characters wraps, is escaped in HTML and is drawn once when the block splits` |
-| M7 | the location names the room only | both tests |
-
-Each mutant ran alone. Its file was restored and compared by SHA-256. A control rewrite of each file kept its SHA-256, and an identity mutant ran green.
-
-## PR summary
-
-### What
-Each landlord remediation names its room and item in the PDF and the HTML report.
-
-### Why / Intent
-Issue #612: two rooms can hold the same item, so the landlord must see which room a remediation targets.
-
-### How / Behaviour
-`ReportContent` maps each item id to "room · item" in English and Chinese. The PDF draws the label as one wrapped line after the remediation text. The HTML opens each remediation box with it.
-
-### System impact
-Landlord PDF and HTML only. The tenant output, the disclaimer and the semantic fingerprint do not change.
-
-### Security
-Labels reach the HTML through the existing element-text escaping. No new input from outside the app.
-
-### Tests and review
-`RemediationLabelsTest` has 2 tests. Seven mutants each fail a named test.
-
-### Risk
-Low.
-
-### Ownership
-Card T3-REPORT-REMEDIATION-LABELS, issue #612.
-
-### Docs
-None.
