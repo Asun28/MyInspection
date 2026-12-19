@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SNAPSHOT-OVERRIDES
 title: Each room snapshot reads property_item_override once, and its item filter and room plan share that suppression set
-status: todo
+status: merged
 depends_on: []
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/capture/InspectionRepository.kt
@@ -91,60 +91,3 @@ The run meets the issue's cap under both readings, so it needs no owner ruling.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the five classes passes.
-
-## Attempt evidence
-Card run of 2026-12-19 on base b28aee59:
-- RED, test commit b830d010 on the base code: DoD exit 1. Only the 3 tests of SnapshotReadCostTest failed: `expected [[1, 1, 1, 1]] but found [[93, 93, 93, 93]]`, `expected [(1, 92)] but found [(93, 92)]` and `expected [(1, [KITCHEN, BEDROOM, ATTIC])] but found [(5, [KITCHEN, BEDROOM, ATTIC])]`.
-- GREEN, the DoD: exit 0. SnapshotReadCostTest 3/3, InspectionRepositoryTest 65/65, PhotoRunItemsTest 5/5, PhotoPolicyStoreTest 3/3, ItemPhotoBeforeRatingTest 4/4.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | SnapshotReadCostTest `each snapshot entry point reads the overrides once and keeps the repeated room order` | pass; RED found 93 reads each |
-| A2 | SnapshotReadCostTest `a suppression and a restore between calls show in the next snapshot of that property only` | pass |
-| A3 | the A1 test and `undeclared legacy rooms keep the order of their first active item in one read` | pass |
-| A4 | the other four classes of the DoD, 77 tests | pass, test files unchanged |
-| A5 | `loadRoomSnapshots` reads `suppressed` as the first statement of `db.transaction` | reviewer item |
-| A6 | the RED line above | exit 1 on assertions |
-
-The guard sweep reran the 7 mutants below on this base, one at a time. Each failed the tests named in its row, and both files were restored by SHA-256.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | the item filter reads the overrides once per definition again | SnapshotReadCostTest, all 3 tests, for example `expected [[1, 1, 1, 1]] but found [[93, 93, 93, 93]]` |
-| M2 | the room plan reads its own set | SnapshotReadCostTest, all 3 tests, for example `expected [[1, 1, 1, 1]] but found [[2, 2, 2, 2]]` |
-| M3 | the item filter ignores the set | SnapshotReadCostTest `a suppression and a restore between calls show in the next snapshot of that property only`, PhotoRunItemsTest `a suppressed item is not a run item`, InspectionRepositoryTest `suppressing an item after it was recorded removes it from both completeness queries` |
-| M4 | the set is cached per property across calls | SnapshotReadCostTest, the first two tests, and InspectionRepositoryTest `suppressing an item after it was recorded removes it from both completeness queries` |
-| M5 | the test counter matches no override query | SnapshotReadCostTest, all 3 tests, for example `expected [(1, 92)] but found [(0, 92)]` |
-| M6 | the snapshot ignores the room plan and sorts rooms by room key | SnapshotReadCostTest, the first and third tests, and InspectionRepositoryTest `walk progress rooms are ordered by template order, not database natural order` |
-| M7 | the room plan gets an empty set | SnapshotReadCostTest `undeclared legacy rooms keep the order of their first active item in one read`, `expected [(1, [KITCHEN, BEDROOM, ATTIC])] but found [(1, [KITCHEN, ATTIC, BEDROOM])]` |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-## PR summary
-
-### What
-A room snapshot reads the property overrides once.
-
-### Why / Intent
-Issue #607: each progress or completeness snapshot of Routine v2 read the same overrides 93 times.
-
-### How / Behaviour
-`loadRoomSnapshots` reads the suppression set once in its transaction. The item filter and the room plan both use it. Results do not change.
-
-### System impact
-`walkProgress`, `missingPhotos` and `missingNotes` each read the overrides once per call. `photoRunItems` reads them once under `EVERY_RATED_ITEM`. Under `ADVERSE_ONLY` it returns before it loads a snapshot and reads them not at all. No timing on a device is claimed.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`SnapshotReadCostTest` counts the override reads on real SQLite. Four existing classes pass unchanged. Seven mutants each fail a named test.
-
-### Risk
-Low.
-
-### Ownership
-Card T2-CAP2-SNAPSHOT-OVERRIDES, plan `plans/capture-2.md`, issue #607.
-
-### Docs
-None.
