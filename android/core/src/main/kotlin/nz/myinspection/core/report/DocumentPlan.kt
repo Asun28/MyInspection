@@ -84,6 +84,17 @@ data class SummaryItemBlock(
     override val textRuns: List<TextRun>,
 ) : TextBearingBlock
 
+/**
+ * One room status row that the cover left out. The summary section draws these rows, in breakdown order,
+ * before its adverse rows, so the cover and the summary together draw every row once.
+ */
+data class RoomStatusCountBlock(
+    val roomId: String,
+    val status: String,
+    val count: Int,
+    override val textRuns: List<TextRun>,
+) : TextBearingBlock
+
 data class RoomTitleBlock(
     val roomId: String,
     val label: BilingualText,

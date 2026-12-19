@@ -286,6 +286,7 @@ class ReportContentAdapterTest {
         is SectionTitleBlock -> emptyList()
         is StatusDefinitionBlock -> listOf(status) + label.parts() + description.parts()
         is SummaryItemBlock -> listOf(itemId, roomId, status)
+        is RoomStatusCountBlock -> listOf(roomId, status)
         is RoomTitleBlock -> listOf(roomId) + label.parts()
         is ItemRowBlock -> listOfNotNull(itemId, status, note, wearOrDamage) + label.parts()
         is ImageSlotBlock -> listOf(photoId, reference, source)

@@ -76,3 +76,59 @@ A prototype on aae7fc46 changes 122 lines: 11 in `DocumentPlan.kt`, 34 in `Repor
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the six classes passes.
+
+## Attempt evidence
+Run of 2026-12-19 in the card worktree on master 6dac0130.
+- RED (A7): with the new test only (commit 7bd662c0), the DoD exits 1. 87 tests run, 1 fails: `60 rooms, LANDLORD: a row is missing, repeated or out of order`; the drawn rows end at `room-56 · GOOD · 1`.
+- GREEN: the DoD exits 0. 87 of 87 tests pass in the six classes.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `the cover and the summary draw every room status row once, in order` | pass |
+| A2 | the same test, adverse row assertions | pass |
+| A3 | the same test, and the sixty-room and address-length cover tests | pass |
+| A4 | ReportComposerGoldenTest, 9 tests | pass |
+| A5 | ReportComposerLayoutContractTest, ReportContentAdapterTest, ReportSourcePurityTest, PdfRenderProgramBuilderTest | pass |
+| A6 | KDoc of `coverBlock` and of `RoomStatusCountBlock` in the diff | reviewer |
+| A7 | RED run above | exit 1 |
+
+Guard sweep. Each mutant ran alone against ReportComposerPaginationTest, and its file was restored and compared by SHA-256.
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| M1 | the cover returns no left-out rows | `the cover and the summary draw every room status row once, in order` (A1) |
+| M2 | the cover returns one drawn row again | A1 |
+| M3 | a breakdown that fits still repeats its last row | A1, A3 |
+| M4 | the adverse rows precede the left-out rows | A1, A2 |
+| M5 | only the landlord summary gets the rows | A1 |
+| M6 | a left-out row draws no text | A1 |
+| M7 | the cover marker is removed | A3 and `a sixty-room property still has exactly one cover on exactly one page` |
+
+## PR summary
+
+### What
+The PDF summary draws the room status rows that the cover leaves out. The PDF now draws every breakdown row once.
+
+### Why / Intent
+Issue #609: the cover of a 60-room report drew 56 rows and sent the reader to the summary. The summary drew none of the other 4.
+
+### How / Behaviour
+`coverBlock` returns the rows it leaves out. Each row becomes one `RoomStatusCountBlock` before the summary adverse rows, with the cover text.
+
+### System impact
+The report composer and the document plan only. The projection, the HTML renderer, the PDF program builder and the data hash do not change.
+
+### Security
+Not applicable: no new input and no new data in the report.
+
+### Tests and review
+ReportComposerPaginationTest gains one test for 50, 60 and 200 rooms and both audiences. Seven mutants each fail a named test.
+
+### Risk
+Low. A report whose breakdown fits the cover gets the same plan, and the golden test pins it.
+
+### Ownership
+Card T3-REPORT-SUMMARY-OVERFLOW, issue #609.
+
+### Docs
+None.
