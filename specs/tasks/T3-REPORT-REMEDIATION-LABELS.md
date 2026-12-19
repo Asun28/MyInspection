@@ -41,6 +41,7 @@ dod_exit: 0
 dod_assert: RemediationLabelsTest passes. Each landlord remediation draws the room and item of its item id in the PDF and the HTML. Long labels wrap, markup is escaped, and a split block draws the line once. The tenant output does not depend on remediations. The five other classes pass unchanged.
 review_gate: codex {verdict:pass}
 budget: 131
+size_exception: "owner pre-approval 2026-12-13: growth below 200 lines; card PR 148 lines (129 code and tests, 19 run records), recorded after merge 2026-12-19"
 hygiene: R4 mutants, each must fail a named test of RemediationLabelsTest. M1 the PDF draws no location line (A1, A3). M2 the HTML draws no location paragraph (A1, A3). M3 the PDF takes the location by list position (A1, A2). M4 the HTML does so (A1, A2). M5 the location line is an EN run, so a split block refuses it (A3). M6 the HTML location is not escaped (A3). M7 the location names the room only (A1, A3).
 doc_sync: None after merge.
 ---
