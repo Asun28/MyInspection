@@ -58,5 +58,19 @@ class DraftDiscard(private val db: MyInspectionDatabase, private val clock: Cloc
         create().also { if (open?.propertyId == propertyId && hasDraft(propertyId)) open = null }
     }
 
+    /**
+     * Soft-deletes the active photos of each discarded draft whose window has ended, and returns their number. The draft
+     * of the open window keeps its photos. A file goes later, through `OrphanedAssetCleanup`, once no active photo names it.
+     */
+    fun removeEndedDiscardPhotos(): Int = synchronized(lock) {
+        val kept = open?.takeIf { elapsed.nowMs() - openedAt < 5_000 }?.inspectionId
+        val now = clock.nowMs()
+        db.transactionWithResult {
+            db.inspectionQueries.selectDiscardedDrafts().executeAsList().filter { it.id != kept }.sumOf { draft ->
+                activePhotos(db, draft.id).count { db.photoQueries.softDelete(deleted_at = now, id = it.id).value == 1L }
+            }
+        }
+    }
+
     private fun hasDraft(propertyId: String) = db.inspectionQueries.selectDraftByProperty(propertyId).executeAsList().isNotEmpty()
 }
