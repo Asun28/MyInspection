@@ -2,7 +2,7 @@
 id: T2-CAP2-DRAFT-CLEANUP
 title: draftCounts gives the discard dialog its counts, and the photos of a discarded draft are removed only after its Undo window
 status: todo
-depends_on: [T2-CAP2-DRAFT-CREATE]
+depends_on: [T2-CAP2-DRAFT-CREATE, T2-PENDING-SHARED-FILE]
 parallelizable_with: [T2-CAP2-COMPARE-EARLIER, T2-CAP2-DEFAULTS-STORE, T2-CAP2-POLICY-STORE, T2-CAP2-COMPARE-PANES, T2-CAP2-ITEM-PHOTO, T2-CAP2-RUN-ITEMS, T2-CAP2-RUN-SAVE, T2-CAP2-PHOTO-REPLACE]
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/DraftCleanup.kt
