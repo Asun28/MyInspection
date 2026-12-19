@@ -4,6 +4,9 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.lang.management.ManagementFactory
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -117,6 +120,23 @@ class PhotoOrphanCleanupRunnerTest {
         assertEquals(listOf(relPath), report.pending.deleted)
         assertFalse(File(root, relPath).exists())
         assertFalse(File(root, "$relPath.pending").exists())
+    }
+
+    @Test
+    fun `a soft-delete pass that starts between a reuse plan and its row keeps the reused JPEG`() = inTempDir { root ->
+        val report = passDuringReuse(root, marker = false)
+
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, report.decision)
+        assertEquals(emptyList(), report.softDelete.deleted)
+    }
+
+    @Test
+    fun `a pending pass that starts between a reuse plan and its row readopts the reused JPEG`() = inTempDir { root ->
+        val report = passDuringReuse(root, marker = true)
+
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, report.decision)
+        assertEquals(listOf(REUSED), report.pending.readopted)
+        assertFalse(File(root, "$REUSED.pending").exists())
     }
 
     @Test
@@ -362,6 +382,44 @@ class PhotoOrphanCleanupRunnerTest {
         return relPath
     }
 
+    /** Issue 620: photo-b plans a reuse of the JPEG of photo-a, photo-a is removed, and a pass starts before the row. */
+    private fun passDuringReuse(root: File, marker: Boolean): PhotoOrphanCleanupReport {
+        val jpeg = asset(root, REUSED)
+        if (marker) PendingPhotoLease.acquire(jpeg).closeAfter(PendingPhotoLeaseDisposition.RETAIN)
+        insertActive("photo-a", REUSED, hash = "same")
+        val kitchen = DbTestFixtures.insertRoomInstance(database, uuid, inspectionId, roomKey = "KITCHEN")
+        val pass = FutureTask { PhotoOrphanCleanupRunner(database, root, { File(root, it).delete() }, {}).run() }
+        val thread = Thread(pass).apply { isDaemon = true }
+        try {
+            VerifiedAssetWorkflow.encodeStagePublishRecord(
+                target = File(root, "staged.jpg"),
+                input = Unit,
+                encoder = { _, output -> output.write(1) },
+                plan = {
+                    assertEquals(1L, database.photoQueries.softDelete(deleted_at = DbTestFixtures.NOW + 1, id = "photo-a").value)
+                    thread.start()
+                    awaitLockWait(thread)
+                    PhotoIngestPlan.ReuseExistingAsset(REUSED, "hash-same")
+                },
+                shouldPublish = { false },
+                publish = { _, _ -> error("a reuse publishes nothing") },
+                record = { PhotoAssociationRecorder(database).record(it, "photo-b", PhotoTarget(kitchen), PhotoSource.CAMERA, null) { false } },
+            )
+        } finally { thread.join(10_000) }
+        val report = pass.get(0, TimeUnit.SECONDS)
+        assertTrue(jpeg.isFile, "issue 620: no pass may delete a JPEG between a reuse plan and its row")
+        assertEquals(REUSED, database.photoQueries.selectById("photo-b").executeAsOne().rel_path)
+        return report
+    }
+
+    private fun awaitLockWait(pass: Thread) {
+        val deadline = System.nanoTime() + 10_000_000_000
+        while (ManagementFactory.getThreadMXBean().getThreadInfo(pass.id)?.lockInfo?.identityHashCode != System.identityHashCode(PhotoAssetLock.monitor)) {
+            assertTrue(pass.isAlive && System.nanoTime() < deadline, "issue 620: the pass must wait on PhotoAssetLock while a reuse is planned")
+            Thread.sleep(1)
+        }
+    }
+
     private fun insertActive(photoId: String, relPath: String, room: String = roomInstanceId, hash: String = photoId) {
         database.photoQueries.insert(
             id = photoId,
@@ -391,3 +449,5 @@ class PhotoOrphanCleanupRunnerTest {
         }
     }
 }
+
+private const val REUSED = "photos/property/inspection/photo-a.jpg"

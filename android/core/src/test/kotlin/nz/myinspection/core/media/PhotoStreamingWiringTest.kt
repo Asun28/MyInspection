@@ -109,6 +109,16 @@ class PhotoStreamingWiringTest {
         }
     }
 
+    @Test
+    fun `import reads its reuse plan and records the reuse in one hold of the photo asset lock`() {
+        val imported = Files.readString(androidRoot().resolve("app/src/main/kotlin/nz/myinspection/app/media/PhotoImportPipeline.kt"))
+        val hold = imported.substringAfter("PhotoAssetLock.withLock {", "").substringBefore("\n                }")
+
+        assertTrue(hold.contains("activeAssetLookup(propertyId, contentHash)"), "issue 620: import must look up reuse candidates inside the hold")
+        assertTrue(hold.contains("planPhotoAsset("), "issue 620: import must read its reuse plan inside the hold")
+        assertTrue(hold.contains("return recorder.recordLanded(planned,"), "issue 620: import must insert the reuse row inside the hold")
+    }
+
     private fun occurrences(source: String, fragment: String): Int =
         source.windowed(fragment.length, partialWindows = false).count { it == fragment }
 
