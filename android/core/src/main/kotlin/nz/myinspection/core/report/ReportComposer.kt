@@ -36,7 +36,8 @@ class ReportComposer(
         val pages = mutableListOf<MutableList<PlacedBlock>>()
         val paginator = Paginator(pages)
 
-        val (cover, leftOutCounts) = coverBlock(content)
+        val roomLabels = content.rooms.associate { it.id to it.label }
+        val (cover, leftOutCounts) = coverBlock(content, roomLabels)
         paginator.forcePage(listOf(cover))
         paginator.startSection(
             sectionTitle("status-glossary", BilingualText("Status glossary", "评级词表")),
@@ -44,7 +45,8 @@ class ReportComposer(
         )
         paginator.startSection(
             sectionTitle("summary", BilingualText("Summary", "摘要")),
-            leftOutCounts.map(::roomStatusCountBlock) + content.summary.adverseItems.map(::summaryBlock),
+            leftOutCounts.map { roomStatusCountBlock(it, roomLabels.getValue(it.roomId)) } +
+                content.summary.adverseItems.map { summaryBlock(it, content.itemLocations.getValue(it.itemId)) },
         )
 
         if (content.rooms.isNotEmpty()) paginator.newPage()
@@ -149,7 +151,10 @@ class ReportComposer(
      * drawn part is capped and says how many rows it left out. It returns those rows, in breakdown order,
      * for the summary section to draw; [CoverBlock.roomStatusCounts] still carries the whole breakdown.
      */
-    private fun coverBlock(content: ReportContent): Pair<SizedBlock, List<RoomStatusCount>> {
+    private fun coverBlock(
+        content: ReportContent,
+        roomLabels: Map<String, BilingualText>,
+    ): Pair<SizedBlock, List<RoomStatusCount>> {
         val identity = content.identity
         val adverseCount = content.summary.adverseItems.size
         // Pending work is the number of distinct items carrying a remediation, not a second copy of the
@@ -203,7 +208,7 @@ class ReportComposer(
         val lines = head.toMutableList()
         var drawnCounts = 0
         for (count in counts) {
-            val line = roomStatusCountRuns(count, lines.endY())
+            val line = roomStatusCountRuns(count, roomLabels.getValue(count.roomId), lines.endY())
             val reserve = if (drawnCounts + 1 < counts.size) elisionReserve else 0
             if (line.endY() + reserve > budget) break
             lines += line
@@ -233,14 +238,15 @@ class ReportComposer(
         ) to counts.drop(drawnCounts)
     }
 
-    private fun roomStatusCountRuns(count: RoomStatusCount, startY: Int = 0): List<TextRun> {
-        val text = "${count.roomId} · ${count.status} · ${count.count}"
+    /** Draws the room label in both languages, never the room id; the cover and the summary draw the same text. */
+    private fun roomStatusCountRuns(count: RoomStatusCount, label: BilingualText, startY: Int = 0): List<TextRun> {
+        val text = "${label.en} / ${label.zh} · ${count.status} · ${count.count}"
         return runs(text, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, startY)
     }
 
     /** A breakdown row the cover left out, drawn in the summary with the text the cover would have drawn. */
-    private fun roomStatusCountBlock(count: RoomStatusCount): SizedBlock = sized(
-        RoomStatusCountBlock(count.roomId, count.status, count.count, roomStatusCountRuns(count)),
+    private fun roomStatusCountBlock(count: RoomStatusCount, label: BilingualText): SizedBlock = sized(
+        RoomStatusCountBlock(count.roomId, count.status, count.count, roomStatusCountRuns(count, label)),
         0,
     )
 
@@ -260,9 +266,10 @@ class ReportComposer(
         return sized(StatusDefinitionBlock(definition.status, definition.label, definition.description, textRuns), 20)
     }
 
-    private fun summaryBlock(item: ReportContentSummaryItem): SizedBlock {
+    /** Draws the itemLocations label of the adverse item, room and item in both languages, never their ids. */
+    private fun summaryBlock(item: ReportContentSummaryItem, location: BilingualText): SizedBlock {
         val textRuns =
-            runs("${item.roomId} · ${item.itemId} · ${item.status}", TextLanguage.NEUTRAL, TextStyle.BODY, 180)
+            runs("${location.en} / ${location.zh} · ${item.status}", TextLanguage.NEUTRAL, TextStyle.BODY, 180)
         return sized(SummaryItemBlock(item.itemId, item.roomId, item.status, textRuns), 16)
     }
 
