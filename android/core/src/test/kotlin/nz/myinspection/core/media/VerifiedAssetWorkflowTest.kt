@@ -90,6 +90,29 @@ class VerifiedAssetWorkflowTest {
     }
 
     @Test
+    fun `plan through lease close run in the photo asset lock, and staging runs before it`() = inTempDir { directory ->
+        val target = File(directory, "photo.jpg")
+        val events = object : ArrayList<String>() { // Issue 620: each event notes whether the cleanup lock is held.
+            override fun add(element: String) = super.add("$element:${Thread.holdsLock(PhotoAssetLock.monitor)}")
+        }
+
+        VerifiedAssetWorkflow.encodeStagePublishRecordWith(
+            stager = VerificationRecordingStager(events),
+            target = target,
+            input = "asset",
+            encoder = StreamEncoder { value, output -> events += "encode"; output.write(value.toByteArray(Charsets.US_ASCII)) },
+            plan = { events += "plan"; "new" },
+            shouldPublish = { events += "shouldPublish"; true },
+            publicationLease = { events += "lease"; RecordingPublicationLease(events) },
+            publish = { staged, _ -> events += "publish"; Files.move(staged.file.toPath(), target.toPath()) },
+            record = { events += "record"; "recorded" },
+        )
+
+        val held = listOf("plan", "shouldPublish", "lease", "publish", "record", "finish:recorded", "close")
+        assertEquals(listOf("stage:false", "encode:false", "verify:false") + held.map { "$it:true" }, events)
+    }
+
+    @Test
     fun `lease close failure is suppressed beneath the publish failure`() = inTempDir { directory ->
         val primary = IllegalStateException("publish failed")
         val closeFailure = IllegalStateException("lease close failed")

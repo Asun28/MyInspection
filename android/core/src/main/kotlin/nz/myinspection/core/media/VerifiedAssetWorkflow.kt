@@ -62,7 +62,7 @@ object VerifiedAssetWorkflow {
         record: (Plan) -> Result,
     ): Result {
         val staged = stager.stage(target) { output -> encoder.encodeInto(input, output) }
-        return stager.useAndDiscard(staged) {
+        return stager.useAndDiscard(staged) { PhotoAssetLock.withLock {
             val planned = plan(staged)
             val shouldPublishAsset = shouldPublish(planned)
             val lease = if (shouldPublishAsset) publicationLease(planned) else null
@@ -97,7 +97,7 @@ object VerifiedAssetWorkflow {
                     }
                 }
             }
-        }
+        } }
     }
 
 }

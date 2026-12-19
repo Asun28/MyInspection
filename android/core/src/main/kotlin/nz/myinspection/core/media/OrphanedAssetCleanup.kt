@@ -51,13 +51,14 @@ class OrphanedAssetCleanup(private val db: MyInspectionDatabase, private val del
      * 既有 rel_path 挂上新的活跃关联（`PhotoIngest` 的 ReuseExistingAsset 分支），若那条路径正好在本批
      * 快照里，按快照删下去就是删掉一份**刚刚被重新引用**的证据。逐条重查而不是重算整批：判定与删除之间
      * 只隔一次查询，窗口最小；清理批量本就不大（孤儿是少数），这点重复查询换的是证据不丢。
+     * Each recheck and its delete run in one hold of [PhotoAssetLock], so the file of a planned reuse stays (issue #620).
      */
     fun run(): CleanupResult {
         val deleted = mutableListOf<String>()
         val failed = mutableListOf<FailedDeletion>()
         val rejected = mutableListOf<String>()
         val readopted = mutableListOf<String>()
-        for (relPath in pendingDeletions()) {
+        for (relPath in pendingDeletions()) PhotoAssetLock.withLock {
             if (!MediaPaths.isPhotoRelPathShape(relPath)) {
                 rejected += relPath
                 continue

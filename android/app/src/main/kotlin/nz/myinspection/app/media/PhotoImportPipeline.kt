@@ -13,6 +13,7 @@ import nz.myinspection.app.platform.SafeLogOperation
 import nz.myinspection.app.platform.SafeLogReason
 import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.media.ImportBounds
+import nz.myinspection.core.media.PhotoAssetLock
 import nz.myinspection.core.media.PhotoAssociationRecorder
 import nz.myinspection.core.media.PhotoIngestPlan
 import nz.myinspection.core.media.PhotoQualityProfileSource
@@ -61,7 +62,13 @@ object PhotoImportPipeline {
             try {
                 val contentHash = copySourceAndHash(sourceStream, tempDir, scratchRelPath)
                 val exifTimeMs = PhotoExifReader.readExifTimeMs(tempFile)
-                val plan = planPhotoAsset(mediaRoot, propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash))
+                val plan = PhotoAssetLock.withLock {
+                    val planned = planPhotoAsset(mediaRoot, propertyId, inspectionId, photoId, contentHash, activeAssetLookup(propertyId, contentHash))
+                    if (planned is PhotoIngestPlan.ReuseExistingAsset) {
+                        return recorder.recordLanded(planned, photoId, target, PhotoSource.IMPORTED, exifTimeMs, mediaRoot)
+                    }
+                    planned
+                }
 
                 if (plan is PhotoIngestPlan.WriteNewAsset) {
                     val newAssetPlan = plan
@@ -121,7 +128,7 @@ object PhotoImportPipeline {
                         decoded?.recycle()
                     }
                 }
-                return recorder.recordLanded(plan, photoId, target, PhotoSource.IMPORTED, exifTimeMs, mediaRoot)
+                error("a reuse plan returns inside the photo asset lock")
             } catch (failure: Throwable) {
                 scratchPrimary = failure
                 throw failure

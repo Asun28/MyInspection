@@ -98,7 +98,7 @@ class PendingPhotoAssetCleanup private constructor(
         val rejected = mutableListOf<String>()
         val readopted = mutableListOf<String>()
 
-        for (candidate in pendingCandidates()) {
+        for (candidate in pendingCandidates()) PhotoAssetLock.withLock {
             if (!MediaPaths.isPhotoRelPathShape(candidate.relPath) || !isWithinMediaRoot(candidate.marker)) {
                 rejected += candidate.markerRelPath
                 continue
