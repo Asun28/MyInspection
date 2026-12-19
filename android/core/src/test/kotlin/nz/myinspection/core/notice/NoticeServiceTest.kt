@@ -215,10 +215,87 @@ class NoticeServiceTest {
         )
     }
 
-    private fun service(): NoticeService = NoticeService(
+    @Test
+    fun `a block for short notice alone suggests the next day at the same local time`() {
+        // Break caught: no suggestion, or one that the same check refuses when the user generates again.
+        shortNotice()
+        val blocked = blocked()
+        assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT), blocked.reasonKeys)
+        val text = noticeSuggestionText(blocked, zone)
+        assertEquals("Entered inspection time: 21 Aug 2026, 10:00. First available date at the same time in the next 7 days: 22 Aug 2026, 10:00.", text?.english)
+        assertEquals("已填巡检时间：2026年8月21日 10:00。未来 7 天同一时刻的首个可选日期：2026年8月22日 10:00。", text?.chinese)
+        assertAdopted(local(8, 22, 10))
+    }
+
+    @Test
+    fun `the suggestion keeps the local time across the daylight saving change`() {
+        // Break caught: adding 24 hours, which reads 11:00 after the clocks go forward on 27 Sep.
+        shortNotice(local(9, 26, 10))
+        assertAdopted(local(9, 27, 10))
+    }
+
+    @Test
+    fun `a suggestion follows the current history and generation checks it again`() {
+        // Break caught: a candidate judged by notice length alone, or a suggestion trusted after the history changed.
+        shortNotice()
+        assertEquals(local(8, 22, 10), blocked().suggestedAt)
+        addRoutine(local(9, 18, 12)) // 28 days after 21 Aug passes; 28 days after 22 to 28 Aug does not.
+        assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT) to null, blocked().let { it.reasonKeys to it.suggestedAt })
+        reschedule(local(8, 22, 10))
+        assertEquals(listOf(ComplianceReasonKey.FREQUENCY_LIMIT), blocked().reasonKeys)
+    }
+
+    @Test
+    fun `no passing day within seven days gives no suggestion`() {
+        // Break caught: a search past the seventh day, which finds 29 Aug at exactly 48 hours.
+        clockMs = scheduledAt.plus(Duration.ofDays(6)).toEpochMilli()
+        val blocked = blocked()
+        assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT), blocked.reasonKeys)
+        assertNull(blocked.suggestedAt)
+        assertNull(noticeSuggestionText(blocked, zone))
+    }
+
+    @Test
+    fun `a block with a second reason gives no suggestion`() {
+        // Break caught: a suggestion while short notice is not the only reason; 22 Aug would pass.
+        addRoutine(local(7, 25, 10))
+        shortNotice()
+        val blocked = blocked()
+        assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT, ComplianceReasonKey.FREQUENCY_LIMIT), blocked.reasonKeys)
+        assertNull(blocked.suggestedAt)
+    }
+
+    @Test
+    fun `a local time that the daylight saving change skips is not suggested on that day`() {
+        // Break caught: suggesting 03:30 on 27 Sep, where 02:30 does not exist, or trying the next day only.
+        shortNotice(local(9, 26, 2, 30))
+        assertAdopted(local(9, 28, 2, 30), ComplianceTestFixtures.configJson(windowStart = "00:00"))
+    }
+
+    private fun local(month: Int, day: Int, hour: Int, minute: Int = 0) = ZonedDateTime.of(2026, month, day, hour, minute, 0, 0, zone).toInstant()
+    private fun reschedule(at: Instant) = driver.execute(null, "UPDATE inspection SET scheduled_at = ${at.toEpochMilli()} WHERE id = '$inspectionId'", 0)
+    private fun shortNotice(at: Instant = scheduledAt) = reschedule(at).also { clockMs = at.minus(Duration.ofHours(40)).toEpochMilli() }
+    private fun addRoutine(at: Instant) = db.inspectionQueries.selectById(inspectionId).executeAsOne().let {
+        db.inspectionQueries.insert(uuid.next(), "ROUTINE", it.property_id, null, it.template_version_id, at.toEpochMilli(),
+            null, null, "DRAFT", null, null, clockMs, clockMs)
+    }
+    private fun blocked(config: String = ComplianceTestFixtures.configJson()): NoticeGeneration.Blocked {
+        val before = db.inspectionQueries.selectById(inspectionId).executeAsOne()
+        return assertIs<NoticeGeneration.Blocked>(service(config).generate(request())).also {
+            assertTrue(db.noticeQueries.selectByInspection(inspectionId).executeAsList().isEmpty())
+            assertEquals(before, db.inspectionQueries.selectById(inspectionId).executeAsOne())
+        }
+    }
+    private fun assertAdopted(at: Instant, config: String = ComplianceTestFixtures.configJson()) {
+        assertEquals(at, blocked(config).suggestedAt)
+        reschedule(at)
+        assertEquals(at, assertIs<NoticeGeneration.Created>(service(config).generate(request())).notice.scheduledAt)
+    }
+
+    private fun service(config: String = ComplianceTestFixtures.configJson()): NoticeService = NoticeService(
         database = db,
         compliance = ComplianceEngine(
-            ComplianceConfigLoader.load(ComplianceTestFixtures.configJson().encodeToByteArray()).config,
+            ComplianceConfigLoader.load(config.encodeToByteArray()).config,
         ),
         uuid = uuid,
         clock = ClockMs { clockMs },
