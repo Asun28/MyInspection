@@ -80,6 +80,7 @@ class ComparePanesTest {
     @Test fun `a room photo and a ROOM_PANORAMA item show the first room photo by time then id, not an earlier item photo`() {
         assertEquals(ready("room-1"), panes().pane(kitchen, null, earlier))
         assertEquals(ready("room-1"), panes().pane(kitchen, "KIT-ROOM-01", earlier))
+        assertEquals(EarlierPane(PaneOutcome.NO_PHOTO, null, null), panes().pane(bed2, null, earlier))
     }
 
     @Test fun `an item pairs by room instance and stable id, a pending photo counts, no photo reads NO_PHOTO, and no item reads NO_MATCH`() {

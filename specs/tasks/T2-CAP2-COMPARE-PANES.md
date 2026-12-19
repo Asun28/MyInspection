@@ -85,6 +85,43 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 C6 survived the first revision of the test, which had no pending item photo. The first revision also read NO_MATCH for an earlier pending photo; C5 and C7 guard that branch. C8 survived the second revision, because the active-photo index on room and content hash listed room-1 first. The final test gives room-1b the lower hash. C8 ran on the final test; the other mutants ran on the test before it.
 Each mutant ran alone on the stack of all fourteen prototypes, and its file was restored and compared by SHA-256.
 
+Run of 2026-12-19 on base aae7fc46.
+- The earlier inspection stays a draft, because the photo insert queries refuse a finalized inspection. `pane` does not read the finalized state.
+- RED A5, test only on the base (commit 5d4b1db6): the DoD exits 1 in 52 s, `Unresolved reference 'ComparePanes'` in `:core:compileTestKotlin`.
+- Behavioural RED: the test with a stub `pane` that always returns NO_MATCH. The DoD exits 1 in 63 s, and all 4 tests fail on an assertion, for example `expected [EarlierPane(outcome=READY, photoId=room-1, relPath=photos/room-1.jpg)] but found [EarlierPane(outcome=NO_MATCH, photoId=null, ...`.
+- GREEN: the DoD exits 0 in 22 s. ComparePanesTest 4/4.
+- After GREEN, the A1 test got one assertion: the room pane of the second bedroom reads NO_PHOTO, because its only photo names an item row. It kills C12.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a room photo and a ROOM_PANORAMA item show the first room photo by time then id, not an earlier item photo` | pass |
+| A2 | `an item pairs by room instance and stable id, a pending photo counts, no photo reads NO_PHOTO, and no item reads NO_MATCH` | pass |
+| A3 | `a removed earlier room reads NO_MATCH` | pass |
+| A4 | `an archived or restoring photo reads ARCHIVED, and an unreadable or failing read reads FAILED` | pass |
+| A5 | the DoD on the base with the new test only | exit 1, compile error above |
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| C0 | control, no change | none, exit 0, 4/4 |
+| C1 | the newest photo is shown | A1, A4 |
+| C2 | a ROOM_PANORAMA item looks for an item photo | A1 |
+| C3 | RESTORING reads READY | A4 |
+| C4 | an unreadable photo reads READY | A4 |
+| C5 | a missing item reads NO_PHOTO | A2 |
+| C6 | a room pane includes pending item photos | A1, A4 |
+| C7 | a pending photo is ignored | A2 |
+| C8 | no id tie-break | A1, A4 |
+| C9 | the instance number is ignored | A2, A3, A4 |
+| C10 | a throwing read reads READY | A4 |
+| C11 | a photo that names only the item row is ignored | A2, A3, A4 |
+| C12 | a room pane includes photos that name an item row | A1 |
+| C13 | an item takes the photo of any stable id | A2 |
+| C14 | every item defined in the template counts as ROOM_PANORAMA | A2, A3, A4 |
+| C15 | any ROOM_PANORAMA item of the template makes every item a room target | A2, A3, A4 |
+| C16 | ARCHIVED reads READY | A4 |
+
+Each mutant ran alone through the DoD on the final test file, and each compiled. The production file was restored after each mutant, and its SHA-256 matched the original.
+
 ## PR summary
 
 ### What
@@ -94,7 +131,7 @@ The pairing and the outcome of each earlier compare pane.
 U3 of `plans/capture-2.md`: compare earlier photos of the same room or item, paired by core.
 
 ### How / Behaviour
-Pair the room by key and instance, the item also by stable id; pick the first photo; read its local state and readability.
+Pair the room by key and instance, and the item also by stable id. Pick the first photo by time, then id. Read its local state, then ask the port if it is readable.
 
 ### System impact
 No caller yet; wave 2b connects `compare-panes`.
@@ -103,7 +140,7 @@ No caller yet; wave 2b connects `compare-panes`.
 Not applicable: no new input from outside the app. The port returns a boolean and no bytes.
 
 ### Tests and review
-`ComparePanesTest` has 3 tests on real SQLite. Ten mutants each fail a named test.
+`ComparePanesTest` has 4 tests on real SQLite. Each of 16 mutants fails a named test.
 
 ### Risk
 Low.
