@@ -263,8 +263,9 @@ class InspectionRepository(
             val allowed = Json.decodeFromString(STATUSES, def.allowed_statuses)
             require(status in allowed) { "status '$status' not allowed for '$stableId' (allowed: $allowed)" }
 
-            val existing = db.inspectionItemQueries.selectByInspection(inspectionId).executeAsList()
-                .find { it.room_instance_id == roomInstanceId && it.stable_id == stableId }
+            // Point read on the active unique index (issue #606): at most the one row this write updates.
+            val existing = db.inspectionItemQueries.selectActiveByRoomAndStableId(inspectionId, roomInstanceId, stableId)
+                .executeAsOneOrNull()
 
             val affected = if (existing != null) {
                 val statusAffected = db.inspectionItemQueries.updateStatusIfDraft(
