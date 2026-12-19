@@ -1,7 +1,7 @@
 ---
 id: T2-RESTORED-ITEM-DRAFT-LOOKUP
 title: Restoring a suppressed item reads only the active drafts of its own property, so other inspections add no rows to the restore
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -87,29 +87,3 @@ IF the card PR exceeds 90 added plus deleted lines across all files, THEN the la
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
-## PR summary
-### What
-Restoring a suppressed item reads only the active drafts of its own property. Issue #634.
-### Why / Intent
-The restore read every active inspection and filtered it in Kotlin. So its read grew with the whole inspection table.
-### How / Behaviour
-`ensureRoomInstancesForRestoredItem` reads the existing query `selectDraftByProperty`. The per-draft body and the transaction do not change.
-### System impact
-Only `InspectionRepository` changes. No query, schema, index or dependency changes.
-### Security
-No new input, storage or permission.
-### Tests and review
-New `RestoredItemLookupCostTest` counts the inspection rows of the restore with 0 and 999 other rows. R3 reviews the candidate.
-### Risk
-Low. The new read orders drafts by date, and each draft gets its rooms from its own reads.
-### Ownership
-Capture repository, core module.
-### Docs
-Not applicable.
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1-A3 | DoD on the GREEN candidate: 3 classes, 69 tests | exit 0, 0 failures |
-| A4 | Diff of `InspectionRepository.kt`: one read hunk only | reviewer |
-| A5 | DoD on RED commit 825c9694 (test only) | exit 1; A1 assertion: rows read [4] and [1006], expected [2] |
-| Guards | Mutants M1-M6 of the hygiene line, M0 identity control | M0 exit 0; M1-M6 exit 1, each failing RestoredItemLookupCostTest; M2-M4 also fail InspectionRepositoryTest |
