@@ -76,6 +76,34 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+### Run of 2026-12-19 (attempt 1, base origin/master aae7fc46)
+- RED, test only (commit 401f4629): the DoD exits 1. Gradle reports `Unresolved reference 'photoRunItems'` and `Unresolved reference 'PhotoRunItem'` in `PhotoRunItemsTest.kt`.
+- Behavioural RED: `PhotoRun.kt` as delivered and a stub `photoRunItems` that returns `emptyList()`, with no change to `itemPhotoCounts`. The DoD exits 1 with `69 tests completed, 3 failed`. A1 fails with `expected [[PhotoRunItem(stableId=KIT-BENCH-01, rated=false), PhotoRunItem(stableId=KIT-SINK-01, rated=false), PhotoRunItem(stableId=KIT-TAP-01, rated=false)]] but found [[]]`. A2 fails with `expected [[PhotoRunItem(stableId=KIT-TAP-01, rated=true)]] but found [[]]`. A3 fails with `expected [[KIT-BENCH-01, KIT-TAP-01]] but found [[]]`.
+- GREEN: the DoD exits 0. PhotoRunItemsTest 5/5, InspectionRepositoryTest 65/65, no skipped test.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | PhotoRunItemsTest, `the run lists the unrated items in template order and leaves out the panorama item` | pass |
+| A2 | PhotoRunItemsTest, `a pending item photo and a not applicable rating take items out of the run, a rated item stays` | pass |
+| A3 | PhotoRunItemsTest, `a suppressed item is not a run item` | pass |
+| A4 | PhotoRunItemsTest, `an ADVERSE_ONLY inspection has no run items` | pass |
+| A5 | InspectionRepositoryTest in the same Gradle run, 65 tests | pass |
+| A6 | The two RED runs above | exit 1 each |
+
+The design note "a room that is not in the inspection gives an empty list" has the test `a room that is not in the inspection has no run items`.
+
+Guard sweep. Each mutant ran alone with the DoD. The file was restored and its SHA-256 matched the GREEN file.
+
+| Guard | Loosened form | Failing test |
+| --- | --- | --- |
+| Policy gate | the `EVERY_RATED_ITEM` check removed | `an ADVERSE_ONLY inspection has no run items` |
+| Panorama filter | `ROOM_PANORAMA` items enter | A1, A2 and A3 tests |
+| Photo filter | a photographed item stays | A2 test |
+| Not applicable filter | a `NOT_APPLICABLE` item stays | A2 test |
+| Pending photo count | `?: p.item_stable_id` removed | A2 test |
+| Rated flag | always `false` | A2 test |
+| Unknown room | `first` in place of `find ... ?: return emptyList()` | `a room that is not in the inspection has no run items` |
+
 ## PR summary
 
 ### What
@@ -94,7 +122,7 @@ No caller yet; wave 2b connects the camera. Capture photo counts now include pen
 Not applicable: no new input from outside the app.
 
 ### Tests and review
-`PhotoRunItemsTest` has 3 tests on real SQLite. Five mutants each fail a named test.
+`PhotoRunItemsTest` has 5 tests on real SQLite. Seven guard mutants each fail a named test. `InspectionRepositoryTest` passes unchanged.
 
 ### Risk
 Low.

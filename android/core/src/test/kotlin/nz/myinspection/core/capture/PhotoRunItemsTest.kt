@@ -80,5 +80,10 @@ class PhotoRunItemsTest {
         assertEquals(emptyList(), run())
     }
 
+    @Test fun `a room that is not in the inspection has no run items`() {
+        start(ItemPhotoPolicy.EVERY_RATED_ITEM)
+        assertEquals(emptyList(), repo.photoRunItems(created.inspectionId, "no-such-room"))
+    }
+
     private companion object { const val NOW = CaptureTestFixtures.NOW }
 }
