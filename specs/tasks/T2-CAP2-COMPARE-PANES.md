@@ -123,6 +123,8 @@ Run of 2026-12-19 on base aae7fc46.
 
 Each mutant ran alone through the DoD on the final test file, and each compiled. The production file was restored after each mutant, and its SHA-256 matched the original.
 
+Attempt 1 passed R3 decision 1. CI run 50432431477 of PR 619 was cancelled at the 20-minute job limit. The step `Gradle online build` stopped producing output after `:core:build`, before `:app:packageRelease` finished. The owner's continuation returned the run to BUILD. Attempt 2 merges master 17377d9d, which changes only card files, and keeps the code and tests of attempt 1.
+
 ## PR summary
 
 ### What
