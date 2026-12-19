@@ -8,29 +8,30 @@ import kotlin.test.*
 
 /** Issue #611: the missing evidence of a draft, one target per item in walk order, from one snapshot. */
 class MissingEvidenceTest {
-    private val conn = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MyInspectionDatabase.Schema.create(it) }
-    private var queries = 0
-    private val db = MyInspectionDatabase(object : SqlDriver by conn {
-        override fun <R> executeQuery(identifier: Int?, sql: String, mapper: (SqlCursor) -> QueryResult<R>, parameters: Int,
-            binders: (SqlPreparedStatement.() -> Unit)?) = conn.executeQuery(identifier, sql, mapper, parameters, binders).also { queries++ }
-    })
     private val uuid = Uuid7Generator()
-    private val repo = InspectionRepository(db, uuid, ClockMs { CaptureTestFixtures.NOW })
-    private val property = DbTestFixtures.insertProperty(db, uuid)
-    private val template = CaptureTestFixtures.insertRoutineTemplate(db, uuid)
+    private var queries = 0
+    private lateinit var conn: JdbcSqliteDriver
+    private lateinit var db: MyInspectionDatabase
+    private lateinit var repo: InspectionRepository
+    private lateinit var property: String
+    private lateinit var template: String
 
+    @BeforeTest fun setUp() {
+        conn = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MyInspectionDatabase.Schema.create(it) }
+        db = MyInspectionDatabase(object : SqlDriver by conn {
+            override fun <R> executeQuery(identifier: Int?, sql: String, mapper: (SqlCursor) -> QueryResult<R>, parameters: Int,
+                binders: (SqlPreparedStatement.() -> Unit)?) = conn.executeQuery(identifier, sql, mapper, parameters, binders).also { queries++ }
+        })
+        repo = InspectionRepository(db, uuid, ClockMs { CaptureTestFixtures.NOW })
+        property = DbTestFixtures.insertProperty(db, uuid)
+        template = CaptureTestFixtures.insertRoutineTemplate(db, uuid)
+    }
     @AfterTest fun tearDown() = conn.close()
 
-    private fun draft(policy: ItemPhotoPolicy) =
-        repo.createInspection("ROUTINE", property, null, template, CaptureTestFixtures.NOW, photoPolicy = policy)
-
-    private fun CreatedInspection.rate(room: String, id: String, status: String, note: String? = null) =
-        repo.setItemStatus(inspectionId, room, id, status, note)
-
-    /** A room photo, or with [stableId] a photo linked to that item row. */
-    private fun CreatedInspection.photo(room: String, stableId: String? = null) = CaptureTestFixtures.insertRoomPhoto(
-        db, uuid, room, stableId?.let { db.inspectionItemQueries.selectActiveByRoomAndStableId(inspectionId, room, it).executeAsOne().id },
-    )
+    private fun draft(policy: ItemPhotoPolicy) = repo.createInspection("ROUTINE", property, null, template, CaptureTestFixtures.NOW, photoPolicy = policy)
+    private fun CreatedInspection.rate(room: String, id: String, status: String, note: String? = null) = repo.setItemStatus(inspectionId, room, id, status, note)
+    private fun CreatedInspection.photo(room: String, stableId: String? = null) = CaptureTestFixtures.insertRoomPhoto(db, uuid, room,
+        stableId?.let { db.inspectionItemQueries.selectActiveByRoomAndStableId(inspectionId, room, it).executeAsOne().id })
 
     private fun CreatedInspection.targets() = repo.missingEvidence(inspectionId).targets.map { Triple(it.roomInstanceId, it.stableId, it.gaps) }
 
