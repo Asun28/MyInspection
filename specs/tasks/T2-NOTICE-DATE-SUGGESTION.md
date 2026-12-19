@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-DATE-SUGGESTION
 title: A notice blocked only for short notice names the first date of the next 7 days that passes the same check at the same local time
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -82,65 +82,3 @@ About 15 added lines is a planning estimate; the actual whole-PR diff determines
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, every test of NoticeServiceTest passes, and `:app:compileDebugKotlin` succeeds.
-
-## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master 6dac0130. The notice files are unchanged since aae7fc46.
-- RED, tests only: the DoD exits 1 in 69 s. `compileTestKotlin` fails on the unresolved `requestedAt`, `suggestedAt` and `noticeSuggestionText`.
-- GREEN, core only: the DoD without `:app:compileDebugKotlin` exits 0 in 39 s, 13 of 13 NoticeServiceTest tests pass.
-- DoD: the `dod_command` exits 0 in 17 s, 13 of 13 tests pass, and `:app:compileDebugKotlin` succeeds. It rebuilt `NoticeScreensKt` after the UI change.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | `NOTICE_TOO_SHORT in reasonKeys` opens the search | `a block with a second reason gives no suggestion` |
-| M2 | a candidate passes on 48 h of notice alone | `a suggestion follows the current history and generation checks it again` |
-| M3 | `plusHours(24 * it)` in place of `plusDays(it)` | `the suggestion keeps the local time across the daylight saving change` and the gap test |
-| M4 | the search runs to day 8 | `no passing day within seven days gives no suggestion` |
-| M5 | the search tries day 1 only | `a local time that the daylight saving change skips is not suggested on that day` |
-| M6 | the local-time filter keeps every day | the gap test |
-| M7 | `requestedAt` is the generation time | `a block for short notice alone suggests the next day at the same local time` |
-| M8 | the copy falls back to `requestedAt` without a suggestion | `no passing day within seven days gives no suggestion` |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-Lane run of 2026-12-19 on 83fc58ce, RED tests in commit 8d8351f7. The 8 mutants above ran again on the candidate, and each failed the same tests.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | `a block for short notice alone suggests the next day at the same local time` | Pass. RED on stubs: the copy is null. |
-| A2 | `the suggestion keeps the local time across the daylight saving change` | Pass. RED on stubs: suggestedAt is null. |
-| A3 | `a suggestion follows the current history and generation checks it again` | Pass. RED on stubs: suggestedAt is null. |
-| A4 | `no passing day within seven days gives no suggestion`, `a block with a second reason gives no suggestion` | Pass. M1, M4 and M8 fail them. |
-| A5 | `a local time that the daylight saving change skips is not suggested on that day` | Pass. RED on stubs: suggestedAt is null. |
-| A6 | `dod_command` | Exit 0 in 24 s: 13 of 13 NoticeServiceTest tests pass, and `:app:compileDebugKotlin` succeeds. |
-| A7 | `ComplianceResult` in the `NoticeScreens.kt` diff | Reviewer-verified. |
-| A8 | `dod_command` on 8d8351f7 | Exit 1: `compileTestKotlin` fails on the unresolved `suggestedAt` and `noticeSuggestionText`. With uncommitted stubs: exit 1, 4 of 13 tests fail on assertions. |
-
-## PR summary
-
-### What
-A notice blocked only for short notice names the first date of the next 7 days that passes the same check at the same local time.
-
-### Why / Intent
-Issue #613: the user had to try one date after another.
-
-### How / Behaviour
-`generate` tries the next 7 local days at the same local time, with the same check and history, and stops at the first pass.
-The block carries the entered time and the suggestion. The notice screen can show the copy while blocked.
-
-### System impact
-`NoticeService.generate` and the notice copy in core, and `NoticeComposeUi` in the app. No stored data, rule or engine changes.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`NoticeServiceTest` gains 6 tests on real SQLite, and every blocked generate in them leaves the inspection row unchanged. Eight mutants each fail a named test.
-
-### Risk
-Low. A blocked generate still writes nothing, and the user must generate again to use a suggestion.
-
-### Ownership
-Card T2-NOTICE-DATE-SUGGESTION, issue #613.
-
-### Docs
-None.
