@@ -32,6 +32,8 @@ class ReportHtmlRenderer(
 ) {
     fun render(content: ReportContent): String = Document(content).build()
 
+    fun renderTo(content: ReportContent, out: Appendable) { out.append(render(content)) }
+
     private inner class Document(private val content: ReportContent) {
         private val out = StringBuilder()
         private val roomLabels = content.rooms.associate { it.id to it.label }
