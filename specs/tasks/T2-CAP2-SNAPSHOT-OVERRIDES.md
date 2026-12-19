@@ -93,9 +93,20 @@ The run meets the issue's cap under both readings, so it needs no owner ruling.
 - Assertion: the Gradle run ends with exit code 0, and every test of the five classes passes.
 
 ## Attempt evidence
-Prototype of 2026-12-19 in a scratch worktree on origin/master 4e95091c:
-- RED, test only: exit 1 in 20 s. 80 tests ran and only the 3 of SnapshotReadCostTest failed, for example `expected [[1, 1, 1, 1]] but found [[93, 93, 93, 93]]`.
-- GREEN, the DoD on the prototype: exit 0 in 22 s. SnapshotReadCostTest 3/3, InspectionRepositoryTest 65/65, PhotoRunItemsTest 5/5, PhotoPolicyStoreTest 3/3, ItemPhotoBeforeRatingTest 4/4.
+Card run of 2026-12-19 on base b28aee59:
+- RED, test commit b830d010 on the base code: DoD exit 1. Only the 3 tests of SnapshotReadCostTest failed: `expected [[1, 1, 1, 1]] but found [[93, 93, 93, 93]]`, `expected [(1, 92)] but found [(93, 92)]` and `expected [(1, [KITCHEN, BEDROOM, ATTIC])] but found [(5, [KITCHEN, BEDROOM, ATTIC])]`.
+- GREEN, the DoD: exit 0. SnapshotReadCostTest 3/3, InspectionRepositoryTest 65/65, PhotoRunItemsTest 5/5, PhotoPolicyStoreTest 3/3, ItemPhotoBeforeRatingTest 4/4.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | SnapshotReadCostTest `each snapshot entry point reads the overrides once and keeps the repeated room order` | pass; RED found 93 reads each |
+| A2 | SnapshotReadCostTest `a suppression and a restore between calls show in the next snapshot of that property only` | pass |
+| A3 | the A1 test and `undeclared legacy rooms keep the order of their first active item in one read` | pass |
+| A4 | the other four classes of the DoD, 77 tests | pass, test files unchanged |
+| A5 | `loadRoomSnapshots` reads `suppressed` as the first statement of `db.transaction` | reviewer item |
+| A6 | the RED line above | exit 1 on assertions |
+
+The guard sweep reran the 7 mutants below on this base, one at a time. Each failed the tests named in its row, and both files were restored by SHA-256.
 
 | Mutant | Change | Failing test |
 | --- | --- | --- |

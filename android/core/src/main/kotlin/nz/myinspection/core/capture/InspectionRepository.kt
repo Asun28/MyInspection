@@ -495,10 +495,10 @@ class InspectionRepository(
             .map { it.stable_id }
             .toSet()
 
-    /** 该模板版本的项定义，排除本物业当前被抑制的（「完备性查询天然不含被抑制项」，卡片正文）。 */
-    private fun activeCheckItemDefs(propertyId: String, templateVersionId: String) =
+    /** 该模板版本的项定义，排除 [suppressed] 中本物业当前被抑制的项（「完备性查询天然不含被抑制项」，卡片正文）。 */
+    private fun activeCheckItemDefs(templateVersionId: String, suppressed: Set<String>) =
         db.checkItemDefQueries.selectByTemplateVersion(templateVersionId).executeAsList()
-            .filterNot { it.stable_id in suppressedStableIds(propertyId) }
+            .filterNot { it.stable_id in suppressed }
 
     /**
      * 该 stable_id 是否曾出现在**任意**模板版本的项定义里。跨模板校验而非绑定某一版本——物业没有
@@ -523,12 +523,14 @@ class InspectionRepository(
     private fun loadRoomSnapshots(inspection: Inspection): List<RoomSnapshot> {
         var snapshots: List<RoomSnapshot> = emptyList()
         db.transaction {
-            val defsByRoom = activeCheckItemDefs(inspection.property_id, inspection.template_version_id)
+            // One override read per snapshot (issue #607): the item filter and the room plan share this set.
+            val suppressed = suppressedStableIds(inspection.property_id)
+            val defsByRoom = activeCheckItemDefs(inspection.template_version_id, suppressed)
                 .groupBy { it.room }
             val plannedOrder = db.planRoomInstances(
                 inspection.property_id,
                 inspection.template_version_id,
-                suppressedStableIds(inspection.property_id),
+                suppressed,
             ).mapIndexed { index, room -> (room.roomKey to room.instanceNo) to index }.toMap()
             val roomInstances = db.roomInstanceQueries.selectByInspection(inspection.id).executeAsList()
                 .sortedWith(
