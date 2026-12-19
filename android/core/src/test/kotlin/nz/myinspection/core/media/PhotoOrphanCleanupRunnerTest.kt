@@ -20,6 +20,7 @@ class PhotoOrphanCleanupRunnerTest {
     private lateinit var database: MyInspectionDatabase
     private lateinit var uuid: Uuid7Generator
     private lateinit var roomInstanceId: String
+    private lateinit var inspectionId: String
 
     @BeforeTest
     fun setUp() {
@@ -29,7 +30,7 @@ class PhotoOrphanCleanupRunnerTest {
         uuid = Uuid7Generator()
         val propertyId = DbTestFixtures.insertProperty(database, uuid)
         val templateId = DbTestFixtures.insertTemplateVersion(database, uuid)
-        val inspectionId = DbTestFixtures.insertDraftInspection(database, uuid, propertyId, templateId)
+        inspectionId = DbTestFixtures.insertDraftInspection(database, uuid, propertyId, templateId)
         roomInstanceId = DbTestFixtures.insertRoomInstance(database, uuid, inspectionId)
     }
 
@@ -53,6 +54,69 @@ class PhotoOrphanCleanupRunnerTest {
         assertEquals(CleanupResult(emptyList(), emptyList(), emptyList()), report.softDelete)
         assertTrue(asset.isFile, "an active exact DB row adopts the JPEG instead of deleting it")
         assertFalse(File(asset.parentFile, "$photoId.jpg.pending").exists())
+    }
+
+    @Test
+    fun `runner keeps a pending JPEG that an active photo of another room names, on two passes`() = inTempDir { root ->
+        val relPath = sharedPendingAsset(root)
+        val calls = mutableListOf<String>()
+        val deleter = OrphanFileDeleter { path -> calls += path; File(root, path).delete() }
+        val runner = PhotoOrphanCleanupRunner(database, root, deleter, {})
+
+        val first = runner.run()
+        val second = runner.run()
+
+        assertEquals(listOf(relPath), first.pending.readopted, "issue 605: photo-b still names the JPEG")
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, first.decision)
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, second.decision)
+        assertEquals(emptyList(), calls, "no pass may try to delete a JPEG that an active photo names")
+        assertEquals("evidence", File(root, relPath).readText())
+        assertFalse(File(root, "$relPath.pending").exists())
+    }
+
+    @Test
+    fun `runner readopts a shared JPEG behind a malformed marker, on two passes`() = inTempDir { root ->
+        val relPath = sharedPendingAsset(root)
+        File(root, "$relPath.pending").writeText("MIP1:N:0123")
+        val runner = PhotoOrphanCleanupRunner(database, root, OrphanFileDeleter { error("deleted $it") }, {})
+
+        val first = runner.run()
+        val second = runner.run()
+
+        assertEquals(listOf(relPath), first.pending.readopted, "the base rejected this marker and kept it")
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, first.decision)
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, second.decision)
+        assertEquals("evidence", File(root, relPath).readText())
+        assertFalse(File(root, "$relPath.pending").exists())
+    }
+
+    @Test
+    fun `runner keeps a shared pending JPEG while the draft of its active photo is discarded`() = inTempDir { root ->
+        val relPath = sharedPendingAsset(root)
+        assertEquals(1L, database.inspectionQueries.discardDraft(DbTestFixtures.NOW + 2, inspectionId).value)
+
+        val report = PhotoOrphanCleanupRunner(database, root, OrphanFileDeleter { error("deleted $it") }, {}).run()
+
+        assertEquals(listOf(relPath), report.pending.readopted)
+        assertEquals("evidence", File(root, relPath).readText())
+    }
+
+    @Test
+    fun `runner still deletes a shared pending JPEG once no active photo names it`() = inTempDir { root ->
+        val relPath = sharedPendingAsset(root)
+        assertEquals(1L, database.photoQueries.softDelete(deleted_at = DbTestFixtures.NOW + 2, id = "photo-b").value)
+
+        val report = PhotoOrphanCleanupRunner(
+            database,
+            root,
+            OrphanFileDeleter { path -> File(root, path).delete() || !File(root, path).exists() },
+            {},
+        ).run()
+
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, report.decision)
+        assertEquals(listOf(relPath), report.pending.deleted)
+        assertFalse(File(root, relPath).exists())
+        assertFalse(File(root, "$relPath.pending").exists())
     }
 
     @Test
@@ -287,13 +351,24 @@ class PhotoOrphanCleanupRunnerTest {
         assertSame(primary, issue.cause)
     }
 
-    private fun insertActive(photoId: String, relPath: String) {
+    /** photo-a keeps its marker after its commit; photo-b in another room reuses its JPEG; then photo-a is removed. */
+    private fun sharedPendingAsset(root: File): String {
+        val relPath = "photos/property/inspection/photo-a.jpg"
+        PendingPhotoLease.acquire(asset(root, relPath)).closeAfter(PendingPhotoLeaseDisposition.RETAIN)
+        insertActive("photo-a", relPath, hash = "same")
+        val kitchen = DbTestFixtures.insertRoomInstance(database, uuid, inspectionId, roomKey = "KITCHEN")
+        insertActive("photo-b", relPath, room = kitchen, hash = "same")
+        assertEquals(1L, database.photoQueries.softDelete(deleted_at = DbTestFixtures.NOW + 1, id = "photo-a").value)
+        return relPath
+    }
+
+    private fun insertActive(photoId: String, relPath: String, room: String = roomInstanceId, hash: String = photoId) {
         database.photoQueries.insert(
             id = photoId,
             inspection_item_id = null,
-            room_instance_id = roomInstanceId,
+            room_instance_id = room,
             rel_path = relPath,
-            content_hash = "hash-$photoId",
+            content_hash = "hash-$hash",
             exif_time_ms = null,
             source = "CAMERA",
             privacy_flag = 0,
