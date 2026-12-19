@@ -105,6 +105,29 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master 997a8280, Temurin
 Each mutant ran alone with the DoD command and compiled. Its file was restored and compared by SHA-256.
 M1, M2 and M9 ran again after the tracking check joined the test, with the same result.
 
+Card run of 2026-12-19 in the card worktree on origin/master e3c239d1, the DoD command each time.
+- RED: commit 931305cf holds only the new test. The DoD exits 1: 28 tests, 1 failed, `exact batch equals per-item decisions and receipt with at most half the allocation`, `AssertionError` at `ImportReviewPreviewTest.kt:190`, the allocation assertion.
+- GREEN: the DoD exits 0. ImportReviewPreviewTest 8 of 8, ImportReviewTest 17 of 17, ImportMappingReceiptTest 3 of 3.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | new test, equality and receipt assertions for 1, 16, 64 and 92 items | pass |
+| A2 | new test, allocation assertion at line 190 | pass; fails on base (RED) |
+| A3 | new test `assertSame` on the empty bulk; `partial unknown duplicate and stale bulk reject atomically` unchanged | pass |
+| A4 | ImportReviewTest 17, ImportMappingReceiptTest 3, seven existing ImportReviewPreviewTest tests, one Gradle run | pass |
+| A5 | diff: `confirmExact` returns `current.decideAll(choices)`; `decideAll` calls `change` once | for the reviewer |
+| A6 | RED line above | exit 1 at line 190 |
+
+Guard sweep of the guards this change adds, each loosened alone in `ImportReview.kt`, restored by SHA-256:
+
+| Guard | Loosened form | Failing test |
+| --- | --- | --- |
+| `if (batch.isEmpty()) return this` | `if (false)` | the new test (`assertSame`) |
+| `batch.keys.none { it in decisions }` | `require(true)` | ImportReviewTest `exact suggestions and aliases require explicit selection and preserve original state` |
+| `batch.keys.any { it.category == Category.SUMMARY }` | `false` | ImportReviewTest `summary paragraphs aggregate in manifest order and edit clears complete note status` |
+
+The other guards of `change` move into the per-entry loop unchanged; prototype mutants M4 to M7 cover them.
+
 ## PR summary
 
 ### What

@@ -16,8 +16,8 @@ class ImportReviewPreview private constructor(val review: ImportReview) {
         require(current === review) { "STALE_PREVIEW" }
         val selection = requested.toList()
         require(selection.size == selection.toSet().size && selection.toSet() == choices.keys) { "COMPLETE_BULK_REQUIRED" }
-        // Revisions stay local until every existing decision guard succeeds; failure publishes nothing.
-        return choices.entries.fold(current) { revision, (source, choice) -> revision.decide(source, choice) }
+        // One revision is built only after every decision guard succeeds; failure publishes nothing.
+        return current.decideAll(choices)
     }
 
     private fun exactChoices(): Map<ImportSourceId, ImportDecision.Item> {
