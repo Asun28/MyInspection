@@ -462,6 +462,23 @@ class InspectionRepository(
         return computeMissingPhotos(inspection.type, loadRoomSnapshots(inspection), storedPhotoPolicy(db, inspectionId))
     }
 
+    /**
+     * The photo run items of one room in template order (context/DESIGN.md, Photo run): only under EVERY_RATED_ITEM,
+     * each item not suppressed, without a photo, not NOT_APPLICABLE and not ROOM_PANORAMA, rated or not.
+     * A room that is not in the inspection gives an empty list.
+     */
+    fun photoRunItems(inspectionId: String, roomInstanceId: String): List<PhotoRunItem> {
+        val inspection = checkNotNull(db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()) {
+            "no such inspection: $inspectionId"
+        }
+        if (storedPhotoPolicy(db, inspectionId) != ItemPhotoPolicy.EVERY_RATED_ITEM) return emptyList()
+        val room = loadRoomSnapshots(inspection).find { it.roomInstanceId == roomInstanceId } ?: return emptyList()
+        return room.items
+            .filter { it.photoRule != PHOTO_RULE_ROOM_PANORAMA && (room.itemPhotoCounts[it.stableId] ?: 0) == 0 }
+            .filter { room.recordedItems[it.stableId]?.status != "NOT_APPLICABLE" }
+            .map { PhotoRunItem(it.stableId, rated = it.stableId in room.recordedItems) }
+    }
+
     /** 不利发现强制备注的缺口。 */
     fun missingNotes(inspectionId: String): List<MissingNote> {
         val inspection = checkNotNull(db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()) {
@@ -532,7 +549,7 @@ class InspectionRepository(
                 val roomPhotos = db.photoQueries.selectByRoomInstance(ri.id).executeAsList()
                 val roomPhotoCount = roomPhotos.count { it.inspection_item_id == null && it.item_stable_id == null }
                 val itemPhotoCounts = roomPhotos
-                    .mapNotNull { p -> p.inspection_item_id?.let { itemIdToStableId[it] } }
+                    .mapNotNull { p -> p.inspection_item_id?.let { itemIdToStableId[it] } ?: p.item_stable_id }
                     .groupingBy { it }
                     .eachCount()
 
