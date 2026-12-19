@@ -50,7 +50,10 @@ data class RoomSnapshot(
     val itemPhotoCounts: Map<String, Int>,
 )
 
-/** 一个房间的走查进度（[isComplete] = 全部项有状态 + 若房间要求全景照则已拍，卡片正文原话）。 */
+/**
+ * The walk progress of one room. [isComplete] holds when every item is complete and a required room photo exists.
+ * An item with an item photo gap under the policy is not complete. An item that lacks its note and its photo is one incomplete item.
+ */
 data class RoomProgress(
     val roomInstanceId: String,
     val roomKey: String,
@@ -86,12 +89,16 @@ data class PhotoCompleteness(
  * **`completedItems` 把「不利发现强制备注」计入完成判定**（卡片正文「status 为不利发现时 note 非空
  * 才算该项完成」）：一项已记录状态但落在不利发现域内、备注仍空白，不算完成——不止是 [computeMissingNotes]
  * 单独报出来这一份缺口，房间/整体进度也必须如实显示"没做完"，两处不能有一处判完成一处判未完成。
+ *
+ * An item with an item photo gap of [computeMissingPhotos] under [policy] is not complete either.
+ * An item that lacks both its note and its photo is one incomplete item.
  */
-fun computeRoomProgress(type: String, room: RoomSnapshot): RoomProgress {
+fun computeRoomProgress(type: String, room: RoomSnapshot, policy: ItemPhotoPolicy = ItemPhotoPolicy.ADVERSE_ONLY): RoomProgress {
     val requiresPanorama = room.items.any { it.photoRule == PHOTO_RULE_ROOM_PANORAMA }
+    val photoGaps = computeMissingPhotos(type, listOf(room), policy).missingItemPhotos.mapTo(HashSet()) { it.stableId }
     val completedItems = room.items.count { def ->
         val recorded = room.recordedItems[def.stableId] ?: return@count false
-        !AdverseStatuses.isAdverse(type, recorded.status) || !recorded.note.isNullOrBlank()
+        (!AdverseStatuses.isAdverse(type, recorded.status) || !recorded.note.isNullOrBlank()) && def.stableId !in photoGaps
     }
     return RoomProgress(
         roomInstanceId = room.roomInstanceId,

@@ -96,6 +96,21 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master aae7fc46, without
 
 Each mutant ran alone on the round-1 prototype, and its file was restored and compared by SHA-256. The later revision changed only a KDoc and two test helper lines.
 
+Lane run of 2026-12-19 in the card worktree on master 6b9f31b6, after T2-CAP2-RUN-ITEMS:
+- RED (A7): the test commit 919ada23 on 6b9f31b6, without the fix. The DoD exits 1 in 66 s. The 4 tests of WalkProgressPhotoTest fail, for example `expected [[(2, 2), (0, 1)]] but found [[(2, 2), (1, 1)]]`. CompletenessTest 24/24, InspectionRepositoryTest 65/65 and PhotoPolicyStoreTest 3/3 pass.
+- GREEN: the DoD on the candidate exits 0 in 31 s. WalkProgressPhotoTest 4/4, CompletenessTest 24/24, InspectionRepositoryTest 65/65, PhotoPolicyStoreTest 3/3.
+- Guard sweep: mutants M1 to M5 above ran again, each alone on the candidate. Each made WalkProgressPhotoTest exit 1 with the same failing tests as the table above. Each file was restored and matched by SHA-256.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | WalkProgressPhotoTest, `an EVERY_RATED_ITEM bedroom without its wall photo reads 0 of 1 and the walk completes only after the photo` | pass |
+| A2 | WalkProgressPhotoTest, `under ADVERSE_ONLY an item missing its note and its photo is deducted once and completes after both` | pass |
+| A3 | WalkProgressPhotoTest, `each bedroom instance reads its own wall photo and a NOT_APPLICABLE wall needs none` | pass |
+| A4 | WalkProgressPhotoTest, `an inspection without a policy row reads ADVERSE_ONLY progress` | pass |
+| A5 | Diff: `walkProgress` is `db.transactionWithResult` and reads `storedPhotoPolicy` before `loadRoomSnapshots`; the KDoc of `RoomProgress` and `computeRoomProgress` states R5 (a) and (b) | reviewer to verify |
+| A6 | DoD: CompletenessTest 24/24, InspectionRepositoryTest 65/65, PhotoPolicyStoreTest 3/3, unchanged | pass |
+| A7 | RED run above: exit 1, failing assertion of WalkProgressPhotoTest | pass |
+
 ## PR summary
 
 ### What
