@@ -76,6 +76,32 @@ Prototype of 2026-12-14 in a scratch worktree on origin/master 47731434 with the
 
 Each mutant ran alone on the stack of all fourteen prototypes, and its file was restored and compared by SHA-256.
 
+Run of 2026-12-19 on master f9b70208, RED commit b4d5b414 (the test only):
+- RED, test only: exit 1 in 33 s, `:core:compileTestKotlin` fails with `Unresolved reference 'DraftCounts'` and `Unresolved reference 'removeEndedDiscardPhotos'`.
+- RED, behavioural: with stubs that return `DraftCounts(0, 0, 0)` and 0, exit 1 in 69 s, `10 tests completed, 4 failed`. Each DraftCleanupTest test fails an assertion, for example `expected [DraftCounts(ratings=2, photos=1, notes=1)] but found [DraftCounts(ratings=0, photos=0, notes=0)]` and `expected [1] but found [0]`. DraftCreateTest and DraftDiscardTest pass.
+- GREEN: exit 0 in 21 s. DraftCleanupTest 4/4, DraftCreateTest 3/3, DraftDiscardTest 3/3.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | DraftCleanupTest, `counts are item rows, active photos and items with a note that is not blank` | pass |
+| A2 | DraftCleanupTest, `photos of a discarded draft stay until its window ends, and an active draft keeps its photos` | pass |
+| A3 | DraftCleanupTest, `a new draft of the property ends the window, so the cleanup removes the photo at once` | pass |
+| A4 | DraftCleanupTest, `another property, a failed create and an Undo keep the photos, and a new process removes them at once` | pass |
+| A5 | DraftCreateTest 3/3 and DraftDiscardTest 3/3 in the same Gradle run, both files unchanged | pass |
+| A6 | the two RED runs above, exit 1 | pass |
+
+Guard sweep of this run. Each mutant ran alone with the DoD, and both files were restored and checked by SHA-256.
+
+| Mutant | Change | Failing test |
+| --- | --- | --- |
+| L1 | the cleanup ignores the open window: no filter on `kept` | A4 test and A2 test |
+| L2 | a blank note counts: `isNullOrEmpty` for `isNullOrBlank` | A1 test |
+| L3 | the window check ignores time: `kept` is the open draft at any time | A2 test |
+| L4 | the window ends after 5000 ms, not at it: `<=` for `<` | A2 test |
+
+- equivalent: the count of `softDelete(...).value == 1L` against a count of every listed photo. The list holds only active photos of a DRAFT inspection, so no input makes the soft delete affect 0 rows.
+- The shared photo file guard of T2-PENDING-SHARED-FILE stays: the cleanup deletes no file. `OrphanedAssetCleanup` removes a file only when no active photo names it.
+
 ## PR summary
 
 ### What
@@ -94,7 +120,7 @@ No caller yet; wave 2b connects the dialog and schedules the cleanup.
 Not applicable: no new input from outside the app.
 
 ### Tests and review
-`DraftCleanupTest` has 4 tests on real SQLite. Three mutants each fail a named test.
+`DraftCleanupTest` has 4 tests on real SQLite. Four mutants each fail a named test. The cleanup deletes no file, so a photo file that another row uses stays.
 
 ### Risk
 Low.
