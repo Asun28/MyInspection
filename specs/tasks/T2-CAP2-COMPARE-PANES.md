@@ -31,6 +31,7 @@ dod_exit: 0
 dod_assert: ComparePanesTest passes on real SQLite - rooms pair by key and instance, items also by stable id with or without an item row, a ROOM_PANORAMA item uses the room photo, the pane names the first photo by time then id, and each of the five outcomes appears for its case.
 review_gate: codex {verdict:pass}
 budget: 150
+size_exception: "owner pre-approval 2026-12-13: growth below 200 lines; 167 lines, extra A3 test and mutant assertions (Codex AGREE 2026-12-19)"
 hygiene: R4 mutants, each must fail a named test - the newest photo is shown (A1); a ROOM_PANORAMA item looks for an item photo (A1); RESTORING reads READY (A4); an unreadable photo reads READY (A4); a missing item reads NO_PHOTO (A2); a room pane includes pending item photos (A1); a pending photo is ignored (A2); no id tie-break (A1); the instance number is ignored (A2); a throwing read reads READY (A4)
 doc_sync: None after merge.
 ---
