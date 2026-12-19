@@ -129,6 +129,18 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master 19fe0373, without
 Each mutant ran alone, with ReportHtmlStreamTest only. Its file was restored and compared by SHA-256. A control rewrite kept the SHA-256, and an identity mutant ran 4/4 green.
 The runner stops on a failed control or restore. It fails on a skipped pattern, a missing result file or a survivor. Its last line read `declared 9, executed 9, killed 9`.
 
+Lane run of 2026-12-19 on master 2fc94e9b, which holds T3-REPORT-REMEDIATION-LABELS (RED f03d1f72, GREEN 8d48f53b):
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | the bytes test | A temporary test printed the base digests `5f4323765c98ac81`, `d717a6b36e4a4c43`, `1bd9b939d02bb77a` and `04c2c33527846e9f` on 2fc94e9b. RED and GREEN pass. |
+| A2 | the order test | RED: `expected [[8541, 18380, 26824]] but found [[0, 0, 0]]`. GREEN passes. |
+| A3 | the failure test | RED: `a picture was read after the failed write expected [1] but found [3]`. GREEN passes. |
+| A4 | the twelve-picture test | RED: `renderTo allocated 375497488 B, render 375497488 B`. GREEN passes. Base render: 375,497,760 B by median. |
+| A5 | `figure` in the diff | 3,072-byte pieces, each encoded alone. No Base64 string of the whole picture. |
+| A6 | the DoD | GREEN: ReportHtmlRendererTest 24/24 and ReportHtmlStylesheetTest 5/5 in the same run. |
+| A7 | KDoc of `renderTo` | It states R7 (a) to (d). |
+| A8 | the DoD on RED | Exit 1: 33 tests, 3 failed (A2, A3, A4). GREEN DoD: exit 0. Mutants rerun on GREEN: `declared 9, executed 9, killed 9`. |
+
 ## PR summary
 
 ### What
