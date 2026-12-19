@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import nz.myinspection.core.compliance.ComplianceReasonKey
 import nz.myinspection.core.notice.NoticeCopy
 import nz.myinspection.core.notice.NoticeDeliveryMethod
+import nz.myinspection.core.notice.NoticeReasonText
 import nz.myinspection.core.notice.NoticeStatusText
 import nz.myinspection.core.notice.noticeReasonText
 import nz.myinspection.core.notice.recordedNoticeStatus
@@ -62,6 +63,8 @@ data class NoticeComposeUi(
     val senderName: String = "",
     val fullText: String = "",
     val reasonKeys: List<ComplianceReasonKey> = emptyList(),
+    /** Copy from noticeSuggestionText; the screen shows it only while [status] is BLOCKED. */
+    val suggestion: NoticeReasonText? = null,
     val validationPassed: Boolean? = null,
     val shareBoundaryAcknowledged: Boolean = false,
     val deliveryMethod: NoticeDeliveryMethod? = null,
@@ -187,6 +190,7 @@ fun NoticeComposeScreen(
         ComplianceResult(
             passed = state.validationPassed,
             reasonKeys = state.reasonKeys,
+            suggestion = state.suggestion.takeIf { state.status == NoticeUiStatus.BLOCKED },
             showCorrection = state.status == NoticeUiStatus.BLOCKED || state.validationPassed == false,
             correctionFocus = correctionFocus,
             onCorrectSchedule = actions.onCorrectSchedule,
@@ -301,6 +305,7 @@ private fun NoticeStatusBanner(
 private fun ComplianceResult(
     passed: Boolean?,
     reasonKeys: List<ComplianceReasonKey>,
+    suggestion: NoticeReasonText?,
     showCorrection: Boolean,
     correctionFocus: FocusRequester,
     onCorrectSchedule: () -> Unit,
@@ -320,6 +325,9 @@ private fun ComplianceResult(
             supportingContent = { Text(copy.chinese) },
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+    suggestion?.let { copy ->
+        ListItem({ Text(copy.english) }, Modifier.fillMaxWidth(), supportingContent = { Text(copy.chinese) })
     }
     if (showCorrection) {
         Text("The record remains unchanged. Review the inspection time before relying on this notice.")

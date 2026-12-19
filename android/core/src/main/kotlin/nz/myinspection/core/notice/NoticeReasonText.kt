@@ -1,6 +1,9 @@
 package nz.myinspection.core.notice
 
 import nz.myinspection.core.compliance.ComplianceReasonKey
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 data class NoticeReasonText(
     val english: String,
@@ -53,3 +56,18 @@ fun noticeReasonText(key: ComplianceReasonKey): NoticeReasonText = when (key) {
         chinese = "本次巡检与另一条已记录巡检相隔过近。请选择符合最短间隔要求的日期。",
     )
 }
+
+/** Fixed copy of the entered time and the suggested date of a block, both in [zone]; null without a suggestion. */
+fun noticeSuggestionText(blocked: NoticeGeneration.Blocked, zone: ZoneId): NoticeReasonText? {
+    val suggested = blocked.suggestedAt?.atZone(zone) ?: return null
+    val entered = blocked.requestedAt.atZone(zone)
+    return NoticeReasonText(
+        english = "Entered inspection time: ${ENGLISH_TIME.format(entered)}. First available date at the same time " +
+            "in the next $NOTICE_SUGGESTION_DAYS days: ${ENGLISH_TIME.format(suggested)}.",
+        chinese = "已填巡检时间：${CHINESE_TIME.format(entered)}。" +
+            "未来 $NOTICE_SUGGESTION_DAYS 天同一时刻的首个可选日期：${CHINESE_TIME.format(suggested)}。",
+    )
+}
+
+private val ENGLISH_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ENGLISH)
+private val CHINESE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu'年'M'月'd'日' HH:mm", Locale.ENGLISH)
