@@ -87,3 +87,29 @@ IF the card PR exceeds 90 added plus deleted lines across all files, THEN the la
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the seven classes passes.
+## PR summary
+### What
+The PDF cover and summary rows draw bilingual room and item labels in place of raw ids. Issue #625.
+### Why / Intent
+Production ids are UUIDs, so a landlord cannot tell which room or item a row names. The HTML report already draws labels.
+### How / Behaviour
+A room status row reads its label from `content.rooms`. An adverse row reads `content.itemLocations`, as the remediation line does.
+### System impact
+Only `ReportComposer` changes. ReportContent, the fingerprint, the block fields and the golden layout stay the same.
+### Security
+No new input, storage or permission. The rows draw labels that the report already prints elsewhere.
+### Tests and review
+Four existing tests move their expected texts from ids to labels; one new test covers both rooms and audiences. R3 reviews the candidate.
+### Risk
+Low. A long label can wrap and push more cover rows to the summary, as issue #609 designed.
+### Ownership
+Report composer, core module.
+### Docs
+Not applicable. KDoc comments state the new rule.
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1-A5 | DoD on the GREEN candidate: 7 classes, 82 tests | exit 0, 0 failures |
+| A6 | KDoc of `roomStatusCountRuns` and `summaryBlock` | in the diff |
+| A7 | DoD on RED commit d566086e (tests only) | exit 1; the 5 tests of A1-A4 fail on assertions |
+| Guards | Mutants M1-M7 on ReportComposer.kt, M0 identity control | M0 exit 0; M1-M7 exit 1, each failing 3-4 named tests of A1-A4 |
