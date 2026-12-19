@@ -754,6 +754,67 @@ class ScheduleUiTest {
         assertEquals(listOf(reminder, reminder, reminder), harness.registrations.submitted)
     }
 
+    // --------------- T4-SCHEDULE-RETRY-PERSIST the retry stays after a refresh or a filter change
+
+    /** Loads [occurrences] and fails [reminder] permanently, so the error offers its retry. */
+    private fun failedOnce(vararg occurrences: ScheduleOccurrence): Harness {
+        val harness = Harness(sdkInt = 33, granted = true)
+        harness.presenter.dispatch(ScheduleEvent.OccurrencesLoaded(occurrences.toList()))
+        harness.presenter.onReminderAction(reminder)
+        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
+        return harness
+    }
+
+    /** The error shows one Retry and no banner, and the port saw only the first registration. */
+    private fun assertOneRetry(harness: Harness) {
+        val state = harness.presenter.state
+        assertIs<ScheduleScreenState.Error>(state.screen)
+        assertEquals(
+            ScheduleStateAction.One(ScheduleActionSlot.RETRY, ScheduleActionName.RETRY),
+            SchedulePresentation.actionOf(state.screen),
+        )
+        assertNull(SchedulePresentation.feedbackBannerOf(state))
+        assertEquals(listOf(reminder), harness.registrations.submitted)
+    }
+
+    /** Two Retry taps register [reminder] once more, and its admission ends the error. */
+    private fun retryTwiceAndAdmit(harness: Harness) {
+        harness.presenter.onRetry()
+        harness.presenter.onRetry()
+        assertEquals(listOf(reminder, reminder), harness.registrations.submitted)
+        harness.registrations.settle(ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
+        assertNull(harness.presenter.state.submission)
+    }
+
+    @Test
+    fun `A1 a refresh keeps the one retry and its admission shows the refreshed list`() {
+        val harness = failedOnce(due())
+
+        harness.presenter.onResume()
+        harness.presenter.dispatch(ScheduleEvent.OccurrencesLoaded(listOf(due(), first())))
+
+        assertOneRetry(harness)
+        retryTwiceAndAdmit(harness)
+        assertEquals(
+            listOf("property-a" to InspectionScheduleType.ROUTINE, "property-b" to InspectionScheduleType.ANNUAL),
+            contentOf(harness.presenter.state).rows.map { row -> row.propertyId to row.inspectionType },
+        )
+    }
+
+    @Test
+    fun `A2 a filter change keeps the one retry and its admission shows the filtered list`() {
+        val harness = failedOnce(due(), first())
+
+        harness.presenter.dispatch(ScheduleEvent.FilterSelected(InspectionScheduleType.ROUTINE))
+
+        assertOneRetry(harness)
+        retryTwiceAndAdmit(harness)
+        assertEquals(
+            listOf(InspectionScheduleType.ROUTINE),
+            contentOf(harness.presenter.state).rows.map(ScheduleRow::inspectionType),
+        )
+    }
+
     // ------------------------------------------------------------ A5 redaction
 
     @Test
