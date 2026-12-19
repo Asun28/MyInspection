@@ -171,3 +171,42 @@ fun computeMissingNotes(type: String, rooms: List<RoomSnapshot>): List<MissingNo
         }
     }
 }
+
+/**
+ * One gap of an item. The declaration order is the gap order of the `missing-evidence-strip` row of context/DESIGN.md.
+ * STATUS: no recorded status. PHOTO: no item photo under the photo policy. NOTE: no note for an adverse status.
+ * ROOM_PHOTO: no room photo. Each ROOM_PANORAMA item of the room carries it, and the room capture control takes that photo.
+ */
+enum class EvidenceGap { STATUS, PHOTO, ROOM_PHOTO, NOTE }
+
+/** One item that still needs evidence, with its gaps in [EvidenceGap] order. */
+data class EvidenceTarget(val roomInstanceId: String, val stableId: String, val gaps: List<EvidenceGap>)
+
+/**
+ * The missing evidence of an inspection: one target per item, in room order and then template item order.
+ * The first gap of the first target is the next gap to resolve. An empty list does not mean finalize passes.
+ */
+data class MissingEvidence(val targets: List<EvidenceTarget>) {
+    /** The number of targets that carry each gap. A gap that no target carries has no key. */
+    val gapCounts: Map<EvidenceGap, Int> get() = targets.flatMap { it.gaps }.groupingBy { it }.eachCount()
+}
+
+/** Merges the gaps of [computeMissingPhotos] under [policy] and of [computeMissingNotes] per room instance and stable id. */
+fun computeMissingEvidence(type: String, rooms: List<RoomSnapshot>, policy: ItemPhotoPolicy): MissingEvidence {
+    val photos = computeMissingPhotos(type, rooms, policy)
+    val itemPhotos = photos.missingItemPhotos.mapTo(HashSet()) { it.roomInstanceId to it.stableId }
+    val roomPhotos = photos.missingRoomPanoramas.mapTo(HashSet()) { it.roomInstanceId }
+    val notes = computeMissingNotes(type, rooms).mapTo(HashSet()) { it.roomInstanceId to it.stableId }
+    return MissingEvidence(rooms.flatMap { room ->
+        room.items.mapNotNull { def ->
+            val key = room.roomInstanceId to def.stableId
+            val gaps = listOfNotNull(
+                EvidenceGap.STATUS.takeIf { def.stableId !in room.recordedItems },
+                EvidenceGap.PHOTO.takeIf { key in itemPhotos },
+                EvidenceGap.ROOM_PHOTO.takeIf { def.photoRule == PHOTO_RULE_ROOM_PANORAMA && room.roomInstanceId in roomPhotos },
+                EvidenceGap.NOTE.takeIf { key in notes },
+            )
+            if (gaps.isEmpty()) null else EvidenceTarget(room.roomInstanceId, def.stableId, gaps)
+        }
+    })
+}

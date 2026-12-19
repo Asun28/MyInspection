@@ -128,6 +128,20 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master 3dad0b69, without
 Each mutant ran alone and compiled. Its files were restored and compared by SHA-256. A rewrite self-check kept the files byte-identical before the batch.
 The batch and the stacked run used the round-1 prototype. The later revision changed only the KDoc of `gapCounts`, and the GREEN line is from that revision.
 
+| Item | Proof in this run, on base e4984023 | Result |
+| --- | --- | --- |
+| A1 | `the issue draft lists 2 items with 3 gaps ...`: bench PHOTO and NOTE, then wall STATUS | pass |
+| A2 | `the issue draft ...`: after the photo, the note and the rating | pass |
+| A3 | `the issue draft ...`: `gapCounts` reads PHOTO 1, NOTE 1, STATUS 1 | pass |
+| A4 | `two bedrooms keep their own wall target ...`: four targets in walk order | pass |
+| A5 | `two bedrooms ...`: GOOD wall PHOTO; NOT_APPLICABLE and suppressed walls absent | pass |
+| A6 | `the issue draft ...`: rated KIT-ROOM-01 has ROOM_PHOTO only until the room photo | pass |
+| A7 | `missingEvidence runs as many queries ...`: 11, 11 and 10 queries; unknown id throws | pass |
+| A8 | One `transactionWithResult` in `missingEvidence`; KDoc of `EvidenceGap` and `MissingEvidence` | reviewer |
+| A9 | DoD on the candidate: MissingEvidenceTest 3/3, CompletenessTest 24/24, InspectionRepositoryTest 65/65, DbCompletenessCheckerTest 17/17 | exit 0 |
+| A10 | RED on 97474c4e: exit 1 at `:core:compileTestKotlin`, `Unresolved reference 'EvidenceGap'`. With empty stubs: exit 1, 3/3 fail | exit 1 |
+Guard sweep on this base: M1 to M13 of the table above, each run alone on this code, each fails a named test and is restored by SHA-256.
+
 ## PR summary
 
 ### What
