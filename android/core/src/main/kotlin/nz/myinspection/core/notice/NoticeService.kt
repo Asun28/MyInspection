@@ -52,8 +52,11 @@ data class NoticeCopy(
 sealed interface NoticeGeneration {
     data class Created(val notice: NoticeRecord) : NoticeGeneration
 
-    data class Blocked(val reasonKeys: List<ComplianceReasonKey>) : NoticeGeneration
+    /** [requestedAt] is the refused scheduled time; [suggestedAt] is null unless short notice is the only reason. */
+    data class Blocked(val reasonKeys: List<ComplianceReasonKey>, val requestedAt: Instant, val suggestedAt: Instant?) : NoticeGeneration
 }
+
+internal const val NOTICE_SUGGESTION_DAYS = 7L
 
 sealed interface NoticeDeliveryResult {
     data class Recorded(
@@ -93,7 +96,9 @@ class NoticeService(
         )
         val reasonKeys = validation.reasonKeys()
         if (validation is ScheduleValidation.Blocked) {
-            return@transactionWithResult NoticeGeneration.Blocked(reasonKeys)
+            val shortOnly = reasonKeys == listOf(ComplianceReasonKey.NOTICE_TOO_SHORT)
+            val suggestedAt = if (shortOnly) suggestSameTime(context, Instant.ofEpochMilli(generatedAtMs)) else null
+            return@transactionWithResult NoticeGeneration.Blocked(reasonKeys, context.scheduledAt, suggestedAt)
         }
 
         val fullText = renderNotice(
@@ -117,6 +122,15 @@ class NoticeService(
             updated_at = generatedAtMs,
         )
         NoticeGeneration.Created(database.noticeQueries.selectById(id).executeAsOne().toRecord())
+    }
+
+    /** The first of the next [NOTICE_SUGGESTION_DAYS] local days, at the scheduled local time, that the same check passes. */
+    private fun suggestSameTime(context: NoticeContext, noticeGivenAt: Instant): Instant? {
+        val requested = context.scheduledAt.atZone(zone)
+        return (1L..NOTICE_SUGGESTION_DAYS).map { requested.plusDays(it) }
+            .filter { it.toLocalTime() == requested.toLocalTime() } // A daylight saving gap lacks that local time.
+            .map { it.toInstant() }
+            .firstOrNull { compliance.validateSchedule(context.scheduleRequest(noticeGivenAt, it)) is ScheduleValidation.Pass }
     }
 
     fun copy(noticeId: String): NoticeCopy? = database.noticeQueries.selectById(noticeId).executeAsOneOrNull()

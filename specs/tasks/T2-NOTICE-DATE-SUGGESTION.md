@@ -102,6 +102,19 @@ Prototype of 2026-12-19 in a scratch worktree on origin/master 6dac0130. The not
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Lane run of 2026-12-19 on 83fc58ce, RED tests in commit 8d8351f7. The 8 mutants above ran again on the candidate, and each failed the same tests.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a block for short notice alone suggests the next day at the same local time` | Pass. RED on stubs: the copy is null. |
+| A2 | `the suggestion keeps the local time across the daylight saving change` | Pass. RED on stubs: suggestedAt is null. |
+| A3 | `a suggestion follows the current history and generation checks it again` | Pass. RED on stubs: suggestedAt is null. |
+| A4 | `no passing day within seven days gives no suggestion`, `a block with a second reason gives no suggestion` | Pass. M1, M4 and M8 fail them. |
+| A5 | `a local time that the daylight saving change skips is not suggested on that day` | Pass. RED on stubs: suggestedAt is null. |
+| A6 | `dod_command` | Exit 0 in 24 s: 13 of 13 NoticeServiceTest tests pass, and `:app:compileDebugKotlin` succeeds. |
+| A7 | `ComplianceResult` in the `NoticeScreens.kt` diff | Reviewer-verified. |
+| A8 | `dod_command` on 8d8351f7 | Exit 1: `compileTestKotlin` fails on the unresolved `suggestedAt` and `noticeSuggestionText`. With uncommitted stubs: exit 1, 4 of 13 tests fail on assertions. |
+
 ## PR summary
 
 ### What
