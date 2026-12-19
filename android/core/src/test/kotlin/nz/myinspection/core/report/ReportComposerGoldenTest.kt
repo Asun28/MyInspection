@@ -151,7 +151,7 @@ class ReportComposerGoldenTest {
         // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, fixed and locale-independent.
         assertTrue(drawn.contains("ROUTINE · 2025-08-16T00:00:00Z"), "cover draws a raw epoch value: $drawn")
         assertTrue(!drawn.contains("1755302400000"), "epoch milliseconds reached the rendered cover")
-        assertTrue(drawn.contains("room-kitchen · GOOD · 1"), "the room breakdown is not drawn: $drawn")
+        assertTrue(drawn.contains("Kitchen / Lounge / 厨房 / 客厅 · GOOD · 1"), "the room breakdown is not drawn: $drawn")
 
         val rawEpochs = buildSet {
             add(report.canonical.scheduledAt.toString())
