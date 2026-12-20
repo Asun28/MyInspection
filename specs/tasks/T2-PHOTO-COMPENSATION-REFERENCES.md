@@ -1,7 +1,7 @@
 ---
 id: T2-PHOTO-COMPENSATION-REFERENCES
 title: PhotoAssociationRecorder.compensate keeps a newly written photo file while any active photo row names its exact path
-status: todo
+status: merged
 depends_on: [T2-PHOTO-COMPENSATION-REFERENCES-SQL]
 parallelizable_with: []
 allow_paths:
@@ -88,37 +88,3 @@ IF the card PR exceeds 175 added plus deleted lines across all files, THEN the l
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
-
-## PR summary
-### What
-`PhotoAssociationRecorder.compensate` keeps a newly written photo file while any active photo row names its exact path. Issue #621.
-### Why / Intent
-A retry of a photo id could delete a file that a reuse row of another photo still names. The bytes could not come back.
-### How / Behaviour
-The compensation reads `hasActiveReferenceToRelPath` in place of the retried photo's own row. The ownership check, the error reporting and the lock holders do not change.
-### System impact
-One private function and its KDoc change. No query, schema, lock or dependency changes.
-### Security
-Not applicable: no new input, storage or permission.
-### Tests and review
-Four recorder tests use real files and real JPEG bytes: two reuse retries, a missing or mismatched own row, and a failed reference query. R3 reviews the candidate.
-### Risk
-Low. A compensation now keeps a file in more cases. Once no active row names it, the path is a candidate of `OrphanedAssetCleanup`.
-### Ownership
-Media module of core.
-### Docs
-None.
-
-## Attempt evidence
-Run of 2026-12-20 by the orch lane (goal g-20261220074015-4893e4) on base 03f5ff76. Full logs are in the lane folder.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A6 | DoD on RED commit f79f5785, tests only: exit 1, 22 recorder tests, 2 failed (the tests of A1 and A2), file assertions | RED |
-| A1 | `a retried photo id keeps the real file that an active reusing photo names, also under a discarded draft` | pass |
-| A2 | `a missing or mismatched own row never removes a real file that another active photo names` | pass |
-| A3 | `a retried photo id removes the real file once no active photo names it` | pass |
-| A4 | `a reference query that fails keeps the file and reports a failed compensation` | pass |
-| A5 | GREEN DoD: exit 0; PhotoAssociationRecorderTest 22/22, PhotoDiscardOwnerTest 2/2, VerifiedAssetWorkflowTest 14/14 | pass |
-
-Mutants (hygiene), on PhotoAssociation.kt SHA-256 86f19b9a: M0 control passes. M1 to M6 are killed by the named tests (M1 A1 A2, M2 A1, M3 A1, M4 A3 A5, M5 A4, M6 A5).
