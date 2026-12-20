@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-LOG-SIGNATURE
 title: The live-work probe dates a worktree by its HEAD commit time without running a signature program
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -94,51 +94,3 @@ After an R3 repair that changes `scripts/live-work.ps1`, run the full selftest a
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-20 in a scratch worktree on origin/master d004c004, Windows 11, git 2.56.1, PowerShell 7.6.
-- RED, self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 180 cases failed`. Only the A1 and A2 cases fail.
-- A diagnostic run of the base probe on a fixture of the same shape showed the cause: the marker exists, and the timestamp is right.
-- GREEN: exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 180 cases`.
-- DoD: exit 0 in 343 s, `[LIVE-WORK-SELF-CHECK-PASS] 180 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-- DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for the summary and a signed HEAD`.
-- Mutants M1, M2 and M3: each exits 1, and only the A1 and A2 cases fail. The unchanged copy passes 180 cases.
-
-Card run of 2026-12-20 in the card worktree on base a76575f6, the same tools.
-- RED (A4), commit 54a6ef8d with the self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 180 cases failed`.
-- The failing lines were `LIVE-WORK-FAIL:` and the A1 case name, then `LIVE-WORK-FAIL:` and the A2 case name.
-- The diagnostic on the base probe printed `gpg.program ran: True` and the commit's exact time as newest.
-- DoD through cmd.exe on 2098b9aa: exit 0 in 478 s, `[LIVE-WORK-SELF-CHECK-PASS] 180 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-- Mutants on 2098b9aa, one scratch copy each outside the repository: M0 passes 180 cases. M1, M2 and M3 each exit 1, and only the A1 and A2 cases fail.
-- Guard sweep: the one guard is `--no-show-signature`. Its loosened form M1 fails the A1 and A2 cases.
-- Full selftest (A6) on 2098b9aa: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel`, exit 0 in 1955 s.
-- Its result lines: `[GATE-RESULT-SUMMARY] failed=none` in each of the 5 shards, the union of all 17 gates, and `selftest: PASS`. No gate failed, so no base comparison ran.
-
-## PR summary
-
-### What
-The live-work probe no longer runs `gpg.program` when it dates a worktree by its HEAD commit.
-
-### Why / Intent
-Issue #573: with `log.showSignature=true`, the probe's `git log -1` fallback verified a signed HEAD commit.
-
-### How / Behaviour
-The fallback passes `--no-show-signature`. Two self-check cases use a signed HEAD and a marker `gpg.program`.
-
-### System impact
-`scripts/live-work.ps1` only. The reported times do not change.
-
-### Security
-The probe runs one fewer program that a repository configures.
-
-### Tests and review
-Two new self-check cases. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. One option on one git call.
-
-### Ownership
-Card T0-LIVE-WORK-LOG-SIGNATURE, issue #573.
-
-### Docs
-The probe's `.SYNOPSIS` states the change.
