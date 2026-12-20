@@ -36,7 +36,7 @@ On 2026-12-20 the owner asked for Codex advice on #623. That advice is the decis
 - Rejected: the full-screen Error until an admission, a dismiss or "show list" action, and an automatic retry on refresh.
 
 ## Risks
-- T4-SCHEDULE-UI-SYMBOL-CHROME (todo) lists the same three files. Row 1 of its glyph table names the `RETRY` slot of the `Error` state. After this card, that slot belongs to the failure banner.
+- T4-SCHEDULE-UI-SYMBOL-CHROME (todo) lists the same three files. Commit 9d6f96c1 changed row 1 of its glyph table from the `RETRY` slot of the `Error` state to the Retry of the failure banner.
 
 ## Proof
 - T4-SCHEDULE-LIST-WITH-RETRY: ScheduleUiTest on the JVM, a RED run first, and the R4 mutants of the card.
