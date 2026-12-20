@@ -4,9 +4,10 @@
   Read-only report of the work other sessions hold (T0-LIVE-WORK-GUARD, L218): worktrees with uncommitted or unmerged
   changes, branches named after a card, and handoff files. Its own git commands write, fetch and push nothing. Each
   one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. Git can
-  still run a filter driver that only a submodule's own configuration defines, and can fetch an object that a partial
-  clone lacks. A file whose time changed, and that only its clean filter turns into the committed content, counts as
-  uncommitted. Its git log call passes --no-show-signature, so log.showSignature runs no gpg.program.
+  still run a filter driver that only a submodule's own configuration defines. Each git call sets GIT_NO_LAZY_FETCH=1,
+  so git fetches no object that a partial clone lacks, and a call that needs one fails. A file whose time changed, and
+  that only its clean filter turns into the committed content, counts as uncommitted. Its git log call passes
+  --no-show-signature, so log.showSignature runs no gpg.program.
 .DESCRIPTION
   live-work.ps1 [-RepoPath <dir>] [-Base master] [-SinceHours 48] [-BudgetSec 10]
       One [LIVE-WORK] line per worktree holding work, one [LIVE-WORK-STALE] line counting those whose newest change
@@ -46,6 +47,7 @@ $ErrorActionPreference = 'Stop'
 
 # Every git call runs until this UTC deadline at most and is killed when it passes it; a library caller that sets
 # none gets no deadline. --no-optional-locks: git status would otherwise refresh and rewrite the probed index.
+# GIT_NO_LAZY_FETCH=1: git fetches no object that a partial clone lacks, so a call that needs one fails.
 # A library caller that sets $script:LiveWorkNoFilter gets the options of Get-LiveWorkNoFilterArgs on every call; their
 # cache tells directories apart by case, as a case-sensitive file system does.
 $script:LiveWorkDeadline = [DateTime]::MaxValue; $script:LiveWorkNoFilter = $false; $script:LiveWorkNoFilterArgs = [hashtable]::new([StringComparer]::Ordinal)
@@ -55,7 +57,7 @@ function Invoke-LiveWorkGitRaw([string]$Dir, [string[]]$GitArgs, [switch]$Plain)
   $off = if ($script:LiveWorkNoFilter -and -not $Plain) { Get-LiveWorkNoFilterArgs $Dir } else { @() }
   $ms = ($script:LiveWorkDeadline - [DateTime]::UtcNow).TotalMilliseconds
   if ($ms -le 0) { throw "[LIVE-WORK-PROBE-FAIL] the time budget ran out before $what" }
-  $psi = [Diagnostics.ProcessStartInfo]::new('git'); $psi.Environment['LIVE_WORK_NO_FILTER'] = ''
+  $psi = [Diagnostics.ProcessStartInfo]::new('git'); $psi.Environment['LIVE_WORK_NO_FILTER'] = ''; $psi.Environment['GIT_NO_LAZY_FETCH'] = '1'
   foreach ($a in @('--no-optional-locks', '-C', $Dir, '-c', 'core.quotepath=false') + $off + $GitArgs) { $psi.ArgumentList.Add($a) }
   $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
   $psi.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)

@@ -9,6 +9,8 @@
   filter driver the repository configures are off for them, so none of those programs runs. A filter driver that
   only a submodule's own configuration defines still runs in the child git status of that submodule. A file whose
   time changed, and that only its clean filter turns into the committed content, counts as uncommitted.
+  Every git call sets GIT_NO_LAZY_FETCH=1, so git fetches no object that a partial clone lacks. A git status that
+  needs one fails, so its command is left unasked even when that worktree holds work.
   Any other command, a target with no uncommitted changes (for clean -x or -X, no ignored files either) or unreadable
   input prints nothing. A command the hook cannot check (a git error or a path it cannot resolve) is left unasked and
   the other commands in the same tool call are still checked; its git calls share one 10 s deadline, after which
