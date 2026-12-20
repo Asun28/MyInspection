@@ -77,3 +77,31 @@ IF the card PR exceeds 150 added plus deleted lines across all files, THEN the l
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see dod_assert.
+## Attempt evidence
+| Item | Proof (DoD runs, mutant and guard logs in the lane folder `_local/lanes/T3-PDF-RENDER-PAGE-OPS/`) | Result |
+| --- | --- | --- |
+| A1 | DoD, the text test of `PdfRenderExecutorTest` | pass; M1, M2 and M5 fail it |
+| A2 | DoD, the bridge test, case with no undecodable picture | pass; M3 fails it |
+| A3 | DoD, the bridge test, case where picture `b` does not decode | pass; M4 fails it |
+| A4 | the diff: `PdfPageOps.draw` forwards text fields and calls `images.draw(op)` only; lifecycle test unchanged | for R3 |
+| A5 | DoD on the RED commit 3ed06124 (skeleton `draw` does nothing) | exit 1; 3 tests, 2 failures: `expected [[[A line far wider than its box, CJK_FALLBACK, 9.5, 40, 71.25]]] but found [[]]` and the bridge event list; lifecycle test passes |
+| Guards | the `when` on the sealed `PdfDrawOp`: text branch emptied (G1, `guards.txt`), image branch emptied (M3) | each fails a test |
+## PR summary
+### What
+New `PdfPageOps` draws the ops of one started page. New `PdfTextCanvas` is the narrow text call of a page canvas.
+### Why / Intent
+This is the second of three cards split from T3-PDF-RENDER-DEVICE. It connects the executor to text output and the delivered image bridge.
+### How / Behaviour
+A text op goes to the canvas with its text, position and snapshot role and size unchanged. An image op goes to `PdfImageBridge`.
+### System impact
+No caller uses `PdfPageOps` yet. T3-PDF-RENDER-ANDROID binds the canvas and the page to `PdfDocument`.
+### Security
+No input, storage or permission changes. The page adds no new dependency.
+### Tests and review
+`PdfRenderExecutorTest` gains a text test and a bridge test with two cases. Mutants M1 to M5 each fail it. R3 reviews the diff.
+### Risk
+Low. The calls are synchronous, so each picture recycles before the next op. A bridge failure propagates to the executor cleanup.
+### Ownership
+Card T3-PDF-RENDER-PAGE-OPS owns `PdfPageOps`, `PdfTextCanvas` and the two new tests.
+### Docs
+None.
