@@ -38,8 +38,8 @@ sealed interface PdfDrawOp {
 }
 
 /**
- * One measured line, already positioned. Text overrunning [widthPt] is ellipsised at the tail by whoever
- * executes the program; re-wrapping would be the renderer overruling the layout.
+ * One measured line, already positioned. Whoever executes the program draws [text] unchanged, as measured;
+ * any shortening to fit [widthPt] belongs to the layout, and re-wrapping would overrule it.
  */
 data class PdfTextOp(
     val text: String,
