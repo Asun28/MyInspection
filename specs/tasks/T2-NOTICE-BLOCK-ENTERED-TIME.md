@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-BLOCK-ENTERED-TIME
 title: Every blocked notice panel states the entered inspection time once, with or without a suggested date
-status: todo
+status: merged
 depends_on: [T2-NOTICE-DELETED-DELIVERY]
 parallelizable_with: []
 allow_paths:
@@ -95,62 +95,3 @@ IF the card PR exceeds 150 added plus deleted lines across all files, THEN the l
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, every test of NoticeServiceTest passes, and `:app:compileDebugKotlin` succeeds.
-
-## Attempt evidence
-Prototype of 2026-12-20 in a scratch worktree on origin/master 34fc5013.
-- RED, tests only: the DoD exits 1 in 59 s. `:core:compileTestKotlin` fails with `Unresolved reference 'noticeEnteredTimeText'`.
-- GREEN: the DoD exits 0 in 67 s, 16 of 16 tests pass, and `:app:compileDebugKotlin` succeeds.
-- DoD, after the mutants: the `dod_command` exits 0 in 17 s, 16 of 16 tests pass. Gradle's build cache may have served the GREEN results, whose inputs are the same.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | the entered copy names the suggested time when there is one | `every block states the entered time in both languages, with or without a suggestion` |
-| M2 | the suggestion copy repeats the entered time | `a block for short notice alone suggests the next day at the same local time` |
-| M3 | the entered copy only beside a suggestion, as before this card | `every block states the entered time in both languages, with or without a suggestion` |
-| M4 | the entered copy in UTC, not in the zone of the notice | `every block states the entered time in both languages, with or without a suggestion` |
-| M5 | suggestion copy without a suggestion | `no passing day within seven days gives no suggestion` |
-| M6 | a block with a second reason opens the search (`NoticeService.kt`) | `a block with a second reason gives no suggestion` and the new test, which then gets 25 Aug 09:30 |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-Lane run of 2026-12-20 in the card worktree on master 0d46f80f, after T2-NOTICE-DELETED-DELIVERY merged.
-- RED, tests only: the DoD exits 1 in 37 s. `:core:compileTestKotlin` fails with `Unresolved reference 'noticeEnteredTimeText'` at line 372.
-- RED, behavioural, commit 1f0ea978: a stub `noticeEnteredTimeText` keeps the base behaviour. The DoD exits 1 in 49 s, 18 tests, 2 failures.
-- The two failures are A2, which finds the entered-time prefix, and A1, which finds empty copy for the 20:00 block.
-- GREEN: the DoD exits 0 in 17 s, 18 of 18 tests pass, and `:app:compileDebugKotlin` succeeds.
-- Mutants M1 to M6 on this base: each one fails the test that the table names. Each file was restored, and its SHA-256 is equal.
-
-| Guard the change adds | Loosened form | Test that failed |
-| --- | --- | --- |
-| entered copy for every block | only beside a suggestion (M3) | `every block states the entered time in both languages, with or without a suggestion` |
-| entered copy in the notice zone | in UTC (M4) | `every block states the entered time in both languages, with or without a suggestion` |
-| `enteredTime` shown only while BLOCKED | none: no test calls NoticeComposeScreen | reviewer-verified against the diff (A5) |
-
-## PR summary
-
-### What
-Every blocked notice panel states the entered inspection time once, with or without a suggested date.
-
-### Why / Intent
-Issue #627: the panel stated the entered time only beside a suggestion, and `context/DESIGN.md` asks for it on every compliance block.
-
-### How / Behaviour
-`noticeEnteredTimeText` gives the copy of every block. The suggestion copy keeps its 7-day same-time bound and drops the entered time.
-
-### System impact
-`NoticeReasonText.kt` in core and `NoticeScreens.kt` in app. No rule, engine, service, query or schema changes.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`NoticeServiceTest` gains 1 test on real SQLite, and one test changes its two expected copy strings. Six mutants each fail a named test.
-
-### Risk
-Low. Only fixed copy and one screen field change. Nothing fills the field until navigation is wired.
-
-### Ownership
-Card T2-NOTICE-BLOCK-ENTERED-TIME, issue #627.
-
-### Docs
-None.
