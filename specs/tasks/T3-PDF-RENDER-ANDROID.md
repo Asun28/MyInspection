@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-RENDER-ANDROID
 title: AndroidPdfExecutionDocument binds the executor's document port to PdfDocument, drawing text with PdfTextPaints and pictures through the delivered bridge on each page canvas
-status: todo
+status: merged
 depends_on: [T3-PDF-RENDER-PAGE-OPS, T3-PDF-ANDROID-FONT-METRICS, T3-PDF-FONT-ASSET, T3-PDF-IMAGE-BRIDGE, T1-SPIKE-PLATFORM]
 parallelizable_with: []
 allow_paths:
@@ -81,30 +81,3 @@ IF the card PR exceeds 150 added plus deleted lines across all files, THEN the l
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see dod_assert.
-## Attempt evidence
-| Item | Proof (DoD runs, mutant and guard logs in the lane folder `_local/lanes/T3-PDF-RENDER-ANDROID/`) | Result |
-| --- | --- | --- |
-| A1 | DoD, `AndroidPdfExecutionPortTest` | pass; M1 to M6 each fail it (`mutants.txt`) |
-| A2 | DoD: `:app:assembleDebug` and `PdfRenderExecutorTest` (3 tests), file unchanged | pass |
-| A3 | the diff: the pinned source makes the calls of R1 to R4 and none the forbid lists | for R3 |
-| A4 | DoD on the RED commit f6cdf5bf (test and Gradle input, no adapter file) | exit 1; `AssertionError: cannot locate src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfExecutionPort.kt from ...\android\app` |
-| Guards | the adapter adds no guard; G1 drops the Gradle test input line (`guards.txt`) | the test input gate fails: `[APP-TEST-INPUT-UNDECLARED]` |
-## PR summary
-### What
-New `AndroidPdfExecutionDocument` binds the executor document port to `PdfDocument`. New `AndroidPdfExecutionPortTest` pins its source.
-### Why / Intent
-This is the last of three cards split from T3-PDF-RENDER-DEVICE. A caller can now run `PdfRenderExecutor` on a real `PdfDocument`.
-### How / Behaviour
-Each page draws through `PdfPageOps`. Text goes to the page canvas with a paint of `PdfTextPaints`. Pictures go through the delivered bridge on that canvas.
-### System impact
-No caller uses the adapter yet. T3-PDF-DEVICE-ACCEPTANCE is the first caller. `build.gradle.kts` declares the pinned file as a test input.
-### Security
-No input, storage or permission changes. The card adds no dependency. `writeTo` does not close the caller's stream.
-### Tests and review
-The pin test fails on any change to the adapter. Mutants M1 to M6 each fail it. R3 reviews the calls against the diff.
-### Risk
-Low. No JVM test runs `PdfDocument`, so device output stays unproven until T3-PDF-DEVICE-ACCEPTANCE.
-### Ownership
-Card T3-PDF-RENDER-ANDROID owns the adapter, its pin test and the Gradle input line.
-### Docs
-ADR-0007 scope order is updated at the close of this card.
