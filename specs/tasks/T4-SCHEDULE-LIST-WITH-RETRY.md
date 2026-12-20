@@ -123,6 +123,21 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master 34fc5013.
 - GREEN: the DoD exits 0 in 54 s, 78 of 78 tests pass.
 - DoD: the `dod_command` exits 0, 78 of 78 tests pass.
 
+Card run of 2026-12-20 on origin/master 91f74661. RED commit 4bd22ba6 holds the tests only.
+- RED: the DoD exits 1. Test compilation fails with `Unresolved reference 'failureBannerOf'` and `No parameter with name 'reminderFailed' found`.
+- Behavioural RED: with both names stubbed on base, the DoD exits 1 and 10 of 78 tests fail, for example REQ-019 on the Error screen.
+- GREEN and DoD: the DoD exits 0, 78 of 78 tests pass. Each of the 12 mutants below fails its named test again.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `A1 a refresh keeps the one retry and its admission shows the refreshed list` | pass |
+| A2 | `A2 a filter change keeps the one retry and its admission shows the filtered list` | pass |
+| A3 | `A3 viewing filtering and failing again keep the current screen under the one retry` | pass |
+| A4 | `A1 retry at API 33 reads again and a grant revoked since then stops it` | pass |
+| A5 | the `## Changed tests` rows and ScheduleUiTest, 78 of 78 in one run | pass |
+| A6 | ScheduleScreen.kt compiles in the DoD; banner order for the reviewer | compiled |
+| A7 | RED above, exit 1 | pass |
+
 | Mutant | Change | A failing test |
 | --- | --- | --- |
 | M1 | a permanent failure leaves the flag unset | `REQ-019 every permanent cause discards the pending and errors with one recovery` |
