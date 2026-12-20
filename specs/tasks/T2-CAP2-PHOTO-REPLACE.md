@@ -2,7 +2,7 @@
 id: T2-CAP2-PHOTO-REPLACE
 title: PhotoReplacer records a retake on the target of the old photo and removes the old photo in the same transaction
 status: todo
-depends_on: [T2-CAP2-ITEM-PHOTO]
+depends_on: [T2-CAP2-ITEM-PHOTO, T2-PHOTO-COMPENSATION-REFERENCES]
 parallelizable_with: [T2-CAP2-COMPARE-EARLIER, T2-CAP2-DEFAULTS-STORE, T2-CAP2-COMPARE-PANES, T2-CAP2-DRAFT-DISCARD-SQL, T2-CAP2-RUN-ITEMS, T2-CAP2-RUN-SAVE, T2-CAP2-DRAFT-DISCARD, T2-CAP2-DRAFT-CREATE, T2-CAP2-DRAFT-CLEANUP]
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/media/PhotoReplace.kt

@@ -15,7 +15,7 @@ forbid:
 non_goals:
   - Export UI, chooser, sharing, atomic publication, reopen verification and verified-artifact receipts (EXPORT-CORE/UI)
   - Manifest parsing/authorization preflight and fixed ReportSnapshot/ReportContent construction (T3-PDF-DEVICE-FIXTURE)
-plan_ref: docs/adr/0007-report-interchange.md
+plan_ref: plans/pdf-render-device.md
 acceptance:
   - "A1 a debug-only runner executes the delivered PdfRenderProgram and real Android executor with exactly one fixed authorized 80-photo fixture across LOW, MEDIUM, HIGH and EXTRA_HIGH"
   - "A2 all four exports succeed on the target physical device and record exact fixture manifest, app/source revision, quality parameters, PDF bytes and SHA-256, page count and observed peak-memory sampling method; no OOM occurs"
