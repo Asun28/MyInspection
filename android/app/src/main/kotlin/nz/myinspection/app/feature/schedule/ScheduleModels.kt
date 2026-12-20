@@ -70,16 +70,6 @@ sealed interface ScheduleRow {
 }
 
 /**
- * The recovery a screen state offers when it has one. Only [ScheduleScreenState.Error] carries one,
- * and it carries a single value rather than a menu, so a state cannot offer a choice of two. A
- * blocked notification permission is not in here: it does not replace the screen, so it is derived
- * by [permissionRecovery] instead.
- */
-enum class ScheduleRecovery {
-    RETRY,
-}
-
-/**
  * What the last permission read said. [UNKNOWN] is not a denial: below API 33 the presenter never
  * reads at all, and before the first read there is nothing to offer a recovery from. Keeping the
  * three apart is what stops a never-read state from rendering as blocked.
@@ -93,13 +83,9 @@ enum class SchedulePermissionState {
 /**
  * The mutually exclusive level. Exactly one of these is rendered at a time. What each branch
  * carries differs by design: [Content] carries rows, [FilteredEmpty] carries the filter that
- * emptied it, [Error] carries its recovery, and [Loading] and [NoContentEmpty] carry neither
+ * emptied it, and [Loading] and [NoContentEmpty] carry neither
  * because there is nothing yet to carry. The action a branch offers is not held here at all, it is
  * derived by [actionSlot].
- *
- * [Error] has exactly one way in: a registration that settled on a cause whose outcome is
- * PERMANENT_FAILURE. Its recovery is a retry of that same occurrence, which is why
- * [ScheduleUiState.submission] outlives the pending occurrence a permanent failure discards.
  */
 sealed interface ScheduleScreenState {
     data object Loading : ScheduleScreenState
@@ -109,8 +95,6 @@ sealed interface ScheduleScreenState {
     data object NoContentEmpty : ScheduleScreenState
 
     data class FilteredEmpty(val filter: InspectionScheduleType) : ScheduleScreenState
-
-    data class Error(val recovery: ScheduleRecovery) : ScheduleScreenState
 }
 
 /**
@@ -138,7 +122,6 @@ val ScheduleScreenState.actionSlot: ScheduleActionSlot?
         is ScheduleScreenState.Content -> null
         is ScheduleScreenState.NoContentEmpty -> ScheduleActionSlot.NEXT
         is ScheduleScreenState.FilteredEmpty -> ScheduleActionSlot.CLEAR_FILTER
-        is ScheduleScreenState.Error -> ScheduleActionSlot.RETRY
     }
 
 /**
@@ -174,6 +157,9 @@ data class ScheduleSubmission(
  * one a granted read may register without the user asking again, so a permanent failure clears it
  * and no later resume can silently resubmit. [submission] is what an explicit retry replays, so the
  * occurrence that failed outlives the clearing of [pending].
+ *
+ * [reminderFailed] is set only by a PERMANENT_FAILURE settlement and cleared only by an admission.
+ * While it is set, a banner above the screen offers the Retry of [submission] (issue 623).
  */
 data class ScheduleUiState(
     val occurrences: List<ScheduleOccurrence>,
@@ -184,6 +170,7 @@ data class ScheduleUiState(
     val pending: PendingReminder?,
     val submission: ScheduleSubmission?,
     val navigating: Boolean,
+    val reminderFailed: Boolean,
 )
 
 /** What happened, as the reducer is told about it. */
@@ -265,6 +252,7 @@ object ScheduleReducer {
         pending = null,
         submission = null,
         navigating = false,
+        reminderFailed = false,
     )
 
     /** Projects each occurrence onto the row kind its own advice names. */
@@ -294,10 +282,10 @@ object ScheduleReducer {
 
     fun reduce(state: ScheduleUiState, event: ScheduleEvent): ScheduleTransition = when (event) {
         is ScheduleEvent.OccurrencesLoaded ->
-            ScheduleTransition(refresh(state.copy(occurrences = event.occurrences)), emptyList())
+            ScheduleTransition(project(state.copy(occurrences = event.occurrences)), emptyList())
 
         is ScheduleEvent.FilterSelected ->
-            ScheduleTransition(refresh(state.copy(filter = event.filter)), emptyList())
+            ScheduleTransition(project(state.copy(filter = event.filter)), emptyList())
 
         is ScheduleEvent.ScrollChanged ->
             ScheduleTransition(state.copy(scrollIndex = event.index), emptyList())
@@ -329,13 +317,6 @@ object ScheduleReducer {
         }
         return state.copy(screen = screen)
     }
-
-    /**
-     * Stores a new list or filter. An Error keeps its screen, because it offers the only Retry;
-     * the admission projects the stored list and filter through [withoutError].
-     */
-    private fun refresh(state: ScheduleUiState): ScheduleUiState =
-        if (state.screen is ScheduleScreenState.Error) state else project(state)
 
     /** One activation at a time: the marker is consulted, not the caller's memory. */
     private fun activate(
@@ -389,7 +370,7 @@ object ScheduleReducer {
                 state.copy(
                     pending = state.pending?.takeUnless { it.isOccurrence(event.occurrenceId) },
                     submission = null,
-                    screen = withoutError(state),
+                    reminderFailed = false,
                 ),
                 emptyList(),
             )
@@ -406,19 +387,12 @@ object ScheduleReducer {
                 state.copy(
                     pending = state.pending?.takeUnless { it.isOccurrence(event.occurrenceId) },
                     submission = settling.copy(settled = true),
-                    screen = ScheduleScreenState.Error(ScheduleRecovery.RETRY),
+                    reminderFailed = true,
                 ),
                 emptyList(),
             )
         }
     }
-
-    /**
-     * The screen once nothing is left to retry: an error gives way to whatever the occurrences and
-     * the filter say, and every other screen is left exactly as it was.
-     */
-    private fun withoutError(state: ScheduleUiState): ScheduleScreenState =
-        if (state.screen is ScheduleScreenState.Error) project(state).screen else state.screen
 }
 
 /** Whether this reminder is the occurrence a settlement names. */
@@ -712,6 +686,15 @@ object SchedulePresentation {
             )
         }
 
+    /** The failed-registration banner above the screen it leaves readable, or none. Its one recovery is Retry. */
+    fun failureBannerOf(state: ScheduleUiState): ScheduleFeedbackBanner? =
+        ScheduleActionSlot.RETRY.takeIf { state.reminderFailed }?.let { slot ->
+            ScheduleFeedbackBanner(
+                content = listOf(ScheduleContentValue.Message(ERROR_MESSAGE)),
+                recovery = ScheduleSecondaryAction(slot, nameOf(slot)),
+            )
+        }
+
     /**
      * What bounds the number of tappable controls one state may show at once. Unbounded is a
      * declared answer chosen from alternatives rather than a rule nobody wrote: the content screen
@@ -747,9 +730,6 @@ object SchedulePresentation {
 
         is ScheduleScreenState.FilteredEmpty ->
             listOf(ScheduleContentValue.Message(FILTERED_EMPTY_MESSAGE), typeLabel(screen.filter))
-
-        is ScheduleScreenState.Error ->
-            listOf(ScheduleContentValue.Message(ERROR_MESSAGE))
     }
 
     /**

@@ -83,8 +83,6 @@ class ScheduleUiTest {
 
     private fun filteredEmpty(type: InspectionScheduleType) = ScheduleScreenState.FilteredEmpty(type)
 
-    private fun errorScreen() = ScheduleScreenState.Error(ScheduleRecovery.RETRY)
-
     private fun permissionState(permission: SchedulePermissionState): ScheduleUiState =
         ScheduleReducer.initial().copy(permission = permission)
 
@@ -98,7 +96,6 @@ class ScheduleUiTest {
         ScheduleScreenState.Content(ScheduleReducer.rowsOf(listOf(due(), first(), oneOff()))),
         ScheduleScreenState.NoContentEmpty,
         filteredEmpty(InspectionScheduleType.ROUTINE),
-        errorScreen(),
     )
 
     // ----------------------------- T4-SCHEDULE-UI A1 row kinds and badges
@@ -295,14 +292,12 @@ class ScheduleUiTest {
                 null,
                 ScheduleActionSlot.NEXT,
                 ScheduleActionSlot.CLEAR_FILTER,
-                ScheduleActionSlot.RETRY,
             ),
             listOf<ScheduleScreenState>(
                 ScheduleScreenState.Loading,
                 ScheduleScreenState.Content(emptyList()),
                 ScheduleScreenState.NoContentEmpty,
                 ScheduleScreenState.FilteredEmpty(InspectionScheduleType.EXIT),
-                ScheduleScreenState.Error(ScheduleRecovery.RETRY),
             ).map(ScheduleScreenState::actionSlot),
         )
     }
@@ -561,9 +556,8 @@ class ScheduleUiTest {
             ).state
 
             assertNull(settled.pending, "permanent cause $cause kept the pending")
-            val error = assertIs<ScheduleScreenState.Error>(settled.screen, "cause $cause did not error")
-            assertEquals(ScheduleRecovery.RETRY, error.recovery)
-            assertEquals(ScheduleActionSlot.RETRY, settled.screen.actionSlot)
+            assertEquals(before.screen, settled.screen, "cause $cause hid the list")
+            assertEquals(ScheduleActionSlot.RETRY, SchedulePresentation.failureBannerOf(settled)?.recovery?.slot)
         }
     }
 
@@ -646,7 +640,7 @@ class ScheduleUiTest {
         val harness = Harness(sdkInt = 32, granted = true)
         harness.presenter.onReminderAction(reminder)
         harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
-        assertIs<ScheduleScreenState.Error>(harness.presenter.state.screen)
+        assertNotNull(SchedulePresentation.failureBannerOf(harness.presenter.state))
 
         harness.presenter.onRetry()
 
@@ -724,6 +718,9 @@ class ScheduleUiTest {
 
         assertEquals(listOf(reminder), harness.registrations.submitted)
         assertEquals(ScheduleActionSlot.OPEN_SETTINGS, harness.presenter.state.permissionRecovery)
+        val state = harness.presenter.state
+        assertEquals(ScheduleActionSlot.RETRY, SchedulePresentation.failureBannerOf(state)?.recovery?.slot)
+        assertEquals(ScheduleActionSlot.OPEN_SETTINGS, SchedulePresentation.feedbackBannerOf(state)?.recovery?.slot)
     }
 
     @Test
@@ -732,13 +729,14 @@ class ScheduleUiTest {
         harness.presenter.dispatch(ScheduleEvent.OccurrencesLoaded(listOf(due())))
         harness.presenter.onReminderAction(reminder)
         harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
-        assertIs<ScheduleScreenState.Error>(harness.presenter.state.screen)
+        assertNotNull(SchedulePresentation.failureBannerOf(harness.presenter.state))
 
         harness.presenter.onRetry()
         harness.registrations.settle(ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
 
         assertEquals(1, contentOf(harness.presenter.state).rows.size)
         assertNull(harness.presenter.state.submission)
+        assertNull(SchedulePresentation.failureBannerOf(harness.presenter.state))
     }
 
     @Test
@@ -748,6 +746,7 @@ class ScheduleUiTest {
         harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
         harness.presenter.onRetry()
         harness.registrations.settle(ReminderRegistrationCause.OCCURRENCE_CLOSED)
+        assertNotNull(SchedulePresentation.failureBannerOf(harness.presenter.state))
 
         harness.presenter.onRetry()
 
@@ -765,25 +764,23 @@ class ScheduleUiTest {
         return harness
     }
 
-    /** The error shows one Retry and no banner, and the port saw only the first registration. */
+    /** The failure banner holds the one Retry, no permission banner shows, and one registration ran. */
     private fun assertOneRetry(harness: Harness) {
         val state = harness.presenter.state
-        assertIs<ScheduleScreenState.Error>(state.screen)
-        assertEquals(
-            ScheduleStateAction.One(ScheduleActionSlot.RETRY, ScheduleActionName.RETRY),
-            SchedulePresentation.actionOf(state.screen),
-        )
+        assertEquals(ScheduleActionSlot.RETRY, SchedulePresentation.failureBannerOf(state)?.recovery?.slot)
         assertNull(SchedulePresentation.feedbackBannerOf(state))
         assertEquals(listOf(reminder), harness.registrations.submitted)
     }
 
     /** Two Retry taps register [reminder] once more, and its admission ends the error. */
     private fun retryTwiceAndAdmit(harness: Harness) {
+        val screen = harness.presenter.state.screen
         harness.presenter.onRetry()
         harness.presenter.onRetry()
         assertEquals(listOf(reminder, reminder), harness.registrations.submitted)
         harness.registrations.settle(ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
         assertNull(harness.presenter.state.submission)
+        assertEquals(screen, harness.presenter.state.screen)
     }
 
     @Test
@@ -815,6 +812,30 @@ class ScheduleUiTest {
         )
     }
 
+    // --------------- T4-SCHEDULE-LIST-WITH-RETRY the screen stays readable under the retry (issue 623)
+
+    @Test
+    fun `A3 viewing filtering and failing again keep the current screen under the one retry`() {
+        val harness = failedOnce(due())
+        harness.presenter.dispatch(ScheduleEvent.RowActivated("property-a", InspectionScheduleType.ROUTINE))
+        harness.presenter.dispatch(ScheduleEvent.FilterSelected(InspectionScheduleType.EXIT))
+
+        assertOneRetry(harness)
+        assertEquals(filteredEmpty(InspectionScheduleType.EXIT), harness.presenter.state.screen)
+        assertEquals(1, harness.routes.navigated.size)
+        harness.presenter.onRetry()
+        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
+        harness.presenter.onRetry()
+        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_CALLBACK_TIMEOUT)
+        harness.presenter.dispatch(ScheduleEvent.FilterSelected(null))
+        harness.presenter.dispatch(ScheduleEvent.OccurrencesLoaded(emptyList()))
+
+        val state = harness.presenter.state
+        assertEquals(ScheduleScreenState.NoContentEmpty, state.screen)
+        assertEquals(ScheduleActionSlot.RETRY, SchedulePresentation.failureBannerOf(state)?.recovery?.slot)
+        assertEquals(listOf(reminder, reminder, reminder), harness.registrations.submitted)
+    }
+
     // ------------------------------------------------------------ A5 redaction
 
     @Test
@@ -829,7 +850,8 @@ class ScheduleUiTest {
 
         assertEquals(ScheduleActionSlot.OPEN_SETTINGS, harness.presenter.state.permissionRecovery)
         val rendered = harness.presenter.state.screen.toString() +
-            harness.presenter.state.permissionRecovery.toString()
+            harness.presenter.state.permissionRecovery.toString() +
+            assertNotNull(SchedulePresentation.failureBannerOf(harness.presenter.state)).toString()
         assertFalse(rendered.contains(occurrenceIdOf(reminder)), "the screen leaked the occurrence id")
         assertFalse(
             rendered.contains(ReminderRegistrationCause.RECEIPT_QUARANTINED.name),
@@ -875,10 +897,6 @@ class ScheduleUiTest {
         assertEquals(
             ScheduleStateAction.One(ScheduleActionSlot.CLEAR_FILTER, ScheduleActionName.CLEAR_FILTER),
             SchedulePresentation.actionOf(filteredEmpty(InspectionScheduleType.EXIT)),
-        )
-        assertEquals(
-            ScheduleStateAction.One(ScheduleActionSlot.RETRY, ScheduleActionName.RETRY),
-            SchedulePresentation.actionOf(errorScreen()),
         )
     }
 
@@ -1026,12 +1044,13 @@ class ScheduleUiTest {
     }
 
     @Test
-    fun `A2 the error state says what failed and offers the retry as its only action`() {
+    fun `A2 the failure banner says what failed and offers the retry as its one recovery`() {
+        val banner = assertNotNull(SchedulePresentation.failureBannerOf(loaded().copy(reminderFailed = true)))
         assertEquals(
             listOf("That reminder did not go through"),
-            SchedulePresentation.contentOf(errorScreen(), may19, nzZone).map { it.text },
+            banner.content.map { it.text },
         )
-        assertIs<ScheduleStateAction.One>(SchedulePresentation.actionOf(errorScreen()))
+        assertEquals(ScheduleSecondaryAction(ScheduleActionSlot.RETRY, ScheduleActionName.RETRY), banner.recovery)
     }
 
     // ------------------------- T4-SCHEDULE-UI-PRESENTATION A3 domain values keep text and numerals
