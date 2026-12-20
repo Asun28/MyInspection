@@ -1,7 +1,7 @@
 ---
 id: T1-CONTEXT-PRUNE
 title: Measure and remove optional agent guidance and publish reproducible evidence
-status: todo
+status: todo # 已退役，不再开工；沿用既有退役卡约定，不伪标 merged（owner 2026-12-20 裁定取消目标 g-20261215090950-f38e71，有界工作改由 #599、#600 的新卡承接）
 depends_on: [T1-CONTEXT-GATES]
 parallelizable_with: []
 allow_paths:
