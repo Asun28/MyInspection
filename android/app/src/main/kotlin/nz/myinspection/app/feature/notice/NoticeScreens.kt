@@ -63,6 +63,8 @@ data class NoticeComposeUi(
     val senderName: String = "",
     val fullText: String = "",
     val reasonKeys: List<ComplianceReasonKey> = emptyList(),
+    /** Copy from noticeEnteredTimeText; the screen shows it only while [status] is BLOCKED, with or without [suggestion]. */
+    val enteredTime: NoticeReasonText? = null,
     /** Copy from noticeSuggestionText; the screen shows it only while [status] is BLOCKED. */
     val suggestion: NoticeReasonText? = null,
     val validationPassed: Boolean? = null,
@@ -190,6 +192,7 @@ fun NoticeComposeScreen(
         ComplianceResult(
             passed = state.validationPassed,
             reasonKeys = state.reasonKeys,
+            enteredTime = state.enteredTime.takeIf { state.status == NoticeUiStatus.BLOCKED },
             suggestion = state.suggestion.takeIf { state.status == NoticeUiStatus.BLOCKED },
             showCorrection = state.status == NoticeUiStatus.BLOCKED || state.validationPassed == false,
             correctionFocus = correctionFocus,
@@ -305,6 +308,7 @@ private fun NoticeStatusBanner(
 private fun ComplianceResult(
     passed: Boolean?,
     reasonKeys: List<ComplianceReasonKey>,
+    enteredTime: NoticeReasonText?,
     suggestion: NoticeReasonText?,
     showCorrection: Boolean,
     correctionFocus: FocusRequester,
@@ -326,7 +330,7 @@ private fun ComplianceResult(
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    suggestion?.let { copy ->
+    listOfNotNull(enteredTime, suggestion).forEach { copy ->
         ListItem({ Text(copy.english) }, Modifier.fillMaxWidth(), supportingContent = { Text(copy.chinese) })
     }
     if (showCorrection) {
