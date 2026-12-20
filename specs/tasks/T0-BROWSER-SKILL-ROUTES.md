@@ -162,6 +162,20 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master e235c145, Windows
 - All four steps held, and no process was left.
 - Mutants M1 to M19: each kills its named tests with an assertion failure. The unchanged tree M0 passes.
 
+Card run of 2026-12-20 in the card worktree on origin/master 2c7b3571, Python 3.13.13, PowerShell 7.6.11. Raw logs: `_local/lanes/T0-BROWSER-SKILL-ROUTES/`.
+- RED (A6) at 4e16230e, test file only: exit 1, `Ran 5 tests`, `FAILED (failures=22)`. All five tests fail with AssertionError on their base route files.
+- DoD on candidate 898067df: exit 0 in 21 s, `Ran 5 tests`, `OK`, `Ran 15 tests`, `OK`, `0 context violations`, `[SELFTEST-ONLY-PASS] gates=9,16`, `[DOD-PASS]`.
+- Browser drive (A7): Playwright 1.61.1 Node library, Chrome channel, headless, in a new directory under the system temporary directory. No worktree holds it.
+- The steps printed title=Fixture, `Not saved`, `Saved 1 room` after the click, and 0 console errors. The context closed, 0 processes named the directory, and the directory was removed.
+- Mutants on 898067df: M0 passes. M1 to M19 each fail exactly their named tests with FAIL and no ERROR. The tracked tree was clean after the batch.
+- Full selftest (A8), `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 898067df, run 1: exit 1 in 1678 s. All gates PASS except 17post.
+- Run 1, 17post: `TD134-CIAPIFAIL/hang: check-runs endpoint was not actually consumed (count=0).` TD134-CIHEADMOVE, TD134-CIMATRIX, 15t and T37-REMOTEMX/4 did not run: unverified in run 1.
+- `pwsh -NoProfile -File scripts/selftest.ps1 -Only 17post` in detached checkouts of 898067df and base 2c7b3571, run together: both exit 0, `[GATE-RESULT] 17post PASS` in 1379 s.
+- In both, TD134-CIAPIFAIL and every later 17post check print OK. Base does not reproduce the run 1 failure.
+- Run 2 on 898067df: exit 1 in 1275 s. All gates PASS except 17post.
+- Run 2, 17post: `T37-CIGATE/DEADLINE: git-fetch-hang 未被统一 deadline 收口（exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=22.1, merge=False）`. The 8 later 17post checks did not run.
+- T37-CIGATE/DEADLINE passed in run 1 and in both `-Only 17post` runs. A8 is not met: neither failure reproduces on base, so the card stops for an owner ruling.
+
 ## PR summary
 
 ### What
