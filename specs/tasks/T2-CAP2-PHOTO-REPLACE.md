@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PHOTO-REPLACE
 title: PhotoReplacer records a retake on the target of the old photo and removes the old photo in the same transaction
-status: todo
+status: merged
 depends_on: [T2-CAP2-ITEM-PHOTO, T2-PHOTO-COMPENSATION-REFERENCES]
 parallelizable_with: [T2-CAP2-COMPARE-EARLIER, T2-CAP2-DEFAULTS-STORE, T2-CAP2-COMPARE-PANES, T2-CAP2-DRAFT-DISCARD-SQL, T2-CAP2-RUN-ITEMS, T2-CAP2-RUN-SAVE, T2-CAP2-DRAFT-DISCARD, T2-CAP2-DRAFT-CREATE, T2-CAP2-DRAFT-CLEANUP]
 allow_paths:
@@ -115,48 +115,3 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master 8a8958f5. The pro
 | X13 | a soft delete that changes no row is accepted | A3 |
 
 The tests: A1 `a room photo is replaced on the same room, and the cleanup keeps the old file while another photo names it`. A2 `an item photo is replaced on its stable id before and after the rating, and the rating and other photos stay`. A3 and A4 `a removed old photo, a failed removal and a refused new photo record nothing and keep the old photo`. A5 `a retake with the hash of the old photo records nothing, removes the old photo and deletes no file`.
-
-## Attempt evidence
-Run of 2026-12-20 by the orch lane (goal g-20261220100450-2835ed) on base 6b21a806. Full logs are in the lane folder.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A6 | DoD on RED commit f02d34d4, test only: exit 1, `Unresolved reference 'PhotoReplacer'` | RED |
-| A6 | DoD with a stub `replace` that returns OldPhotoNotActive: exit 1, 4 tests completed, 4 failed on assertions | RED |
-| A1 | `a room photo is replaced on the same room, and the cleanup keeps the old file while another photo names it` | pass |
-| A2 | `an item photo is replaced on its stable id before and after the rating, and the rating and other photos stay` | pass |
-| A3, A4 | `a removed old photo, a failed removal and a refused new photo record nothing and keep the old photo` | pass |
-| A5 | `a retake with the hash of the old photo records nothing, removes the old photo and deletes no file` | pass |
-| DoD | GREEN: exit 0 in 36 s, PhotoReplaceTest 4/4 | pass |
-
-Guard sweep, on PhotoReplace.kt SHA-256 6d20d7f2: M0 control passes. X1 to X13 of the table above each exit 1, and the named tests fail.
-
-## PR summary
-
-### What
-One command for a retake: the new photo takes the old target, and the old photo is removed.
-
-### Why / Intent
-The Retake rule of the photo run page contract, and the owner ruling of 2026-12-20 on a same-content retake.
-
-### How / Behaviour
-In one transaction: read the active old photo, record the new one on its target, then soft-delete the old one.
-A retake with the hash of the old photo records nothing, soft-deletes the old photo and returns `SameContentOldRemoved`.
-
-### System impact
-No caller yet; wave 2b connects Retake. No file is deleted by `replace`.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`PhotoReplaceTest` has 4 tests on real SQLite. Thirteen mutants each fail a named test.
-
-### Risk
-Low.
-
-### Ownership
-Card T2-CAP2-PHOTO-REPLACE, plan `plans/capture-2.md`.
-
-### Docs
-None.
