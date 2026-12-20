@@ -48,9 +48,8 @@ fun ScheduleScreen(
     onNext: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        SchedulePresentation.feedbackBannerOf(state)?.let { banner ->
-            FeedbackBanner(banner, onEvent, onRetry, onNext, onOpenSettings)
-        }
+        listOfNotNull(SchedulePresentation.failureBannerOf(state), SchedulePresentation.feedbackBannerOf(state))
+            .forEach { banner -> FeedbackBanner(banner, onEvent, onRetry, onNext, onOpenSettings) }
         when (val screen = state.screen) {
             is ScheduleScreenState.Content -> {
                 ContentText(SchedulePresentation.countPhrase(screen.rows.size))
