@@ -6,7 +6,7 @@
   one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. Git can
   still run a filter driver that only a submodule's own configuration defines, and can fetch an object that a partial
   clone lacks. A file whose time changed, and that only its clean filter turns into the committed content, counts as
-  uncommitted.
+  uncommitted. Its git log call passes --no-show-signature, so log.showSignature runs no gpg.program.
 .DESCRIPTION
   live-work.ps1 [-RepoPath <dir>] [-Base master] [-SinceHours 48] [-BudgetSec 10]
       One [LIVE-WORK] line per worktree holding work, one [LIVE-WORK-STALE] line counting those whose newest change
@@ -141,7 +141,7 @@ function Get-LiveWorkHolding([string]$Path, [string]$BaseRef) {
   $unc = @(Get-LiveWorkUncommitted $Path)
   $unm = @(Invoke-LiveWorkGit $Path @('-c', 'diff.renames=false', 'diff', '--name-only', "$BaseRef...HEAD") | Where-Object { $_ })
   $newest = Get-LiveWorkNewest $Path (@($unc) + @($unm))
-  if ($null -eq $newest -and (@($unc).Count + @($unm).Count)) { $newest = [DateTimeOffset]::FromUnixTimeSeconds([long]@(Invoke-LiveWorkGit $Path @('log', '-1', '--format=%ct', 'HEAD'))[0]).UtcDateTime }
+  if ($null -eq $newest -and (@($unc).Count + @($unm).Count)) { $newest = [DateTimeOffset]::FromUnixTimeSeconds([long]@(Invoke-LiveWorkGit $Path @('log', '-1', '--no-show-signature', '--format=%ct', 'HEAD'))[0]).UtcDateTime }
   return [pscustomobject]@{ Uncommitted = $unc; Unmerged = $unm; Newest = $newest }
 }
 
@@ -323,6 +323,15 @@ function Invoke-LiveWorkSelfCheck {
     Remove-Item -LiteralPath (Join-Path $wtB 'docs/free.md')
     $d = & $run @('-RepoPath', $main)
     Check 'summary: a worktree holding only a deletion gets its HEAD commit time as newest' { (& $has $d '[LIVE-WORK] ' 'branch=T9-NAME uncommitted=1 unmerged=0 newest=20') -eq 1 }
+    # wtB's HEAD becomes a commit with a gpgsig header, one hour old. wtB's configuration sets log.showSignature and
+    # names mark.sh as gpg.program. The deletion alone still makes the probe date wtB by its HEAD commit time.
+    $ct = [DateTimeOffset]::UtcNow.AddHours(-1).ToUnixTimeSeconds(); $obj = Join-Path $root 'signed.commit'; $at = "newest=$(Format-LiveWorkTime ([DateTimeOffset]::FromUnixTimeSeconds($ct).UtcDateTime))"
+    [IO.File]::WriteAllText($obj, "tree $(@(& git -C $main rev-parse 'origin/master^{tree}')[0])`nparent $(@(& git -C $main rev-parse origin/master)[0])`nauthor lw <lw@local> $ct +0000`ncommitter lw <lw@local> $ct +0000`ngpgsig -----BEGIN PGP SIGNATURE-----`n `n iQ==`n -----END PGP SIGNATURE-----`n`nsigned`n")
+    & $g $wtB reset -q --soft @(& git -C $main hash-object -t commit -w $obj)[0]; & $g $wtB config --worktree log.showSignature true; & $g $wtB config --worktree gpg.program (Join-Path $root 'mark.sh').Replace('\', '/')
+    $sg = & $run @('-RepoPath', $main); $sgRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $og = & $run @('-RepoPath', $main, '-TaskId', 'T9-FREE'); $ogRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    Check 'summary: no gpg.program runs for a signed HEAD under log.showSignature (wtB keeps its HEAD commit time)' { -not $sgRan -and (& $has $sg '[LIVE-WORK] ' "branch=T9-NAME uncommitted=1 unmerged=0 $at") -eq 1 }
+    Check 'overlap: no gpg.program runs for a signed HEAD under log.showSignature (wtB still overlaps at its HEAD commit time)' { -not $ogRan -and $og.Code -eq 3 -and (& $has $og '[LIVE-WORK-OVERLAP] worktree=' "branch=T9-NAME uncommitted=1 $at paths=docs/free.md") -eq 1 }
 
     # The dirty-worktree hook (T0-DIRTY-WORKTREE-HOOK), fed event JSON the way Claude Code sends it: wtA is dirty
     # (src/app.txt, branch T9-OTHER); wtC is clean but holds one ignored file. Stderr is merged into the output, so an

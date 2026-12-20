@@ -104,6 +104,16 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master d004c004, Windows
 - DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for the summary and a signed HEAD`.
 - Mutants M1, M2 and M3: each exits 1, and only the A1 and A2 cases fail. The unchanged copy passes 180 cases.
 
+Card run of 2026-12-20 in the card worktree on base a76575f6, the same tools.
+- RED (A4), commit 54a6ef8d with the self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 180 cases failed`.
+- The failing lines were `LIVE-WORK-FAIL:` and the A1 case name, then `LIVE-WORK-FAIL:` and the A2 case name.
+- The diagnostic on the base probe printed `gpg.program ran: True` and the commit's exact time as newest.
+- DoD through cmd.exe on 2098b9aa: exit 0 in 478 s, `[LIVE-WORK-SELF-CHECK-PASS] 180 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
+- Mutants on 2098b9aa, one scratch copy each outside the repository: M0 passes 180 cases. M1, M2 and M3 each exit 1, and only the A1 and A2 cases fail.
+- Guard sweep: the one guard is `--no-show-signature`. Its loosened form M1 fails the A1 and A2 cases.
+- Full selftest (A6) on 2098b9aa: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel`, exit 0 in 1955 s.
+- Its result lines: `[GATE-RESULT-SUMMARY] failed=none` in each of the 5 shards, the union of all 17 gates, and `selftest: PASS`. No gate failed, so no base comparison ran.
+
 ## PR summary
 
 ### What
