@@ -116,6 +116,21 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master 8a8958f5. The pro
 
 The tests: A1 `a room photo is replaced on the same room, and the cleanup keeps the old file while another photo names it`. A2 `an item photo is replaced on its stable id before and after the rating, and the rating and other photos stay`. A3 and A4 `a removed old photo, a failed removal and a refused new photo record nothing and keep the old photo`. A5 `a retake with the hash of the old photo records nothing, removes the old photo and deletes no file`.
 
+## Attempt evidence
+Run of 2026-12-20 by the orch lane (goal g-20261220100450-2835ed) on base 6b21a806. Full logs are in the lane folder.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A6 | DoD on RED commit f02d34d4, test only: exit 1, `Unresolved reference 'PhotoReplacer'` | RED |
+| A6 | DoD with a stub `replace` that returns OldPhotoNotActive: exit 1, 4 tests completed, 4 failed on assertions | RED |
+| A1 | `a room photo is replaced on the same room, and the cleanup keeps the old file while another photo names it` | pass |
+| A2 | `an item photo is replaced on its stable id before and after the rating, and the rating and other photos stay` | pass |
+| A3, A4 | `a removed old photo, a failed removal and a refused new photo record nothing and keep the old photo` | pass |
+| A5 | `a retake with the hash of the old photo records nothing, removes the old photo and deletes no file` | pass |
+| DoD | GREEN: exit 0 in 36 s, PhotoReplaceTest 4/4 | pass |
+
+Guard sweep, on PhotoReplace.kt SHA-256 6d20d7f2: M0 control passes. X1 to X13 of the table above each exit 1, and the named tests fail.
+
 ## PR summary
 
 ### What
