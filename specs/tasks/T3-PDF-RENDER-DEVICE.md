@@ -4,6 +4,7 @@ title: Android PdfDocument executor for the render program and tested lifecycle
 depends_on: [T3-PDF-RENDERER, T1-SPIKE-PLATFORM, T3-PDF-TEXT-METRICS-OPS, T3-PDF-ANDROID-FONT-METRICS, T3-PDF-FONT-ASSET, T3-PDF-IMAGE-BRIDGE]
 parallelizable_with: []
 status: todo
+superseded_by: T3-PDF-RENDER-ANDROID
 branch: T3-PDF-RENDER-DEVICE
 worktree: C:\wt\T3-PDF-RENDER-DEVICE
 allow_paths:
@@ -51,3 +52,5 @@ FIT_CENTER、bounds→既有采样→decode→draw→recycle 及图片源流失�
 先以 fake port 写页配对、关闭顺序、失败路径、文本参数转交及真实 image bridge 集成 RED，再接平台 thin adapter。覆盖 create/start/draw/finish/write/close 的独立失败、draw+finish 和 finish+close 组合失败、空页、多页混合指令以及调用方输出流不被关闭。只要求必要清理均有尝试且失败不宣称成功，不新增通用异常聚合框架或主异常优先级契约。DoD/R4 见 front-matter；真实 80 照、CJK、High 铭牌、内存、大小行为和附录证据完整保留给 `T3-PDF-DEVICE-ACCEPTANCE`。
 
 具体端口与行为测试清点把未拆完整预算修正为 688–894 行，故现在提前拆 IMAGE-BRIDGE。本卡剩余文件预测：PdfExecutionPort.kt30–40，PdfRenderExecutor.kt45–60，AndroidPdfExecutionPort.kt65–85，PdfRenderExecutorTest.kt120–155，真实 bridge 集成15–25，R4摘要15–20；候选290–385加修复73–96为363–481行/24k–35k字符。仍须在前置 resolver/OPS 实际交付后、RED 前重算；650行或45k字符即停下重划，不压缩测试或遗漏验收。作者 GPT-5.6 Terra high；独立正式 R3 GPT-5.6 Sol high。
+
+Split on 2026-12-20 into T3-PDF-RENDER-EXECUTOR, T3-PDF-RENDER-PAGE-OPS and T3-PDF-RENDER-ANDROID (plan plans/pdf-render-device.md), on the owner's decision "split it" (asun28, session of 2026-12-20, about 02:55Z); the plan maps each old requirement and acceptance item to its owning new card item.
