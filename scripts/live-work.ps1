@@ -350,6 +350,17 @@ function Invoke-LiveWorkSelfCheck {
     $og = & $run @('-RepoPath', $main, '-TaskId', 'T9-FREE'); $ogRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
     Check 'summary: no gpg.program runs for a signed HEAD under log.showSignature (wtB keeps its HEAD commit time)' { -not $sgRan -and (& $has $sg '[LIVE-WORK] ' "branch=T9-NAME uncommitted=1 unmerged=0 $at") -eq 1 }
     Check 'overlap: no gpg.program runs for a signed HEAD under log.showSignature (wtB still overlaps at its HEAD commit time)' { -not $ogRan -and $og.Code -eq 3 -and (& $has $og '[LIVE-WORK-OVERLAP] worktree=' "branch=T9-NAME uncommitted=1 $at paths=docs/free.md") -eq 1 }
+    # Partial clones of origin without a checkout: pcB lacks every blob, pcT every tree. Their promisor remote runs
+    # mark.sh in place of git-upload-pack, so a lazy fetch writes $ran and fails. pcB holds a card the base lacks.
+    & $g $origin config uploadpack.allowFilter true; $pcB = Join-Path $root 'pcB'; $pcT = Join-Path $root 'pcT'
+    foreach ($c in @(@($pcB, 'blob:none'), @($pcT, 'tree:0'))) { & $g $root clone -q --no-checkout "--filter=$($c[1])" ([Uri]$origin).AbsoluteUri $c[0]; & $g $c[0] config remote.origin.uploadpack (Join-Path $root 'mark.sh').Replace('\', '/') }
+    New-Item -ItemType Directory -Force (Join-Path $pcB 'specs/tasks') | Out-Null; Set-Content (Join-Path $pcB 'specs/tasks/T9-PCL.md') (& $card 'T9-PCL' 'src/app.txt') -Encoding utf8
+    $pt = & $run @('-RepoPath', $pcT, '-BudgetSec', '60'); $ptRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $pb = & $run @('-RepoPath', $pcB, '-TaskId', 'T9-DEMO'); $pbRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $pl = & $run @('-RepoPath', $pcB, '-TaskId', 'T9-PCL'); $plRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    Check 'summary: a partial clone whose git status needs a tree it lacks is [LIVE-WORK-UNKNOWN], and git fetches nothing' { -not $ptRan -and $pt.Code -eq 0 -and @($pt.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-UNKNOWN] path=') -and $_.Contains('pcT') -and $_.Contains('git status') }).Count -eq 1 -and -not (& $has $pt '[LIVE-WORK-NONE]' '') }
+    Check 'overlap: a card whose blob a partial clone lacks exits 2, and git fetches nothing' { -not $pbRan -and $pb.Code -eq 2 -and (& $has $pb '[LIVE-WORK-PROBE-FAIL] the card specs/tasks/T9-DEMO.md' 'cannot be read') -eq 1 }
+    Check 'overlap: a card the base of a partial clone lacks is read from -RepoPath, and git fetches nothing' { -not $plRan -and $pl.Code -eq 3 -and (& $has $pl '[LIVE-WORK-OVERLAP] worktree=' 'pcB') -eq 1 }
 
     # The dirty-worktree hook (T0-DIRTY-WORKTREE-HOOK), fed event JSON the way Claude Code sends it: wtA is dirty
     # (src/app.txt, branch T9-OTHER); wtC is clean but holds one ignored file. Stderr is merged into the output, so an
@@ -395,6 +406,8 @@ function Invoke-LiveWorkSelfCheck {
     Check 'hook: popd moves it back' { & $quiet (& $evt "pushd '$wtA' && popd && git reset --hard" $wtC) }
     Check 'hook: a ) inside quotes does not close the subshell' { & $asks (& $evt "(cd '$wtA' && echo `")`" && git reset --hard)" $wtC) }
     Check 'hook: a git error in one command leaves the later ones checked' { & $asks (& $evt "git -C '$wtE' reset --hard; git -C '$wtA' reset --hard" $main) }
+    $pf = & $evt "git -C '$wtA' reset --hard; git -C '$pcT' reset --hard" $main; $pfRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    Check 'hook: a partial clone whose git status needs a tree it lacks is left unasked, the earlier ask is printed, and git fetches nothing' { -not $pfRan -and (& $asks $pf) -and -not $pf.Out[0].Contains('pcT') }
     Check 'hook: the closing parenthesis of ( ... ) moves it back' { & $quiet (& $evt "(cd '$wtA'); git reset --hard" $wtC) }
     Check 'hook: the event cwd is the target when nothing moves it' { & $asks (& $evt 'git reset --hard' $wtA) }
     if ($IsWindows) {
