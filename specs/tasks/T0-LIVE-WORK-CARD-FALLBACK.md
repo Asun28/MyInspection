@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-CARD-FALLBACK
 title: The live-work probe reads a card from the checkout only when the base tree lists no such card
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -116,58 +116,3 @@ After an R3 repair that changes `scripts/live-work.ps1`, run the full selftest a
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-20 in a scratch worktree on origin/master 2c7b3571, Windows 11, git 2.56.1, PowerShell 7.6.
-- RED, self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 183 cases failed`. Only the A1 and A2 cases fail.
-- A diagnostic fixture of the same shape showed the cause. The base probe read the checkout copy and exited 3 in both runs.
-- GREEN: exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 183 cases`.
-- DoD: exit 0 in 625 s, `[LIVE-WORK-SELF-CHECK-PASS] 183 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-- DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for an unreadable card blob on the base`.
-- Mutants M1, M2 and M3: each exits 1, and only its own case of the Mutants table fails. The unchanged copy passes 183 cases.
-
-Card run of 2026-12-20 on base origin/master 6cff900f, Windows 11, git 2.56.1, PowerShell 7.6.
-- RED, commit 48e5532d (self-check part only): `pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck` exit 1 in 245 s.
-  `LIVE-WORK-FAIL: overlap: a card on the base whose blob git cannot read exits 2, and the copy in -RepoPath is not read`
-  `LIVE-WORK-FAIL: overlap: a base whose tree git cannot read exits 2, and the copy in -RepoPath is not read`
-  `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 183 cases failed`
-- Full selftest, commit d0c43356: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` exit 0 in 1680 s.
-  `[SELFTEST-PARALLEL] 5 分片退出码全 0` and `selftest: PASS`. No gate failed, so no base comparison ran.
-- Later commits change only this card file.
-- Mutants on a copy of d0c43356 outside the repository: the unchanged copy passes 183 cases. M1 fails only the A2 case, M2 only the A1 case, M3 only the A3 case.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1, A2, A3, A4 | `dod_command`, self-check part | exit 0 in 560 s: `[LIVE-WORK-SELF-CHECK-PASS] 183 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10`, `[DOD-PASS]` |
-| A5 | RED run above, commit 48e5532d | the A1 and A2 cases fail, 2 of 183 |
-| A6 | help line in `scripts/live-work.ps1`, reviewer-verified | R3 |
-| A7 | full selftest above, commit d0c43356 | `selftest: PASS` |
-
-## PR summary
-
-### What
-The live-work probe reads a card from the checkout only when the base tree lists no such card.
-
-### Why / Intent
-Issue #572: a failed `git show` of the base card, as in a partial clone, made the probe read a checkout copy that can differ.
-
-### How / Behaviour
-`git ls-tree --full-tree` decides absence. `git cat-file blob` reads the card. A failure of either exits 2.
-
-### System impact
-`scripts/live-work.ps1` only. The summary mode does not change.
-
-### Security
-The probe no longer substitutes card text that the base does not hold.
-
-### Tests and review
-Three new self-check cases. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. One read path of the `-TaskId` mode.
-
-### Ownership
-Card T0-LIVE-WORK-CARD-FALLBACK, issue #572.
-
-### Docs
-The probe's help states the change.
