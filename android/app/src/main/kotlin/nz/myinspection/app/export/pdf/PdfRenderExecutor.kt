@@ -36,5 +36,8 @@ class PdfRenderExecutor(private val createDocument: () -> PdfExecutionDocument) 
  * returns only after it has drawn and recycled its picture, or throws.
  */
 class PdfPageOps(private val text: PdfTextCanvas, private val images: PdfImageBridge<*, *>) {
-    fun draw(op: PdfDrawOp) = Unit
+    fun draw(op: PdfDrawOp) = when (op) {
+        is PdfTextOp -> op.metricSnapshot.let { text.drawText(op.text, it.fontRole, it.fontSizePt, op.xPt, op.baselineYPt) }
+        is PdfImageOp -> images.draw(op)
+    }
 }
