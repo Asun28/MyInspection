@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-RENDER-EXECUTOR
 title: PdfRenderExecutor runs a PdfRenderProgram on a narrow document port one page at a time, finishes every started page, closes the document, and returns only after the write and the close succeed
-status: todo
+status: merged
 depends_on: [T3-PDF-RENDERER]
 parallelizable_with: []
 allow_paths:
@@ -80,29 +80,3 @@ IF the card PR exceeds 150 added plus deleted lines across all files, THEN the l
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see dod_assert.
-## Attempt evidence
-| Item | Proof (DoD runs, mutant logs in the lane folder `_local/lanes/T3-PDF-RENDER-EXECUTOR/`) | Result |
-| --- | --- | --- |
-| A1 | DoD, the success case of `PdfRenderExecutorTest` | exit 0, 1 of 1 test passes; M4 and M5 fail it |
-| A2 | DoD, the eight failure cases of the same test | pass; M1, M2, M3 and M5 fail them |
-| A3 | the diff of `PdfExecutionPort.kt` and `PdfRenderExecutor.kt`: no android.* import, each op passed as given | for R3 |
-| A4 | DoD on the RED commit 959d4e22 (skeleton `execute` returns at once) | exit 1, `AssertionError: [] expected [[create, start:1:595x842, ...]] but found [[]]` |
-## PR summary
-### What
-New `PdfRenderExecutor` runs a `PdfRenderProgram` on a narrow document port, `PdfExecutionDocument` and `PdfExecutionPage`.
-### Why / Intent
-This is the first of three cards split from T3-PDF-RENDER-DEVICE. The JVM cannot run `PdfDocument`, so a port carries the lifecycle.
-### How / Behaviour
-The executor starts each page in order, draws each op as given and finishes the page. Then it writes the document and closes it.
-### System impact
-No caller uses the executor yet, and no class implements the port. T3-PDF-RENDER-ANDROID binds the port to `PdfDocument`.
-### Security
-No input, storage or permission changes. The executor never closes the caller's stream.
-### Tests and review
-`PdfRenderExecutorTest` checks the success run and eight failure cases. Mutants M1 to M5 each fail it. R3 reviews the diff.
-### Risk
-Low. Two nested `finally` blocks finish each started page and close the document, also after a failure.
-### Ownership
-Card T3-PDF-RENDER-EXECUTOR owns the three new files under `export/pdf`.
-### Docs
-None.
