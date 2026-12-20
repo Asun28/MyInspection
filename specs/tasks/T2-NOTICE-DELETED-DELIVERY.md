@@ -108,6 +108,7 @@ Each mutant ran alone, and its file was restored and compared by SHA-256.
 Lane run of 2026-12-20 in the card worktree on origin/master 34fc5013.
 - RED: commit 67fa342d holds the new tests alone. The DoD exits 1, 2 of 17 tests fail with the two messages above.
 - GREEN: the DoD exits 0, 17 of 17 tests pass. M1 to M5 ran again on the candidate, and each fails the tests of the table above.
+- Attempt 2: CI of PR 649 failed on the master card T3-PDF-TEXT-OP-KDOC. Merge 34b33a96 takes the master fix e27070e3, with no change to the code.
 
 | Item | Proof | Result |
 | --- | --- | --- |
