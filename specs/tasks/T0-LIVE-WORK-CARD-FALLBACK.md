@@ -126,6 +126,12 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master 2c7b3571, Windows
 - DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for an unreadable card blob on the base`.
 - Mutants M1, M2 and M3: each exits 1, and only its own case of the Mutants table fails. The unchanged copy passes 183 cases.
 
+Card run of 2026-12-20 on base origin/master 6cff900f, Windows 11, git 2.56.1, PowerShell 7.6.
+- RED, commit 48e5532d (self-check part only): `pwsh -NoProfile -File scripts/live-work.ps1 -SelfCheck` exit 1 in 245 s.
+  `LIVE-WORK-FAIL: overlap: a card on the base whose blob git cannot read exits 2, and the copy in -RepoPath is not read`
+  `LIVE-WORK-FAIL: overlap: a base whose tree git cannot read exits 2, and the copy in -RepoPath is not read`
+  `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 183 cases failed`
+
 ## PR summary
 
 ### What

@@ -20,6 +20,7 @@
       (local or origin) whose tip is not on the base. An older overlap gets [LIVE-WORK-OVERLAP-STALE], which does not
       count. Exit 3 when any [LIVE-WORK-OVERLAP] line was printed, 0 when none, 2 when a probe fails: an unreadable
       card, a git error, a registered worktree whose directory is missing, or the time budget running out.
+      The card is read from the base, and from -RepoPath only when the base tree lists no specs/tasks/<id>.md.
   live-work.ps1 -SelfCheck
       Builds temporary Git fixtures and checks both modes and the dirty-worktree hook (.claude/hooks/
       guard-dirty-worktree.ps1); prints [LIVE-WORK-SELF-CHECK-PASS].
@@ -193,10 +194,15 @@ function Invoke-LiveWorkSummary([string]$Dir, [string]$BaseName, [int]$Hours) {
 function Get-LiveWorkOverlap([string]$Dir, [string]$Id, [string]$BaseName, [int]$Hours) {
   $baseRef = Get-LiveWorkBaseRef $Dir $BaseName
   $cutoff = [DateTime]::UtcNow.AddHours(-$Hours)
-  $show = Invoke-LiveWorkGitRaw $Dir @('show', "${baseRef}:specs/tasks/$Id.md")
-  $cardText = if ($show.Code -eq 0) { $show.Lines -join "`n" }
-  elseif (Test-Path -LiteralPath (Join-Path $Dir "specs/tasks/$Id.md")) { [IO.File]::ReadAllText((Join-Path $Dir "specs/tasks/$Id.md")) }
-  else { throw "[LIVE-WORK-PROBE-FAIL] no card specs/tasks/$Id.md on $baseRef or in $Dir" }
+  # The copy in $Dir is read only when the base tree lists no card; a card or tree git cannot read fails the probe.
+  $rel = "specs/tasks/$Id.md"; $blob = @(Invoke-LiveWorkGit $Dir @('ls-tree', '--full-tree', '--object-only', $baseRef, '--', $rel))
+  $cardText = if ($blob.Count) {
+    $show = Invoke-LiveWorkGitRaw $Dir @('cat-file', 'blob', $blob[0])
+    if ($show.Code -ne 0) { throw "[LIVE-WORK-PROBE-FAIL] the card $rel on $baseRef cannot be read in $Dir (git cat-file exited $($show.Code))" }
+    $show.Lines -join "`n"
+  }
+  elseif (Test-Path -LiteralPath (Join-Path $Dir $rel)) { [IO.File]::ReadAllText((Join-Path $Dir $rel)) }
+  else { throw "[LIVE-WORK-PROBE-FAIL] no card $rel on $baseRef or in $Dir" }
   $allow = @(Get-ScaffoldCardAllowPathFromText -CardText $cardText)
   if (-not $allow.Count) { throw "[LIVE-WORK-PROBE-FAIL] the card $Id declares no allow_paths" }
   foreach ($t in @(Get-LiveWorkOthers $Dir)) {
