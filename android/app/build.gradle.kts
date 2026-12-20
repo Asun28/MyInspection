@@ -84,6 +84,7 @@ tasks.withType<Test>().configureEach {
     inputs.files(
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfImagePort.kt"),
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfFontMetrics.kt"),
+        layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfExecutionPort.kt"),
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
         repositoryRoot.file("data/templates/routine-v2.json"),
         fileTree("src") { include("*/assets/fonts/**") },
