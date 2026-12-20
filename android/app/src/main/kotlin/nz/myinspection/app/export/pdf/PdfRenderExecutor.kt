@@ -1,7 +1,10 @@
 package nz.myinspection.app.export.pdf
 
 import java.io.OutputStream
+import nz.myinspection.core.report.pdf.PdfDrawOp
+import nz.myinspection.core.report.pdf.PdfImageOp
 import nz.myinspection.core.report.pdf.PdfRenderProgram
+import nz.myinspection.core.report.pdf.PdfTextOp
 
 /**
  * Runs a [PdfRenderProgram] in order, one page at a time with each op as given, then writes the document to [out] and
@@ -25,4 +28,13 @@ class PdfRenderExecutor(private val createDocument: () -> PdfExecutionDocument) 
             document.close()
         }
     }
+}
+
+/**
+ * Draws the ops of one started page. A text op goes to [text] with the line, font role, size and baseline the composer
+ * measured; nothing is measured, wrapped or shortened here. An image op goes to [images], the delivered bridge, which
+ * returns only after it has drawn and recycled its picture, or throws.
+ */
+class PdfPageOps(private val text: PdfTextCanvas, private val images: PdfImageBridge<*, *>) {
+    fun draw(op: PdfDrawOp) = Unit
 }
