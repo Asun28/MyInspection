@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-DELETED-DELIVERY
 title: A delivery record of a soft-deleted inspection checks the notice with that inspection row in the history
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -86,64 +86,3 @@ IF the card PR exceeds 150 added plus deleted lines across all files, THEN the l
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of NoticeServiceTest passes.
-
-## Attempt evidence
-Prototype of 2026-12-20 in a scratch worktree on origin/master c0712da2.
-- RED, tests only: the DoD exits 1 in 133 s. A1 fails with `expected [(true, [])] but found [(false, [INVALID_HISTORY_ENTRY])]`.
-- In the same run, A2 fails with `expected [[NOTICE_TOO_SHORT, FREQUENCY_LIMIT]] but found [[NOTICE_TOO_SHORT, INVALID_HISTORY_ENTRY]]`. The other 15 tests pass.
-- GREEN: the DoD exits 0 in 71 s, 17 of 17 tests pass.
-- DoD: the `dod_command` exits 0 in 44 s, 17 of 17 tests pass.
-- Probe of the rejected alternative: no added row, and a null `currentEntryId` when no history row has the current id. The DoD exits 0, 17 of 17 tests pass. So only A5 rejects it.
-
-| Mutant | Change | Failing test |
-| --- | --- | --- |
-| M1 | no supplement: the history holds the active rows only | both new tests |
-| M2 | the supplement also for an active inspection | 16 of 17 tests, `delivery at exactly 48 hours remains compliant and records the selected method` among them |
-| M3 | the deleted row twice | both new tests |
-| M4 | the deleted row replaces the active history | `a delivery after the inspection is deleted keeps its genuine reasons and a malformed history row` |
-| M5 | the check reads the scheduled time of the inspection row | `a delivery after the inspection is deleted is judged at the notice time with the deleted row in the history` |
-
-Each mutant ran alone, and its file was restored and compared by SHA-256.
-
-Lane run of 2026-12-20 in the card worktree on origin/master 34fc5013.
-- RED: commit 67fa342d holds the new tests alone. The DoD exits 1, 2 of 17 tests fail with the two messages above.
-- GREEN: the DoD exits 0, 17 of 17 tests pass. M1 to M5 ran again on the candidate, and each fails the tests of the table above.
-- Attempt 2: CI of PR 649 failed on the master card T3-PDF-TEXT-OP-KDOC. Merge 34b33a96 takes the master fix e27070e3, with no change to the code.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | `a delivery after the inspection is deleted is judged at the notice time with the deleted row in the history` | pass; M1, M3, M5 fail it |
-| A2 | `a delivery after the inspection is deleted keeps its genuine reasons and a malformed history row` | pass; M1, M3, M4 fail it |
-| A3 | the A1 test: BEFORE_GENERATION, FUTURE, AlreadyRecorded, deleted_at kept | pass |
-| A4 | the 15 existing NoticeServiceTest tests in the same run | pass; M2 fails 16 of 17 |
-| A5 | the `NoticeService.kt` diff: one `selectActive` list plus the deleted row; `currentEntryId` unchanged | for R3 |
-| A6 | the DoD on commit 67fa342d | exit 1, `There were failing tests` |
-
-## PR summary
-
-### What
-A delivery record of a soft-deleted inspection no longer reads INVALID_HISTORY_ENTRY without cause.
-
-### Why / Intent
-Issue #631: the history of the check held active rows only, so the current inspection matched no row.
-
-### How / Behaviour
-For a soft-deleted inspection, `loadContext` adds that row once to the active history. Generate still refuses a soft-deleted inspection.
-
-### System impact
-`NoticeService.loadContext` in core. No query, rule, engine or schema changes. Earlier delivery records keep their stored snapshot.
-
-### Security
-Not applicable: no new input from outside the app.
-
-### Tests and review
-`NoticeServiceTest` gains 2 tests on real SQLite. Five mutants each fail a named test.
-
-### Risk
-Low. Only the delivery check of a soft-deleted inspection changes.
-
-### Ownership
-Card T2-NOTICE-DELETED-DELIVERY, issue #631.
-
-### Docs
-None.
