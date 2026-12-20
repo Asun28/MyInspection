@@ -134,7 +134,7 @@ doc_sync: TASK-BOARD 记录合并 OID 并把 T4-SCHEDULE 子链标记完成；�
 
 | # | chrome 值 | glyph（概念） | 可识别性类 | 方向性 | accessible name | 备注 |
 |---|---|---|---|---|---|---|
-| 1 | Retry | 循环箭头 refresh | universal | 非方向性 | `Retry registering this reminder` | 承接 `T4-SCHEDULE-UI` REQ-021；`Error` 态的 `RETRY` 槽 |
+| 1 | Retry | 循环箭头 refresh | universal | 非方向性 | `Retry registering this reminder` | 承接 `T4-SCHEDULE-UI` REQ-021；失败横幅（failure banner）的 Retry（T4-SCHEDULE-LIST-WITH-RETRY 起） |
 | 2 | Open settings | 齿轮 settings | universal | 非方向性 | `Open notification settings` | 承接 REQ-015；`OPEN_SETTINGS` 槽，离开 app 边界 |
 | 3 | Notifications blocked | 铃铛加斜杠 notifications-off | conventional | 非方向性 | `Notifications are turned off` | 承接 REQ-015/016 状态标；REQ-056 双重编码 |
 | 4 | Filter | 漏斗 filter | universal | 非方向性 | `Filter by inspection type` | top-app-bar 动作（REQ-031 的 2 个上限内） |
