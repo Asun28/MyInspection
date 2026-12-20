@@ -196,7 +196,9 @@ class NoticeService(
         checkNotNull(property) { "no such property: ${inspection.property_id}" }
 
         // The one full read: ComplianceEngine needs every active inspection and the current id, unfiltered.
-        val history = database.inspectionQueries.selectActive().executeAsList().map {
+        // A delivery record of a soft-deleted inspection adds that row once, so the current id names a history row.
+        val active = database.inspectionQueries.selectActive().executeAsList()
+        val history = (if (inspection.deleted_at == null) active else active + inspection).map {
             ExistingScheduledEntry(
                 entryId = it.id,
                 propertyId = it.property_id,

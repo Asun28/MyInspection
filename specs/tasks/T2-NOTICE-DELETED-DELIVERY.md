@@ -105,6 +105,19 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master c0712da2.
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Lane run of 2026-12-20 in the card worktree on origin/master 34fc5013.
+- RED: commit 67fa342d holds the new tests alone. The DoD exits 1, 2 of 17 tests fail with the two messages above.
+- GREEN: the DoD exits 0, 17 of 17 tests pass. M1 to M5 ran again on the candidate, and each fails the tests of the table above.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `a delivery after the inspection is deleted is judged at the notice time with the deleted row in the history` | pass; M1, M3, M5 fail it |
+| A2 | `a delivery after the inspection is deleted keeps its genuine reasons and a malformed history row` | pass; M1, M3, M4 fail it |
+| A3 | the A1 test: BEFORE_GENERATION, FUTURE, AlreadyRecorded, deleted_at kept | pass |
+| A4 | the 15 existing NoticeServiceTest tests in the same run | pass; M2 fails 16 of 17 |
+| A5 | the `NoticeService.kt` diff: one `selectActive` list plus the deleted row; `currentEntryId` unchanged | for R3 |
+| A6 | the DoD on commit 67fa342d | exit 1, `There were failing tests` |
+
 ## PR summary
 
 ### What
