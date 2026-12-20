@@ -111,7 +111,7 @@ class PhotoAssociationRecorder(
                 updated_at = now,
             ).value
         } catch (e: Exception) {
-            if (!compensate(plan, photoId, target, discard)) {
+            if (!compensate(plan, target, discard)) {
                 e.addSuppressed(IllegalStateException("compensation failed, ${plan.relPath} is now untracked"))
             }
             throw e
@@ -125,22 +125,24 @@ class PhotoAssociationRecorder(
         }
         return PhotoAssociationResult.RejectedByGuard(
             relPath = plan.relPath,
-            orphanedFileRemains = !compensate(plan, photoId, target, discard),
+            orphanedFileRemains = !compensate(plan, target, discard),
         )
     }
 
     /**
      * 撤销本次新落的字节，返回"没留下无主文件"。三种情况**不删**：
      *  - 复用既有资产：本次没写任何字节，那份文件属于别的关联；
-     *  - **[photoId] 自己那行仍活跃、且指向这个 rel_path**：同 photoId 重试时，先到的那次已把行写成、字节
-     *    也已发布到同一个路径——rel_path 由 `(propertyId, inspectionId, photoId)` 决定，**不看内容哈希**，
-     *    两次不同哈希的重试算出的是**同一个**路径。判据直接 `selectById(photoId)`，**不按内容哈希判活**：
-     *    schema 不保证同一 rel_path 下所有行哈希相同，按哈希查会在哈希不同的重试里漏判，把仍被赢家引用的
-     *    路径当成"没人挡着"删掉（赢家若已 FINALIZED，删的就是巡检证据）。**安全性不对称、故意偏向漏删**：
-     *    查不到活跃同 id 行才视为"未被引用"去尝试撤销，留下的孤儿文件仍可被 `orphanedAssets()` 回收，
-     *    误删的 FINALIZED 证据不可恢复；
-     *  - **liveness 查询或 [discard] 本身抛出异常**：两者共享同一个 try/catch——文件系统/DB 层的失败都不能
-     *    变成 `record` 的异常出口（会顶掉真正的主异常，见 [record] 的 catch 块），一律记为"撤销失败"。
+     *  - **the owner check passes and any active photo row names this rel_path** (issue #621): a same-photoId
+     *    retry whose winner wrote the path, or a reuse row of another photo. `hasActiveReferenceToRelPath` checks
+     *    the exact path, and only the row's own `deleted_at` decides, as in `orphanedAssets()`. It reads no hash,
+     *    photo id or parent row, so a retry with another hash, a missing or mismatched own row and a discarded
+     *    draft cannot hide a reference. This returns true; after its last active row is soft-deleted, the path
+     *    becomes a candidate of `OrphanedAssetCleanup`;
+     *  - **the owner check fails, or the reference query throws**: [discard] is not called, and this returns false.
+     *
+     * A [discard] that returns false or throws also returns false; the file may then remain in full, in part or
+     * not at all. One try/catch covers the queries and [discard]: a failure there must not become the exit of
+     * `record`, which would replace the real failure (see the catch block of [record]).
      *
      * The owner check runs first: the plan path must be a photo path of the property that
      * [resolvePathContext] returns for the target room. A path of another property names a file this
@@ -149,17 +151,15 @@ class PhotoAssociationRecorder(
      */
     private fun compensate(
         plan: PhotoIngestPlan,
-        photoId: String,
         target: PhotoTarget,
         discard: NewAssetDiscard,
     ): Boolean = when (plan) {
         is PhotoIngestPlan.ReuseExistingAsset -> true
         is PhotoIngestPlan.WriteNewAsset -> try {
             val owner = resolvePathContext(target.roomInstanceId).propertyId
-            val winner = db.photoQueries.selectById(photoId).executeAsOneOrNull()
             if (!MediaPaths.isPhotoRelPathForProperty(plan.relPath, owner)) {
                 false
-            } else if (winner != null && winner.deleted_at == null && winner.rel_path == plan.relPath) {
+            } else if (db.photoQueries.hasActiveReferenceToRelPath(plan.relPath).executeAsOne()) {
                 true
             } else {
                 discard.discard(plan.relPath)

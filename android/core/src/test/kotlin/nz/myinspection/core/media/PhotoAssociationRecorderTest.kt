@@ -1,12 +1,16 @@
 package nz.myinspection.core.media
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -364,12 +368,12 @@ class PhotoAssociationRecorderTest {
             contentHash = "hash-a",
         )
 
-        sabotageDriver.close() // every subsequent query (the insert AND compensate's selectById) now fails
+        sabotageDriver.close() // every subsequent query (the insert AND the queries of compensate) now fails
 
         val thrown = assertFailsWith<Exception> {
             sabotageRecorder.record(plan, photoId, PhotoTarget(roomInstanceId), PhotoSource.IMPORTED, null, discardOk)
         }
-        // The propagated exception must still be the INSERT failure — compensate()'s own selectById query
+        // The propagated exception must still be the INSERT failure — compensate()'s own queries
         // failing for the same underlying reason must not replace it, only attach as a suppressed cause.
         val suppressed = assertIs<IllegalStateException>(thrown.suppressed.single())
         assertEquals("compensation failed, ${plan.relPath} is now untracked", suppressed.message)
@@ -443,6 +447,99 @@ class PhotoAssociationRecorderTest {
 
         assertEquals(PhotoAssociationResult.RejectedByGuard(plan.relPath, orphanedFileRemains = false), result)
         assertEquals("winner", file.readText(), "a rejected reuse must keep the file of the active row")
+    }
+
+    private class Shared(val owner: Fixture, val photoId: String, val reuser: Fixture, val reuseId: String, val file: File)
+
+    /** A real JPEG, encoded by ImageIO from an image whose first pixel is set to [rgb] before encoding. */
+    private fun jpeg(rgb: Int): ByteArray = ByteArrayOutputStream().also { out ->
+        val image = BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, rgb) }
+        check(ImageIO.write(image, "jpg", out))
+    }.toByteArray()
+
+    private fun landJpeg(root: File, relPath: String): File = File(root, relPath).also {
+        it.parentFile.mkdirs()
+        it.writeBytes(jpeg(0x336699))
+    }
+
+    /** Issue 621: photo a writes a JPEG, photo b of another room reuses its path, and photo a is removed. */
+    private fun sharedFile(root: File, discard: NewAssetDiscard): Shared {
+        val owner = draftFixture()
+        val photoId = uuid.next()
+        val plan = newPlan(owner, photoId, "hash-a")
+        val file = landJpeg(root, plan.relPath)
+        recorder.record(plan, photoId, PhotoTarget(owner.roomInstanceId), PhotoSource.CAMERA, null, discard)
+        val reuser = draftFixture(roomKey = "KITCHEN", propertyId = owner.propertyId)
+        val reuseId = uuid.next()
+        val reuse = PhotoIngestPlan.ReuseExistingAsset(plan.relPath, "hash-a")
+        recorder.record(reuse, reuseId, PhotoTarget(reuser.roomInstanceId), PhotoSource.IMPORTED, null, discard)
+        assertEquals(1L, database.photoQueries.softDelete(deleted_at = DbTestFixtures.NOW + 1, id = photoId).value)
+        return Shared(owner, photoId, reuser, reuseId, file)
+    }
+
+    /** A retry of photo a with another hash: its insert fails on the primary key, and the recorder compensates. */
+    private fun retry(shared: Shared, discard: NewAssetDiscard): List<Throwable> = assertFailsWith<Exception> {
+        val plan = newPlan(shared.owner, shared.photoId, "hash-retry")
+        recorder.record(plan, shared.photoId, PhotoTarget(shared.owner.roomInstanceId), PhotoSource.CAMERA, null, discard)
+    }.suppressed.toList()
+
+    @Test
+    fun `a retried photo id keeps the real file that an active reusing photo names, also under a discarded draft`() = withMediaRoot { root, discard ->
+        val shared = sharedFile(root, discard)
+        assertEquals(emptyList(), retry(shared, discard), "the file stays referenced, so the compensation reports no failure")
+        assertContentEquals(jpeg(0x336699), shared.file.takeIf { it.exists() }?.readBytes(), "issue 621: photo b still names this JPEG")
+
+        assertEquals(1L, database.inspectionQueries.discardDraft(DbTestFixtures.NOW + 2, shared.reuser.inspectionId).value)
+        assertEquals(emptyList(), retry(shared, discard))
+        assertContentEquals(jpeg(0x336699), shared.file.takeIf { it.exists() }?.readBytes(), "photo b of a discarded draft is still active")
+    }
+
+    @Test
+    fun `a retried photo id removes the real file once no active photo names it`() = withMediaRoot { root, discard ->
+        val shared = sharedFile(root, discard)
+        assertEquals(1L, database.photoQueries.softDelete(deleted_at = DbTestFixtures.NOW + 2, id = shared.reuseId).value)
+
+        assertEquals(emptyList(), retry(shared, discard))
+        assertFalse(shared.file.exists(), "every photo that named the path is removed, so the compensation deletes the file")
+    }
+
+    @Test
+    fun `a missing or mismatched own row never removes a real file that another active photo names`() = withMediaRoot { root, discard ->
+        val fixture = draftFixture()
+        val other = draftFixture(roomKey = "KITCHEN", propertyId = fixture.propertyId)
+        val missingId = uuid.next()
+        val mismatchedId = uuid.next()
+        // The row of mismatchedId names the path of another photo id; no row has missingId.
+        recorder.record(newPlan(fixture, uuid.next(), "hash-own"), mismatchedId, PhotoTarget(fixture.roomInstanceId), PhotoSource.CAMERA, null, discard)
+        val plans = listOf(missingId, mismatchedId).map { newPlan(fixture, it, "hash-$it") }
+        val files = plans.map { landJpeg(root, it.relPath) }
+        for (plan in plans) {
+            val reuse = PhotoIngestPlan.ReuseExistingAsset(plan.relPath, plan.contentHash)
+            recorder.record(reuse, uuid.next(), PhotoTarget(other.roomInstanceId), PhotoSource.IMPORTED, null, discard)
+        }
+        finalize(fixture.inspectionId)
+
+        for ((plan, photoId) in plans.zip(listOf(missingId, mismatchedId))) {
+            val result = recorder.record(plan, photoId, PhotoTarget(fixture.roomInstanceId), PhotoSource.CAMERA, null, discard)
+            assertEquals(PhotoAssociationResult.RejectedByGuard(plan.relPath, orphanedFileRemains = false), result)
+        }
+        for (file in files) {
+            assertContentEquals(jpeg(0x336699), file.takeIf(File::exists)?.readBytes(), "another active photo names ${file.name}")
+        }
+    }
+
+    @Test
+    fun `a reference query that fails keeps the file and reports a failed compensation`() {
+        val fixture = draftFixture()
+        val photoId = uuid.next()
+        val plan = newPlan(fixture, photoId, "hash-a")
+        driver.execute(null, "ALTER TABLE photo RENAME TO photo_unreadable", 0)
+
+        val thrown = assertFailsWith<Exception> {
+            recorder.record(plan, photoId, PhotoTarget(fixture.roomInstanceId), PhotoSource.IMPORTED, null, discardOk)
+        }
+        assertEquals("compensation failed, ${plan.relPath} is now untracked", thrown.suppressed.single().message)
+        assertEquals(emptyList(), discardCalls, "the room and property resolve, so only the reference query fails")
     }
 
     private companion object {
