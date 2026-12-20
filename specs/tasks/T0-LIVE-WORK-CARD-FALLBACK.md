@@ -131,6 +131,17 @@ Card run of 2026-12-20 on base origin/master 6cff900f, Windows 11, git 2.56.1, P
   `LIVE-WORK-FAIL: overlap: a card on the base whose blob git cannot read exits 2, and the copy in -RepoPath is not read`
   `LIVE-WORK-FAIL: overlap: a base whose tree git cannot read exits 2, and the copy in -RepoPath is not read`
   `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 183 cases failed`
+- Full selftest, commit d0c43356: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` exit 0 in 1680 s.
+  `[SELFTEST-PARALLEL] 5 分片退出码全 0` and `selftest: PASS`. No gate failed, so no base comparison ran.
+- Later commits change only this card file.
+- Mutants on a copy of d0c43356 outside the repository: the unchanged copy passes 183 cases. M1 fails only the A2 case, M2 only the A1 case, M3 only the A3 case.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2, A3, A4 | `dod_command`, self-check part | exit 0 in 560 s: `[LIVE-WORK-SELF-CHECK-PASS] 183 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10`, `[DOD-PASS]` |
+| A5 | RED run above, commit 48e5532d | the A1 and A2 cases fail, 2 of 183 |
+| A6 | help line in `scripts/live-work.ps1`, reviewer-verified | R3 |
+| A7 | full selftest above, commit d0c43356 | `selftest: PASS` |
 
 ## PR summary
 
