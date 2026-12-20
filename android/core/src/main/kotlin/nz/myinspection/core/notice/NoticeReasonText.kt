@@ -57,6 +57,10 @@ fun noticeReasonText(key: ComplianceReasonKey): NoticeReasonText = when (key) {
     )
 }
 
+/** RED stub: the base behaviour, where only the suggestion copy states the entered time. */
+fun noticeEnteredTimeText(blocked: NoticeGeneration.Blocked, zone: ZoneId): NoticeReasonText =
+    noticeSuggestionText(blocked, zone) ?: NoticeReasonText("", "")
+
 /** Fixed copy of the entered time and the suggested date of a block, both in [zone]; null without a suggestion. */
 fun noticeSuggestionText(blocked: NoticeGeneration.Blocked, zone: ZoneId): NoticeReasonText? {
     val suggested = blocked.suggestedAt?.atZone(zone) ?: return null

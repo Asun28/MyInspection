@@ -315,8 +315,8 @@ class NoticeServiceTest {
         val blocked = blocked()
         assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT), blocked.reasonKeys)
         val text = noticeSuggestionText(blocked, zone)
-        assertEquals("Entered inspection time: 21 Aug 2026, 10:00. First available date at the same time in the next 7 days: 22 Aug 2026, 10:00.", text?.english)
-        assertEquals("已填巡检时间：2026年8月21日 10:00。未来 7 天同一时刻的首个可选日期：2026年8月22日 10:00。", text?.chinese)
+        assertEquals("First available date at the same time in the next 7 days: 22 Aug 2026, 10:00.", text?.english)
+        assertEquals("未来 7 天同一时刻的首个可选日期：2026年8月22日 10:00。", text?.chinese)
         assertAdopted(local(8, 22, 10))
     }
 
@@ -363,6 +363,24 @@ class NoticeServiceTest {
         // Break caught: suggesting 03:30 on 27 Sep, where 02:30 does not exist, or trying the next day only.
         shortNotice(local(9, 26, 2, 30))
         assertAdopted(local(9, 28, 2, 30), ComplianceTestFixtures.configJson(windowStart = "00:00"))
+    }
+
+    @Test
+    fun `every block states the entered time in both languages, with or without a suggestion`() {
+        // Break caught: the entered time only beside a suggestion (issue 627), or a time other than the refused one.
+        fun entered(english: String, chinese: String) = NoticeReasonText("Entered inspection time: $english.", "已填巡检时间：$chinese。")
+        fun panel() = blocked().let { Triple(it.reasonKeys, it.suggestedAt, noticeEnteredTimeText(it, zone)) }
+        val short = listOf(ComplianceReasonKey.NOTICE_TOO_SHORT)
+        val at0930 = entered("24 Aug 2026, 09:30", "2026年8月24日 09:30")
+        reschedule(local(8, 21, 20)) // 72 hours of notice, but 20:00 is outside the visit window.
+        assertEquals(Triple(listOf(ComplianceReasonKey.OUTSIDE_VISIT_WINDOW), null, entered("21 Aug 2026, 20:00", "2026年8月21日 20:00")), panel())
+        shortNotice(local(8, 24, 9, 30))
+        assertEquals(Triple(short, local(8, 25, 9, 30), at0930), panel())
+        clockMs = local(8, 30, 9, 30).toEpochMilli() // No day of the next 7 has 48 hours of notice.
+        assertEquals(Triple(short, null, at0930), panel())
+        addRoutine(local(7, 28, 9, 30)) // 27 days before 24 Aug; 25 Aug would clear both reasons.
+        shortNotice(local(8, 24, 9, 30))
+        assertEquals(Triple(short + ComplianceReasonKey.FREQUENCY_LIMIT, null, at0930), panel())
     }
 
     private fun local(month: Int, day: Int, hour: Int, minute: Int = 0) = ZonedDateTime.of(2026, month, day, hour, minute, 0, 0, zone).toInstant()
