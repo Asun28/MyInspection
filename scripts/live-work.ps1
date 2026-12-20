@@ -6,7 +6,7 @@
   one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. Git can
   still run a filter driver that only a submodule's own configuration defines, and can fetch an object that a partial
   clone lacks. A file whose time changed, and that only its clean filter turns into the committed content, counts as
-  uncommitted.
+  uncommitted. Its git log call passes --no-show-signature, so log.showSignature runs no gpg.program.
 .DESCRIPTION
   live-work.ps1 [-RepoPath <dir>] [-Base master] [-SinceHours 48] [-BudgetSec 10]
       One [LIVE-WORK] line per worktree holding work, one [LIVE-WORK-STALE] line counting those whose newest change
@@ -141,7 +141,7 @@ function Get-LiveWorkHolding([string]$Path, [string]$BaseRef) {
   $unc = @(Get-LiveWorkUncommitted $Path)
   $unm = @(Invoke-LiveWorkGit $Path @('-c', 'diff.renames=false', 'diff', '--name-only', "$BaseRef...HEAD") | Where-Object { $_ })
   $newest = Get-LiveWorkNewest $Path (@($unc) + @($unm))
-  if ($null -eq $newest -and (@($unc).Count + @($unm).Count)) { $newest = [DateTimeOffset]::FromUnixTimeSeconds([long]@(Invoke-LiveWorkGit $Path @('log', '-1', '--format=%ct', 'HEAD'))[0]).UtcDateTime }
+  if ($null -eq $newest -and (@($unc).Count + @($unm).Count)) { $newest = [DateTimeOffset]::FromUnixTimeSeconds([long]@(Invoke-LiveWorkGit $Path @('log', '-1', '--no-show-signature', '--format=%ct', 'HEAD'))[0]).UtcDateTime }
   return [pscustomobject]@{ Uncommitted = $unc; Unmerged = $unm; Newest = $newest }
 }
 
