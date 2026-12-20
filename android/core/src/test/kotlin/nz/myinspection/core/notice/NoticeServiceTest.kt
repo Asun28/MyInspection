@@ -236,6 +236,48 @@ class NoticeServiceTest {
     }
 
     @Test
+    fun `a delivery after the inspection is deleted is judged at the notice time with the deleted row in the history`() {
+        // Break caught: INVALID_HISTORY_ENTRY, since the active history lacks the deleted current row (issue 631).
+        val created = createNotice()
+        reschedule(local(8, 21, 20)) // The row leaves the visit window after generation; the notice keeps 10:00.
+        val deletedAt = clockMs
+        assertEquals(1L, db.inspectionQueries.discardDraft(deleted_at = deletedAt, id = inspectionId).value)
+        val sentAt = scheduledAt.minus(Duration.ofHours(60))
+        clockMs = sentAt.toEpochMilli()
+        val rejected = listOf(created.notice.generatedAt.minusSeconds(1), sentAt.plusSeconds(1))
+            .map { assertIs<NoticeDeliveryResult.Rejected>(deliver(created, it)).reason }
+        assertEquals(listOf(NoticeDeliveryTimeReason.BEFORE_GENERATION, NoticeDeliveryTimeReason.FUTURE), rejected)
+        val recorded = assertIs<NoticeDeliveryResult.Recorded>(deliver(created, sentAt))
+        assertEquals(true to emptyList(), recorded.isCompliant to recorded.reasonKeys)
+        val row = db.noticeQueries.selectById(created.notice.id).executeAsOne()
+        assertEquals(listOf<Any?>("SMS", sentAt.toEpochMilli(), 60L, "{\"status\":\"PASS\",\"reasons\":[]}"),
+            listOf(row.sent_via, row.sent_at, row.lead_hours, row.validation_snapshot))
+        assertIs<NoticeDeliveryResult.AlreadyRecorded>(deliver(created, sentAt))
+        assertEquals(row, db.noticeQueries.selectById(created.notice.id).executeAsOne())
+        assertEquals(deletedAt, db.inspectionQueries.selectById(inspectionId).executeAsOne().deleted_at)
+    }
+
+    @Test
+    fun `a delivery after the inspection is deleted keeps its genuine reasons and a malformed history row`() {
+        // Break caught: a supplement that replaces the active history, or a fix that hides INVALID_HISTORY_ENTRY.
+        val first = createNotice()
+        val second = createNotice()
+        addRoutine(scheduledAt.minus(Duration.ofDays(27))) // An active Routine of the same property, after generation.
+        assertEquals(1L, db.inspectionQueries.discardDraft(deleted_at = clockMs, id = inspectionId).value)
+        clockMs = scheduledAt.minus(Duration.ofHours(40)).toEpochMilli()
+        fun reasons(created: NoticeGeneration.Created) =
+            assertIs<NoticeDeliveryResult.Recorded>(deliver(created, Instant.ofEpochMilli(clockMs))).reasonKeys
+        assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT, ComplianceReasonKey.FREQUENCY_LIMIT), reasons(first))
+        val template = db.inspectionQueries.selectById(inspectionId).executeAsOne().template_version_id
+        db.inspectionQueries.insert("", "ROUTINE", DbTestFixtures.insertProperty(db, uuid, clockMs), null, template,
+            scheduledAt.toEpochMilli(), null, null, "DRAFT", null, null, clockMs, clockMs) // Blank id, another property.
+        assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT, ComplianceReasonKey.INVALID_HISTORY_ENTRY), reasons(second))
+    }
+
+    private fun deliver(created: NoticeGeneration.Created, at: Instant) =
+        service().recordDelivery(created.notice.id, NoticeDeliveryMethod.SMS, at)
+
+    @Test
     fun `delivery outside generation and current time is rejected without writing or locking`() {
         // Break caught: accepting a forged pre-generation backdate or a future delivery timestamp.
         val created = createNotice()
