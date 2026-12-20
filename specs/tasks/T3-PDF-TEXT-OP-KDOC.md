@@ -21,6 +21,7 @@ non_goals:
 acceptance:
   - "A1 [R1][R2] The source diff changes only the KDoc lines directly above `data class PdfTextOp`; the new text states R1 and makes no claim that the executor ellipsises (reviewer-verified against the diff)."
   - "A2 PdfRenderProgramTest and PdfRenderProgramBuilderTest pass unchanged in the DoD Gradle run (dod)."
+  - "A3 [R2] PdfRenderProgram.kt no longer contains the phrase `ellipsised at the tail by whoever executes the program` (reviewer-verified with git grep against the diff)."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.report.pdf.PdfRenderProgramTest" --tests "nz.myinspection.core.report.pdf.PdfRenderProgramBuilderTest"
 dod_exit: 0
 dod_assert: The :core PDF program tests pass unchanged after a comment-only change to the PdfTextOp KDoc.
