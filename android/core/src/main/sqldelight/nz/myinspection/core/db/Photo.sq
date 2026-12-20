@@ -159,3 +159,11 @@ WHERE p1.deleted_at IS NOT NULL
     SELECT 1 FROM photo p2
     WHERE p2.rel_path = p1.rel_path AND p2.deleted_at IS NULL
   );
+
+-- Exact-path reference check of PhotoAssociationRecorder.compensate (issue #621): true if an active row names the path.
+-- Only the row's own deleted_at decides liveness, as in orphanedAssets: a photo of a deleted room or a discarded draft
+-- still keeps its file. No hash, photo id or parent row is read. idx_photo_active_rel_path serves the lookup.
+hasActiveReferenceToRelPath:
+SELECT EXISTS (
+  SELECT 1 FROM photo WHERE rel_path = :rel_path AND deleted_at IS NULL
+);
