@@ -19,7 +19,7 @@ placeholder left:
 - Launch: start command, a sign the app is usable (not just a process
   answering), stop command.
 - Drive: the project's harness (browser tests, a device bridge), or
-  `web-devtools` for a web page with none. Prefer roles, labels and test
+  `webapp-testing` for a web page with none. Prefer roles, labels and test
   ids to coordinates. Add no dependency.
 - Flows: per main flow, how a user reaches it and its end state.
 - Cleanup: stop only what this run started. Match host processes by pid
