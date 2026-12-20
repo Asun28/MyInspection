@@ -108,3 +108,17 @@ Low. A compensation now keeps a file in more cases. Once no active row names it,
 Media module of core.
 ### Docs
 None.
+
+## Attempt evidence
+Run of 2026-12-20 by the orch lane (goal g-20261220074015-4893e4) on base 03f5ff76. Full logs are in the lane folder.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A6 | DoD on RED commit f79f5785, tests only: exit 1, 22 recorder tests, 2 failed (the tests of A1 and A2), file assertions | RED |
+| A1 | `a retried photo id keeps the real file that an active reusing photo names, also under a discarded draft` | pass |
+| A2 | `a missing or mismatched own row never removes a real file that another active photo names` | pass |
+| A3 | `a retried photo id removes the real file once no active photo names it` | pass |
+| A4 | `a reference query that fails keeps the file and reports a failed compensation` | pass |
+| A5 | GREEN DoD: exit 0; PhotoAssociationRecorderTest 22/22, PhotoDiscardOwnerTest 2/2, VerifiedAssetWorkflowTest 14/14 | pass |
+
+Mutants (hygiene), on PhotoAssociation.kt SHA-256 86f19b9a: M0 control passes. M1 to M6 are killed by the named tests (M1 A1 A2, M2 A1, M3 A1, M4 A3 A5, M5 A4, M6 A5).
