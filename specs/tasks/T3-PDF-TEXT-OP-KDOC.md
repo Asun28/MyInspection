@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-TEXT-OP-KDOC
 title: The PdfTextOp KDoc says the executor draws the measured line unchanged and the layout owns any shortening
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T3-PDF-RENDER-EXECUTOR, T3-PDF-RENDER-PAGE-OPS, T3-PDF-RENDER-ANDROID]
 allow_paths:
@@ -52,41 +52,3 @@ About 4 changed lines in `PdfRenderProgram.kt`; the budget of 10 counts source l
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - A1 is reviewer-verified against the diff.
 - A2: the DoD command exits 0, and both test classes pass unchanged.
-
-## Attempt evidence
-No RED: the card is `tdd: false`, and no guard is added. Base master 23388df0.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | reviewer reads the 2-line KDoc diff | pending R3 |
-| A2 | DoD command | exit 0 in 40 s; 16 + 5 tests, 0 failures |
-| A3 | `git grep "ellipsised at the tail by whoever executes the program"` on the file | no match, exit 1 |
-
-## PR summary
-
-### What
-The KDoc of `PdfTextOp` now says the executor draws the measured text unchanged. The layout owns any shortening.
-
-### Why / Intent
-Issue #647. The old KDoc said the executor ellipsises overrunning text. The executor cards forbid that.
-
-### How / Behaviour
-Two comment lines change. No code line, signature or behaviour changes.
-
-### System impact
-None. The change is a comment in `:core`.
-
-### Security
-Not applicable: no code changes.
-
-### Tests and review
-The DoD runs PdfRenderProgramTest and PdfRenderProgramBuilderTest unchanged, and they pass. R3 reviews the diff.
-
-### Risk
-Low. A reader of the KDoc now gets the correct executor contract.
-
-### Ownership
-Card T3-PDF-TEXT-OP-KDOC, plan `plans/pdf-render-device.md`.
-
-### Docs
-None.
