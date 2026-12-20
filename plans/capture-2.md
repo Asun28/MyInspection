@@ -110,6 +110,8 @@ Wave 3 adds schema v7 under the version review of T2-CAP2-SCHEMA-V7. It is expan
 Two query-only version reviews follow: `insertItemPhoto` and `linkPendingItemPhotos` in `Photo.sq` (T2-CAP2-ITEM-PHOTO-SQL); `discardDraft`, `restoreDiscardedDraft` and `selectDiscardedDrafts` in `Inspection.sq` and `clearDiscardedBaseline` in `Tenancy.sq` (T2-CAP2-DRAFT-DISCARD-SQL).
 Each frozen card runs steps 1 to 5 of T2-CAP2-REPORT-LIST with the step-3 script of T2-CAP2-SCHEMA-V7, its own prompt and the git blob of each target before and after step 3. Its DoD adds the migration verification, check-secrets and the `scripts/_config.ps1` baseline.
 A trial in a clone at 47731434 ran step 3 of the three cards in order. Each `claude -p` session wrote every target as its expected blob, and the script restored the baseline.
+A third query-only version review adds `hasActiveReferenceToRelPath` to `Photo.sq` for issue #621 (T2-PHOTO-COMPENSATION-REFERENCES-SQL), by the same steps. T2-PHOTO-COMPENSATION-REFERENCES then reads it in the recorder compensation.
+The owner delegated the exception choice to Codex's advice in the session of 2026-12-20, and Codex advised granting it query-only (advise-owner-4-1).
 
 Draft discard state: an active DRAFT has `deleted_at` NULL. Discard sets `deleted_at` and opens a 5 s Undo window in memory. Restore inside the window clears `deleted_at`. The window ends after 5 s, at a later discard, when a new draft of its property is saved, or when the process ends. One window is open at a time: the `undo-snackbar` component commits the first action at the second. `DraftDiscard.create` refuses a second draft of a property. After the window ends, the cleanup soft-deletes the photos of the draft, and `OrphanedAssetCleanup` removes their files.
 
