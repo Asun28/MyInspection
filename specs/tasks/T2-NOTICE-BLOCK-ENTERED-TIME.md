@@ -113,6 +113,19 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master 34fc5013.
 
 Each mutant ran alone, and its file was restored and compared by SHA-256.
 
+Lane run of 2026-12-20 in the card worktree on master 0d46f80f, after T2-NOTICE-DELETED-DELIVERY merged.
+- RED, tests only: the DoD exits 1 in 37 s. `:core:compileTestKotlin` fails with `Unresolved reference 'noticeEnteredTimeText'` at line 372.
+- RED, behavioural, commit 1f0ea978: a stub `noticeEnteredTimeText` keeps the base behaviour. The DoD exits 1 in 49 s, 18 tests, 2 failures.
+- The two failures are A2, which finds the entered-time prefix, and A1, which finds empty copy for the 20:00 block.
+- GREEN: the DoD exits 0 in 17 s, 18 of 18 tests pass, and `:app:compileDebugKotlin` succeeds.
+- Mutants M1 to M6 on this base: each one fails the test that the table names. Each file was restored, and its SHA-256 is equal.
+
+| Guard the change adds | Loosened form | Test that failed |
+| --- | --- | --- |
+| entered copy for every block | only beside a suggestion (M3) | `every block states the entered time in both languages, with or without a suggestion` |
+| entered copy in the notice zone | in UTC (M4) | `every block states the entered time in both languages, with or without a suggestion` |
+| `enteredTime` shown only while BLOCKED | none: no test calls NoticeComposeScreen | reviewer-verified against the diff (A5) |
+
 ## PR summary
 
 ### What

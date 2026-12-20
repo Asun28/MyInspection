@@ -57,15 +57,21 @@ fun noticeReasonText(key: ComplianceReasonKey): NoticeReasonText = when (key) {
     )
 }
 
-/** Fixed copy of the entered time and the suggested date of a block, both in [zone]; null without a suggestion. */
-fun noticeSuggestionText(blocked: NoticeGeneration.Blocked, zone: ZoneId): NoticeReasonText? {
-    val suggested = blocked.suggestedAt?.atZone(zone) ?: return null
+/** Fixed copy of the refused scheduled time of a block, in [zone]; every block has one. */
+fun noticeEnteredTimeText(blocked: NoticeGeneration.Blocked, zone: ZoneId): NoticeReasonText {
     val entered = blocked.requestedAt.atZone(zone)
     return NoticeReasonText(
-        english = "Entered inspection time: ${ENGLISH_TIME.format(entered)}. First available date at the same time " +
-            "in the next $NOTICE_SUGGESTION_DAYS days: ${ENGLISH_TIME.format(suggested)}.",
-        chinese = "已填巡检时间：${CHINESE_TIME.format(entered)}。" +
-            "未来 $NOTICE_SUGGESTION_DAYS 天同一时刻的首个可选日期：${CHINESE_TIME.format(suggested)}。",
+        english = "Entered inspection time: ${ENGLISH_TIME.format(entered)}.",
+        chinese = "已填巡检时间：${CHINESE_TIME.format(entered)}。",
+    )
+}
+
+/** Fixed copy of the suggested date of a block, in [zone], without the entered time; null without a suggestion. */
+fun noticeSuggestionText(blocked: NoticeGeneration.Blocked, zone: ZoneId): NoticeReasonText? {
+    val suggested = blocked.suggestedAt?.atZone(zone) ?: return null
+    return NoticeReasonText(
+        english = "First available date at the same time in the next $NOTICE_SUGGESTION_DAYS days: ${ENGLISH_TIME.format(suggested)}.",
+        chinese = "未来 $NOTICE_SUGGESTION_DAYS 天同一时刻的首个可选日期：${CHINESE_TIME.format(suggested)}。",
     )
 }
 
