@@ -165,10 +165,10 @@ Lane run of 2026-12-21: base 8f0a9d26, AIDLC 294af65a (0.2.0). Hygiene: M0 passe
 | A5 | `-SelfCheck`, five ownership cases | pass |
 | A6 | `-SelfCheck`, library case | passes |
 | A7 | census of the card worktree | exit 0; merged 213 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 15 (8), dependency-blocked 36 (20), ready 3 (0), archived 227 (0); `[CENSUS-PASS] cards=522 aidlc=70 check-cards=0`. Direct `cards validate --worktree`: exit 1, 165 findings, the same 70 ids |
-| A8 | `selftest.ps1 -Only 1,7` in the DoD | GATES_LINE |
+| A8 | `selftest.ps1 -Only 1,7` in the DoD | `[SELFTEST-ONLY-PASS] gates=1,7`; no PSScriptAnalyzer error or warning names card-census.ps1 |
 | A9 | `-SelfCheck` on RED commit 49b1e6f0 (one stub `Invoke-CardCensus`) | exit 1; each case `[CENSUS-SELF-CHECK-FAIL] <case> (exit 2)` with `[CENSUS-FAIL] not built` (library: `False`); `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed` |
 | A10 | help `.DESCRIPTION` of the script | states R6; reviewer verifies |
-| A11 | SELFTEST_CMD | SELFTEST_LINE |
+| A11 | `selftest.ps1 -Parallel` in the card worktree on 88720cbe (the script of the candidate; later commits change only this card) | exit 0, 1264 s, `[SELFTEST-PARALLEL] 5` shards exit 0 over all 17 gates, `selftest: PASS`; no failure, so no base comparison |
 
 ## PR summary
 
