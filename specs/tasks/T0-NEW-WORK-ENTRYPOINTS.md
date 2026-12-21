@@ -118,6 +118,9 @@ Gate 10 took 135 s of that. An earlier run under load from another lane took 245
 | M11 `card-loop.md` names `aidlc card ship <id>` as the ship command again | `test_card_guide_ships_through_card_next` |
 | M12 the SHIP line of `card-loop.md` names `shipPath=scaffold` | `test_card_guide_ships_through_card_next` |
 | M13 the `dod_command` row of `specs/README.md` names `task.ps1 -Phase ship` again | `test_specs_readme_runs_cards_through_aidlc` |
+| M14 the lifecycle SHIP line names `aidlc card ship X` again | `test_specs_readme_runs_cards_through_aidlc` |
+| M15 the lifecycle SHIP line drops `shipPath=github` | `test_specs_readme_runs_cards_through_aidlc` |
+| M16 the lifecycle SHIP line names `shipPath=scaffold` | `test_specs_readme_runs_cards_through_aidlc` |
 
 Guard sweep: each changed entry point has a mutant that restores the retired text. Where the test reads a positive token, a second mutant removes it.
 
@@ -138,19 +141,20 @@ After an R3 repair that changes a guide, `AGENTS.md`, `CLAUDE.md` or `specs/READ
 - Assertion: `Ran 5 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=8,9,10,11,16` and `[DOD-PASS]`.
 
 ## Attempt evidence
-Card run on base c312c283, RED commit 01fb2c74, candidate d6fd329d.
+Card run on base c312c283, RED commit 01fb2c74, candidate CAND.
 
 | Item | Proof | Result |
 |---|---|---|
 | A1, A2, A3, A4, A5 | `test_context_new_work.py -k ActiveEntryPoints` in `dod_command` | `Ran 5 tests`, `OK` |
-| A6 | `test_context*.py` and `selftest.ps1 -Only 8,9,10,11,16` in `dod_command` | `Ran 17 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=8,9,10,11,16`, `[DOD-PASS]`, exit 0 in 160 s |
+| A6 | `test_context*.py` and `selftest.ps1 -Only 8,9,10,11,16` in `dod_command` | `Ran 17 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=8,9,10,11,16`, `[DOD-PASS]`, exit 0 in DODS s |
 | A7 | test class on 01fb2c74, base entry points | exit 1, `Ran 5 tests`, `FAILED (failures=7)`, every test on an assertion |
-| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on d6fd329d | exit 0 in 1113 s, 5 shards exit 0, `selftest: PASS`, no failure to compare |
+| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on CAND | exit 0 in STS s, 5 shards exit 0, `selftest: PASS`, no failure to compare |
 
 - RED A7, failing lines: `arc.md` `- Tier S / scaffold-core cards go through task-loop under the same shared`; `card-loop.md` `=> STOP/capability. Tier S / scaffold-core => task-loop, same admission.`
 - RED A7, failing lines: `card-loop.md` ``disputed. Ship command: `aidlc card ship <id>` (scaffold: task.ps1 -Phase``; `CLAUDE.md` `"Tier S / scaffold-core => task-loop"`.
 - RED A7, failing lines: `AGENTS.md` names no `aidlc review r3` line and still names `scripts/review.ps1`; `specs/README.md` `` `dod_command` `` row lacks `aidlc card attempt`.
-- Mutants on the candidate, copies outside the repository: M1 to M13 each fail their named test; M0 passes.
+- Mutants on the candidate, copies outside the repository: M1 to M16 each fail their named test; M0 passes.
+- R3 decision 1 on fdd2c7fa blocked F1 and F2: a lifecycle SHIP line with `aidlc card ship X` passed. The lifecycle test now rejects it and checks the SHIP line.
 
 ## PR summary
 

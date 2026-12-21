@@ -91,5 +91,8 @@ class ActiveEntryPoints(unittest.TestCase):
         self.assertIsNotNone(section)
         lines = section[0].splitlines()
         self.assertEqual([line for line in lines if line.lstrip().startswith("task.ps1")], [])
+        self.assertEqual([line for line in lines if "aidlc card ship" in line], [])
+        ship = f"shipPath={self.config['shipPath']}"
+        self.assertTrue([line for line in lines if line.startswith("aidlc card next") and ship in line], ship)
         for command in ("aidlc goal new", "aidlc card next", "aidlc review r3", "aidlc card close"):
             self.assertTrue([line for line in lines if line.startswith(command)], command)
