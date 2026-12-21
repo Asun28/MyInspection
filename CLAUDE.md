@@ -183,7 +183,7 @@ Cards run through the aidlc loop: skill `.claude/skills/aidlc-loop/SKILL.md`, th
 
 ## 关键不变量
 - **检查项 ID 稳定**：历史对齐只靠 ID、不靠名字；模板带版本号——改措辞不改 ID，加项给新 ID（需求 §4）。
-- 主键一律 **UUIDv7**（禁自增整数——同步时是死局）；每表带 `updated_at`（UTC）+ `deleted_at`（软删除）。
+- **Keys and lifecycle columns**: for `MyInspectionDatabase`, the Table identity contract in `docs/DATABASE-DESIGN.md` section 3 defines each table's key and lifecycle columns (issue #601). A `generated` key is a UUIDv7 `id`, never an autoincrement integer, which blocks a later sync. A table with lifecycle `yes` has `updated_at` (UTC) and `deleted_at` (soft delete). The diagnostics database follows section 8.
 - 照片/音频存**文件系统**，DB 只存相对路径 + 内容哈希，**禁 BLOB**。导入照片必存：EXIF 拍摄时间（与巡检时间分开）+ 来源标记（`camera`/`imported`）+ 内容哈希防重；**复制不移动**原文件，EXIF 旋转必须处理。
 - **finalize 后原始条目只读**，只允许追加带独立时间戳的「补充说明」；导出 PDF 页脚写入该次巡检数据哈希（自证未事后修改）。
 - 基线引用双轨分开存：`previous_inspection`（时间上前一次）≠ `baseline_inspection`（该 tenancy 已指定的 Ingoing 或 Routine 基线）；**Exit 默认对照 baseline**、不是上次 Routine。

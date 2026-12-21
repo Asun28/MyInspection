@@ -72,8 +72,8 @@
 
 - **检查项必须有稳定 ID**,历史对齐靠 ID 不靠名字
 - **模板带版本号**,改措辞不改 ID,加项目给新 ID
-- 主键用 **UUIDv7**(不是自增整数,以后同步时自增 ID 是死局)
-- 每张表有 `updated_at`(UTC)和 `deleted_at`(软删除)
+- 主键不用自增整数(以后同步时自增 ID 是死局):生成的主键用 **UUIDv7**,各表的键以 `docs/DATABASE-DESIGN.md` 第 3 节 Table identity contract 为准
+- Table identity contract 标为 lifecycle `yes` 的表有 `updated_at`(UTC)和 `deleted_at`(软删除),标为 `no` 的表不带这两列
 - 照片存文件系统,数据库只存相对路径 + 内容哈希;**不要塞 BLOB**
 
 ### 存储量估算

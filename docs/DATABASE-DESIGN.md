@@ -28,19 +28,21 @@ The diagnostics database is separate because it must be able to record a main-da
 
 | Table | Lifecycle | Write owner | Sensitive fields / rule |
 | --- | --- | --- | --- |
-| `property` | Mutable while active; soft-hidden, never cascaded | Property use case | `address`; new work requires active row |
-| `tenancy` | Mutable lifecycle; contact purge is terminal | Tenancy use case + retention service | `tenant_name`, `contact`; `purged_at != NULL` requires both NULL |
+| `property` | Mutable while active; soft-hidden, never cascaded | None yet (planned: a property use case) | `address`; new work requires active row |
+| `tenancy` | Mutable lifecycle; contact purge is terminal | None for inserts yet (planned: a tenancy use case); `ContactRetentionService` purges contact; `InspectionRepository` and `DraftDiscard` set or clear the baseline | `tenant_name`, `contact`; `purged_at != NULL` requires both NULL |
 | `template_version` | Immutable version | `TemplateStore` | New inspections use active version; history may read deleted version |
 | `check_item_def` | Immutable with its version | `TemplateStore` | Historical render must never silently lose definitions |
 | `inspection` | Draft aggregate → immutable finalized evidence | `InspectionRepository` + finalizer | `finalized_at/data_hash` written atomically once |
 | `room_instance` | Draft child; historical after finalization | `InspectionRepository` | Ordered by template room order then `instance_no` |
 | `inspection_item` | Draft autosave; immutable after finalization | `InspectionRepository` | `note`, `status`, `wear_or_damage`; draft guard required |
 | `photo` | Draft association/soft removal; immutable after finalization | Photo recorder | Paths/hashes never enter diagnostic logs |
-| `audio` | Draft append; retained as source evidence | Audio recorder | No generic delete path |
+| `audio` | Draft append; retained as source evidence | None yet; recording starts in V2 (planned: an audio recorder) | No generic delete path |
 | `supplement` | Append-only after finalization | `SupplementChainService` | Current chain tail + strict timestamp checked in one transaction |
 | `notice` | Immutable generated snapshot + one delivery transition | Notice use case | `full_text` and validation snapshot are intentional evidence copies |
 | `property_item_override` | Mutable active property setting | `InspectionRepository` | Reversible `suppressed`; deleted row cannot be mutated |
-| `phrase_entry` | Seed/version content | Phrase library loader | JSON status set is acceptable bounded configuration |
+| `phrase_entry` | Seed/version content | None; `PhraseLoader` reads `phrases-v1.json` into memory and writes no row | JSON status set is acceptable bounded configuration |
+
+A write owner of `None` means that no production code inserts rows of that table. Only tests and the `e2eTest` and `app/src/debug` fixtures insert them.
 
 ### Table identity contract
 
@@ -50,6 +52,8 @@ CI skips Gradle on a pull request that changes only Markdown or `docs/`, so run 
 Key `generated` is an `id` that the owning service writes. `inherited` is the `id` of the inspection that owns the row.
 `path` is the relative path of one media file. `composite` is a receipt `id` plus the path of one file in that receipt.
 Every key column is `TEXT NOT NULL`. The schema shows no UUID version, so the test checks none.
+A `generated` id is a UUIDv7 in canonical lowercase text. Writer tests check it with `assertUuidV7Ids`, and an `inherited` key with `assertInheritedIds`, both in `GeneratedIdAssertions.kt`. `MediaArchiveLedgerTest` and `MediaArchiveContractTest` check the path and composite keys.
+This section is the authority for the key and lifecycle rule of `CLAUDE.md`. A new table adds its row here in the same pull request.
 Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INTEGER`. Lifecycle `no` is neither column.
 
 | Key | Primary key | Lifecycle | Tables |
@@ -339,7 +343,7 @@ Support/admin receives no database console and no mutation endpoint. Any repair 
 - Logger tests inject full disk, corrupt diagnostics DB, invalid context keys, oversized JSON, CR/LF, and every forbidden sensitive field.
 - Registry mutation tests remove each operation/reason/context/health mapping in turn and must fail; three backup failures followed by success activates then clears `BACKUP_FAILED_3X` deterministically.
 - Sequence tests cover clock rollback and same-millisecond events; retention tests cross both limits for every active latch and prove only its explicit clear event deactivates it.
-- Schema tests require UUIDv7 PK plus `updated_at`/`deleted_at` on every table; concurrent counter allocation is unique/ordered and a rolled-back allocation leaves no committed event/revision.
+- Schema tests check each main-database table against the Table identity contract of section 3. Diagnostics schema tests check the primary-key shape and `updated_at`/`deleted_at` columns specified in section 8. Diagnostics writer tests verify UUIDv7 IDs. Concurrent counter allocation is unique and ordered. A rolled-back allocation leaves no committed event or revision.
 - PDF failure produces a scoped actionable state within one second; a successful regeneration of the same variant clears it without affecting another inspection or variant.
 - Two weekly due buckets create different backup occurrence IDs; killing and retrying one bucket reuses its ID and still emits at most one terminal result.
 - A logger failure leaves the business operation successful and evidence unchanged.
