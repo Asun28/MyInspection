@@ -51,32 +51,32 @@ class FieldLedgerThemeContractTest {
     @Test
     fun `dark scheme fixes stable semantic pairs with AA contrast`() {
         with(fieldLedgerDarkColorScheme) {
-            assertEquals(Color(0xFF88D0C5), primary)
-            assertEquals(Color(0xFF003731), onPrimary)
-            assertEquals(Color(0xFF064F46), primaryContainer)
-            assertEquals(Color(0xFFA5F2E8), onPrimaryContainer)
-            assertEquals(Color(0xFFB8CAD2), secondary)
-            assertEquals(Color(0xFF23343B), onSecondary)
-            assertEquals(Color(0xFF354B54), secondaryContainer)
-            assertEquals(Color(0xFFD4E6EE), onSecondaryContainer)
-            assertEquals(Color(0xFFF0BD69), tertiary)
-            assertEquals(Color(0xFF422C00), onTertiary)
-            assertEquals(Color(0xFF604200), tertiaryContainer)
+            assertEquals(Color(0xFF94D7CA), primary)
+            assertEquals(Color(0xFF003730), onPrimary)
+            assertEquals(Color(0xFF0B5D52), primaryContainer)
+            assertEquals(Color(0xFFC9ECE5), onPrimaryContainer)
+            assertEquals(Color(0xFFB8CBD4), secondary)
+            assertEquals(Color(0xFF233E49), onSecondary)
+            assertEquals(Color(0xFF314E59), secondaryContainer)
+            assertEquals(Color(0xFFD9EAF1), onSecondaryContainer)
+            assertEquals(Color(0xFFF1BD68), tertiary)
+            assertEquals(Color(0xFF4A3300), onTertiary)
+            assertEquals(Color(0xFF5E4100), tertiaryContainer)
             assertEquals(Color(0xFFFFDEA8), onTertiaryContainer)
             assertEquals(Color(0xFF0F1513), background)
-            assertEquals(Color(0xFFE0E4E1), onBackground)
+            assertEquals(Color(0xFFE0E8E4), onBackground)
             assertEquals(Color(0xFF0F1513), surface)
-            assertEquals(Color(0xFF171D1B), surfaceContainerLow)
-            assertEquals(Color(0xFF1B211F), surfaceContainer)
-            assertEquals(Color(0xFF252B29), surfaceContainerHigh)
-            assertEquals(Color(0xFFE0E4E1), onSurface)
-            assertEquals(Color(0xFFC3CAC6), onSurfaceVariant)
-            assertEquals(Color(0xFF8D9691), outline)
-            assertEquals(Color(0xFF414946), outlineVariant)
+            assertEquals(Color(0xFF151D1A), surfaceContainerLow)
+            assertEquals(Color(0xFF1C2622), surfaceContainer)
+            assertEquals(Color(0xFF26312D), surfaceContainerHigh)
+            assertEquals(Color(0xFFE0E8E4), onSurface)
+            assertEquals(Color(0xFFBEC9C3), onSurfaceVariant)
+            assertEquals(Color(0xFF89968F), outline)
+            assertEquals(Color(0xFF3F4B46), outlineVariant)
             assertEquals(Color(0xFFFFB4AB), error)
             assertEquals(Color(0xFF690005), onError)
             assertEquals(Color(0xFF93000A), errorContainer)
-            assertEquals(Color(0xFFFFDAD6), onErrorContainer)
+            assertEquals(Color(0xFFFFDAD5), onErrorContainer)
 
             listOf(
                 primary to onPrimary,
@@ -159,7 +159,7 @@ class FieldLedgerThemeContractTest {
             fieldLedgerLightStatusColors.privacy,
         )
         assertEquals(
-            FieldLedgerStatusColor(Color(0xFF51347F), Color(0xFFEADDFF), Color(0xFFD3BCFD)),
+            FieldLedgerStatusColor(Color(0xFF48306D), Color(0xFFEADDFF), Color(0xFFD1BCFF)),
             fieldLedgerDarkStatusColors.privacy,
         )
         assertTrue(fieldLedgerLightStatusColors.privacy != fieldLedgerLightStatusColors.critical)
