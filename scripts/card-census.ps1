@@ -20,7 +20,60 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '_encoding.ps1')
 . (Join-Path $PSScriptRoot '_cards.ps1')   # Get-FrontMatter, Get-Scalar, Get-UncommentedValue, Get-YamlListItems
-function Invoke-CardCensus([string]$Entry, [string]$Repo) { throw 'not built' }
+function Invoke-CensusAidlc([string]$Entry, [string]$Repo, [string[]]$CliArgs) {
+  if (-not $Entry -or -not (Test-Path -LiteralPath $Entry -PathType Leaf)) { throw "[CENSUS-FAIL] no aidlc entry at '$Entry'" }
+  $text = (& node $Entry -C $Repo --json @CliArgs 2>$null) -join "`n"; $code = $LASTEXITCODE
+  try { $json = $text | ConvertFrom-Json -AsHashtable -NoEnumerate } catch { $json = $null }; if ($null -eq $json) { throw "[CENSUS-FAIL] aidlc $($CliArgs -join ' ') printed no JSON (exit $code)" }
+  return @{ Exit = $code; Json = $json }
+}
+# The answer of `aidlc cards validate --worktree` for the checkout, checked before any use.
+function Get-CensusValidation([string]$Entry, [string]$Repo) {
+  $r = Invoke-CensusAidlc $Entry $Repo @('cards', 'validate', '--worktree'); $j = $r.Json
+  if ($r.Exit -notin 0, 1 -or $j -isnot [Collections.IDictionary] -or $j['ok'] -isnot [bool] -or $j['blocking'] -isnot [array] -or $j['errors'] -isnot [array] -or $j['findings'] -isnot [Collections.IDictionary]) { throw "[CENSUS-FAIL] aidlc cards validate exited $($r.Exit), or its JSON lacks ok, blocking, errors or findings" }
+  $n = @($j['blocking']).Count + @($j['errors']).Count
+  if ($j['ok'] -ne ($n -eq 0)) { throw "[CENSUS-FAIL] aidlc ok=$($j['ok']) disagrees with $n findings" }
+  return $j
+}
+# The cards of open aidlc goals and of orch holds: the ownership the orchestrator reads, live claims left out.
+function Get-CensusOwned([string]$Entry, [string]$Repo) {
+  $g = Invoke-CensusAidlc $Entry $Repo @('goal', 'list'); $h = Invoke-CensusAidlc $Entry $Repo @('orch', 'holds')
+  if ($g.Exit -ne 0 -or $g.Json -isnot [array] -or $h.Exit -ne 0 -or $h.Json -isnot [Collections.IDictionary] -or $h.Json['holds'] -isnot [array]) { throw '[CENSUS-FAIL] aidlc goal list or orch holds failed or printed an unexpected shape' }
+  return @(@($g.Json | Where-Object { -not $_['terminal'] -and $_['state'] -ne 'DONE' } | ForEach-Object { $_['cards'] }) + @($h.Json['holds'] | ForEach-Object { $_['card'] }))
+}
+# The live card ids that the error lines of check-cards name; a failing exit that names none fails closed.
+function Get-CensusCheckCardsBlocked([string]$Repo, [string[]]$Ids) {
+  $lines = @(& pwsh -NoProfile -File (Join-Path $Repo 'scripts/check-cards.ps1') 2>&1 | ForEach-Object { "$_" }); $code = $LASTEXITCODE
+  if ($code -eq 0) { return @() }
+  $from = [Array]::LastIndexOf($lines, "`u{9519}`u{8BEF}`u{FF1A}")   # the header of the error lines
+  $named = if ($from -lt 0) { @() } else { @([regex]::Matches(($lines[$from..($lines.Count - 1)] -join "`n"), 'T\d+-[A-Z0-9-]+') | ForEach-Object { $_.Value.TrimEnd('-') } | Where-Object { $_ -in $Ids } | Select-Object -Unique) }
+  if ($code -ne 1 -or -not $named) { throw "[CENSUS-FAIL] check-cards exited $code, or it exited 1 and named no live card" }
+  return $named
+}
+function Get-CensusCards([string]$Dir) {
+  foreach ($f in @(Get-ChildItem -LiteralPath $Dir -Filter *.md -File -ErrorAction SilentlyContinue | Where-Object Name -NotLike '_*')) {
+    $fm = "$(Get-FrontMatter (Get-Content -Raw -LiteralPath $f.FullName))"; $line = "$(Get-Scalar $fm 'status')"
+    [pscustomobject]@{ Id = $f.BaseName; Line = $line; Status = Get-UncommentedValue $line; By = Get-UncommentedValue (Get-Scalar $fm 'superseded_by'); Deps = @(Get-YamlListItems $fm 'depends_on') }
+  }
+}
+function Get-CensusClass($Card, [string[]]$Owned, [string[]]$Merged) {
+  if ($Card.Status -eq 'merged') { 'merged' } elseif ($Card.By) { 'superseded' } elseif ($Card.Line -match '#.*\u9000\u5f79') { 'prose-retired' }
+  elseif ($Card.Id -in $Owned -or $Card.Status -in 'in-progress', 'in-review') { 'owned' }
+  elseif (@($Card.Deps | Where-Object { $_ -notin $Merged }).Count) { 'dependency-blocked' } else { 'ready' }
+}
+function Invoke-CardCensus([string]$Entry, [string]$Repo) {
+  $live = @(Get-CensusCards (Join-Path $Repo 'specs/tasks')); $archived = @(Get-CensusCards (Join-Path $Repo 'specs/archive/tasks'))
+  $v = Get-CensusValidation $Entry $Repo; $owned = Get-CensusOwned $Entry $Repo; $aidlc = @{}
+  foreach ($l in @($v['blocking']) + @($v['errors'])) { if ("$l" -notmatch '^(T\d+-[A-Z0-9-]+?)(?:\.md)?: .*?(\[[A-Z0-9-]+\])') { throw "[CENSUS-FAIL] aidlc finding names no card: $l" }; $aidlc[$Matches[1]] += @($Matches[2]) }
+  $stray = @($aidlc.Keys | Where-Object { $_ -notin @(@($live) + @($archived) | ForEach-Object { $_.Id }) }); if ($stray) { throw "[CENSUS-FAIL] aidlc names $($stray -join ', '), which no card file has" }
+  $cc = @(Get-CensusCheckCardsBlocked $Repo @($live | ForEach-Object { $_.Id }))
+  $merged = @(@($live) + @($archived) | Where-Object Status -EQ 'merged' | ForEach-Object { $_.Id })
+  $rows = @($live | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Class = Get-CensusClass $_ $owned $merged } }) + @($archived | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Class = 'archived' } })
+  "[CENSUS-AIDLC] entry=$Entry version=$((& node $Entry --version 2>$null) -join ' ')"
+  foreach ($r in $rows | Where-Object { $aidlc.ContainsKey($_.Id) -or $_.Id -in $cc }) { "[CENSUS-CARD] id=$($r.Id) class=$($r.Class) aidlc=$(if ($aidlc.ContainsKey($r.Id)) { @($aidlc[$r.Id] | Select-Object -Unique) -join ',' } else { '-' }) check-cards=$(if ($r.Id -in $cc) { 'block' } else { '-' })" }
+  foreach ($k in 'merged', 'superseded', 'prose-retired', 'owned', 'dependency-blocked', 'ready', 'archived') { $in = @($rows | Where-Object Class -EQ $k | ForEach-Object { $_.Id })
+    $a = @($in | Where-Object { $aidlc.ContainsKey($_) }); $c = @($in | Where-Object { $_ -in $cc }); "[CENSUS] class=$k cards=$($in.Count) aidlc=$($a.Count) check-cards=$($c.Count) both=$(@($a | Where-Object { $_ -in $c }).Count)" }
+  "[CENSUS-PASS] cards=$($rows.Count) aidlc=$($aidlc.Count) check-cards=$($cc.Count)"
+}
 if ($AsLibrary) { return }
 if (-not $SelfCheck) {
   try { Invoke-CardCensus $AidlcEntry (Resolve-Path -LiteralPath $RepoPath).Path; exit 0 }
