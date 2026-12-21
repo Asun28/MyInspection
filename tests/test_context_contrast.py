@@ -48,5 +48,7 @@ class ContrastMetadata(unittest.TestCase):
                      '"foreground":"light.on-primary","value"', '"foreground":"light.on-primery","value"')
         self.rejects("UNRESOLVED_TOKEN camera.on-scrim|camera.scrim-over-white camera.scrim-over-white",
                      "cameraScrimOpacity: 0.64", "cameraScrimOpacity: 0.5")
+        self.rejects("UNRESOLVED_TOKEN camera.on-scrim|camera.scrim-over-white camera.scrim-over-white",
+                     'cameraScrim: "#000000"', 'cameraScrim: "#000"')
         self.rejects("INVALID_HEX light.on-primary|light.primary light.on-primary #FFF",
                      '  on-primary: "#FFFFFF"', '  on-primary: "#FFF"')
