@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-VERIFY-FIXTURES
 title: Four debug-only Notice scenarios run NoticeComposeScreen with the real entered-time and suggestion copy, blocked and not blocked, and the release APK holds none of them
-status: todo
+status: merged
 depends_on: [T0-UI-VERIFY-HOST, T4-SCHEDULE-VERIFY-FIXTURES]
 parallelizable_with: []
 allow_paths:
@@ -95,46 +95,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   The `node -e` payload holds no `"`, `%`, `$`, backtick or backslash. It reads the release APK named by its `output-metadata.json`.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-Four debug-only Notice scenarios in the verification host run `NoticeComposeScreen` with the real entered-time and suggestion copy.
-
-### Why / Intent
-GitHub issue 656, card 4 of 6. Card 6 drives these scenarios on the emulator.
-
-### How / Behaviour
-Two blocked states show the copy; two other states carry the same copy, which the screen must hide. Every action reports to the host line `Last event:`.
-
-### System impact
-Debug sources and one debug unit test only. No main source, manifest, dependency, workflow or script changes.
-
-### Security
-The fixtures hold made-up names and text. No action sends a notice, writes the clipboard, records a delivery or writes a file.
-
-### Tests and review
-NoticeVerificationTest reads each fixture state and action. The DoD also checks that the release APK holds no class of the verification package. R3 reviews the candidate.
-
-### Risk
-Low. The change is in debug sources, and the DoD checks that the release APK holds none of them.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-None. `plans/schedule-notice-ui-verification.md` already names this card.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | NoticeVerificationTest `the host index ends with the four Notice scenarios` | pass; mutant M1 fails it |
-| A2 | NoticeVerificationTest `Notice blocked has short notice only, ...` | pass; M2, M3, M5 fail it |
-| A3 | NoticeVerificationTest `Notice two reasons has both reasons, ...` | pass; M4 fails it |
-| A4 | NoticeVerificationTest `Notice valid passes, Notice recorded fails, ...` | pass; M6, M7 fail it |
-| A5 | NoticeVerificationTest `each action only reports its name and Copy returns no notice` | pass; M8, M9, M10 fail it |
-| A6 | DoD on 0db4bb44: exit 0, `[DOD-PASS] NoticeVerificationTest and ScheduleVerificationTest pass; the release APK holds MainActivity and no class of nz.myinspection.app.verification` | pass; M11, M12 print their [DOD-FAIL] line |
-| A7 | `noticeScenarios` in NoticeVerification.kt calls `NoticeComposeScreen(state, noticeActions(report))` | reviewer-verified |
-| A8 | RED on 640d3e9d + test (25c189b8): DoD exit 1 at :app:compileDebugUnitTestKotlin, first error `NoticeVerificationTest.kt:13:27 Unresolved reference 'noticeStates'.` | met |
-- Behavioural RED: the new API stubbed with DRAFT states, silent actions and no scenarios; NoticeVerificationTest exit 1, 5 tests completed, 5 failed on assertions.
-- Mutants M1-M12 of `hygiene`, in order, one at a time, each restored by SHA-256: each DoD exit 1 with the named test failing or its [DOD-FAIL] line.
-- Guard sweep: `if (passed) emptyList() else block.reasonKeys` loosened by M5, which fails A2. `fullText` empty when BLOCKED is equivalent: the screen shows the preview only in VALID, COPIED or RECORDED.
