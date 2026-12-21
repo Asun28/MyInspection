@@ -42,6 +42,24 @@ The diagnostics database is separate because it must be able to record a main-da
 | `property_item_override` | Mutable active property setting | `InspectionRepository` | Reversible `suppressed`; deleted row cannot be mutated |
 | `phrase_entry` | Seed/version content | Phrase library loader | JSON status set is acceptable bounded configuration |
 
+### Table identity contract
+
+`TableIdentityContractTest` checks this inventory against the schema of `MyInspectionDatabase.Schema.create` (issue #601).
+It fails on an unlisted table, a listed table that does not exist, and a key or lifecycle column that differs from its row.
+CI skips Gradle on a pull request that changes only Markdown or `docs/`, so run the test by hand for such an edit here.
+Key `generated` is an `id` that the owning service writes. `inherited` is the `id` of the inspection that owns the row.
+`path` is the relative path of one media file. `composite` is a receipt `id` plus the path of one file in that receipt.
+Every key column is `TEXT NOT NULL`. The schema shows no UUID version, so the test checks none.
+Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INTEGER`. Lifecycle `no` is neither column.
+
+| Key | Primary key | Lifecycle | Tables |
+| --- | --- | --- | --- |
+| generated | `id` | yes | `audio`, `check_item_def`, `inspection`, `inspection_item`, `notice`, `photo`, `phrase_entry`, `property`, `property_item_override`, `property_room_config`, `room_instance`, `supplement`, `template_room_def`, `template_version`, `tenancy` |
+| generated | `id` | no | `report_export_receipt`, `verified_backup_receipt` |
+| inherited | `inspection_id` | no | `inspection_photo_policy`, `report_import_receipt` |
+| path | `rel_path` | no | `local_asset_state` |
+| composite | `receipt_id`, `rel_path` | no | `verified_backup_receipt_entry` |
+
 ## 4. Field write-authority matrix
 
 | Field group | Create | Update | Read | Forbidden |
