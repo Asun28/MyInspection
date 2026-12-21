@@ -30,7 +30,7 @@ acceptance:
   - "A2 [R4] The self-check cases 'fail closed: no aidlc entry', 'fail closed: aidlc cards validate exits 3', 'fail closed: aidlc cards validate prints text' and 'fail closed: aidlc ok true beside blocking findings' pass (dod)."
   - "A3 [R4] The nine self-check cases 'fail closed: aidlc JSON <s>' pass, for s in no-ok, bad-ok, no-blocking, bad-blocking, no-errors, bad-errors, no-findings, bad-findings and array (dod)."
   - "A4 [R5] [R8] The cases 'fail closed: an aidlc finding that names no card', 'fail closed: an aidlc finding for an id that no card file has', 'fail closed: check-cards fails and names no card' and 'fail closed: check-cards exits 3 and names a card' pass (dod)."
-  - "A5 [R5] The five cases 'fail closed: aidlc ownership <s>' pass, for s in goal-object, goal-exit, holds-array, holds-shape and holds-exit (dod)."
+  - "A5 [R5] The seven cases 'fail closed: aidlc ownership <s>' pass, for s in goal-object, goal-exit, goal-member, holds-array, holds-shape, holds-member and holds-exit (dod). In goal-member, goal list prints [{}]. In holds-member, orch holds prints an object whose holds array is [{}]. In both, the census prints [CENSUS-FAIL] and exits 2."
   - "A6 [R7] The self-check case 'library: -AsLibrary defines the functions and runs no census' passes (dod)."
   - "A7 [R1] [R3] The census of the card worktree through D:/Projects/AIDLC/bin/aidlc.js exits 0 and prints [CENSUS-PASS] (dod). Attempt evidence records its [CENSUS] lines and the blocked ids of a direct cards validate --worktree run."
   - "A8 Gates 1 and 7 of scripts/selftest.ps1 pass: the script parses, and PSScriptAnalyzer reports no error or warning for it (dod)."
@@ -39,7 +39,7 @@ acceptance:
   - "A11 The full local selftest completed on the candidate commit. Every reported failure meets the base-comparison conditions in Selftest before merge. Attempt evidence records the commits, commands, result lines and diagnostic comparison."
 dod_command: pwsh -NoProfile -File scripts/card-census.ps1 -SelfCheck && pwsh -NoProfile -File scripts/card-census.ps1 -AidlcEntry D:/Projects/AIDLC/bin/aidlc.js && pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7 && echo [DOD-PASS]
 dod_exit: 0
-dod_assert: The self-check prints [CENSUS-SELF-CHECK-PASS] 24 cases. The census prints [CENSUS-PASS] with its card and block totals. Gates 1 and 7 print [SELFTEST-ONLY-PASS] gates=1,7, and the command prints [DOD-PASS]. On base the first command fails at once, because scripts/card-census.ps1 does not exist.
+dod_assert: The self-check prints [CENSUS-SELF-CHECK-PASS] 26 cases. The census prints [CENSUS-PASS] with its card and block totals. Gates 1 and 7 print [SELFTEST-ONLY-PASS] gates=1,7, and the command prints [DOD-PASS]. On base the first command fails at once, because scripts/card-census.ps1 does not exist.
 review_gate: codex {verdict:pass}
 budget: 150
 tdd: true
@@ -85,6 +85,7 @@ The stub aidlc blocks T9-RETIRED, T9-MERGED and, as a registry error, T9-BAD. It
 Its open goal owns T9-OWNED. A DONE goal names T9-READY, and a terminal goal names T9-BLOCKED: neither owns them. Its hold names T9-HELD.
 The census case compares the whole output with 12 expected lines.
 The JSON cases delete a key (no-) or set it to a string (bad-), or print an array. The ownership cases change the shape or the exit of one answer.
+The goal-member case answers goal list with `[{}]`, and the holds-member case answers orch holds with `{"holds":[{}]}`.
 The library case dot-sources the script in a child pwsh and needs `True` and then `after` from the caller.
 At the end, a stub check-cards replaces the real one twice. It exits 1 and names no live card, then exits 3 and names T9-READY.
 
@@ -114,6 +115,8 @@ The census takes about 12 s. Gates 1 and 7 take the rest.
 | M9 holds left out | census |
 | M10, M28 no shape or exit check of goal list | aidlc ownership goal-object, goal-exit |
 | M29, M30, M31 no exit, object or array check of orch holds | aidlc ownership holds-exit, holds-array, holds-shape |
+| M34 no check of the terminal, state and cards of each goal | aidlc ownership goal-member |
+| M35 no check of the card of each hold | aidlc ownership holds-member |
 | M11 no check of the check-cards answer | check-cards fails and names no card, check-cards exits 3 and names a card |
 | M33 no check of the check-cards exit code | check-cards exits 3 and names a card |
 | M12 ids read from the whole check-cards output | census |
@@ -142,7 +145,7 @@ After an R3 repair that changes `scripts/card-census.ps1`, run the full selftest
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
-- Assertion: `[CENSUS-SELF-CHECK-PASS] 24 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+- Assertion: `[CENSUS-SELF-CHECK-PASS] 26 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
 
 ## Attempt evidence
 Prototype of 2026-12-20 in a scratch worktree on origin/master c949b600, Windows 11, PowerShell 7.6, AIDLC 0.2.0.
@@ -172,7 +175,7 @@ One new script. No CI step, card or validator changes.
 The census reads files and runs aidlc, node and check-cards. It writes only its self-check fixture in the temporary folder.
 
 ### Tests and review
-24 self-check cases, gates 1 and 7, and the full local selftest before merge. R3 reviews the diff.
+26 self-check cases, gates 1 and 7, and the full local selftest before merge. R3 reviews the diff.
 
 ### Risk
 Low. The script is new and nothing calls it yet.
