@@ -108,3 +108,42 @@ The added dark pair repeats two literal values of the same test, as the other 13
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[DOD-PASS] 14 theme tests passed in 4 classes`.
+
+## PR summary
+### What
+The Compose `notApplicable` status color shows `onSurface` text on `surfaceContainerHigh`, in both themes. The container and rail do not change.
+
+### Why / Intent
+GitHub issue 688. DESIGN.md binds `on-surface-variant` on `surface` only. It binds `on-surface` on `surface-container-high` in both themes.
+
+### How / Behaviour
+The light content changes from `#44504B` to `#17201D`. The dark content changes from `#BEC9C3` to `#E0E8E4`. No other value changes.
+
+### System impact
+No screen calls `FieldLedgerTheme` yet, so no pixel changes. The text ratio on the container rises to 13.40 light and 10.79 dark.
+
+### Security
+Not applicable. The change holds color values only.
+
+### Tests and review
+`assertSchemeRoles` requires the new content in both themes. The dark contrast list adds the new pair. The 14 theme tests pass, three mutants fail a named test, and R3 reviews the candidate.
+
+### Risk
+Low. The old pair passed AA text, so this change closes a binding gap only.
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 688.
+
+### Docs
+None. DESIGN.md already binds the new pair at lines 1339, 1415 and 1439.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `five semantic roles remain distinct in light and dark palettes` | pass; MN1, MN2, MN3 fail it |
+| A2 | `dark scheme fixes stable semantic pairs with AA contrast`, 13 pairs | pass |
+| A3 | DoD: exit 0, `[DOD-PASS] 14 theme tests passed in 4 classes` | pass |
+| A4 | Diff of the two `notApplicable` content values against `context/DESIGN.md` lines 1339, 1415 and 1439 | reviewer-verified |
+| A5 | RED on 04a0fa5d + test (4df2b17b): DoD exit 1, 14 tests completed, 1 failed: `five semantic roles remain distinct in light and dark palettes`, on an assertion | met |
+- Mutants MN1 to MN3, one at a time, theme SHA-256 checked before each and restored by bytes (f845b350): each DoD exit 1, its named test failing on an AssertionError.
+- Guard sweep: the change adds no guard. It changes two literal values only; the mutants show each value is pinned.
