@@ -180,7 +180,7 @@ Lane run of 2026-12-21, repaired on 2026-12-22 after R3 decisions 1 and 2: maste
 | A4 | `-SelfCheck`, two finding and two check-cards cases | pass |
 | A5 | `-SelfCheck`, 13 ownership cases | pass |
 | A6 | `-SelfCheck`, library case | passes |
-| A7 | census of the card worktree | exit 0; merged 216 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 16 (8), dependency-blocked 33 (20), ready 3 (0), archived 227 (0); `[CENSUS-PASS] cards=523 aidlc=70 check-cards=0`. Direct `cards validate --worktree`: exit 1, 165 findings, the same 70 ids |
+| A7 | census of the card worktree | exit 0; merged 221 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 15 (8), dependency-blocked 31 (19), ready 3 (1), archived 227 (0); `[CENSUS-PASS] cards=525 aidlc=70 check-cards=0`. Direct `cards validate --worktree`: exit 1, 165 findings, the same 70 ids |
 | A8 | `selftest.ps1 -Only 1,7` in the DoD | `[SELFTEST-ONLY-PASS] gates=1,7`; no PSScriptAnalyzer error or warning names card-census.ps1 |
 | A9 | `-SelfCheck` on RED commit 49b1e6f0 (one stub `Invoke-CardCensus`) | exit 1; each case `[CENSUS-SELF-CHECK-FAIL] <case> (exit 2)` with `[CENSUS-FAIL] not built` (library: `False`); `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed`. Repair RED 2d0a1755: goal-member and holds-member exit 0 with `[CENSUS-PASS]`; `2 of 26 cases failed`. Repair RED 764c2e4a: goal-card-number, goal-card-null and goal-card-object exit 0; `3 of 32 cases failed`. The other three goal field cases already fail closed there |
 | A10 | help `.DESCRIPTION` of the script | states R6; reviewer verifies |
