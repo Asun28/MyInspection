@@ -157,19 +157,19 @@ The census runs read an empty AIDLC_STATE_DIR, so the drafter ran no orch comman
 - DoD: exit 0, with `[CENSUS-SELF-CHECK-PASS] 24 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
 - Mutants M1 to M33 and P1 to P4 are killed by their named cases. The unchanged text (M0) passes 24 cases.
 
-Lane run of 2026-12-21: base 8f0a9d26, AIDLC 294af65a (0.2.0). Hygiene: M0 passes 24 cases; M1 to M33 and P1 to P4 are each killed by their named cases; the file is restored byte for byte.
+Lane run of 2026-12-21, repaired on 2026-12-22 after R3 decision 1: master b1a31d13 merged, AIDLC 0394151c (0.2.0). Hygiene: M0 passes 26 cases; M1 to M35 and P1 to P4 are each killed by their named cases; the file is restored byte for byte. The goal-object and holds-shape answers hold one well-formed member, not an array, so the member check cannot hide M10 and M31.
 
 | Item | Proof | Result |
 |---|---|---|
-| A1 | `-SelfCheck`, census case | passes; DoD run: `[CENSUS-SELF-CHECK-PASS] 24 cases` |
+| A1 | `-SelfCheck`, census case | passes; DoD run: `[CENSUS-SELF-CHECK-PASS] 26 cases` |
 | A2 | `-SelfCheck`, four entry and validate cases | pass |
 | A3 | `-SelfCheck`, nine `aidlc JSON` cases | pass |
 | A4 | `-SelfCheck`, two finding and two check-cards cases | pass |
-| A5 | `-SelfCheck`, five ownership cases | pass |
+| A5 | `-SelfCheck`, seven ownership cases | pass |
 | A6 | `-SelfCheck`, library case | passes |
-| A7 | census of the card worktree | exit 0; merged 213 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 15 (8), dependency-blocked 36 (20), ready 3 (0), archived 227 (0); `[CENSUS-PASS] cards=522 aidlc=70 check-cards=0`. Direct `cards validate --worktree`: exit 1, 165 findings, the same 70 ids |
+| A7 | census of the card worktree | exit 0; merged 216 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 16 (8), dependency-blocked 33 (20), ready 3 (0), archived 227 (0); `[CENSUS-PASS] cards=523 aidlc=70 check-cards=0`. Direct `cards validate --worktree`: exit 1, 165 findings, the same 70 ids |
 | A8 | `selftest.ps1 -Only 1,7` in the DoD | `[SELFTEST-ONLY-PASS] gates=1,7`; no PSScriptAnalyzer error or warning names card-census.ps1 |
-| A9 | `-SelfCheck` on RED commit 49b1e6f0 (one stub `Invoke-CardCensus`) | exit 1; each case `[CENSUS-SELF-CHECK-FAIL] <case> (exit 2)` with `[CENSUS-FAIL] not built` (library: `False`); `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed` |
+| A9 | `-SelfCheck` on RED commit 49b1e6f0 (one stub `Invoke-CardCensus`) | exit 1; each case `[CENSUS-SELF-CHECK-FAIL] <case> (exit 2)` with `[CENSUS-FAIL] not built` (library: `False`); `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed`. Repair RED 2d0a1755: goal-member and holds-member exit 0 with `[CENSUS-PASS]`; `2 of 26 cases failed` |
 | A10 | help `.DESCRIPTION` of the script | states R6; reviewer verifies |
 | A11 | `selftest.ps1 -Parallel` in the card worktree on 88720cbe (the script of the candidate; later commits change only this card) | exit 0, 1264 s, `[SELFTEST-PARALLEL] 5` shards exit 0 over all 17 gates, `selftest: PASS`; no failure, so no base comparison |
 

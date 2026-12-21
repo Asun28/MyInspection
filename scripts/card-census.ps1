@@ -37,7 +37,8 @@ function Get-CensusValidation([string]$Entry, [string]$Repo) {
 # The cards of open aidlc goals and of orch holds: the ownership the orchestrator reads, live claims left out.
 function Get-CensusOwned([string]$Entry, [string]$Repo) {
   $g = Invoke-CensusAidlc $Entry $Repo @('goal', 'list'); $h = Invoke-CensusAidlc $Entry $Repo @('orch', 'holds')
-  if ($g.Exit -ne 0 -or $g.Json -isnot [array] -or $h.Exit -ne 0 -or $h.Json -isnot [Collections.IDictionary] -or $h.Json['holds'] -isnot [array]) { throw '[CENSUS-FAIL] aidlc goal list or orch holds failed or printed an unexpected shape' }
+  if ($g.Exit -ne 0 -or $g.Json -isnot [array] -or $h.Exit -ne 0 -or $h.Json -isnot [Collections.IDictionary] -or $h.Json['holds'] -isnot [array] -or
+    @($g.Json | Where-Object { $_['terminal'] -isnot [bool] -or $_['state'] -isnot [string] -or $_['cards'] -isnot [array] }).Count -or @($h.Json['holds'] | Where-Object { $_['card'] -isnot [string] }).Count) { throw '[CENSUS-FAIL] aidlc goal list or orch holds failed or printed an unexpected shape' }
   return @(@($g.Json | Where-Object { -not $_['terminal'] -and $_['state'] -ne 'DONE' } | ForEach-Object { $_['cards'] }) + @($h.Json['holds'] | ForEach-Object { $_['card'] }))
 }
 # The live card ids that the error lines of check-cards name; a failing exit that names none fails closed.
@@ -94,8 +95,8 @@ try {
 const a = process.argv.slice(2), m = process.env.CENSUS_STUB, say = (v, c = 0) => { console.log(typeof v === 'string' ? v : JSON.stringify(v)); process.exit(c); };
 if (a.includes('--version')) say('9.9.9');
 if (a.indexOf('-C') < 0 || a[a.indexOf('-C') + 1] !== process.env.CENSUS_REPO) say('no -C <checkout>', 1);
-if (a.includes('goal')) say(m === 'goal-object' ? { goals: [] } : m === 'goal-member' ? [{}] : [{ state: 'BUILD', terminal: false, cards: ['T9-OWNED', 'T9-RETIRED'] }, { state: 'DONE', terminal: false, cards: ['T9-READY'] }, { state: 'STOPPED', terminal: true, cards: ['T9-BLOCKED'] }], m === 'goal-exit' ? 1 : 0);
-if (a.includes('holds')) say(m === 'holds-array' ? [{ card: 'T9-HELD' }] : { holds: m === 'holds-shape' ? {} : m === 'holds-member' ? [{}] : [{ card: 'T9-HELD' }] }, m === 'holds-exit' ? 1 : 0);
+if (a.includes('goal')) say(m === 'goal-object' ? { state: 'BUILD', terminal: false, cards: ['T9-OWNED'] } : m === 'goal-member' ? [{}] : [{ state: 'BUILD', terminal: false, cards: ['T9-OWNED', 'T9-RETIRED'] }, { state: 'DONE', terminal: false, cards: ['T9-READY'] }, { state: 'STOPPED', terminal: true, cards: ['T9-BLOCKED'] }], m === 'goal-exit' ? 1 : 0);
+if (a.includes('holds')) say(m === 'holds-array' ? [{ card: 'T9-HELD' }] : { holds: m === 'holds-shape' ? { card: 'T9-HELD' } : m === 'holds-member' ? [{}] : [{ card: 'T9-HELD' }] }, m === 'holds-exit' ? 1 : 0);
 if (m === 'text' || !a.includes('--worktree')) say('check-cards: FAIL', 1);
 if (m === 'array') say([], 1);
 const v = { ok: m === 'ok-true', cards: 10, blocking: ['T9-RETIRED: [CARD-REQ-DANGLING] acceptance cites [R2]', 'T9-MERGED: [CARD-PLAN-REF] plan_ref x'].concat(m === 'stray' ? ['T9-GONE: [CARD-SWEEP] x'] : m === 'garbled' ? ['no card here'] : []), errors: ['T9-BAD.md: card schema violation [CARD-SCHEMA]'], findings: {} };
