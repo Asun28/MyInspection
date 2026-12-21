@@ -9,13 +9,16 @@ $cases = @(('above ordered', 'above:Top|Bottom', 0), ('above touching', 'above:B
   ('above first flat', 'above:Flat|Row 10', 1), ('above first thin', 'above:Thin|End', 1), ('above second flat', 'above:Top|Flat', 1), ('above second thin', 'above:Top|Thin', 1),
   ('once one', 'once:Top', 0), ('once zero', 'once:Gone', 1), ('once two', 'once:Twin', 1), ('once prefix', 'once:Row 1', 1), ('once longer prefix', 'once:Row 10', 0), ('seen refused', 'seen:Top', 3))
 $bad = 0; New-Item -ItemType Directory $dir | Out-Null # a new directory: it fails if the path exists, so the cleanup below deletes only its own
+$run = { param($tag, $c) # one -Assert run of the driver on the dump in $dir
+  $o = "$(& pwsh -NoProfile -NonInteractive -File $driver -Out $dir -Assert $c[1] 2>&1)".Trim(); $rc = $LASTEXITCODE
+  $want = switch ($c[2]) { 0 { '' } 1 { "ASSERT FALSE $($c[1])" } 3 { "ASSERT REFUSED $($c[1]) " } }
+  $ok = $rc -eq $c[2] -and $(if ($c[2] -eq 3) { $o.StartsWith($want) } else { $o -eq $want }); if (-not $ok) { $script:bad++ }
+  "$tag $($c[0]) | $($c[1]) | exit $rc | $(if ($ok) { 'PASS' } else { "FAIL, expected exit $($c[2]): $o" })"
+}
 try {
-  [IO.File]::WriteAllText((Join-Path $dir 'ui.xml'), $xml)
-  foreach ($c in $cases) {
-    $o = "$(& pwsh -NoProfile -NonInteractive -File $driver -Out $dir -Assert $c[1] 2>&1)".Trim(); $rc = $LASTEXITCODE
-    $want = switch ($c[2]) { 0 { '' } 1 { "ASSERT FALSE $($c[1])" } 3 { "ASSERT REFUSED $($c[1]) " } }
-    $ok = $rc -eq $c[2] -and $(if ($c[2] -eq 3) { $o.StartsWith($want) } else { $o -eq $want }); if (-not $ok) { $bad++ }
-    "CASE $($c[0]) | $($c[1]) | exit $rc | $(if ($ok) { 'PASS' } else { "FAIL, expected exit $($c[2]): $o" })"
-  }
+  [IO.File]::WriteAllText((Join-Path $dir 'ui.xml'), $xml); foreach ($c in $cases) { & $run 'CASE' $c }
+  # Texts with quotes: FindAll must build a valid XPath literal for a single quote, a double quote and both.
+  [IO.File]::WriteAllText((Join-Path $dir 'ui.xml'), '<hierarchy><node text="" bounds="[0,0][1080,2400]"><node text="Owner''s room" bounds="[0,100][500,200]"/><node text="It''s &quot;ok&quot;" bounds="[0,300][500,400]"/><node text="Say &quot;hi&quot;" bounds="[0,500][500,600]"/></node></hierarchy>')
+  foreach ($c in @(('single quote', "once:Owner's", 0), ('both quotes', 'above:It''s "ok"|Say "hi"', 0), ('double quote', 'above:Say "hi"|Owner''s', 1))) { & $run 'QUOTE' $c }
 } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction Ignore }
-if ($bad) { "[UI-CHECKS-FAIL] $bad of $($cases.Count) cases"; exit 1 }; "[UI-CHECKS-PASS] $($cases.Count) cases"
+if ($bad) { "[UI-CHECKS-FAIL] $bad failed checks"; exit 1 }; "[UI-CHECKS-PASS] $($cases.Count) cases"
