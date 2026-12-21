@@ -152,3 +152,50 @@ Scratch worktree on 6b288805 with the three prototypes of section Coordination a
 - This card staged as a registration: `-Staged` prints `added=1 findings=0`.
 - Mutants (`mutants.txt`): M1 to M17 each fail their named case. M0 passes, and the worktree file keeps its SHA-256.
 - Routed gates (`selftest-routed.txt`), card file included: `-Only 3,4,5,8,9,10,11,14,16` exit 0 in 773 s, `failed=none`. This does not replace A13.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1-A7 | `dod_command` on b5b277c1 | exit 0, 13 cases pass, `added=0 findings=0`, `ci-docs-scope: PASS`, gates 1 and 7 pass; PSScriptAnalyzer with the gate 7 exclusions: 0 |
+| A8, A9 | R3 against the diff | PENDING |
+| A10 | RED b648b4fc, stub report | exit 1, first line `FAIL PR summary alone, empty section - exit 0, got: `, `13 of 13 cases failed` |
+| A11 | `-Commit 6b288805`; `-Commit 84492a68` | lines 139 and 141, `added=1 findings=2`; `added=1 findings=0` |
+| A13 | `selftest.ps1 -Parallel` | PENDING |
+| A12 M0 | unchanged copy outside the repository | 13 cases pass; worktree SHA-256 unchanged for every mutant |
+| A12 M1 | `--diff-filter=AM` | fails: later evidence edit |
+| A12 M2 | `--no-renames` | fails: renamed card |
+| A12 M3 | `-Base` in place of the merge base | fails: base moved on: merge base |
+| A12 M4 | `T\d-` | fails: clean addition |
+| A12 M5 | no tilde fence | fails: fenced examples |
+| A12 M6 | other character closes a fence | fails: fenced examples |
+| A12 M7 | shorter marker closes a fence | fails: fenced examples |
+| A12 M8 | no `Attempt evidence` | fails: Attempt evidence alone |
+| A12 M9 | any heading level | fails: clean addition |
+| A12 M10 | indented code matches | fails: clean addition |
+| A12 M11 | unavailable exits 1 | fails: unavailable: root commit |
+| A12 M12 | a finding exits 1 | fails: PR summary alone |
+| A12 M13 | `-Staged` reads HEAD | fails: staged registration |
+| A12 M14 | commit compared with itself | fails: registration commit |
+| A12 M15 | no message without a mode | fails: unavailable: no comparison |
+| A12 M16 | no `::warning::` prefix | fails: PR summary alone |
+| A12 M17 | longer heading matches | fails: clean addition |
+
+## PR summary
+### What
+A report-only check warns about new T0 and T1 cards registered with `## PR summary` or `## Attempt evidence`.
+### Why / Intent
+Issue #667 part 1: 49 of 57 new cards held run records at registration, before any run.
+### How / Behaviour
+`scripts/report-card-registration.ps1` reads the cards a change adds and prints a warning per heading outside a fence. It always exits 0.
+### System impact
+A new CI step after `Validate task cards` and one `CLAUDE.md` bullet. No validator verdict changes.
+### Security
+The report reads git objects only. The self-check writes only in its temporary repository.
+### Tests and review
+`scripts/test-card-registration.ps1` runs 13 cases. Mutants M1 to M17 each fail a case. The full local selftest and R3 ran.
+### Risk
+Low. A finding is a warning, and a git failure prints `[CARD-REG-UNAVAILABLE]` and exits 0.
+### Ownership
+Card T0-CARD-REGISTRATION-EVIDENCE, issue #667.
+### Docs
+`CLAUDE.md` section Delivery workflow gains the Registration bullet.
