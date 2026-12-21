@@ -79,6 +79,13 @@ jobs:
           $f = 'scripts/check-cards.ps1'
           if (Test-Path $f) { pwsh -NoProfile -File $f } else { Write-Error 'check-cards.ps1 missing (gate removed?)'; exit 1 }
 
+      - name: Report run records in new cards (warning only)
+        shell: pwsh
+        run: |
+          $f = 'scripts/report-card-registration.ps1'
+          if ('${{ github.event_name }}' -eq 'pull_request') { pwsh -NoProfile -File $f -Base '${{ github.event.pull_request.base.sha }}' -Head '${{ github.event.pull_request.head.sha }}' }
+          else { pwsh -NoProfile -File $f -Commit HEAD }
+
       - name: Validate archive card index
         shell: pwsh
         run: |
