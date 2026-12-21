@@ -161,6 +161,23 @@ Prototype of 2026-12-21 in scratch worktrees on master 57454115 (b04b0fde), Wind
 - The harness ran TD134-CIAPIFAIL on 7a0f1f35 at 100% CPU: PASS, `malformed 0.6s of 80.3s, hang 26.2s of 86.5s`. The old whole-ship bound of 60 s fails this malformed ship of 80.3 s.
 - The prototype did not run the full `-Parallel` selftest. A5 runs it.
 
+Lane run of 2026-12-22 UTC on base 640d3e9d and candidate f452ffeb. Records: `_local/lanes/T0-SELFTEST-API-DEADLINE/`.
+- RED: on 640d3e9d the dod_command exits 1 in 1.1 s with `[DOD-FAIL] TD134-CIAPIFAIL has no bound from the check-runs call to the end of ship`.
+- Behavioural RED: the base check failed `TD134-CIAPIFAIL/hang: check-runs endpoint was not actually consumed (count=0)` in a loaded harness run (A4 tree, 189.5 s). A base A0 run passed.
+- DoD on f452ffeb: exit 0 in 309 s, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+- Full `selftest.ps1 -Parallel` on f452ffeb: exit 1 in 1397 s. Shards light, e2e, seed-pre and seed-b passed. seed-post failed only T37-CIGATE/DEADLINE `git-fetch-hang` (`started=, completed=False, alive=False, hangSec=999, allSec=24.9`).
+- `-Only 17post`, in parallel: candidate f452ffeb (`D:/k/a663c`) failed `git-fetch-hang` (`started=`, `allSec=24.5`). Base 640d3e9d (`D:/k/a663b`) failed `git-revparse-hang` (`started=`, `allSec=27`) and passed `git-fetch-hang`.
+- Base did not reproduce `git-fetch-hang`. The rule of Selftest before merge does not cover this failure: the card stops for an owner ruling.
+- Unverified after that failure in 17post: WORKFLOW-BINDING, TD134-CIMANUAL, -CIWFMISS, -CIHEADMOVE, -CIMATRIX and T37-REMOTEMX/4. The harness covers TD134-CIAPIFAIL.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | dod_command on f452ffeb | pass, exit 0 |
+| A2 | dod_command on 640d3e9d, harness run on base | pass, exit 1 with the named line; base count=0 failure |
+| A3 | harness A0 on f452ffeb (17post skipped the check) | pass, `malformed 0.8s of 50.7s, hang 26.2s of 61.1s` |
+| A4 | mutants A0 to A7 through `h663.ps1` | pass: A0 PASS; A1 300 s watchdog; A2, A3 merge; A4 `alive=True`; A5 count=0; A6 58.69 s > 39 s; A7 40.21 s > 30 s |
+| A5 | full `-Parallel`, `-Only 17post` on base and candidate | not met: base failed `git-revparse-hang`, not `git-fetch-hang` |
+
 ## PR summary
 
 ### What
@@ -185,7 +202,7 @@ Gates 1 and 7 in the DoD, region 17post under load, seven `task.ps1` mutants and
 Low. The hang case takes about 27 s longer, and a failing ship now waits up to 300 s.
 
 ### Ownership
-Card T0-SELFTEST-API-DEADLINE, issue #663, card 1 of 3.
+Card T0-SELFTEST-API-DEADLINE, issue #663. Card T0-SELFTEST-WORKFLOW-DEADLINE came first.
 
 ### Docs
 None.
