@@ -135,6 +135,15 @@ Scratch worktree on a9d5168f, Windows 11, `--offline --no-daemon`. Files: `_loca
 
 ## Attempt evidence
 
+| Item | Proof | Result |
+|---|---|---|
+| A1-A4 | DoD on a43b7abc, also with `--no-build-cache` | exit 0, 4 tests, 0 failures |
+| A5 | DoD twice, outputs kept, `tenancy` to `tenancyx` | run 1 exit 0 up to date; run 2 exit 1 in A1: `tenancy: no inventory row, tenancyx: no table` |
+| A6 | New section, lines 3 to 7 | states (a) to (d); R3 verifies |
+| A7 | RED e07ac0d2, DoD plus `--no-build-cache` | exit 1 in A1, 21 `no inventory row` lines; plain DoD exit 0 from a build-cache hit (doc not yet an input) |
+| Guards | Mutants M1 to M11 and M13 one at a time; M0 | each fails only its named test (1 of 4); M0 passes; SHA-256 matched after each restore |
+| M12 | Input line deleted, edit, DoD with outputs kept | exit 0, test task up to date; line restored, SHA-256 matched |
+
 ## PR summary
 
 ### What
