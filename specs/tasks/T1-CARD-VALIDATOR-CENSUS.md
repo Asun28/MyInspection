@@ -154,6 +154,22 @@ The census runs read an empty AIDLC_STATE_DIR, so the drafter ran no orch comman
 - DoD: exit 0, with `[CENSUS-SELF-CHECK-PASS] 24 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
 - Mutants M1 to M33 and P1 to P4 are killed by their named cases. The unchanged text (M0) passes 24 cases.
 
+Lane run of 2026-12-21: base 8f0a9d26, AIDLC 294af65a (0.2.0). Hygiene: M0 passes 24 cases; M1 to M33 and P1 to P4 are each killed by their named cases; the file is restored byte for byte.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `-SelfCheck`, census case | passes; DoD run: `[CENSUS-SELF-CHECK-PASS] 24 cases` |
+| A2 | `-SelfCheck`, four entry and validate cases | pass |
+| A3 | `-SelfCheck`, nine `aidlc JSON` cases | pass |
+| A4 | `-SelfCheck`, two finding and two check-cards cases | pass |
+| A5 | `-SelfCheck`, five ownership cases | pass |
+| A6 | `-SelfCheck`, library case | passes |
+| A7 | census of the card worktree | exit 0; merged 213 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 15 (8), dependency-blocked 36 (20), ready 3 (0), archived 227 (0); `[CENSUS-PASS] cards=522 aidlc=70 check-cards=0`. Direct `cards validate --worktree`: exit 1, 165 findings, the same 70 ids |
+| A8 | `selftest.ps1 -Only 1,7` in the DoD | GATES_LINE |
+| A9 | `-SelfCheck` on RED commit 49b1e6f0 (one stub `Invoke-CardCensus`) | exit 1; each case `[CENSUS-SELF-CHECK-FAIL] <case> (exit 2)` with `[CENSUS-FAIL] not built` (library: `False`); `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed` |
+| A10 | help `.DESCRIPTION` of the script | states R6; reviewer verifies |
+| A11 | SELFTEST_CMD | SELFTEST_LINE |
+
 ## PR summary
 
 ### What
