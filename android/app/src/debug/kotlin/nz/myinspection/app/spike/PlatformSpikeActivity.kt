@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
+import nz.myinspection.app.export.pdf.runPdfDeviceAcceptance
 
 /** Disposable platform experiments. No inspection records or production navigation. */
 class PlatformSpikeActivity : ComponentActivity() {
@@ -55,6 +56,9 @@ class PlatformSpikeActivity : ComponentActivity() {
                                 enabled = !busy) { Text("重启后只读验证") }
                             Button(onClick = { runProbe { runPdfStress(applicationContext) } }, enabled = !busy) {
                                 Text("运行 80 图 PDF 压力测试")
+                            }
+                            Button(onClick = { runProbe { runPdfDeviceAcceptance(applicationContext) } }, enabled = !busy) {
+                                Text("运行 real80 四档 PDF 验收")
                             }
                         }
                         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
