@@ -74,6 +74,10 @@ class ContrastMetadata(unittest.TestCase):
         self.rejects("CONTRAST_RATIO light.outline|light.outline-variant 2.6516 < 3.0",
                      '"light.outline","value":"#6F7C76","background":"light.surface","backgroundValue":"#F7F9F7"',
                      '"light.outline","value":"#6F7C76","background":"light.outline-variant","backgroundValue":"#C3CCC7"')
+        mismatch = self.check('"value":"#FFFFFF","background":"camera.scrim-over-white"',
+                              '"value":"#5C5C5C","background":"camera.scrim-over-white"')
+        self.assertEqual(mismatch.stderr.splitlines(),
+                         ["VALUE_MISMATCH camera.on-scrim|camera.scrim-over-white value #5C5C5C != #FFFFFF"], mismatch)
 
     def test_essential_pair_is_not_decorative(self):
         self.rejects("INVALID_CLASSIFICATION light.outline-variant|light.surface",
