@@ -187,3 +187,24 @@ The aidlc loop owns this card. The repository owner decides on issue 656.
 Drive of verify-main-screen states both checks and the checks script. The plan orders this card after card 4.
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2, A3, A4 (dod) | `dod_command` from the worktree root on the evidence commit (HEAD of the PR branch) | exit 0, `[DOD-PASS] the 18 once and above cases pass on the crafted dump, ...` |
+| A4 (diff) | Plan: Files that change and Proof | each gains one line that names this card |
+| A5 | Proof run below, at run commit C `28e09873` | exit 2; order, rows, negative and video Met; reversed Not Met with `above:Host row 3\|Host row 2=False` |
+| A6 | Skeleton run below, the Drive command of verify-main-screen at C | exit 0; its 7 row lines equal the after rows in the Attempt evidence of T0-UI-VERIFY-DRIVER (`8f0a9d26^`), sha256 values and seconds masked as H and N (diff exit 0) |
+| A7 | Device facts below; `git ls-files` on the candidate | no png, mp4, apk or proof flow tracked |
+| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on `674ce2aa` | `selftest: PASS`, 5 shards exit 0, all 17 gates, exit 0 after 1107 s |
+| A9 | `dod_command` on base `84a8f2b3` with only the checks script added (RED commit `451b375e`) | exit 1, `[DOD-FAIL] case 1 is CASE above ordered \| above:Top\|Bottom \| exit 3 \| FAIL, ...` |
+| R3 decision 1 | `FindAll` writes the text as an XPath literal: single quotes, else double quotes, else `concat`. The checks script adds 3 QUOTE lines on a second dump. | the 3 QUOTE lines PASS; the unescaped `FindAll` of the first candidate fails all 3 |
+| hygiene | The 22 mutants of field `hygiene` and 4 more (3 on the quote encoding, the first run commit as Sync commit), one at a time on `674ce2aa`, each file restored by SHA-256 | 26 killed with their `[DOD-FAIL]` line; the unchanged files pass |
+
+| Run | Exit | Rows | Processes ended by the run |
+|---|---|---|---|
+| proof | 2 in 86 s | order, rows, negative, video Met (21 s against the 13.6 s mark); reversed Not Met | adb 4528, emulator 41816, conhost 42900 and 1872, qemu-system-x86_64-headless 39028, crashpad_handler 39032, netsimd 25560; job 0 left |
+| skeleton | 0 in 111 s | base, visible, step-1, negative, step-2, step-3, video Met | adb 27804, emulator 11336, conhost 40836 and 39176, qemu-system-x86_64-headless 40312, crashpad_handler 35304, netsimd 42252; job 0 left |
+
+Device: emulator-5580, headless Pixel_6 AVD, API 35, cold boot in 33 s for each run. One APK, built from the card worktree with the Launch build command (no file under android/ changed since), sha256 `6e766332610c10d3c724d2c7235f5ba43d0183318b82ea6fcced74868cb7aa24`.
+Captures: `%TEMP%\claude\s\153027194210\scratchpad\oc656-lane\proof2` and `...\skeleton2`, outside every worktree. Proof flow: `...\oc656-lane\proof-flow.ps1`, the flow of section Device, sha256 `60cca83256735625030cde7725f33273e5b8893abe3ed32aefe3d4bec15e5787`.
+adb server: before and after each run, nothing listened on 5037, 5580 or 5581, and no adb, emulator or qemu process ran.
