@@ -38,7 +38,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 | T1-DB-RECEIPT-ID-WRITERS | MUST | Writer assertions for receipts and the rest | T1-DB-ENTITY-ID-WRITERS | W3 | 150 |
 | T0-DB-INVARIANT-SCOPE | MUST | Narrower root rule and document links | T1-DB-RECEIPT-ID-WRITERS | W4 | 100 |
 
-Cards 1 and 2 are drafted. Cards 2 to 4 use the classes of the card 1 inventory.
+Cards 1 to 3 are drafted. Cards 2 to 4 use the classes of the card 1 inventory.
 
 ## Boundaries
 - No card changes a `.sq` file, a migration, a schema snapshot, a stored identifier or a production writer.
@@ -49,6 +49,7 @@ Cards 1 and 2 are drafted. Cards 2 to 4 use the classes of the card 1 inventory.
 ## Risks
 - CI skips Gradle on a pull request that changes only Markdown or `docs/`. A docs-only edit of the inventory, card 4 included, runs the schema test by hand.
 - T5-OPERATION-EVENT-STORE (registered, not run) also lists `android/core/build.gradle.kts`, so it does not run beside card 1.
+- T5-LOCAL-MEDIA-RETENTION (registered, not run) lists the `media/archive/` main and test folders, so it does not run beside T1-DB-RECEIPT-ID-WRITERS.
 - A later card that adds a table to `MyInspectionDatabase` adds its inventory row in the same pull request.
 
 ## Proof
