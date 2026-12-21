@@ -61,7 +61,7 @@ selftest 闸 ⑩ 与 CI 也跑——卡写错在动手前即暴露，而非拖�
 | `allow_paths` | 本卡允许改动的路径（评审据此判越界） |
 | `forbid` | 禁止事项（按项目硬边界：横切的网络/登录态/冻结契约） |
 | `non_goals` | 本卡**能力级**「不做」（从计划「本版砍掉/推迟」下沉；R3 评审 #14 判「能力级越界/顺手多做」）；无则 `none`。是 `forbid` 的能力级对偶 |
-| `dod_command` | **DoD = 命令**：`task.ps1 -Phase ship` 直接执行，必须退出码 0 |
+| `dod_command` | **DoD = 命令**：aidlc loop 经平台 shell 执行，结果由 `aidlc card attempt` 记录；退出码须等于 `dod_exit` |
 | `dod_assert` | 人/评审可读的断言（与命令配套） |
 | `review_gate` | `codex {verdict:pass}`（见 verdict.schema.json） |
 | `hygiene` | R4 测试卫生承诺（mutation-survivor 剪枝） |
@@ -115,10 +115,13 @@ T0-SCAFFOLD ‖ T0-SAMPLE-ASSET            （depends_on:[]，可并行）
 **照着写的样板**：TD109（预算冲突 + 候选轴 + 已落地那半）· TD118（单体解剖 + 廉价自测）· TD122（三轴代价重估 + 可测夹具）·
 TD124（把「以为已被别的卡偿还」核实成否 + 修法到行）。与 TD98「闸的失败信息即修法」同一条纪律，只是换到登记层。
 
-## 一张卡的生命周期（R1–R5，详见 docs\DEVOPS-WORKFLOW.md）
+## 一张卡的生命周期（aidlc loop，详见 `.claude/skills/aidlc-loop/card-loop.md`）
 ```
-task.ps1 -TaskId X -Phase start     # R1 worktree + 环境
-  ...在 worktree 内：红→绿→重构→R4 剪枝...
-task.ps1 -TaskId X -Phase ship      # DoD/verify → 范围/许可/密钥/预算 → PR → R3 闸门通过 → CI/base/head → 合并
-task.ps1 -TaskId X -Phase cleanup   # R1 拆 worktree → R5 文档同步
+aidlc goal new "<需求>"   # 入口：按规模与类型路由，登记卡
+aidlc card next X         # 每次回一个指令并做它的有界动作：PREPARE / BUILD / SHIP / CLOSE
+  ...在卡 worktree 内：红→绿→重构→R4 剪枝；aidlc card attempt X 记 RED 与 DoD 收据...
+aidlc review r3 X         # R3：aidlc.config.json 的 formalReview 按 REVIEW.md 评审当前候选
+aidlc card next X         # SHIP（shipPath=github）：推分支、开 PR，required 通过且 R3 绑定候选后合并
+aidlc card close X        # 收尾：记录关闭步骤；master 上提交 status: merged
 ```
+脚手架的 `task.ps1 -Phase start|ship|cleanup`（R1–R5）不用于新卡；`docs/DEVOPS-WORKFLOW.md` 保留其记录。
