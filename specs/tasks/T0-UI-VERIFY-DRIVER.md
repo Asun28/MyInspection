@@ -162,3 +162,23 @@ The aidlc loop owns this card. The repository owner decides on issue 656.
 Launch, Drive, Flows and Coverage of verify-main-screen state the script, its inputs and the flow file.
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2 | `dod_command` from the worktree root on the candidate | exit 0, `[DOD-PASS] the driver keeps the base block ...` |
+| A3 | Device pair below: base block of `d0343f5b`, then the Drive command at C `b1654662`, one APK | both exit 0; the 7 row lines are equal with hashes and seconds masked |
+| A4 | After run video row; driver line `$ok = $mark -and -not $recErr ...` | Met, recorder at step-3 alive, 47.7 s against the 39.6 s mark; no `Mark` leaves `$mark` empty, so the row reads Unverified |
+| A5 | Device facts below; `git ls-files` on the candidate | no png, mp4 or apk tracked |
+| A6 | Drive section of `SKILL.md` | (a) to (e) stated in its second paragraph |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on `b7ef5af4` | `selftest: PASS`, 5 shards exit 0, all 17 gates, 1100.2 s wall |
+| A8 | `dod_command` on base `f23b4ded` | exit 1, `[DOD-FAIL] missing scripts/ui-verify-android.ps1` |
+| hygiene | 31 mutants of field `hygiene`, one at a time, each file restored by SHA-256 (M31 as a commit in a scratch worktree) | 31 killed with their `[DOD-FAIL]` line; the unchanged files pass |
+
+| Run | Exit | APK sha256 | Rows | Job | Processes ended by the run |
+|---|---|---|---|---|---|
+| before | 0 in 117 s | `42228df9a4284609b1dc60fa114e8e8bb82cf61fc154de320f7da78aa2a13bc9` | base, visible, step-1, negative, step-2, step-3, video: Met | 0 left | adb 26288, emulator 39076, conhost 41548 and 32332, qemu-system-x86_64-headless 25124, crashpad_handler 38656, netsimd 2984 |
+| after | 0 in 114 s | same file, installed hash equal | the same 7 rows Met | 0 left | adb 42160, emulator 14972, conhost 35468 and 16000, qemu-system-x86_64-headless 16908, crashpad_handler 30160, netsimd 2284; cmd 9956 ended before cleanup |
+
+Device: emulator-5580, headless Pixel_6 AVD, API 35, cold boot in 37 s and 34 s. The APK was built once at C with the Launch build command.
+Captures: `%TEMP%\claude\s\153027194210\scratchpad\uvd\before` and `...\after`, outside every worktree. The before driver is `before\drive.ps1`, sha256 `607e9730`.
+adb server: nothing listened on 5037, 5580 or 5581 before and after each run.
