@@ -17,10 +17,15 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 ## Files that change
 - scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS)
 - tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS)
+- android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED)
+- android/app/src/test/kotlin/nz/myinspection/app/ui/theme/FieldLedgerThemeContractTest.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED)
 
 ## Order of work
 1. T1-CONTRAST-METADATA: the checker resolves each binding through `namespaceResolution` and reports an unresolved token, an invalid hex value or a mismatched value.
 2. T1-CONTRAST-RATIOS: the checker reports a ratio under `minRatio`, an essential decorative binding and a pure color outside `pureColorAllowlist`.
+3. T1-CONTRAST-DARK-PALETTE: the dark Compose scheme and dark status colors take the DESIGN.md value of the 21 roles that differ.
+4. T1-CONTRAST-DARK-DERIVED: the 11 derived Material roles that repeat a dark token take its new value, in both schemes.
+5. T1-CONTRAST-TOKEN-PARITY (not registered): the check that the Compose theme equals the DESIGN.md tokens.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -28,6 +33,8 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 |---|---|---|---|---|---|
 | T1-CONTRAST-METADATA | MUST | Checker for token resolution and recorded values | - | W1 | 150 |
 | T1-CONTRAST-RATIOS | MUST | Ratio, classification and pure-color checks | T1-CONTRAST-METADATA | W2 | 150 |
+| T1-CONTRAST-DARK-PALETTE | MUST | 21 dark roles of the Compose theme equal DESIGN.md | - | W3 | 150 |
+| T1-CONTRAST-DARK-DERIVED | MUST | 11 derived Material roles follow the new dark values | T1-CONTRAST-DARK-PALETTE | W4 | 150 |
 
 ## Split of Codex card 1
 - Codex card 1, CONTRAST-METADATA, covers the resolver, the ratios and the metadata fixtures. It forecast 140 to 150 lines.
@@ -35,21 +42,28 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 - Their prototypes measure 115 lines and 44 lines (43 added, 1 deleted).
 - Both cards change the same two files, so the second depends on the first.
 
-## Held: Codex card 2, T1-CONTRAST-TOKEN-PARITY
+## Codex card 2, T1-CONTRAST-TOKEN-PARITY, after the dark palette cards
 - It compares the Compose theme with the DESIGN.md tokens. No card is registered for it.
 - The light scheme equals DESIGN.md `colors` in all 27 shared roles. The dark scheme differs from `dark-colors` in 21 of 27.
-- Either side must change before an equality check passes, so the card waits for the owner's choice of the authoritative dark palette.
-- `plans/field-ledger-look-2.md` already lists the Compose dark palette as deferred.
+- The owner ruled on 2026-12-21 (Codex answer A22, option A): the DESIGN.md dark palette stays authoritative, and the Compose theme changes.
+- The ruling reopens the Compose dark palette that `plans/field-ledger-look-2.md` deferred, and lifts that plan's rule to keep every color value.
+- The whole Compose change measures 136 changed lines before run records, so it is two cards.
+- T1-CONTRAST-DARK-PALETTE changes the 21 roles that DESIGN.md names, `onBackground` and the status colors (92 lines).
+- T1-CONTRAST-DARK-DERIVED changes the 11 derived Material roles that repeat a dark token (44 lines).
+- T1-CONTRAST-TOKEN-PARITY depends on both. Neither Compose theme has a slot for `on-privacy`; that card decides how its check treats the role.
 
 ## Not registered: Codex cards 3 and 4
 - T1-CONTRAST-PAIR-COVERAGE extracts the color pairs that the DESIGN.md components block declares and requires a binding for each, in both themes. It reports duplicate bindings and each declaration it cannot expand. Pairs from the Compose theme wait for card 2.
-- T0-CONTRAST-CI-CONTRACT adds an explicit CI step for the checker and rewrites DESIGN.md lines 1388 and 1501-1502 to the measured coverage. That rewrite narrows a DESIGN.md promise, so it needs the owner's approval.
+- T0-CONTRAST-CI-CONTRACT rewrites DESIGN.md lines 1388 and 1501-1502 to the measured coverage. The owner approved that rewrite on 2026-12-21. The card reuses the CI context step where it is enough.
 - Issue #602 stays open until card 4 merges.
 
 ## Risks
+- Between the merges of T1-CONTRAST-DARK-PALETTE and T1-CONTRAST-DARK-DERIVED, the 11 derived Material roles hold old dark values. No screen applies the theme, so no user sees them.
+- The Compose `notApplicable` status color puts `on-surface-variant` on `surface-container-high` (7.91:1 dark, 6.77:1 light). DESIGN.md binds that pair in neither theme. A follow-up issue settles it before a screen applies the theme.
 - T4-DESIGN-PAIR-USAGE-DUTIES (todo) may make the `usage` field a list. The decorative check of T1-CONTRAST-RATIOS compares a string, so that card extends the check.
 - The tests edit a copy of the tracked DESIGN.md at fixed anchors. A later DESIGN.md edit that moves an anchor fails the test that uses it, by design.
 
 ## Proof
-- Each card: a RED run first, its DoD, its R4 mutants, and a full local selftest before merge.
+- Each card: a RED run first, its DoD and its R4 mutants.
+- The checker cards also run a full local selftest before merge. The two dark palette cards change no meta-layer path, so they run none.
 - After T1-CONTRAST-METADATA merges, the CI context step runs the tests on the tracked DESIGN.md for every pull request.
