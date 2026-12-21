@@ -172,7 +172,7 @@ Launch, Drive, Flows and Coverage of verify-main-screen state the script, its in
 | A6 | Drive section of `SKILL.md` | (a) to (e) stated in its second paragraph |
 | A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on `b7ef5af4` | `selftest: PASS`, 5 shards exit 0, all 17 gates, 1100.2 s wall |
 | A8 | `dod_command` on base `f23b4ded` | exit 1, `[DOD-FAIL] missing scripts/ui-verify-android.ps1` |
-| A8 behavioural | `dod_command` in a scratch worktree at `8682bfed`, with the base block of `d0343f5b` as the driver and an empty flow file as stubs | exit 1, `[DOD-FAIL] the driver holds flow text Walking skeleton` |
+| A8 behavioural | The `dod_command` text from `const W=[` on, with the earlier asserts cut. It runs the harness (parse, parameter sets, lint, flow commands) and the three `-Assert` driver runs. Stubs in a scratch worktree at `d0cada59`: the base block of `d0343f5b` as the driver, an empty flow file | stubs: exit 1, `[DOD-FAIL] expected MAND Apk=True; the harness said PARSE-DRIVER 0, PARSE-FLOW 0, MAND Apk=, MAND Assert=, LINT 11`; candidate: exit 0 |
 | hygiene | 31 mutants of field `hygiene`, one at a time, each file restored by SHA-256 (M31 as a commit in a scratch worktree) | 31 killed with their `[DOD-FAIL]` line; the unchanged files pass |
 
 | Run | Exit | APK sha256 | Rows | Job | Processes ended by the run |
