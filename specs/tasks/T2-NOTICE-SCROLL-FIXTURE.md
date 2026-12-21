@@ -2,7 +2,7 @@
 id: T2-NOTICE-SCROLL-FIXTURE
 title: One debug-only Notice scenario is taller than the Pixel_6 screen, so Review inspection time starts below it, and the release APK holds none of it
 status: todo
-depends_on: [T2-NOTICE-VERIFY-FIXTURES, T0-UI-VERIFY-ORDER-COUNT]
+depends_on: [T2-NOTICE-VERIFY-FIXTURES, T0-UI-VERIFY-ORDER-COUNT, T0-UI-VERIFY-XPATH-LITERAL]
 parallelizable_with: []
 allow_paths:
   - android/app/src/debug/kotlin/nz/myinspection/app/verification/NoticeScrollVerification.kt
