@@ -24,7 +24,9 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 ## Order of work
 1. T1-DB-IDENTITY-SCHEMA: an inventory of the 21 tables in `docs/DATABASE-DESIGN.md` and a test that checks it against the generated schema.
 2. T1-DB-ENTITY-ID-WRITERS: the existing entity, template and capture writer tests assert UUID version 7 and the RFC 9562 variant on each new generated id.
+   Tables: `template_version`, `template_room_def`, `check_item_def`, `property_room_config`, `property_item_override`, `inspection`, `room_instance`, `inspection_item` and `photo`. `property`, `tenancy`, `phrase_entry` and `audio` have no production insert, so no test.
 3. T1-DB-RECEIPT-ID-WRITERS: the same for the receipt writers and the remaining writers, and that an inherited key reuses its inspection id. Receipt time and revocation columns keep their meaning.
+   Tables: `notice`, `supplement`, `report_export_receipt`, `verified_backup_receipt`, `inspection_photo_policy`, `report_import_receipt`, `local_asset_state` and `verified_backup_receipt_entry`.
 4. T0-DB-INVARIANT-SCOPE: `CLAUDE.md:186` and the other universal wording, such as `DATABASE-DESIGN.md:324` on a9d5168f, point to the inventory. It runs after cards 1 to 3 pass.
 
 ## 7. Task split (dependencies and parallel windows)
@@ -36,7 +38,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 | T1-DB-RECEIPT-ID-WRITERS | MUST | Writer assertions for receipts and the rest | T1-DB-ENTITY-ID-WRITERS | W3 | 150 |
 | T0-DB-INVARIANT-SCOPE | MUST | Narrower root rule and document links | T1-DB-RECEIPT-ID-WRITERS | W4 | 100 |
 
-Only card 1 is drafted now. Cards 2 to 4 use the classes of its inventory.
+Cards 1 and 2 are drafted. Cards 2 to 4 use the classes of the card 1 inventory.
 
 ## Boundaries
 - No card changes a `.sq` file, a migration, a schema snapshot, a stored identifier or a production writer.
