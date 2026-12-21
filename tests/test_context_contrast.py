@@ -12,18 +12,21 @@ DESIGN = (ROOT / "context" / "DESIGN.md").read_text(encoding="utf-8")
 
 
 class ContrastMetadata(unittest.TestCase):
-    def check(self, old=None, new=None):
-        if old:
+    def check(self, *edits):
+        text = DESIGN
+        for old, new in zip(edits[::2], edits[1::2]):
             self.assertEqual(DESIGN.count(old), 1, old)
+            text = text.replace(old, new)
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "DESIGN.md"
-            path.write_text(DESIGN.replace(old, new) if old else DESIGN, encoding="utf-8")
+            path.write_text(text, encoding="utf-8")
             return subprocess.run([sys.executable, "-B", str(CHECKER), str(path)], capture_output=True, encoding="utf-8")
 
-    def rejects(self, line, old, new):
-        result = self.check(old, new)
+    def rejects(self, line, *edits):
+        result = self.check(*edits)
         self.assertEqual(result.returncode, 1, result)
         self.assertIn(line, result.stderr.splitlines())
+        self.assertRegex(result.stdout, r"^Checked \d+ bindings, [1-9]\d* contrast findings\.$")
 
     def test_design_metadata_passes(self):
         result = self.check()
@@ -42,6 +45,9 @@ class ContrastMetadata(unittest.TestCase):
                      '  on-error: "#690005"', '  on-error: "#690006"')
         self.rejects("VALUE_MISMATCH camera.on-scrim|camera.scrim-over-white backgroundValue #5C5C5C != #707070",
                      'cameraScrim: "#000000"', 'cameraScrim: "#202020"')
+        self.rejects("VALUE_MISMATCH camera.on-scrim|camera.scrim-over-white backgroundValue #5C5C5C != #232323",
+                     "0.64, #FFFFFF", "0.9, #FFFFFF", "cameraScrimOpacity: 0.64", "cameraScrimOpacity: 0.9",
+                     'cameraScrim: "#000000"', 'cameraScrim: "#0A0A0A"')
 
     def test_token_resolves_to_a_hex_value(self):
         self.rejects("UNRESOLVED_TOKEN light.on-primery|light.primary light.on-primery",
@@ -50,5 +56,9 @@ class ContrastMetadata(unittest.TestCase):
                      "cameraScrimOpacity: 0.64", "cameraScrimOpacity: 0.5")
         self.rejects("UNRESOLVED_TOKEN camera.on-scrim|camera.scrim-over-white camera.scrim-over-white",
                      'cameraScrim: "#000000"', 'cameraScrim: "#000"')
+        self.rejects("UNRESOLVED_TOKEN camera.on-scrim|camera.scrim-over-white camera.scrim-over-white",
+                     "cameraScrimOpacity: 0.64", "cameraScrimOpacity: invalid")
+        self.rejects("UNRESOLVED_TOKEN light.on-primary|light.primary light.on-primary",
+                     '  on-primary: "#FFFFFF"', '  on-primary: |\n    "#FFFFFF"')
         self.rejects("INVALID_HEX light.on-primary|light.primary light.on-primary #FFF",
                      '  on-primary: "#FFFFFF"', '  on-primary: "#FFF"')

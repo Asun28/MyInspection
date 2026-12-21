@@ -4,17 +4,19 @@ It validates the declared bindings only. It does not find a rendered pair that l
 import json
 import re
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 DESIGN = Path(__file__).resolve().parents[1] / "context" / "DESIGN.md"
 HEX = re.compile(r"#[0-9A-Fa-f]{6}")
-COMPOSITE = re.compile(r"alphaCompositeSrgb\(([\w.-]+), ([0-9.]+), (#[0-9A-Fa-f]{6})\)")
+NUMBER = r"[0-9]+(?:\.[0-9]+)?"
+COMPOSITE = re.compile(r"alphaCompositeSrgb\(([\w.-]+), (" + NUMBER + r"), (#[0-9A-Fa-f]{6})\)")
 
 
 def frontmatter(text):
-    # Each top-level key maps its two-space scalar children. Deeper lines are not tokens.
+    # Top-level keys map their two-space plain scalar children. Deeper lines, block and flow forms are not tokens.
     head = text.split("\n---", 1)[0]
-    return {key: dict(re.findall(r'^  ([\w-]+): "?([^"\n]+)"?$', body, re.M))
+    return {key: dict(re.findall(r'^  ([\w-]+): "?([^"\n|>{\[][^"\n]*)"?$', body, re.M))
             for key, body in re.findall(r"^([a-z][\w-]*):\n((?:  .*\n)*)", head, re.M)}
 
 
@@ -38,11 +40,11 @@ def main(path=DESIGN):
         if not (mix := COMPOSITE.fullmatch(rule(name))):
             return lookup(rule(name))
         # The alpha must equal the Opacity token beside its source, as cameraScrimOpacity sits beside cameraScrim.
-        top, alpha, opacity = resolve(mix[1]), float(mix[2]), lookup(rule(mix[1]) + "Opacity")
-        if not (top and HEX.fullmatch(top) and opacity and float(opacity) == alpha):
+        top, alpha, opacity = resolve(mix[1]), Decimal(mix[2]), lookup(rule(mix[1]) + "Opacity")
+        if not (top and HEX.fullmatch(top) and opacity and re.fullmatch(NUMBER, opacity) and Decimal(opacity) == alpha):
             return None
         mixed = (alpha * int(top[i:i + 2], 16) + (1 - alpha) * int(mix[3][i:i + 2], 16) for i in (1, 3, 5))
-        return "#" + "".join(f"{int(c + 0.5):02X}" for c in mixed)
+        return "#" + "".join(f"{int(c.quantize(1, ROUND_HALF_UP)):02X}" for c in mixed)
 
     findings = []
     for binding in meta["bindings"]:
