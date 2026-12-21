@@ -1,7 +1,7 @@
 ---
 id: T0-DB-RECEIPT-DESIGN-CLARITY
 title: DATABASE-DESIGN.md section 8 states the columns verified_backup_receipt has and marks receipt revision allocation, mirroring and reconciliation as planned
-status: todo
+status: merged
 depends_on: [T0-DB-INVARIANT-SCOPE]
 parallelizable_with: []
 allow_paths:
@@ -135,46 +135,3 @@ Scratch worktree D:/k/m668 on b3de46cc with the T0-DB-INVARIANT-SCOPE prototype 
 - Mutants (`mutants.txt`): M0 passes with a new XML timestamp. M1 to M10, M12 and M13 each exit 1 with only their named line.
 - M11 prints `[DOD-DOCS-PASS]`. Then the inventory test fails with `verified_backup_receipt: updated_at is null, expected INTEGER NOT NULL`, and the DoD exits 1.
 - Each restore matched the SHA-256.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1-A5 | `dod_command` on the candidate | exit 0, `[DOD-DOCS-PASS]`, `TableIdentityContractTest` 4 tests, 0 failures |
-| A6 | R3 against the diff | pending R3 |
-| A7 | `dod_command` on base 32a13926 | exit 1 before Gradle, the seven `[DOD-FAIL]` lines below |
-| A8 | `mutants.ps1` of the lane folder, one mutant at a time, SHA-256 restore checked | M0 to M13 as below |
-| A9 | `selftest.ps1 -TaskId T0-DB-RECEIPT-DESIGN-CLARITY` on 3fe3ef42 | gates 1, 2, 11, 13, 14, 16 PASS, `failed=none`, `[SELFTEST-TIER-PASS] task=T0-DB-RECEIPT-DESIGN-CLARITY tier=0` |
-
-- RED A7: `[DOD-FAIL] the receipt paragraph does not give verified_backup_receipt a generated UUIDv7 id`; `... does not name exported_at, verified_at and a nullable revoked_at`; `... does not say verified_backup_receipt has neither updated_at nor deleted_at`; `[DOD-FAIL] a section 8 sentence says a receipt keeps deleted_at`; `... states VERIFICATION_REVISION allocation without Planned`; `... states the mirror integrity event without Planned`; `... states startup reconciliation without Planned`.
-- M0: exit 0, `[DOD-DOCS-PASS]`, XML 4 tests, 0 failures, new timestamp 2026-12-21T11:09:40.870Z.
-- M1 to M10, M12, M13: each exit 1 with only its named `[DOD-FAIL]` line of section Mutants; each restore matched the SHA-256.
-- M11: `[DOD-DOCS-PASS]`, then `verified_backup_receipt: updated_at is null, expected INTEGER NOT NULL`; DoD exit 1.
-
-## PR summary
-
-### What
-Section 8 of `DATABASE-DESIGN.md` states the columns of `verified_backup_receipt` and marks the receipt revision design as planned.
-
-### Why / Intent
-Issue #668: section 8 said backup receipts keep `updated_at` and `deleted_at`, but `verified_backup_receipt` has neither.
-
-### How / Behaviour
-One paragraph names the receipt key and its three time columns and says it has no lifecycle column. Revision allocation, the mirror event and startup reconciliation are marked planned.
-
-### System impact
-Markdown only. No schema, migration, inventory, Kotlin or test change.
-
-### Security
-None. The change adds no data, path or command.
-
-### Tests and review
-The DoD checks the receipt paragraph and every `VERIFICATION_REVISION` sentence, then runs `TableIdentityContractTest`. Thirteen mutants each fail with their named message. R3 reviews the diff.
-
-### Risk
-Low. T5-OPERATION-EVENT-STORE reads the same paragraph as planned design.
-
-### Ownership
-Card T0-DB-RECEIPT-DESIGN-CLARITY, issue #668.
-
-### Docs
-`docs/DATABASE-DESIGN.md`.
