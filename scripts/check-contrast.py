@@ -15,10 +15,11 @@ COMPOSITE = re.compile(r"alphaCompositeSrgb\(([\w.-]+), (" + NUMBER + r"), (#[0-
 
 def frontmatter(text):
     # Two-space one-line scalars under a top-level key are tokens; block, flow, continued and commented forms are not.
+    # A blank line stays in the namespace, and a deeper line after blank lines continues the scalar (issue 680).
     head = text.split("\n---", 1)[0] + "\n"
-    child = r"^  ([\w-]+): (?:\"([^\"\n]+)\"|([^\"'\s|>{\[#][^\"\n]*))$(?!\n   )"
+    child = r"^  ([\w-]+): (?:\"([^\"\n]*)\"|([^\"'\s|>{\[#][^\"\n]*))$(?!(?:\n *)*\n   )"
     return {key: {name: quoted or plain for name, quoted, plain in re.findall(child, body, re.M)}
-            for key, body in re.findall(r"^([a-z][\w-]*):\n((?:  .*\n)*)", head, re.M)}
+            for key, body in re.findall(r"^([a-z][\w-]*):\n((?:(?:  .*| ?)\n)*)", head, re.M)}
 
 
 def luminance(value):
