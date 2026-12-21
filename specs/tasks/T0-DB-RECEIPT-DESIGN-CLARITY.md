@@ -137,6 +137,18 @@ Scratch worktree D:/k/m668 on b3de46cc with the T0-DB-INVARIANT-SCOPE prototype 
 - Each restore matched the SHA-256.
 
 ## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1-A5 | `dod_command` on the candidate | exit 0, `[DOD-DOCS-PASS]`, `TableIdentityContractTest` 4 tests, 0 failures |
+| A6 | R3 against the diff | pending R3 |
+| A7 | `dod_command` on base 32a13926 | exit 1 before Gradle, the seven `[DOD-FAIL]` lines below |
+| A8 | `mutants.ps1` of the lane folder, one mutant at a time, SHA-256 restore checked | M0 to M13 as below |
+| A9 | `selftest.ps1 -TaskId T0-DB-RECEIPT-DESIGN-CLARITY` | below |
+
+- RED A7: `[DOD-FAIL] the receipt paragraph does not give verified_backup_receipt a generated UUIDv7 id`; `... does not name exported_at, verified_at and a nullable revoked_at`; `... does not say verified_backup_receipt has neither updated_at nor deleted_at`; `[DOD-FAIL] a section 8 sentence says a receipt keeps deleted_at`; `... states VERIFICATION_REVISION allocation without Planned`; `... states the mirror integrity event without Planned`; `... states startup reconciliation without Planned`.
+- M0: exit 0, `[DOD-DOCS-PASS]`, XML 4 tests, 0 failures, new timestamp 2026-12-21T11:09:40.870Z.
+- M1 to M10, M12, M13: each exit 1 with only its named `[DOD-FAIL]` line of section Mutants; each restore matched the SHA-256.
+- M11: `[DOD-DOCS-PASS]`, then `verified_backup_receipt: updated_at is null, expected INTEGER NOT NULL`; DoD exit 1.
 
 ## PR summary
 
