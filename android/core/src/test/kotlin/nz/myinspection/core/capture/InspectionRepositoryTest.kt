@@ -6,6 +6,7 @@ import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.DbTestFixtures
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.Uuid7Generator
+import nz.myinspection.core.db.assertUuidV7Ids
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -1194,5 +1195,19 @@ class InspectionRepositoryTest {
         val bedroom = database.roomInstanceQueries.selectByInspection(created.inspectionId).executeAsList().single { it.room_key == "BEDROOM" }
         assertEquals(now, bedroom.created_at)
         assertEquals(now, bedroom.updated_at)
+    }
+
+    @Test
+    fun `each row that the repository creates has a UUIDv7 id`() {
+        val propertyId = DbTestFixtures.insertProperty(database, uuid)
+        val templateId = CaptureTestFixtures.insertRoutineTemplate(database, uuid)
+        repo.setRepeatableRoomCount(propertyId, "BEDROOM", 2)
+        repo.setItemSuppression(propertyId, "BED-WALL-01", suppressed = true)
+        val created = repo.createInspection("ROUTINE", propertyId, null, templateId, scheduledAt = now) // KITCHEN only
+        repo.setItemSuppression(propertyId, "BED-WALL-01", suppressed = false) // the restore path adds BEDROOM 1 and 2
+        repo.setItemStatus(created.inspectionId, created.roomInstanceIds.single(), "KIT-BENCH-01", "GOOD", null)
+
+        assertUuidV7Ids(driver, "property_room_config", "property_item_override", "inspection", "room_instance", "inspection_item")
+        assertEquals(3, database.roomInstanceQueries.selectByInspection(created.inspectionId).executeAsList().size)
     }
 }

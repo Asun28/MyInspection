@@ -137,6 +137,30 @@ Scratch worktree on aba5bdc7 with the T1-DB-IDENTITY-SCHEMA prototype, Windows 1
 - Mutants: M0 passes. M1 to M14 each fail only their named test, with an AssertionError that names the mutated table. Each restore matched the SHA-256.
 
 ## Attempt evidence
+Runs on test commit b919d24c (base 371ddbcd), Windows 11, the DoD with `--no-build-cache` added. Files: `_local/lanes/T1-DB-ENTITY-ID-WRITERS/` of the main checkout.
+- A6 RED, stand-in S: exit 1, 21 s. Only the three new tests fail: template_version, property_room_config and inspection, each `is not a UUIDv7` (version 4 found).
+- A1 to A4 GREEN: exit 0, 44 s. TemplateStoreTest 18, InspectionRepositoryTest 66, ImportCommitterTest 9 tests, 0 failures, 0 errors.
+
+| Mutant | Exit | Failed test | Table in the AssertionError |
+|---|---|---|---|
+| M0 | 0 | none | none |
+| M1 | 1 | the M1 test only | template_version |
+| M2 | 1 | the M1 test only | template_room_def |
+| M3 | 1 | the M1 test only | check_item_def |
+| M4 | 1 | the M4 test only | property_room_config |
+| M5 | 1 | the M4 test only | inspection |
+| M6 | 1 | the M4 test only | room_instance |
+| M7 | 1 | the M4 test only | inspection_item |
+| M8 | 1 | the M4 test only | property_item_override |
+| M9 | 1 | the M4 test only | room_instance |
+| M10 | 1 | the M10 test only | inspection |
+| M11 | 1 | the M10 test only | photo |
+| M12 | 1 | the M1 test only | template_version (variant 0) |
+| M13 | 1 | the M1 test only | template_version (upper case) |
+| M14 | 1 | the M4 test only | `inspection_item: no row` |
+
+Each mutant ran alone. Each restore matched the SHA-256 of the sources.
+Guard sweep of `assertUuidV7Ids`: no-row check (M14), version (M1 to M11), variant (M12), canonical text (M13). Each loosened form fails its test.
 
 ## PR summary
 
