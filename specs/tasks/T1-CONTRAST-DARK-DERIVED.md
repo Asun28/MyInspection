@@ -110,3 +110,42 @@ MB1 covers a dark surface role and MB3 a light inverse role. MB2 and MB4 cover a
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[DOD-PASS] 14 theme tests passed in 4 classes`.
+
+## PR summary
+### What
+The 11 derived Material roles that repeat a dark token take its DESIGN.md `dark-colors` value, in both Compose color schemes.
+
+### Why / Intent
+GitHub issue 602. T1-CONTRAST-DARK-PALETTE changed the dark tokens, and these 11 roles still held the old dark values.
+
+### How / Behaviour
+`fieldLedgerDarkColorScheme` changes six values, and `fieldLedgerLightColorScheme` changes five. Each role keeps the token it repeats. No mapping changes.
+
+### System impact
+No screen calls `FieldLedgerTheme` yet, so no pixel changes. Every color value in `FieldLedgerTheme.kt` now equals a DESIGN.md token value.
+
+### Security
+Not applicable. The change holds color values only.
+
+### Tests and review
+`FieldLedgerThemeContractTest` pins each new value with its own literal. The 14 theme tests pass, and four mutants each fail a named test. R3 reviews the candidate.
+
+### Risk
+Low. T2-GHOST-EDGE-OVERLAY records a device trial of `primaryFixedDim`, but no merged code reads the role.
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 602.
+
+### Docs
+None. DESIGN.md already holds the new values.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dark scheme maps every extended material color role to field ledger tokens` | pass; MB1, MB2 fail it |
+| A2 | `light scheme maps every extended material color role to field ledger tokens` | pass; MB3, MB4 fail it |
+| A3 | DoD: exit 0, `[DOD-PASS] 14 theme tests passed in 4 classes` | pass |
+| A4 | Diff values against `context/DESIGN.md` lines 35, 39, 43, 50 and 51 | reviewer-verified |
+| A5 | RED on e6a9143a + test (8f713c78): DoD exit 1, 14 tests completed, 2 failed: the tests of A1 and A2, on assertions | met |
+- Mutants MB1 to MB4, one at a time, theme SHA-256 checked before each and restored by bytes (cfe0c920): each DoD exit 1, its named test failing on an assertion.
+- Guard sweep: the change adds no guard. It changes literal values only; the mutants show each value class is pinned.
