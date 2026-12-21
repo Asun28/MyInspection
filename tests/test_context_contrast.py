@@ -1,0 +1,52 @@
+"""Run scripts/check-contrast.py on context/DESIGN.md and on copies that each differ by one edit (issue 602)."""
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKER = ROOT / "scripts" / "check-contrast.py"
+DESIGN = (ROOT / "context" / "DESIGN.md").read_text(encoding="utf-8")
+
+
+class ContrastMetadata(unittest.TestCase):
+    def check(self, old=None, new=None):
+        if old:
+            self.assertEqual(DESIGN.count(old), 1, old)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "DESIGN.md"
+            path.write_text(DESIGN.replace(old, new) if old else DESIGN, encoding="utf-8")
+            return subprocess.run([sys.executable, "-B", str(CHECKER), str(path)], capture_output=True, encoding="utf-8")
+
+    def rejects(self, line, old, new):
+        result = self.check(old, new)
+        self.assertEqual(result.returncode, 1, result)
+        self.assertIn(line, result.stderr.splitlines())
+
+    def test_design_metadata_passes(self):
+        result = self.check()
+        self.assertEqual((result.returncode, result.stderr), (0, ""), result)
+        self.assertRegex(result.stdout, r"^Checked \d+ bindings, 0 contrast findings\.$")
+
+    def test_missing_metadata_block(self):
+        missing = self.check("### CI contrast gate metadata", "### Contrast metadata")
+        self.assertEqual(missing.returncode, 1, missing)
+        self.assertIn("no CI contrast gate metadata block", missing.stderr)
+
+    def test_value_matches_its_light_dark_or_camera_token(self):
+        self.rejects("VALUE_MISMATCH light.on-surface-variant|light.surface value #44504C != #44504B",
+                     '"light.on-surface-variant","value":"#44504B"', '"light.on-surface-variant","value":"#44504C"')
+        self.rejects("VALUE_MISMATCH dark.on-error|dark.error value #690005 != #690006",
+                     '  on-error: "#690005"', '  on-error: "#690006"')
+        self.rejects("VALUE_MISMATCH camera.on-scrim|camera.scrim-over-white backgroundValue #5C5C5C != #707070",
+                     'cameraScrim: "#000000"', 'cameraScrim: "#202020"')
+
+    def test_token_resolves_to_a_hex_value(self):
+        self.rejects("UNRESOLVED_TOKEN light.on-primery|light.primary light.on-primery",
+                     '"foreground":"light.on-primary","value"', '"foreground":"light.on-primery","value"')
+        self.rejects("UNRESOLVED_TOKEN camera.on-scrim|camera.scrim-over-white camera.scrim-over-white",
+                     "cameraScrimOpacity: 0.64", "cameraScrimOpacity: 0.5")
+        self.rejects("INVALID_HEX light.on-primary|light.primary light.on-primary #FFF",
+                     '  on-primary: "#FFFFFF"', '  on-primary: "#FFF"')
