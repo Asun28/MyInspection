@@ -15,8 +15,8 @@ It holds the contrast threshold contract at line 1313, the CI contrast gate meta
 On 2026-12-20 the owner asked for Codex's solutions on all open issues. That solution is the decision of each card.
 
 ## Files that change
-- scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS)
-- tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS)
+- scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS)
+- tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS)
 - android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED)
 - android/app/src/test/kotlin/nz/myinspection/app/ui/theme/FieldLedgerThemeContractTest.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED)
 
@@ -26,6 +26,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 3. T1-CONTRAST-DARK-PALETTE: the dark Compose scheme and dark status colors take the DESIGN.md value of the 21 roles that differ.
 4. T1-CONTRAST-DARK-DERIVED: the 11 derived Material roles that repeat a dark token take its new value, in both schemes.
 5. T1-CONTRAST-TOKEN-PARITY (not registered): the check that the Compose theme equals the DESIGN.md tokens.
+6. T1-CONTRAST-SCALAR-DIAGNOSTICS: the checker reports UNRESOLVED_TOKEN for a scalar continued after a blank line and INVALID_HEX for an empty double-quoted scalar (issue #680).
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -35,6 +36,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 | T1-CONTRAST-RATIOS | MUST | Ratio, classification and pure-color checks | T1-CONTRAST-METADATA | W2 | 150 |
 | T1-CONTRAST-DARK-PALETTE | MUST | 21 dark roles of the Compose theme equal DESIGN.md | - | W3 | 150 |
 | T1-CONTRAST-DARK-DERIVED | MUST | 11 derived Material roles follow the new dark values | T1-CONTRAST-DARK-PALETTE | W4 | 150 |
+| T1-CONTRAST-SCALAR-DIAGNOSTICS | SHOULD | Blank-line and empty-quote scalar diagnostics (#680) | T1-CONTRAST-RATIOS | W5 | 150 |
 
 ## Split of Codex card 1
 - Codex card 1, CONTRAST-METADATA, covers the resolver, the ratios and the metadata fixtures. It forecast 140 to 150 lines.
