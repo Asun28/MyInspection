@@ -133,3 +133,12 @@ The aidlc loop owns this card. The repository owner decides on issue 656.
 None. `plans/schedule-notice-ui-verification.md` already names this card.
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A8 | DoD with the test only, commit `3b2babdd` on base `77f4d2f0` | exit 1 at `:app:compileDebugUnitTestKotlin`: `ScheduleVerificationTest.kt:21:23 Unresolved reference 'scheduleFixtures'.` |
+| A8 behavioural | DoD on stubs: index without the Schedule scenarios, each action publishes `ScheduleReducer.initial()` | exit 1, 5 of 5 tests fail, for example `expected [NoContentEmpty] but found [Loading]` |
+| A1-A6 | DoD on the candidate | exit 0, `[DOD-PASS] ScheduleVerificationTest passes; the release APK holds MainActivity and no class of nz.myinspection.app.verification` |
+| A7 | `ScheduleScenario` and the four fake ports in the diff | for the reviewer |
+| hygiene | 11 mutants of field `hygiene`, one at a time, each file restored by SHA-256 | 11 killed, each DoD exit 1: M1-M3 the retry test, M4-M5 the list test, M6-M7 the permission test, M8 the empty test, M9 the index test, M10 and M11 their own `[DOD-FAIL]` line |
+| guards | `++attempts <= failures` loosened to `<` | DoD exit 1, the retry test fails. `if (presenter.state.navigating)` loosened to always: equivalent, because `RouteSettled` on a state that is not navigating changes nothing |
