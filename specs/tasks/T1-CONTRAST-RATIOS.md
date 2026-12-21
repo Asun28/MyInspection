@@ -117,6 +117,24 @@ Prototype of 2026-12-21 in a scratch worktree, on a commit of the T1-CONTRAST-ME
 - Mutants M9 to M17: each kills its named test with an assertion failure. The unchanged tree M0 passes, and the checker's SHA-256 matched after the batch.
 - The prototype did not run the full selftest of A7.
 
+Card run of 2026-12-21 in the card worktree on base b1a31d13. Windows 11, Python 3.13.13, DoD through cmd.exe.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `test_ratio_under_the_minimum` | Pass. 6.68 passes, 6.69 gives `6.6869 < 6.69`, light outline on outline-variant gives `2.6516 < 3.0`. Node computed 6.686914 and 2.651614. |
+| A2 | `test_essential_pair_is_not_decorative` | Pass. |
+| A3 | `test_pure_color_needs_the_allowlist` | Pass, for light.on-error, camera.scrim and an added `dark.scrim-white` of `#ffffff`. |
+| A4 | DoD: the four earlier tests and `check-contrast.py` | Pass, `Checked 75 bindings, 0 contrast findings.` |
+| A5 | DoD: `test_context*.py` and `check-context.py` | Pass, `Ran 24 tests`, `OK`, `0 context violations`. |
+| A6 | DoD on RED commit 6432fef2 (base plus the three tests) | Exit 1, `FAILED (failures=3)`: the three new tests, each on exit 0 where 1 is expected. |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 0261344c, 20:35 to 21:01 UTC | Exit 0, `selftest: PASS`, every `[GATE-RESULT]` PASS (1 to 16, 17pre, 17post, 17t+17ac). |
+| Hygiene | Mutants M9 to M17, one at a time | Each kills its named test with an assertion. M0 passes. Checker SHA-256 7d2fa3bc restored. |
+
+Guard sweep, each loosened form against `tests/test_context_contrast.py`:
+- The ratio check only for a binding without a metadata finding, loosened to every binding: `test_ratio_under_the_minimum` fails. A test assertion added for this guard: a mismatched camera value gives only its VALUE_MISMATCH line.
+- The lighter and darker order reversed, the allowlist exemption removed, the usage or the essential condition removed: `test_design_metadata_passes` fails.
+- The tolerance, the rounding, the letter case and both halves of the scan: M10, M16, M17, M14 and M15.
+
 ## PR summary
 
 ### What
