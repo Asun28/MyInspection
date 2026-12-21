@@ -195,7 +195,7 @@ There is no `ended_at`: Android may kill the process without a callback, so a nu
 
 Deliberately absent: `created_at` (duplicates `occurred_at`), user/admin IDs, severity (derived from outcome/reason), raw stack traces, free-form messages, paths, URIs, hashes, addresses, names, contact details, notes, transcriptions, media, credentials, and provider bodies.
 
-`diagnostic_counter` keeps UUIDv7 `id` PK, unique `counter_code`, positive `next_value`, `updated_at`, and `deleted_at`; `EVENT_SEQUENCE` allocation increments and returns the value in the event transaction. The main receipt DB uses the same UUID-keyed counter shape for `VERIFICATION_REVISION`. Counter rows cannot be deleted, and rolled-back allocations do not escape.
+`diagnostic_counter` keeps UUIDv7 `id` PK, unique `counter_code`, positive `next_value`, `updated_at`, and `deleted_at`; `EVENT_SEQUENCE` allocation increments and returns the value in the event transaction. A planned `VERIFICATION_REVISION` counter of the main database has the same UUID-keyed shape. Counter rows cannot be deleted, and rolled-back allocations do not escape.
 
 Recommended indexes:
 
@@ -275,7 +275,14 @@ Each operation accepts exactly the listed context schema or `{}`; additional/mis
 
 Health transitions are closed and deterministic. Event-driven transitions are materialized into `diagnostic_health` in `sequence_no` order; retention never derives state again from the surviving event window. Direct operation results drive the same UI immediately, so diagnostics failure cannot hide or alter the business result.
 
-Backup/restore receipts retain UUIDv7 `id` PK plus `updated_at`/`deleted_at`; their transaction allocates a unique integer `verification_revision` from `VERIFICATION_REVISION` without making it a key. A mirror integrity event copies it; each source accepts only a greater revision. Startup reconciles a missed mirror from the highest receipt revision, while the receipt remains UI authority.
+`verified_backup_receipt` of section 7 has a generated UUIDv7 `id` key.
+It records `exported_at`, `verified_at` and a nullable `revoked_at`.
+It has neither `updated_at` nor `deleted_at`, as its row in the Table identity contract of section 3 states.
+Planned: a backup or restore receipt transaction allocates a unique integer `verification_revision` from `VERIFICATION_REVISION`, without making it a key.
+Planned: a mirror integrity event copies that revision.
+Planned: startup reconciles a missed mirror from the highest receipt revision.
+Each source accepts only a greater revision.
+The receipt remains UI authority.
 
 Projection keys are exact: finalize = `(FINALIZE_FAILED, INSPECTION, inspection_id, '')`; PDF = `(PDF_FAILED, INSPECTION, inspection_id, variant)`; integrity = `(INTEGRITY_FAILED, NONE, '', source_kind)`; every other materialized state = `(state_code, NONE, '', '')`. BACKUP/RESTORE event scope IDs remain diagnostic correlation only, so a later occurrence updates/clears the same global row.
 
