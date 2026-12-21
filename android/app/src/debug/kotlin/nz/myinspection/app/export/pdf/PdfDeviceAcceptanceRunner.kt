@@ -8,6 +8,7 @@ import java.nio.channels.Channels
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardOpenOption.READ
+import java.security.MessageDigest
 import nz.myinspection.app.export.pdf.PdfFixtureManifest.refuseUnless
 import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.report.ReportComposer
@@ -69,11 +70,13 @@ class PdfDeviceAcceptanceRunner(
         outDir: File,
     ): List<PdfQualityRecord> {
         val byId = input.descriptors.associateBy { it.photoId }
+        refuseUnless(byId.size == PdfFixtureManifest.PHOTO_COUNT, "RUNNER-INCOMPLETE",
+            "${byId.size} distinct fixture photos, required ${PdfFixtureManifest.PHOTO_COUNT}")
         val plan = ReportComposer(measurer).compose(input.content)
         val sourceOf = { photoId: String ->
             openVerified(byId[photoId] ?: throw FixtureRefusal("SOURCE-UNKNOWN", "$photoId is not a fixture photo"))
         }
-        return listOf(PdfExportQuality.LOW).map { quality -> // RED stub: one quality only
+        return PdfExportQuality.entries.map { quality ->
             val program = PdfRenderProgramBuilder()
                 .build(plan, input.report.canonical.id, input.content.semanticFingerprint, quality)
             requireIdentity(program, expected)
@@ -103,7 +106,7 @@ class PdfDeviceAcceptanceRunner(
             quality = program.quality,
             pdf = pdf,
             bytes = if (failure == null) pdf.length() else 0L,
-            sha256 = if (failure == null) ContentHash.sha256Hex(pdf.readBytes()) else null,
+            sha256 = if (failure == null) streamedSha256(pdf) else null,
             programPages = program.pages.size,
             pdfPages = if (failure == null) countPages(pdf) else null,
             imageOps = program.imageOps().size,
@@ -117,16 +120,37 @@ class PdfDeviceAcceptanceRunner(
 
     /** Each label against its own fixed value; the native hash and the fingerprint are never compared together. */
     private fun requireIdentity(program: PdfRenderProgram, expected: FixedDigests) {
-        // RED stub: no identity or footer check
+        refuseUnless(program.identity.dataHash == expected.nativeDataHash, "PROGRAM-DATA-HASH",
+            "${program.quality} program data hash is ${program.identity.dataHash}")
+        refuseUnless(program.identity.semanticFingerprint == expected.semanticFingerprint, "PROGRAM-FINGERPRINT",
+            "${program.quality} program fingerprint is ${program.identity.semanticFingerprint}")
+        val prefix = expected.nativeDataHash.take(FOOTER_HASH_LENGTH)
+        program.pages.forEach { page ->
+            val footer = page.ops.filterIsInstance<PdfTextOp>().lastOrNull()?.text
+            refuseUnless(footer == "$prefix · ${page.number}/${program.pages.size}", "FOOTER",
+                "${program.quality} page ${page.number} footer is $footer")
+        }
     }
 
     companion object {
         const val FOOTER_HASH_LENGTH = 12
 
+        /** A PDF can be larger than the Java heap, so it is hashed in chunks rather than read whole. */
+        private fun streamedSha256(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(1 shl 16)
+            file.inputStream().use { input ->
+                while (true) digest.update(buffer, 0, input.read(buffer).takeIf { it >= 0 } ?: break)
+            }
+            return ContentHash.hex(digest.digest())
+        }
+
         /** Re-hashes the descriptor's file on every open, through one no-follow handle, before any byte is drawn. */
         internal fun openVerified(descriptor: FixturePhotoDescriptor): InputStream {
             val body = Files.newByteChannel(descriptor.file.toPath(), READ, NOFOLLOW_LINKS)
                 .use { Channels.newInputStream(it).readBytes() }
+            refuseUnless(ContentHash.sha256Hex(body) == descriptor.contentHash, "SOURCE-DRIFT",
+                "${descriptor.reference} bytes changed after preflight")
             return ByteArrayInputStream(body)
         }
     }
@@ -143,5 +167,21 @@ object PdfDeviceAcceptance {
     fun openItems(
         records: List<PdfQualityRecord>,
         manual: Map<PdfExportQuality, Map<PdfManualCheck, Boolean>>,
-    ): List<String> = emptyList() // RED stub: never open
+    ): List<String> = PdfExportQuality.entries.flatMap { quality ->
+        val record = records.singleOrNull { it.quality == quality }
+        val device = when {
+            record == null -> listOf("$quality has no device record")
+            record.failure != null || record.sha256 == null -> listOf("$quality export failed: ${record.failure}")
+            record.pdfPages != record.programPages -> listOf("$quality PDF has ${record.pdfPages} of ${record.programPages} pages")
+            else -> emptyList()
+        }
+        device + PdfManualCheck.entries.mapNotNull { check ->
+            when (manual[quality]?.get(check)) {
+                null -> "$quality $check has no conclusion"
+                false -> if (check == PdfManualCheck.NAMEPLATE_READABLE && quality in READABILITY_OPTIONAL) null
+                    else "$quality $check is FAIL"
+                true -> null
+            }
+        }
+    }
 }
