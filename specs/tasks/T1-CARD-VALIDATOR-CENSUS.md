@@ -171,7 +171,7 @@ Lane run of 2026-12-21, repaired on 2026-12-22 after R3 decision 1: master b1a31
 | A8 | `selftest.ps1 -Only 1,7` in the DoD | `[SELFTEST-ONLY-PASS] gates=1,7`; no PSScriptAnalyzer error or warning names card-census.ps1 |
 | A9 | `-SelfCheck` on RED commit 49b1e6f0 (one stub `Invoke-CardCensus`) | exit 1; each case `[CENSUS-SELF-CHECK-FAIL] <case> (exit 2)` with `[CENSUS-FAIL] not built` (library: `False`); `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed`. Repair RED 2d0a1755: goal-member and holds-member exit 0 with `[CENSUS-PASS]`; `2 of 26 cases failed` |
 | A10 | help `.DESCRIPTION` of the script | states R6; reviewer verifies |
-| A11 | `selftest.ps1 -Parallel` in the card worktree on 88720cbe (the script of the candidate; later commits change only this card) | exit 0, 1264 s, `[SELFTEST-PARALLEL] 5` shards exit 0 over all 17 gates, `selftest: PASS`; no failure, so no base comparison |
+| A11 | `selftest.ps1 -Parallel` in the card worktree on 2ecf1421 (the script of the candidate; later commits change only this card) | exit 0, 1881 s, `[SELFTEST-PARALLEL] 5` shards exit 0 over all 17 gates, `selftest: PASS`; no failure, so no base comparison |
 
 ## PR summary
 
