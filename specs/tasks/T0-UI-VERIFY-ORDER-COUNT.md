@@ -1,7 +1,7 @@
 ---
 id: T0-UI-VERIFY-ORDER-COUNT
 title: The Android verify driver gains the checks once and above, for Row and -Assert
-status: todo
+status: merged
 depends_on: [T0-UI-VERIFY-DRIVER, T0-UI-VERIFY-HOST]
 parallelizable_with: []
 allow_paths:
@@ -157,33 +157,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   It runs the checks script, then writes a parse and lint harness to a new directory under the system temporary directory, and deletes it. It needs PSScriptAnalyzer, which this host has (1.25.0).
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-The Android verify driver gains the checks `once` and `above`. A device-free script tests both.
-
-### Why / Intent
-GitHub issue 656. The Schedule and Notice flows must prove the order of banners and fields, and that a field shows once.
-
-### How / Behaviour
-`once` counts the nodes whose text starts with a text. `above` needs one node per operand and compares their bounds. `Row` and `-Assert` take both, so `Negative` can test them.
-
-### System impact
-Three driver lines, one new script, the skill and the plan. No app code, workflow or hook changes.
-
-### Security
-No secrets or real data. The crafted dump and the emulator runs use made-up text.
-
-### Tests and review
-The DoD runs 18 cases through `-Assert`. A Host check flow on the emulator drives both checks through `Row` and `Negative`, and the skeleton check stays green. R3 reviews the candidate.
-
-### Risk
-Low. The existing checks are unchanged, and the skeleton rows equal those of card 1.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-Drive of verify-main-screen states both checks and the checks script. The plan orders this card after card 4.
-
-## Attempt evidence
