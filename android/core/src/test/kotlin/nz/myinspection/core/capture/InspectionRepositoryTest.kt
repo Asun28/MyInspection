@@ -6,6 +6,7 @@ import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.DbTestFixtures
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.Uuid7Generator
+import nz.myinspection.core.db.assertInheritedIds
 import nz.myinspection.core.db.assertUuidV7Ids
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -1209,5 +1210,13 @@ class InspectionRepositoryTest {
 
         assertUuidV7Ids(driver, "property_room_config", "property_item_override", "inspection", "room_instance", "inspection_item")
         assertEquals(3, database.roomInstanceQueries.selectByInspection(created.inspectionId).executeAsList().size)
+    }
+
+    @Test
+    fun `createInspection keys the photo policy row by the id of its inspection`() {
+        val propertyId = DbTestFixtures.insertProperty(database, uuid)
+        val templateId = CaptureTestFixtures.insertRoutineTemplate(database, uuid)
+        val created = repo.createInspection("ROUTINE", propertyId, null, templateId, scheduledAt = now)
+        assertInheritedIds(driver, created.inspectionId, "inspection_photo_policy")
     }
 }

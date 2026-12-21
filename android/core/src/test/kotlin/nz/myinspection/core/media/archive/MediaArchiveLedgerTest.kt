@@ -1,6 +1,7 @@
 package nz.myinspection.core.media.archive
 
 import nz.myinspection.core.backup.format.BackupFormat
+import nz.myinspection.core.db.assertUuidV7Ids
 import nz.myinspection.core.media.PhotoQualityProfile
 import nz.myinspection.core.report.Audience
 import kotlin.test.Test
@@ -112,6 +113,16 @@ class MediaArchiveLedgerTest {
                 receiptCount,
                 fixture.db.mediaArchiveQueries.selectReportExportReceiptsByInspection("inspection-1").executeAsList().size,
             )
+        }
+    }
+
+    @Test
+    fun `a report receipt has a UUIDv7 id and an asset state is keyed by its relative media path`() {
+        MediaArchiveDbFixture().use { fixture ->
+            fixture.ledger().recordReportExport("inspection-1", Audience.LANDLORD, PhotoQualityProfile.LOW, ArchiveAssetIdentity("reports/l.pdf", HASH_A, 200))
+            fixture.ledger().recordAssetState(ArchiveAssetIdentity("photos/a.jpg", HASH_A, 100), MediaArchiveState.PRESENT, "captured")
+            assertUuidV7Ids(fixture.driver, "report_export_receipt")
+            assertEquals(listOf("photos/a.jpg"), fixture.db.mediaArchiveQueries.selectAllLocalAssetStates().executeAsList().map { it.rel_path }, "local_asset_state")
         }
     }
 

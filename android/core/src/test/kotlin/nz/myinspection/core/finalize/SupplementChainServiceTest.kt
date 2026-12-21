@@ -12,6 +12,7 @@ import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.DbTestFixtures
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.Uuid7Generator
+import nz.myinspection.core.db.assertUuidV7Ids
 import nz.myinspection.core.model.SupplementSnapshot
 
 /**
@@ -82,6 +83,13 @@ class SupplementChainServiceTest {
         assertEquals(dataHash, row.prev_hash)
         assertEquals(supplementChainHash(dataHash, SupplementSnapshot(createdAt = now + 200, text = "first note")), row.chain_hash)
         assertEquals(row.chain_hash, added.chainHash)
+    }
+
+    @Test
+    fun `addSupplement writes a UUIDv7 supplement id`() {
+        val inspectionId = finalizeMinimalInspection(clockAt = now + 100)
+        assertIs<AddSupplementOutcome.Added>(SupplementChainService(database, uuid, ClockMs { now + 200 }).addSupplement(inspectionId, "note"))
+        assertUuidV7Ids(driver, "supplement")
     }
 
     @Test

@@ -14,6 +14,7 @@ import nz.myinspection.core.db.DbTestFixtures
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.Uuid7Generator
 import nz.myinspection.core.db.Uuid7RandomSource
+import nz.myinspection.core.db.assertUuidV7Ids
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -82,6 +83,12 @@ class NoticeServiceTest {
         val blocked = assertIs<NoticeGeneration.Blocked>(result)
         assertEquals(listOf(ComplianceReasonKey.NOTICE_TOO_SHORT), blocked.reasonKeys)
         assertTrue(db.noticeQueries.selectByInspection(inspectionId).executeAsList().isEmpty())
+    }
+
+    @Test
+    fun `generate writes a UUIDv7 notice id`() {
+        createNotice()
+        assertUuidV7Ids(driver, "notice")
     }
 
     @Test

@@ -18,6 +18,7 @@ import nz.myinspection.core.backup.format.sourceFile
 import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.Uuid7Generator
 import nz.myinspection.core.db.Uuid7RandomSource
+import nz.myinspection.core.db.assertUuidV7Ids
 import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.media.PhotoQualityProfile
 import nz.myinspection.core.report.Audience
@@ -259,6 +260,19 @@ class MediaArchiveContractTest {
                 entries.map { Triple(it.rel_path, it.content_hash, it.byte_size) },
             )
             assertEvidenceCounts(fixture, receipts = 1, entries = 3)
+        }
+    }
+
+    @Test
+    fun `a verified receipt has a UUIDv7 id and keys each entry by that id and the relative path of its file`() {
+        MediaArchiveDbFixture().use { fixture ->
+            val result = receiptService(fixture, InMemoryArchiveStore())
+                .createVerifiedReceipt(archiveTarget(), BackupScope.Full, TEST_PASSPHRASE, archiveWriter(BackupScope.Full, onePhotoFiles()))
+            assertTrue(result is ArchiveReceiptResult.Recorded)
+            assertUuidV7Ids(fixture.driver, "verified_backup_receipt")
+            val id = fixture.db.mediaArchiveQueries.selectAllVerifiedBackupReceipts().executeAsOne().id
+            val keys = fixture.db.mediaArchiveQueries.selectAllVerifiedBackupReceiptEntries().executeAsList().map { it.receipt_id to it.rel_path }
+            assertEquals(listOf(id to "db.sqlite", id to PHOTO_A_PATH), keys, "verified_backup_receipt_entry")
         }
     }
 

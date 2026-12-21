@@ -22,3 +22,13 @@ internal fun assertUuidV7Ids(driver: SqlDriver, vararg tables: String) {
         }
     }
 }
+
+/** Issue #601, key class inherited: the one inspection row has [inspectionId], and each of [tables] has one row keyed by it. */
+internal fun assertInheritedIds(driver: SqlDriver, inspectionId: String, vararg tables: String) {
+    for ((table, key) in listOf("inspection" to "id") + tables.map { it to "inspection_id" }) {
+        val keys = driver.executeQuery(null, "SELECT $key FROM $table", { c ->
+            QueryResult.Value(buildList { while (c.next().value) add(c.getString(0)!!) })
+        }, 0).value
+        assertEquals(listOf(inspectionId), keys, "$table.$key is not the id of the one inspection")
+    }
+}
