@@ -156,11 +156,11 @@ Scratch worktree on 6b288805 with the three prototypes of section Coordination a
 ## Attempt evidence
 | Item | Proof | Result |
 |---|---|---|
-| A1-A7 | `dod_command` on b5b277c1 | exit 0, 13 cases pass, `added=0 findings=0`, `ci-docs-scope: PASS`, gates 1 and 7 pass; PSScriptAnalyzer with the gate 7 exclusions: 0 |
+| A1-A7 | `dod_command` on ff3cfc0d, base 4615b41c | exit 0, 13 cases pass, `added=0 findings=0`, `ci-docs-scope: PASS`, gates 1 and 7 pass; PSScriptAnalyzer with the gate 7 exclusions: 0 |
 | A8, A9 | R3 against the diff | PENDING |
 | A10 | RED b648b4fc, stub report | exit 1, first line `FAIL PR summary alone, empty section - exit 0, got: `, `13 of 13 cases failed` |
 | A11 | `-Commit 6b288805`; `-Commit 84492a68` | lines 139 and 141, `added=1 findings=2`; `added=1 findings=0` |
-| A13 | `selftest.ps1 -Parallel` | PENDING |
+| A13 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on ff3cfc0d | exit 0 in 1105 s, 5 shards exit 0, `selftest: PASS`, no failure to compare |
 | A12 M0 | unchanged copy outside the repository | 13 cases pass; worktree SHA-256 unchanged for every mutant |
 | A12 M1 | `--diff-filter=AM` | fails: later evidence edit |
 | A12 M2 | `--no-renames` | fails: renamed card |
