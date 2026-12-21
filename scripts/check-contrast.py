@@ -15,8 +15,8 @@ COMPOSITE = re.compile(r"alphaCompositeSrgb\(([\w.-]+), (" + NUMBER + r"), (#[0-
 
 def frontmatter(text):
     # Top-level keys map their two-space plain scalar children. Deeper lines, block and flow forms are not tokens.
-    head = text.split("\n---", 1)[0]
-    return {key: dict(re.findall(r'^  ([\w-]+): "?([^"\n|>{\[][^"\n]*)"?$', body, re.M))
+    head = text.split("\n---", 1)[0] + "\n"
+    return {key: dict(re.findall(r'^  ([\w-]+): "?([^"\s|>{\[][^"\n]*)"?$', body, re.M))
             for key, body in re.findall(r"^([a-z][\w-]*):\n((?:  .*\n)*)", head, re.M)}
 
 

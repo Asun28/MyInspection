@@ -32,6 +32,8 @@ class ContrastMetadata(unittest.TestCase):
         result = self.check()
         self.assertEqual((result.returncode, result.stderr), (0, ""), result)
         self.assertRegex(result.stdout, r"^Checked \d+ bindings, 0 contrast findings\.$")
+        last = self.check('  onCameraScrim: "#FFFFFF"\n', '  onCameraScrim: "#FFFFFF"\n---\n')
+        self.assertEqual((last.returncode, last.stderr), (0, ""), last)
 
     def test_missing_metadata_block(self):
         missing = self.check("### CI contrast gate metadata", "### Contrast metadata")
@@ -59,6 +61,8 @@ class ContrastMetadata(unittest.TestCase):
         self.rejects("UNRESOLVED_TOKEN camera.on-scrim|camera.scrim-over-white camera.scrim-over-white",
                      "cameraScrimOpacity: 0.64", "cameraScrimOpacity: invalid")
         self.rejects("UNRESOLVED_TOKEN light.on-primary|light.primary light.on-primary",
-                     '  on-primary: "#FFFFFF"', '  on-primary: |\n    "#FFFFFF"')
+                     '  on-primary: "#FFFFFF"', '  on-primary:  |\n    "#FFFFFF"')
+        self.rejects("UNRESOLVED_TOKEN light.on-primary|light.primary light.on-primary",
+                     '  on-primary: "#FFFFFF"', '  on-primary:  {}')
         self.rejects("INVALID_HEX light.on-primary|light.primary light.on-primary #FFF",
                      '  on-primary: "#FFFFFF"', '  on-primary: "#FFF"')
