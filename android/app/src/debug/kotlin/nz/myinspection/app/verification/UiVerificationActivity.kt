@@ -20,6 +20,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import java.time.Instant
+import java.time.ZoneId
 
 /** One screen of the host. [content] draws it and passes each callback it observes to its `report` argument. */
 class UiVerificationScenario(val name: String, val content: @Composable (report: (String) -> Unit) -> Unit)
@@ -32,7 +34,13 @@ private val hostCheck = UiVerificationScenario("Host check") { report ->
 }
 
 /** Cards 3 and 4 of plans/schedule-notice-ui-verification.md append their scenarios here. */
-private val scenarios = listOf(hostCheck)
+internal val scenarios = listOf(hostCheck) + scheduleScenarios + noticeScenarios
+
+/** The one fixed instant and zone of every fixture. An object, so that no fixture file has an initialisation cycle with this one. */
+internal object FixtureClock {
+    val now: Instant = Instant.parse("2026-12-21T21:00:00Z")
+    val zone: ZoneId = ZoneId.of("Pacific/Auckland")
+}
 
 /**
  * Debug-only host of the Schedule and Notice emulator checks (issue 656). The debug manifest exports it with no launcher

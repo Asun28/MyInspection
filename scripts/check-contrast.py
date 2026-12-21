@@ -21,6 +21,13 @@ def frontmatter(text):
             for key, body in re.findall(r"^([a-z][\w-]*):\n((?:  .*\n)*)", head, re.M)}
 
 
+def luminance(value):
+    # WCAG relative luminance of an sRGB hex value, as context/DESIGN.md line 1313 defines it.
+    channels = (int(value[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    red, green, blue = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
 def main(path=DESIGN):
     text = Path(path).read_text(encoding="utf-8")
     block = re.search(r"^### CI contrast gate metadata\n.*?^```json\n(.*?)^```", text, re.M | re.S)
@@ -49,7 +56,7 @@ def main(path=DESIGN):
 
     findings = []
     for binding in meta["bindings"]:
-        pair = f'{binding["foreground"]}|{binding["background"]}'
+        pair, before = f'{binding["foreground"]}|{binding["background"]}', len(findings)
         for name, field in ((binding["foreground"], "value"), (binding["background"], "backgroundValue")):
             if (source := resolve(name)) is None:
                 findings.append(f"UNRESOLVED_TOKEN {pair} {name}")
@@ -57,6 +64,19 @@ def main(path=DESIGN):
                 findings.append(f"INVALID_HEX {pair} {name} {source}")
             elif binding[field] != source:
                 findings.append(f"VALUE_MISMATCH {pair} {field} {binding[field]} != {source}")
+        if len(findings) == before:
+            lighter, darker = sorted((luminance(binding["value"]), luminance(binding["backgroundValue"])), reverse=True)
+            if (ratio := (lighter + 0.05) / (darker + 0.05)) + 0.0001 < binding["minRatio"]:
+                findings.append(f"CONTRAST_RATIO {pair} {ratio:.4f} < {binding['minRatio']}")
+        if binding["essential"] and binding["usage"] == "decorative":
+            findings.append(f"INVALID_CLASSIFICATION {pair}")
+    # Scan the exact names and each role of each <namespace>.<role> block for pure black and white.
+    scanned = [name for name in names if "<role>" not in name] + [
+        name.replace("<role>", role) for name, source in names.items() if "<role>" in name
+        for role in tokens.get(source.split(".")[1], {})]
+    for name in scanned:
+        if (value := resolve(name) or "").upper() in ("#000000", "#FFFFFF") and name not in meta["pureColorAllowlist"]:
+            findings.append(f"PURE_COLOR_USE {name} {value}")
     sys.stderr.writelines(finding + "\n" for finding in findings)
     print(f"Checked {len(meta['bindings'])} bindings, {len(findings)} contrast findings.")
     return int(bool(findings))

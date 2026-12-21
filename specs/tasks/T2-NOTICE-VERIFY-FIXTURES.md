@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-VERIFY-FIXTURES
 title: Four debug-only Notice scenarios run NoticeComposeScreen with the real entered-time and suggestion copy, blocked and not blocked, and the release APK holds none of them
-status: todo
+status: merged
 depends_on: [T0-UI-VERIFY-HOST, T4-SCHEDULE-VERIFY-FIXTURES]
 parallelizable_with: []
 allow_paths:
@@ -95,33 +95,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   The `node -e` payload holds no `"`, `%`, `$`, backtick or backslash. It reads the release APK named by its `output-metadata.json`.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-Four debug-only Notice scenarios in the verification host run `NoticeComposeScreen` with the real entered-time and suggestion copy.
-
-### Why / Intent
-GitHub issue 656, card 4 of 6. Card 6 drives these scenarios on the emulator.
-
-### How / Behaviour
-Two blocked states show the copy; two other states carry the same copy, which the screen must hide. Every action reports to the host line `Last event:`.
-
-### System impact
-Debug sources and one debug unit test only. No main source, manifest, dependency, workflow or script changes.
-
-### Security
-The fixtures hold made-up names and text. No action sends a notice, writes the clipboard, records a delivery or writes a file.
-
-### Tests and review
-NoticeVerificationTest reads each fixture state and action. The DoD also checks that the release APK holds no class of the verification package. R3 reviews the candidate.
-
-### Risk
-Low. The change is in debug sources, and the DoD checks that the release APK holds none of them.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-None. `plans/schedule-notice-ui-verification.md` already names this card.
-
-## Attempt evidence

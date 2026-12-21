@@ -1,7 +1,7 @@
 ---
 id: T1-CONTRAST-RATIOS
 title: scripts/check-contrast.py reports a contrast metadata binding under its minimum ratio, an essential decorative binding and a pure color outside the allowlist
-status: todo
+status: merged
 depends_on: [T1-CONTRAST-METADATA]
 parallelizable_with: []
 allow_paths:
@@ -109,39 +109,3 @@ Accept only a failure that base reproduces at the same check with matching diagn
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 7 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in a scratch worktree, on a commit of the T1-CONTRAST-METADATA prototype over origin/master 9178c5e0. Windows 11, Python 3.13.13, through cmd.exe.
-- RED, the new tests with the checker of T1-CONTRAST-METADATA: exit 1, `FAILED (failures=3)`. Each new test fails on exit 0 where it expects 1. The four earlier tests pass.
-- DoD: exit 0 in 19 s, `Ran 7 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
-- Mutants M9 to M17: each kills its named test with an assertion failure. The unchanged tree M0 passes, and the checker's SHA-256 matched after the batch.
-- The prototype did not run the full selftest of A7.
-
-## PR summary
-
-### What
-`scripts/check-contrast.py` reports a contrast metadata binding under its minimum ratio, an essential decorative binding and a pure color outside the allowlist.
-
-### Why / Intent
-Issue #602: the ratio, classification and pure-color lines of the DESIGN.md build gate existed only as pseudocode.
-
-### How / Behaviour
-The checker fails when the unrounded ratio plus 0.0001 is below minRatio. It scans every token for pure black and white, in either letter case, outside `pureColorAllowlist`.
-
-### System impact
-One script and its test file. CI runs the tests in its existing context step. No workflow, app or document changes.
-
-### Security
-The checker reads one local file and writes nothing. The tests write only to a temporary directory.
-
-### Tests and review
-Three new tests in `tests/test_context_contrast.py`, with expected ratios from an independent calculation. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. A DESIGN.md edit that lowers a pair under its minimum now fails the CI context step.
-
-### Ownership
-Card T1-CONTRAST-RATIOS, issue #602.
-
-### Docs
-None. T0-CONTRAST-CI-CONTRACT updates DESIGN.md.

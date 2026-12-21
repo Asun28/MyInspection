@@ -30,7 +30,7 @@ acceptance:
   - "A2 [R4] The self-check cases 'fail closed: no aidlc entry', 'fail closed: aidlc cards validate exits 3', 'fail closed: aidlc cards validate prints text' and 'fail closed: aidlc ok true beside blocking findings' pass (dod)."
   - "A3 [R4] The nine self-check cases 'fail closed: aidlc JSON <s>' pass, for s in no-ok, bad-ok, no-blocking, bad-blocking, no-errors, bad-errors, no-findings, bad-findings and array (dod)."
   - "A4 [R5] [R8] The cases 'fail closed: an aidlc finding that names no card', 'fail closed: an aidlc finding for an id that no card file has', 'fail closed: check-cards fails and names no card' and 'fail closed: check-cards exits 3 and names a card' pass (dod)."
-  - "A5 [R5] The seven cases 'fail closed: aidlc ownership <s>' pass, for s in goal-object, goal-exit, goal-member, holds-array, holds-shape, holds-member and holds-exit (dod). In goal-member, goal list prints [{}]. In holds-member, orch holds prints an object whose holds array is [{}]. In both, the census prints [CENSUS-FAIL] and exits 2."
+  - "A5 [R5] The 13 cases 'fail closed: aidlc ownership <s>' pass (dod). The goal cases are goal-object, goal-exit, goal-member, goal-terminal-type, goal-state-type, goal-cards-type, goal-card-number, goal-card-null and goal-card-object. The holds cases are holds-array, holds-shape, holds-member and holds-exit. In goal-member, goal list prints [{}]. In holds-member, orch holds prints an object whose holds array is [{}]. The six goal field cases, goal-terminal-type to goal-card-object, each change one field of an otherwise valid open goal. In goal-terminal-type, terminal is the string false. In goal-state-type, state is 42. In goal-cards-type, cards is the string T9-OWNED. In goal-card-number, cards is [42]. In goal-card-null, cards is [null]. In goal-card-object, cards is [{}]. In each of the 13 cases, the census prints [CENSUS-FAIL] and exits 2."
   - "A6 [R7] The self-check case 'library: -AsLibrary defines the functions and runs no census' passes (dod)."
   - "A7 [R1] [R3] The census of the card worktree through D:/Projects/AIDLC/bin/aidlc.js exits 0 and prints [CENSUS-PASS] (dod). Attempt evidence records its [CENSUS] lines and the blocked ids of a direct cards validate --worktree run."
   - "A8 Gates 1 and 7 of scripts/selftest.ps1 pass: the script parses, and PSScriptAnalyzer reports no error or warning for it (dod)."
@@ -39,9 +39,10 @@ acceptance:
   - "A11 The full local selftest completed on the candidate commit. Every reported failure meets the base-comparison conditions in Selftest before merge. Attempt evidence records the commits, commands, result lines and diagnostic comparison."
 dod_command: pwsh -NoProfile -File scripts/card-census.ps1 -SelfCheck && pwsh -NoProfile -File scripts/card-census.ps1 -AidlcEntry D:/Projects/AIDLC/bin/aidlc.js && pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7 && echo [DOD-PASS]
 dod_exit: 0
-dod_assert: The self-check prints [CENSUS-SELF-CHECK-PASS] 26 cases. The census prints [CENSUS-PASS] with its card and block totals. Gates 1 and 7 print [SELFTEST-ONLY-PASS] gates=1,7, and the command prints [DOD-PASS]. On base the first command fails at once, because scripts/card-census.ps1 does not exist.
+dod_assert: The self-check prints [CENSUS-SELF-CHECK-PASS] 32 cases. The census prints [CENSUS-PASS] with its card and block totals. Gates 1 and 7 print [SELFTEST-ONLY-PASS] gates=1,7, and the command prints [DOD-PASS]. On base the first command fails at once, because scripts/card-census.ps1 does not exist.
 review_gate: codex {verdict:pass}
 budget: 150
+size_exception: "The owner pre-approved card PR growth below 200 changed lines. The R3 decision 2 repair takes the card PR from 145 to about 150 lines."
 tdd: true
 hygiene: R4 mutants, one at a time in the card worktree, as the section Mutants lists. Each must make its named self-check cases fail. The unchanged text must pass, and the file is restored byte for byte.
 doc_sync: None after merge. T1-CARD-VALIDATION-CI documents the census command in specs/README.md.
@@ -65,6 +66,9 @@ The owner asked for Codex's solutions on 2026-12-20, and that solution decides. 
 This card is the census: an aidlc adapter that fails closed, one class per card and the counts by validator.
 T1-CARD-DEBT-RATCHET compares a candidate with its trusted base. T1-CARD-VALIDATION-CI pins aidlc in CI, adds the required step and corrects the guide.
 
+## Amendments
+- 2026-12-21, the owner in session (applied by the orchestrator; owner's standing delegation, 'i want to progress can you ask a new agent', Codex answer-ruling-census-r3-2.txt), after R3 decision 2 and before R3 decision 3: R3 decision 2 (F1) found that a goal with `cards: [42]` passes the ownership check. A5 adds the six goal field cases and goes from 7 to 13 ownership cases. The self-check goes from 26 to 32 cases in `dod_assert`, the Acceptance assertion and the PR summary. M34 now removes all four goal checks. M36 to M39 remove the terminal, state, cards-array and card-member checks one at a time. The budget stays 150. Under the owner's pre-approval, the lane stops only past 199 changed lines. The run-record cap goes from 15 to 16 lines, the count the lane already has. The first amendment, cc6f08c7 after R3 decision 1, added goal-member and holds-member.
+
 ## How
 - `Invoke-CensusAidlc` runs `node <entry> -C <checkout> --json <command>` and reads stdout as JSON. Output that is not JSON fails closed.
 - `Get-CensusValidation` runs `cards validate --worktree` and checks the exit, the type of each of the four keys, and `ok` against the findings.
@@ -86,6 +90,9 @@ Its open goal owns T9-OWNED. A DONE goal names T9-READY, and a terminal goal nam
 The census case compares the whole output with 12 expected lines.
 The JSON cases delete a key (no-) or set it to a string (bad-), or print an array. The ownership cases change the shape or the exit of one answer.
 The goal-member case answers goal list with `[{}]`, and the holds-member case answers orch holds with `{"holds":[{}]}`.
+The six goal field cases answer goal list with one open goal, `[{"state":"BUILD","terminal":false,"cards":["T9-OWNED"]}]`, with one field changed.
+goal-terminal-type sets `"terminal":"false"`. goal-state-type sets `"state":42`. goal-cards-type sets `"cards":"T9-OWNED"`.
+goal-card-number sets `"cards":[42]`. goal-card-null sets `"cards":[null]`. goal-card-object sets `"cards":[{}]`.
 The library case dot-sources the script in a child pwsh and needs `True` and then `after` from the caller.
 At the end, a stub check-cards replaces the real one twice. It exits 1 and names no live card, then exits 3 and names T9-READY.
 
@@ -93,8 +100,10 @@ At the end, a stub check-cards replaces the real one twice. It exits 1 and names
 The prototype on c949b600 adds one file of 128 lines: `scripts/card-census.ps1`.
 The budget of 150 counts the added and deleted lines of every file in the card PR, run records included.
 Register this card before the run. A later edit of this card in the card PR counts toward the budget.
-Keep the run records of the card PR within 15 lines.
-IF the card PR exceeds 150 added plus deleted lines across all files, THEN the lane stops before ship and reports.
+Keep the run records of the card PR within 16 lines. The lane updates the existing run-record lines in place.
+The owner pre-approved card PR growth below 200 changed lines (size_exception). After R3 decision 2 the PR had 145: script 129, card 16.
+The repair for R3 decision 2 adds about 5 lines: the card-member check, the six stub answers and the six case names.
+IF the card PR exceeds 199 added plus deleted lines across all files, THEN the lane stops before ship and reports.
 
 ## DoD time
 The DoD took 312 s and 297 s here, under the load of other lanes. The self-check takes 40 s to 135 s under that load.
@@ -115,7 +124,11 @@ The census takes about 12 s. Gates 1 and 7 take the rest.
 | M9 holds left out | census |
 | M10, M28 no shape or exit check of goal list | aidlc ownership goal-object, goal-exit |
 | M29, M30, M31 no exit, object or array check of orch holds | aidlc ownership holds-exit, holds-array, holds-shape |
-| M34 no check of the terminal, state and cards of each goal | aidlc ownership goal-member |
+| M34 no check of each goal: the terminal, state, cards-array and card-member checks all removed | aidlc ownership goal-member and the six goal field cases |
+| M36 no type check of the terminal of each goal | aidlc ownership goal-terminal-type |
+| M37 no type check of the state of each goal | aidlc ownership goal-state-type |
+| M38 no check that the cards of each goal are an array | aidlc ownership goal-cards-type |
+| M39 no check that each card of a goal is a string | aidlc ownership goal-card-number, goal-card-null, goal-card-object |
 | M35 no check of the card of each hold | aidlc ownership holds-member |
 | M11 no check of the check-cards answer | check-cards fails and names no card, check-cards exits 3 and names a card |
 | M33 no check of the check-cards exit code | check-cards exits 3 and names a card |
@@ -145,7 +158,7 @@ After an R3 repair that changes `scripts/card-census.ps1`, run the full selftest
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
-- Assertion: `[CENSUS-SELF-CHECK-PASS] 26 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+- Assertion: `[CENSUS-SELF-CHECK-PASS] 32 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
 
 ## Attempt evidence
 Prototype of 2026-12-20 in a scratch worktree on origin/master c949b600, Windows 11, PowerShell 7.6, AIDLC 0.2.0.
@@ -191,7 +204,7 @@ One new script. No CI step, card or validator changes.
 The census reads files and runs aidlc, node and check-cards. It writes only its self-check fixture in the temporary folder.
 
 ### Tests and review
-26 self-check cases, gates 1 and 7, and the full local selftest before merge. R3 reviews the diff.
+32 self-check cases, gates 1 and 7, and the full local selftest before merge. R3 reviews the diff.
 
 ### Risk
 Low. The script is new and nothing calls it yet.

@@ -1,7 +1,7 @@
 ---
 id: T0-SELFTEST-WORKFLOW-DEADLINE
 title: Three T37-CIGATE fixture deadlines fit loaded runs - a 120 s ship default, check-pending timed from its first poll, deadline-slow reaching two legs
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -182,62 +182,3 @@ After an R3 repair that changes `scripts/selftest.ps1`, run the full selftest ag
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in scratch worktree D:/k/d663f: 76dba7e1 on master ce83761f. Windows 11, PowerShell 7.6.
-Records: `_local/orch-2026-12-19/issue-663/wf/`.
-- RED (`wf/red-f.txt`): on master b8ac07ff (`selftest.ps1` as on ce83761f) the dod_command exits 1 in 0.8 s with `[DOD-FAIL] check-pending of T37-CIGATE/WORKFLOW-BINDING has no bound from the first check-runs call`.
-- Loaded base failures (`wf/m-base-2.txt`, harness, 97.7% mean CPU): deadline-slow failed twice with one leg. check-pending failed twice, at `sec=65.37` and `sec=68.21`.
-- Loaded base failures of the earlier final candidate 7a0f1f35 (`issue-663/lp-cand2.summary.txt`): one run failed each of the three cases.
-- DoD (`wf/dod-f.txt`): exit 0 in 351 s, `[GATE-RESULT] 1 PASS 281s`, `[GATE-RESULT] 7 PASS 57.7s`, `[SELFTEST-ONLY-PASS] gates=1,7`, `[DOD-PASS]`.
-- Harness on the candidate (`wf/g-cand-1.txt`, 91.4% mean CPU; `wf/g-cand-2.txt`, 95.7%): five runs, all `[H663W-PASS]`.
-- deadline-slow printed `3 legs` each time, with first leg to return 36, 39 and 39.8 s (bound 44 s).
-- check-pending printed `11 polls ... 25.2s` and `10 polls ... 26.9s` (bound 39 s), and `T37-CIGATE/WORKFLOW-BINDING OK` both times.
-- Timed candidate runs (`wf/m-cand-1.log`, 90.6%): nomerge-green ended its 10 CI calls 11.6 and 11.8 s after the deadline.
-- In those runs check-pending polled 14 and 9 times. deadline-slow began its checks leg 4.1 and 1.6 s after the deadline.
-- Round 1 mutants (`wf/mutantsw.txt`, scratch D:/k/d663fx at 76dba7e1): all 13 lines show `expected=True`. Each failure message is in `wf/mut-<id>.txt`.
-- S1 `exit=0`, 4 legs, `ciSec=55.1`. S2 one leg, `ciSec=6.5`. S3 3 legs, `ciSec=63.5, merge=False`. S4 3 legs, `merge=True`.
-- P1 `checks=17, ciSec=56.76`. P2 `checks=1`. P3 `checks=12, ciSec=54.91`. P4 merge message. P5 `checks=12, ciSec=28.72` (tag failure only).
-- After the last mutant, `git status` was clean and the `task.ps1` blob was f801f11e, as at 76dba7e1.
-- Round 2 mutants (`wf/mutantsw2.txt`, after `wf/answer-f1.txt`): S0, P0, P5 to P8, S5, S6 and G3 to G7, all 13 `expected=True`. `git status` stayed clean.
-- S5 `exit=0`, 3 legs, `ciSec=37.9, merge=False`. S6 `exit=1`, 3 legs, `ciSec=34.5, merge=False`. P5 `checks=13, ciSec=28.69`. P6 `exit=0, checks=5, ciSec=24.37`.
-- P7 `checks=0, ciSec=999`. G6 tail `[CI-GATE-API] jobs: jobs p1/0:gh api exit 0 或空输出`. G7 `（7653503/9）`. P8, G3, G4 and G5 printed their named messages.
-- Loaded `-Only 17post` runs through `issue-663/wf/lp.ps1`, the stack 59e2295a (this card, then cards 1 and 2), records `wf/lp-fs.*`:
-- Run 1: `[SELFTEST-ONLY-PASS] gates=17post` (command elapsed 3050.8 s, gate time 3044.3 s) at 92% mean CPU. It printed `deadline-slow OK (3 legs, first leg to return 34.2s, budget 40s)`.
-- It printed `check-pending OK (6 polls, first poll to return 25.5s, budget 30s)` and `T37-CIGATE/WORKFLOW-BINDING OK`.
-- Run 2: `[SELFTEST-ONLY-PASS] gates=17post` (command elapsed 2368.8 s, gate time 2362.2 s) at 85.5% mean CPU. It printed `deadline-slow OK (4 legs, first leg to return 38s, budget 40s)`.
-- It printed `check-pending OK (13 polls, first poll to return 28.9s, budget 30s)` and `T37-CIGATE/WORKFLOW-BINDING OK`.
-- In run 2 the fourth leg started before the 40 s deadline and was stopped there. A full pass needs four legs (mutant S1).
-- Run 3: `[SELFTEST-ONLY-PASS] gates=17post` (command elapsed 2331.2 s, gate time 2326.3 s) at 86.1% mean CPU. It printed `deadline-slow OK (3 legs, first leg to return 38s, budget 40s)`.
-- It printed `check-pending OK (8 polls, first poll to return 23.9s, budget 30s)` and `T37-CIGATE/WORKFLOW-BINDING OK`.
-- Comparison series `wf/lp-fr.*` on 11aa181a (cards 1 and 2 only), at the same time: runs 1 and 2 passed.
-- Comparison run 3 failed at 90.2% mean CPU: `check-pending：持续 queued 未由共享 deadline 收口（exit=1, checks=2, sec=69.61）`, the 55 s whole-ship bound this card replaces.
-
-## PR summary
-
-### What
-Three T37-CIGATE fixture cases get deadlines that fit loaded runs: a 120 s `$ciShip` default, check-pending timed from its first poll, and deadline-slow reaching two legs.
-
-### Why / Intent
-Issue #663: under load, nomerge-green timed out its git fetch, check-pending timed ship startup, and deadline-slow started only one gh leg.
-
-### How / Behaviour
-The default deadline is 120 s. check-pending has a 30 s deadline and a 39 s bound from its first check-runs call. deadline-slow has a 40 s deadline and a 44 s bound from its first leg.
-
-### System impact
-`scripts/selftest.ps1` only. `task.ps1` and every other check stay as they are.
-
-### Security
-Test fixture only. It writes in temporary directories.
-
-### Tests and review
-Gates 1 and 7 in the DoD, the changed cases under load, 19 `task.ps1` mutants and 2 gh mock mutants with 2 unchanged controls, and the full local selftest before merge. R3 reviews the diff.
-
-### Risk
-Low. check-pending takes about 15 s longer and deadline-slow about 20 s longer. A failing identity case can wait up to 120 s.
-
-### Ownership
-Card T0-SELFTEST-WORKFLOW-DEADLINE, issue #663, before card 1.
-
-### Docs
-None.

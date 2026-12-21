@@ -1,7 +1,7 @@
 ---
 id: T4-SCHEDULE-VERIFY-FIXTURES
 title: Four debug-only Schedule scenarios run ScheduleScreen through the real SchedulePresenter with fake ports, and the release APK holds none of them
-status: todo
+status: merged
 depends_on: [T0-UI-VERIFY-HOST]
 parallelizable_with: []
 allow_paths:
@@ -103,33 +103,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   The `node -e` payload holds no `"`, `%`, `$`, backtick or backslash. It reads the release APK named by its `output-metadata.json`.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-Four debug-only Schedule scenarios in the verification host run `ScheduleScreen` through the real `SchedulePresenter` with fake ports.
-
-### Why / Intent
-GitHub issue 656, card 3 of 6. Card 5 drives these scenarios on the emulator.
-
-### How / Behaviour
-`ScheduleFixture` calls the presenter and republishes its state after each action. Fake ports report each route, registration and settings call to the host line `Last event:`.
-
-### System impact
-Debug sources and one debug unit test only. No main source, manifest, dependency, workflow or script changes.
-
-### Security
-The fixtures hold made-up rows. No fake port registers work, posts a notification, opens settings or writes a file.
-
-### Tests and review
-ScheduleVerificationTest drives each scenario through the fixture. The DoD also checks that the release APK holds no class of the verification package. R3 reviews the candidate.
-
-### Risk
-Low. The change is in debug sources, and the DoD checks that the release APK holds none of them.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-None. `plans/schedule-notice-ui-verification.md` already names this card.
-
-## Attempt evidence

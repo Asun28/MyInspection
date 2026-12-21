@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-DEVICE-ACCEPTANCE
 title: Real-device four-quality PDF acceptance with a fixed complex 80-photo fixture
-status: todo
+status: merged
 depends_on: [T3-PDF-RENDER-ANDROID, T3-PDF-DEVICE-FIXTURE]
 allow_paths:
   - android/app/src/debug/kotlin/nz/myinspection/app/export/pdf/
