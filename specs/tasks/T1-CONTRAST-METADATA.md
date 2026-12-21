@@ -125,6 +125,22 @@ Prototype of 2026-12-21 in a scratch worktree on origin/master 9178c5e0, Windows
 - Mutants M1 to M8: each kills its named test with an assertion failure. The unchanged tree M0 passes, and the checker's SHA-256 matched after the batch.
 - The prototype did not run the full selftest of A8.
 
+Lane run of 2026-12-22 on base 17a5d114 (RED b73d5ba7, code a1217e90, R3 repairs 93095648, b34261f9, 6b48f7bf), Python 3.13.13, DoD through cmd.exe.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `test_design_metadata_passes`, also with the scrim tokens as the last frontmatter line; DoD prints `Checked 75 bindings, 0 contrast findings.` | pass |
+| A2 | `test_value_matches_its_light_dark_or_camera_token`, also alpha 0.9 over #0A0A0A gives #232323 (half up) | pass |
+| A3 | `test_token_resolves_to_a_hex_value`, also a three-digit cameraScrim, an Opacity `invalid` and eight unsupported scalar forms (block, flow, unpaired or multi-line quote, continued, comment, single quote) give UNRESOLVED_TOKEN | pass |
+| A4 | `test_missing_metadata_block` | pass |
+| A5 | DoD: `Ran 21 tests` OK, `0 context violations`, `[DOD-PASS]`, exit 0 | pass |
+| A6 | Checker docstring, lines 1-2 | reviewer |
+| A7 | RED b73d5ba7: DoD exit 1, `FAILED (failures=4)`, all four tests fail at `assertEqual` (checker missing). Behavioural RED: a stub that counts bindings and resolves nothing exits 1, `failures=2`: A2 and A3 tests, `0 != 1` | pass |
+| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel`: a1217e90 exit 0 in 18.8 min; 93095648 exit 0 in 18.7 min; b34261f9 exit 0 in 18.3 min; 6b48f7bf exit 0 in 18.5 min; each 5 shards `failed=none`, `selftest: PASS`; no base comparison needed | pass |
+| Mutants | M1-M8 each killed by its named test, M0 passes, SHA-256 restored; extra M9-M14, M16-M20 (source hex, Opacity number, block and flow forms, half-even, float mix, last line, leading space, comment, single quote, continuation, unpaired quote) each killed | pass |
+| R3 1-2 | Blocked on float rounding, a non-number Opacity, block scalars, spaced scalars and a dropped last line; repaired in 93095648 and b34261f9. Each older checker fails the repaired tests at assertions | pass |
+| R3 3 | Blocked on a multi-line quoted token; repaired in 6b48f7bf. The b34261f9 checker exits 0 on it, `0 != 1` | pass |
+
 ## PR summary
 
 ### What
