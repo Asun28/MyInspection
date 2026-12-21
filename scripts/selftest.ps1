@@ -16155,8 +16155,9 @@ elseif (-not $fail) {
     # Finding B（Codex R3 r3 #2）：证远端投影真被更新——push 成功后裸 origin 的任务 ref 须 == worktree HEAD。
     $rmOriginRef = { param($origin) "$(& git --git-dir=$origin rev-parse refs/heads/T0-REMOTEMX 2>$null)".Trim() }
     # Restored downstream CI identity/deadline fixture driver (T0-CI-IDENTITY-DEADLINE).
+    # Issue #663: a loaded green ship spent more than 30 s in its 10 CI calls, so the default deadline is 120 s.
     $ciShip = {
-      param($fx, [string]$Mode, [string[]]$Extra = @(), [string]$TimeoutSec = '30', [string]$Fault = '', [string]$SlowMs = '')
+      param($fx, [string]$Mode, [string[]]$Extra = @(), [string]$TimeoutSec = '120', [string]$Fault = '', [string]$SlowMs = '')
       & $rmReset $fx.Root
       # 效果账本随每次 ship 复位：闸的**逐字段拒因**只落在这里（Add-CatchRecord，不打印到 stdout），
       # 身份负例要证明「命中的是被造坏的那一处」就得读它——跨轮残留会让上一例的拒因冒充本例的证据。
@@ -16218,6 +16219,8 @@ function Next-CiCount([string]$Name) {
 }
 function Send-CiJson($o) { $o | ConvertTo-Json -Depth 6 -Compress; exit 0 }
 function Wait-CiDeadlineLeg([string]$Name) {
+  # check-pending records its check-runs legs too: its bound starts at the first one (issue #663).
+  if ($env:GH_MOCK_CI_MODE -ceq 'check-pending') { Add-Content (Join-Path $env:GH_MOCK_ROOT 'deadline-legs') "$Name|$([DateTimeOffset]::UtcNow.ToString('o'))" }
   if ($env:GH_MOCK_CI_MODE -ceq 'deadline-slow') {
     Add-Content (Join-Path $env:GH_MOCK_ROOT 'deadline-legs') "$Name|$([DateTimeOffset]::UtcNow.ToString('o'))"
     Start-Sleep -Milliseconds ([int]$env:GH_MOCK_SLOW_MS)
@@ -16989,12 +16992,16 @@ exit $LASTEXITCODE
               $env:GH_MOCK_WT = $fxd.Wt
               & pwsh -NoProfile -File (Join-Path $fxd.Repo 'scripts/task.ps1') -TaskId T0-REMOTEMX -Phase red *> $null
               Set-Content (Join-Path $fxd.Wt 'README.md') 'GREENMX deadline' -Encoding utf8
-              $r = & $ciShip $fxd 'deadline-slow' @('-NoAutoMerge') '20' '' '11000'
+              # Issue #663: under load the checks leg began up to 9.3 s after the deadline started, and the next call
+              # took up to 7.3 s to reach its leg. 40 s reaches a second 11 s leg; four slow legs (44 s) never fit.
+              $slowBudget = 40
+              $r = & $ciShip $fxd 'deadline-slow' @('-NoAutoMerge') "$slowBudget" '' '11000'
               $legs = @((Get-Content (Join-Path $fxd.Root 'deadline-legs') -ErrorAction SilentlyContinue) | Where-Object { $_ })
               $ciSec = if ($legs.Count) { ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse(($legs[0] -split '\|',2)[1])).TotalSeconds } else { 999 }
-              if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $legs.Count -lt 2 -or $r.MA -or $ciSec -ge 24) {
+              if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $legs.Count -lt 2 -or $r.MA -or $ciSec -ge ($slowBudget + 4)) {
                 $dlProblem = "gh 多腿未共享同一 wall-clock deadline（exit=$($r.X), legs=$($legs -join ','), ciSec=$([Math]::Round($ciSec,1)), merge=$($r.MA)）"
               }
+              else { Write-Host "  T37-CIGATE/DEADLINE deadline-slow OK ($($legs.Count) legs, first leg to return $([Math]::Round($ciSec,1))s, budget ${slowBudget}s)" -ForegroundColor Green }
             }
           } finally { if ($fxd -and $fxd.Root) { Remove-Item -Recurse -Force $fxd.Root -ErrorAction SilentlyContinue } }
         }
@@ -17116,10 +17123,16 @@ exit $LASTEXITCODE
             elseif ($r.MA -or $r.M) { $wbProblem = "$pm：-NoAutoMerge 却触达 merge" }
           }
           if (-not $wbProblem) {
-            $r = & $ciShip $wbNeg 'check-pending' @('-NoAutoMerge') '15'
-            if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $r.CR -lt 2 -or $r.Sec -gt 55) { $wbProblem = "check-pending：持续 queued 未由共享 deadline 收口（exit=$($r.X), checks=$($r.CR), sec=$([Math]::Round($r.Sec,2))）" }
+            # Issue #663: under load ship startup took up to 57 s, so the bound starts at the first check-runs call.
+            # 30 s leaves room for a second poll after a slow first call; the bound is that deadline plus 9 s.
+            $pendBudget = 30
+            $r = & $ciShip $wbNeg 'check-pending' @('-NoAutoMerge') "$pendBudget"
+            $pendLegs = @((Get-Content (Join-Path $wbNeg.Root 'deadline-legs') -ErrorAction SilentlyContinue) | Where-Object { $_ })
+            $pendSec = if ($pendLegs.Count) { ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse(($pendLegs[0] -split '\|',2)[1])).TotalSeconds } else { 999 }
+            if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $r.CR -lt 2 -or $pendSec -gt ($pendBudget + 9)) { $wbProblem = "check-pending：持续 queued 未由共享 deadline 收口（exit=$($r.X), checks=$($r.CR), ciSec=$([Math]::Round($pendSec,2)) from the first check-runs call (bound $($pendBudget + 9)s), sec=$([Math]::Round($r.Sec,2))）" }
             elseif (-not (Test-Path (Join-Path $wbNeg.Root 'ci-checked'))) { $wbProblem = 'check-pending：未真实消费 check-runs endpoint' }
             elseif ($r.MA -or $r.M) { $wbProblem = 'check-pending：timeout 后仍触达 merge' }
+            else { Write-Host "  T37-CIGATE/WORKFLOW-BINDING check-pending OK ($($r.CR) polls, first poll to return $([Math]::Round($pendSec,1))s, budget ${pendBudget}s)" -ForegroundColor Green }
           }
         }
         finally { if ($wbNeg -and $wbNeg.Root) { Remove-Item -Recurse -Force $wbNeg.Root -ErrorAction SilentlyContinue } }
