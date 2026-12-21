@@ -1,7 +1,7 @@
 ---
 id: T0-UI-VERIFY-DRIVER
 title: The verify-main-screen emulator driver runs from scripts/ui-verify-android.ps1 with explicit activity, readiness and flow inputs, and the skeleton check keeps its rows
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -132,64 +132,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   It reads the base block from commit `d0343f5b` with `git show`. It needs PSScriptAnalyzer, which this host has (1.25.0).
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-The verify-main-screen emulator driver moves into `scripts/ui-verify-android.ps1`. Its activity, readiness text and flow become inputs.
-
-### Why / Intent
-GitHub issue 656, card 1 of 6. The Schedule and Notice verify skills reuse the driver with their own inputs.
-
-### How / Behaviour
-The flow moves to `scripts/ui-verify-main-screen.ps1`. `Negative` and `Mark` carry the negative check and the video mark. Every other driver line is unchanged.
-
-### System impact
-Two new scripts and the skill change. No app code, workflow or hook changes.
-
-### Security
-No secrets or real data. The emulator runs use made-up text.
-
-### Tests and review
-The DoD pins the base driver text, the inputs, the flow and `-Assert`. A before and after emulator pair shows equal rows. R3 reviews the candidate.
-
-### Risk
-Low. The base and candidate runs gave the same rows on one APK.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-Launch, Drive, Flows and Coverage of verify-main-screen state the script, its inputs and the flow file.
-
-## Attempt evidence
-
-| Item | Proof | Result |
-|---|---|---|
-| A1, A2 | `dod_command` from the worktree root on the candidate | exit 0, `[DOD-PASS] the driver keeps the base block ...` |
-| A3 | Device pair below: base block of `d0343f5b`, then the Drive command at C `b1654662`, one APK | both exit 0; both logs give the 7 row lines below, byte-equal (diff exit 0) with sha256 values and seconds masked as H and N |
-| A4 | After run video row; driver line `$ok = $mark -and -not $recErr ...` | Met, recorder at step-3 alive, 47.7 s against the 39.6 s mark; no `Mark` leaves `$mark` empty, so the row reads Unverified |
-| A5 | Device facts below; `git ls-files` on the candidate | no png, mp4 or apk tracked |
-| A6 | Drive section of `SKILL.md` | (a) to (e) stated in its second paragraph |
-| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on `b7ef5af4` | `selftest: PASS`, 5 shards exit 0, all 17 gates, 1100.2 s wall |
-| A8 | `dod_command` on base `f23b4ded` | exit 1, `[DOD-FAIL] missing scripts/ui-verify-android.ps1` |
-| A4 behavioural RED | Device test: the skeleton flow without `Mark 'step-3'; ` must give the video row `Unverified` and driver exit 2. Old logic: the candidate driver with the base video check `$ok = -not $recErr ...` | old logic: test exit 1, video row `Met`, driver exit 0; candidate `bb185dc7`: test exit 0, video row `Unverified`, driver exit 2, the other 6 rows Met; both runs job 0 left, no listener after |
-| hygiene | 31 mutants of field `hygiene`, one at a time, each file restored by SHA-256 (M31 as a commit in a scratch worktree) | 31 killed with their `[DOD-FAIL]` line; the unchanged files pass |
-
-| Run | Exit | APK sha256 | Rows | Job | Processes ended by the run |
-|---|---|---|---|---|---|
-| before | 0 in 117 s | `42228df9a4284609b1dc60fa114e8e8bb82cf61fc154de320f7da78aa2a13bc9` | base, visible, step-1, negative, step-2, step-3, video: Met | 0 left | adb 26288, emulator 39076, conhost 41548 and 32332, qemu-system-x86_64-headless 25124, crashpad_handler 38656, netsimd 2984 |
-| after | 0 in 114 s | same file, installed hash equal | the same 7 rows Met | 0 left | adb 42160, emulator 14972, conhost 35468 and 16000, qemu-system-x86_64-headless 16908, crashpad_handler 30160, netsimd 2284; cmd 9956 ended before cleanup |
-
-| Row | Checks | Observations | Capture | Result |
-|---|---|---|---|---|
-| base | has:Walking skeleton, has:Address, has:Start inspection, no:Export PDF | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 H | Met |
-| visible | seen:Walking skeleton, seen:Address | seen:Walking skeleton=True, seen:Address=True | visible.png sha256 H | Met |
-| step-1 | has:1 Example Street, has:Started , has:Item, has:Take photo, off:Export PDF | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 H | Met |
-| negative | on:Export PDF must exit 1 | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 H | Met |
-| step-2 | has:Sample wall, off:Export PDF | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 H | Met |
-| step-3 | has:Sample wall, on:Export PDF | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 H | Met |
-| video | finished file that lasts to the step-3 tap (N s) | N s, recorder at step-3 alive, at the end gone, error:  | video.mp4 sha256 H | Met |
-
-Device: emulator-5580, headless Pixel_6 AVD, API 35, cold boot in 37 s and 34 s. The APK was built once at C with the Launch build command.
-Captures: `%TEMP%\claude\s\153027194210\scratchpad\uvd\before` and `...\after`, outside every worktree. The before driver is `before\drive.ps1`, sha256 `607e9730`.
-adb server: nothing listened on 5037, 5580 or 5581 before and after each run.
