@@ -95,6 +95,8 @@ try {
 const a = process.argv.slice(2), m = process.env.CENSUS_STUB, say = (v, c = 0) => { console.log(typeof v === 'string' ? v : JSON.stringify(v)); process.exit(c); };
 if (a.includes('--version')) say('9.9.9');
 if (a.indexOf('-C') < 0 || a[a.indexOf('-C') + 1] !== process.env.CENSUS_REPO) say('no -C <checkout>', 1);
+const f = { 'goal-terminal-type': { terminal: 'false' }, 'goal-state-type': { state: 42 }, 'goal-cards-type': { cards: 'T9-OWNED' }, 'goal-card-number': { cards: [42] }, 'goal-card-null': { cards: [null] }, 'goal-card-object': { cards: [{}] } }[m];
+if (a.includes('goal') && f) say([{ state: 'BUILD', terminal: false, cards: ['T9-OWNED'], ...f }]);
 if (a.includes('goal')) say(m === 'goal-object' ? { state: 'BUILD', terminal: false, cards: ['T9-OWNED'] } : m === 'goal-member' ? [{}] : [{ state: 'BUILD', terminal: false, cards: ['T9-OWNED', 'T9-RETIRED'] }, { state: 'DONE', terminal: false, cards: ['T9-READY'] }, { state: 'STOPPED', terminal: true, cards: ['T9-BLOCKED'] }], m === 'goal-exit' ? 1 : 0);
 if (a.includes('holds')) say(m === 'holds-array' ? [{ card: 'T9-HELD' }] : { holds: m === 'holds-shape' ? { card: 'T9-HELD' } : m === 'holds-member' ? [{}] : [{ card: 'T9-HELD' }] }, m === 'holds-exit' ? 1 : 0);
 if (m === 'text' || !a.includes('--worktree')) say('check-cards: FAIL', 1);
@@ -118,7 +120,8 @@ say(v, m === 'exit-3' ? 3 : 1);
   & $case 'fail closed: aidlc ok true beside blocking findings' 'ok-true' @('[CENSUS-FAIL] aidlc ok=True disagrees with 3 findings') 2
   & $case 'fail closed: an aidlc finding for an id that no card file has' 'stray' @('[CENSUS-FAIL] aidlc names T9-GONE, which no card file has') 2
   & $case 'fail closed: an aidlc finding that names no card' 'garbled' @('[CENSUS-FAIL] aidlc finding names no card: no card here') 2
-  foreach ($s in 'goal-object', 'goal-exit', 'goal-member', 'holds-array', 'holds-shape', 'holds-member', 'holds-exit') { & $case "fail closed: aidlc ownership $s" $s @('[CENSUS-FAIL] aidlc goal list or orch holds failed or printed an unexpected shape') 2 }
+  foreach ($s in 'goal-object', 'goal-exit', 'goal-member', 'goal-terminal-type', 'goal-state-type', 'goal-cards-type', 'goal-card-number', 'goal-card-null', 'goal-card-object',
+    'holds-array', 'holds-shape', 'holds-member', 'holds-exit') { & $case "fail closed: aidlc ownership $s" $s @('[CENSUS-FAIL] aidlc goal list or orch holds failed or printed an unexpected shape') 2 }
   $lib = @(& pwsh -NoProfile -Command ". '$PSCommandPath' -AsLibrary; [bool](Get-Command Get-CensusValidation -ErrorAction SilentlyContinue); 'after'" 2>&1 | ForEach-Object { "$_" }); $script:cases++
   if (($lib -join ',') -cne 'True,after') { $script:failed += 'library: -AsLibrary defines the functions and runs no census'; Write-Host "[CENSUS-SELF-CHECK-FAIL] library: -AsLibrary defines the functions and runs no census`n$($lib -join "`n")" }
   foreach ($s in @(@(1, 'T9-NONE', 'fails and names no card'), @(3, 'T9-READY', 'exits 3 and names a card'))) {   # a stub check-cards replaces the real one
