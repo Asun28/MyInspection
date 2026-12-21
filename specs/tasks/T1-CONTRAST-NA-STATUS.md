@@ -141,7 +141,7 @@ None. DESIGN.md already binds the new pair at lines 1339, 1415 and 1439.
 | Item | Proof | Result |
 |---|---|---|
 | A1 | `five semantic roles remain distinct in light and dark palettes` | pass; MN1, MN2, MN3 fail it |
-| A2 | `dark scheme fixes stable semantic pairs with AA contrast`, 13 pairs | pass |
+| A2 | `dark scheme fixes stable semantic pairs with AA contrast`: 13 pairs kept plus `surfaceContainerHigh to onSurface`, 14 in all | pass |
 | A3 | DoD: exit 0, `[DOD-PASS] 14 theme tests passed in 4 classes` | pass |
 | A4 | Diff of the two `notApplicable` content values against `context/DESIGN.md` lines 1339, 1415 and 1439 | reviewer-verified |
 | A5 | RED on 04a0fa5d + test (4df2b17b): DoD exit 1, 14 tests completed, 1 failed: `five semantic roles remain distinct in light and dark palettes`, on an assertion | met |
