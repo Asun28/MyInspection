@@ -38,7 +38,7 @@ function Get-CensusValidation([string]$Entry, [string]$Repo) {
 function Get-CensusOwned([string]$Entry, [string]$Repo) {
   $g = Invoke-CensusAidlc $Entry $Repo @('goal', 'list'); $h = Invoke-CensusAidlc $Entry $Repo @('orch', 'holds')
   if ($g.Exit -ne 0 -or $g.Json -isnot [array] -or $h.Exit -ne 0 -or $h.Json -isnot [Collections.IDictionary] -or $h.Json['holds'] -isnot [array] -or
-    @($g.Json | Where-Object { $_['terminal'] -isnot [bool] -or $_['state'] -isnot [string] -or $_['cards'] -isnot [array] }).Count -or @($h.Json['holds'] | Where-Object { $_['card'] -isnot [string] }).Count) { throw '[CENSUS-FAIL] aidlc goal list or orch holds failed or printed an unexpected shape' }
+    @($g.Json | Where-Object { $_['terminal'] -isnot [bool] -or $_['state'] -isnot [string] -or $_['cards'] -isnot [array] -or @($_['cards'] | Where-Object { $_ -isnot [string] }).Count }).Count -or @($h.Json['holds'] | Where-Object { $_['card'] -isnot [string] }).Count) { throw '[CENSUS-FAIL] aidlc goal list or orch holds failed or printed an unexpected shape' }
   return @(@($g.Json | Where-Object { -not $_['terminal'] -and $_['state'] -ne 'DONE' } | ForEach-Object { $_['cards'] }) + @($h.Json['holds'] | ForEach-Object { $_['card'] }))
 }
 # The live card ids that the error lines of check-cards name; a failing exit that names none fails closed.
