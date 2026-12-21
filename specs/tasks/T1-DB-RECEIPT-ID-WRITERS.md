@@ -1,7 +1,7 @@
 ---
 id: T1-DB-RECEIPT-ID-WRITERS
 title: The notice, supplement, archive, photo policy and import receipt writers are tested to write the key form that the identity inventory names
-status: todo
+status: merged
 depends_on: [T1-DB-ENTITY-ID-WRITERS]
 parallelizable_with: []
 allow_paths:
@@ -140,47 +140,3 @@ Scratch worktree on 57fd45c6 with the card 1 and card 2 prototypes, Windows 11, 
 - GREEN: exit 0 in 30 s. NoticeServiceTest 19, SupplementChainServiceTest 13, MediaArchiveLedgerTest 5, MediaArchiveContractTest 16, InspectionRepositoryTest 67 and ImportCommitterTest 10 tests, 0 failures.
 - Mutants: M0 passes. M1 to M9 each fail their named test with an AssertionError that names the table. Each restore matched the SHA-256.
 - Other tests that fail: M4 to M7 fail existing archive tests too, M8 the import key test, and M9 two other `ImportCommitterTest` tests.
-
-## Attempt evidence
-Runs on test commit 173bc040, `--no-build-cache` added by hand, old result XML deleted first, six XML files read after. Files: `_local/lanes/T1-DB-RECEIPT-ID-WRITERS/`.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 to A6 | GREEN DoD run, the six new tests | exit 0; 0 failures, 0 errors in all six XML files |
-| A7 | same run: 19, 13, 5, 16, 67 and 10 tests | all pass |
-| A8 | `mutants.txt`: M0 exit 0; M1 to M9 exit 1, each an AssertionError in its named test | M0 passes, M1 to M9 killed; each restore matched SHA-256 |
-| A9 | `red.txt`: stand-in S (M1 M2 M3 M4 M8 M9) | exit 1; six new tests fail at the key assertion |
-| A10 | diff: `assertInheritedIds` plus one test in each class; no existing test changed | reviewer |
-
-A9 first errors: `notice: <id> is not a UUIDv7`; `supplement: ... is not a UUIDv7`; `report_export_receipt: ... is not a UUIDv7`; `verified_backup_receipt: ... is not a UUIDv7`; `inspection_photo_policy.inspection_id is not the id of the one inspection` (found []); `report_import_receipt.inspection_id is not the id of the one inspection`.
-Under S three existing tests fail too, as the prototype recorded: one by M4, two `ImportCommitterTest` tests by M9.
-Guard sweep: the card adds no production guard. Each test assertion is checked by its mutant above.
-
-## PR summary
-
-### What
-Writer tests show that the notice, supplement, archive, photo policy and import receipt writers write the key form of their inventory class.
-
-### Why / Intent
-Issue #601: the schema cannot show a UUID version or an inherited key, and generator tests do not show which key a writer stores.
-
-### How / Behaviour
-A new helper checks that an inherited key equals its inspection id. Six existing test classes gain one test each, for generated, inherited, path and composite keys.
-
-### System impact
-Test code only. No schema, migration or production code changes.
-
-### Security
-The tests use in-memory databases and temporary folders only.
-
-### Tests and review
-A stand-in that breaks one key rule per new test turns the six tests red. Nine mutants each fail their named test. R3 reviews the diff.
-
-### Risk
-Low. A receipt writer that stops using its UUIDv7 generator, or an inherited key that stops reusing its inspection id, now fails `:core:test`.
-
-### Ownership
-Card T1-DB-RECEIPT-ID-WRITERS, issue #601, card 3 of 4.
-
-### Docs
-None. T0-DB-INVARIANT-SCOPE narrows `CLAUDE.md:186` and links these tests.
