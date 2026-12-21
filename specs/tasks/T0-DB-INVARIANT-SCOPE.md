@@ -1,7 +1,7 @@
 ---
 id: T0-DB-INVARIANT-SCOPE
 title: CLAUDE.md, the requirements and DATABASE-DESIGN.md scope the UUIDv7 and lifecycle rule to the table identity inventory, and section 3 names only real write owners
-status: todo
+status: merged
 depends_on: [T1-DB-RECEIPT-ID-WRITERS]
 parallelizable_with: []
 allow_paths:
@@ -159,69 +159,3 @@ Scratch worktree D:/k/m601d on master 130e68b2 with the prototypes of cards 1 to
 - Mutants (`mutants.txt`): M0 passes. M1 to M8 each exit 1 with only their named line, and M9 with its two lines.
 - M10 prints `[DOD-DOCS-PASS]`. Then A1 of `TableIdentityContractTest` fails with `tenancy: no inventory row, tenancyx: no table`, and the DoD exits 1.
 - Each restore matched the SHA-256.
-
-## Attempt evidence
-Base 84492a68. Docs candidate 21cf8776 (R3 decision 1 repair of 0e7a485a). Lane files: `_local/lanes/T0-DB-INVARIANT-SCOPE/`.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1-A5 | Python step of the DoD on 21cf8776 | `[DOD-DOCS-PASS]` |
-| A6 | Gradle step of the same DoD run | `TableIdentityContractTest` tests=4 failures=0, exit 0 |
-| A7 | R3 against the diff | R3 decision 1 blocked on the writer test classes; line 56 now names them |
-| A8 | DoD on 84492a68 | exit 1; Gradle did not run; the ten lines below |
-| A9 | `mutants.ps1 -Base 84492a68` on 21cf8776 | one line per mutant below; every restore matched its SHA-256 |
-| A10 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | 0e7a485a: `selftest: PASS`, 5 shards exit 0, 1228 s. 21cf8776: `selftest: PASS`, 5 shards exit 0, 1250 s. No failure, so no base comparison |
-
-A8 RED, exit 1, Gradle not run:
-- `[DOD-FAIL] CLAUDE.md states UUIDv7 without the Table identity contract`
-- `[DOD-FAIL] the requirements state UUIDv7 keys without the Table identity contract`
-- `[DOD-FAIL] the requirements state deleted_at without the Table identity contract`
-- `[DOD-FAIL] DATABASE-DESIGN.md section 9 states schema tests without the Table identity contract`
-- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of property that production code does not have`
-- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of tenancy that production code does not have`
-- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of audio that production code does not have`
-- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of phrase_entry that production code does not have`
-- `[DOD-FAIL] the Table identity contract section does not name assertUuidV7Ids`
-- `[DOD-FAIL] the Table identity contract section does not name assertInheritedIds`
-
-A9 mutants on 21cf8776:
-- M0 exit 0: `[DOD-DOCS-PASS]`
-- M1 exit 1: `[DOD-FAIL] CLAUDE.md states UUIDv7 without the Table identity contract`
-- M2 exit 1: `[DOD-FAIL] the requirements state UUIDv7 keys without the Table identity contract`
-- M3 exit 1: `[DOD-FAIL] the requirements state deleted_at without the Table identity contract`
-- M4 exit 1: `[DOD-FAIL] DATABASE-DESIGN.md section 9 states schema tests without the Table identity contract`
-- M5 exit 1: `[DOD-FAIL] ... names a write owner of property that production code does not have`
-- M6 exit 1: `[DOD-FAIL] ... names a write owner of tenancy that production code does not have`
-- M7 exit 1: `[DOD-FAIL] ... names a write owner of audio that production code does not have`
-- M8 exit 1: `[DOD-FAIL] ... names a write owner of phrase_entry that production code does not have`
-- M9 exit 1: `[DOD-FAIL] the Table identity contract section does not name assertUuidV7Ids` and `... assertInheritedIds`
-- M10 exit 1: `[DOD-DOCS-PASS]`, then A1 fails: `expected [[]] but found [[tenancy: no inventory row, tenancyx: no table]]`
-
-## PR summary
-
-### What
-The UUIDv7 and lifecycle-column rule of `CLAUDE.md`, the requirements and `DATABASE-DESIGN.md` names the table identity inventory as its authority.
-
-### Why / Intent
-Issue #601: the rule asked for a UUIDv7 key and both lifecycle columns on every table, and six tables follow other approved designs.
-
-### How / Behaviour
-Three rule statements now apply to generated keys and lifecycle `yes` tables and point to the inventory. Section 3 states that four tables have no production insert caller.
-
-### System impact
-Markdown only. No schema, migration, Kotlin or test changes.
-
-### Security
-None. The change adds no data, path or command.
-
-### Tests and review
-The DoD checks each rule line and the section 3 owners, then runs `TableIdentityContractTest`. Ten mutants each fail with their named message. R3 reviews the diff.
-
-### Risk
-Low. An agent that reads only `CLAUDE.md` now follows the inventory link for a non-`generated` key.
-
-### Ownership
-Card T0-DB-INVARIANT-SCOPE, issue #601, card 4 of 4.
-
-### Docs
-`CLAUDE.md`, `docs/inspection-app-requirements.md` and `docs/DATABASE-DESIGN.md`.
