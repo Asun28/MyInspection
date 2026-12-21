@@ -17,16 +17,17 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 ## Files that change
 - scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS)
 - tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS)
-- android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED)
-- android/app/src/test/kotlin/nz/myinspection/app/ui/theme/FieldLedgerThemeContractTest.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED)
+- android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED, T1-CONTRAST-NA-STATUS)
+- android/app/src/test/kotlin/nz/myinspection/app/ui/theme/FieldLedgerThemeContractTest.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED, T1-CONTRAST-NA-STATUS)
 
 ## Order of work
 1. T1-CONTRAST-METADATA: the checker resolves each binding through `namespaceResolution` and reports an unresolved token, an invalid hex value or a mismatched value.
 2. T1-CONTRAST-RATIOS: the checker reports a ratio under `minRatio`, an essential decorative binding and a pure color outside `pureColorAllowlist`.
 3. T1-CONTRAST-DARK-PALETTE: the dark Compose scheme and dark status colors take the DESIGN.md value of the 21 roles that differ.
 4. T1-CONTRAST-DARK-DERIVED: the 11 derived Material roles that repeat a dark token take its new value, in both schemes.
-5. T1-CONTRAST-TOKEN-PARITY (not registered): the check that the Compose theme equals the DESIGN.md tokens.
+5. T1-CONTRAST-NA-STATUS: the Compose `notApplicable` status content takes `onSurface`, the one text role DESIGN.md binds on `surface-container-high`, in both themes (issue #688).
 6. T1-CONTRAST-SCALAR-DIAGNOSTICS: the checker reports UNRESOLVED_TOKEN for a scalar continued after a blank line and INVALID_HEX for an empty double-quoted scalar (issue #680).
+7. T1-CONTRAST-TOKEN-PARITY (not registered): the check that the Compose theme equals the DESIGN.md tokens.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -36,6 +37,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 | T1-CONTRAST-RATIOS | MUST | Ratio, classification and pure-color checks | T1-CONTRAST-METADATA | W2 | 150 |
 | T1-CONTRAST-DARK-PALETTE | MUST | 21 dark roles of the Compose theme equal DESIGN.md | - | W3 | 150 |
 | T1-CONTRAST-DARK-DERIVED | MUST | 11 derived Material roles follow the new dark values | T1-CONTRAST-DARK-PALETTE | W4 | 150 |
+| T1-CONTRAST-NA-STATUS | MUST | notApplicable status content uses the bound onSurface pair (#688) | T1-CONTRAST-DARK-DERIVED | W5 | 150 |
 | T1-CONTRAST-SCALAR-DIAGNOSTICS | SHOULD | Blank-line and empty-quote scalar diagnostics (#680) | T1-CONTRAST-RATIOS | W5 | 150 |
 
 ## Split of Codex card 1
@@ -52,7 +54,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 - The whole Compose change measures 136 changed lines before run records, so it is two cards.
 - T1-CONTRAST-DARK-PALETTE changes the 21 roles that DESIGN.md names, `onBackground` and the status colors (92 lines).
 - T1-CONTRAST-DARK-DERIVED changes the 11 derived Material roles that repeat a dark token (44 lines).
-- T1-CONTRAST-TOKEN-PARITY depends on both. Neither Compose theme has a slot for `on-privacy`; that card decides how its check treats the role.
+- T1-CONTRAST-TOKEN-PARITY depends on both and on T1-CONTRAST-NA-STATUS. Neither Compose theme has a slot for `on-privacy`; that card decides how its check treats the role.
 
 ## Not registered: Codex cards 3 and 4
 - T1-CONTRAST-PAIR-COVERAGE extracts the color pairs that the DESIGN.md components block declares and requires a binding for each, in both themes. It reports duplicate bindings and each declaration it cannot expand. Pairs from the Compose theme wait for card 2.
@@ -61,7 +63,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 
 ## Risks
 - Between the merges of T1-CONTRAST-DARK-PALETTE and T1-CONTRAST-DARK-DERIVED, the 11 derived Material roles hold old dark values. No screen applies the theme, so no user sees them.
-- The Compose `notApplicable` status color puts `on-surface-variant` on `surface-container-high` (7.91:1 dark, 6.77:1 light). DESIGN.md binds that pair in neither theme. A follow-up issue settles it before a screen applies the theme.
+- The Compose `notApplicable` status color puts `on-surface-variant` on `surface-container-high` (7.91:1 dark, 6.77:1 light). DESIGN.md binds that pair in neither theme. T1-CONTRAST-NA-STATUS (issue #688) remaps the content to `onSurface` before a screen applies the theme.
 - T4-DESIGN-PAIR-USAGE-DUTIES (todo) may make the `usage` field a list. The decorative check of T1-CONTRAST-RATIOS compares a string, so that card extends the check.
 - The tests edit a copy of the tracked DESIGN.md at fixed anchors. A later DESIGN.md edit that moves an anchor fails the test that uses it, by design.
 
