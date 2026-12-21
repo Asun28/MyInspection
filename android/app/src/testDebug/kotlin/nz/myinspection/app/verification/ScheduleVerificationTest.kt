@@ -5,13 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import nz.myinspection.app.feature.schedule.ScheduleBadge
-import nz.myinspection.app.feature.schedule.ScheduleEvent
-import nz.myinspection.app.feature.schedule.SchedulePermissionState
-import nz.myinspection.app.feature.schedule.SchedulePresentation
-import nz.myinspection.app.feature.schedule.ScheduleRow
-import nz.myinspection.app.feature.schedule.ScheduleScreenState
-import nz.myinspection.app.feature.schedule.ScheduleUiState
+import nz.myinspection.app.feature.schedule.*
 
 /** Drives each Schedule fixture of the verification host as card 5 drives it on the emulator, without Compose. */
 class ScheduleVerificationTest {
