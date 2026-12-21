@@ -65,3 +65,22 @@ class ContrastMetadata(unittest.TestCase):
                          '  on-primary: "#FFFFFF"', '  on-primary:' + form)
         self.rejects("INVALID_HEX light.on-primary|light.primary light.on-primary #FFF",
                      '  on-primary: "#FFFFFF"', '  on-primary: "#FFF"')
+
+    def test_ratio_under_the_minimum(self):
+        passes = self.check('"usage":"text-icon","minRatio":4.5', '"usage":"text-icon","minRatio":6.68')
+        self.assertEqual((passes.returncode, passes.stderr), (0, ""), passes)
+        self.rejects("CONTRAST_RATIO camera.on-scrim|camera.scrim-over-white 6.6869 < 6.69",
+                     '"usage":"text-icon","minRatio":4.5', '"usage":"text-icon","minRatio":6.69')
+        self.rejects("CONTRAST_RATIO light.outline|light.outline-variant 2.6516 < 3.0",
+                     '"light.outline","value":"#6F7C76","background":"light.surface","backgroundValue":"#F7F9F7"',
+                     '"light.outline","value":"#6F7C76","background":"light.outline-variant","backgroundValue":"#C3CCC7"')
+
+    def test_essential_pair_is_not_decorative(self):
+        self.rejects("INVALID_CLASSIFICATION light.outline-variant|light.surface",
+                     '"backgroundValue":"#F7F9F7","usage":"decorative","minRatio":0.0,"essential":false',
+                     '"backgroundValue":"#F7F9F7","usage":"decorative","minRatio":0.0,"essential":true')
+
+    def test_pure_color_needs_the_allowlist(self):
+        self.rejects("PURE_COLOR_USE light.on-error #FFFFFF", '"light.on-error", ', "")
+        self.rejects("PURE_COLOR_USE camera.scrim #000000", '"camera.scrim", ', "")
+        self.rejects("PURE_COLOR_USE dark.scrim-white #ffffff", "\ndark-colors:\n", '\ndark-colors:\n  scrim-white: "#ffffff"\n')
