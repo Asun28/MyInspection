@@ -20,6 +20,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 - android/core/src/test/kotlin/nz/myinspection/core/db/TableIdentityContractTest.kt (new) (T1-DB-IDENTITY-SCHEMA)
 - android/core/src/test/ (existing writer tests; T1-DB-ENTITY-ID-WRITERS, T1-DB-RECEIPT-ID-WRITERS)
 - CLAUDE.md (T0-DB-INVARIANT-SCOPE)
+- docs/inspection-app-requirements.md (T0-DB-INVARIANT-SCOPE)
 
 ## Order of work
 1. T1-DB-IDENTITY-SCHEMA: an inventory of the 21 tables in `docs/DATABASE-DESIGN.md` and a test that checks it against the generated schema.
@@ -27,7 +28,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
    Tables: `template_version`, `template_room_def`, `check_item_def`, `property_room_config`, `property_item_override`, `inspection`, `room_instance`, `inspection_item` and `photo`. `property`, `tenancy`, `phrase_entry` and `audio` have no production insert, so no test.
 3. T1-DB-RECEIPT-ID-WRITERS: the same for the receipt writers and the remaining writers, and that an inherited key reuses its inspection id. Receipt time and revocation columns keep their meaning.
    Tables: `notice`, `supplement`, `report_export_receipt`, `verified_backup_receipt`, `inspection_photo_policy`, `report_import_receipt`, `local_asset_state` and `verified_backup_receipt_entry`.
-4. T0-DB-INVARIANT-SCOPE: `CLAUDE.md:186` and the other universal wording, such as `DATABASE-DESIGN.md:324` on a9d5168f, point to the inventory. It runs after cards 1 to 3 pass.
+4. T0-DB-INVARIANT-SCOPE: `CLAUDE.md:186`, `docs/inspection-app-requirements.md:75-76` and `DATABASE-DESIGN.md:342` point to the inventory. Section 3 states that `property`, `tenancy`, `audio` and `phrase_entry` have no production insert. It runs after cards 1 to 3 pass.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -36,9 +37,9 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 | T1-DB-IDENTITY-SCHEMA | MUST | Inventory and schema test | - | W1 | 150 |
 | T1-DB-ENTITY-ID-WRITERS | MUST | Writer assertions for entities, templates and capture | T1-DB-IDENTITY-SCHEMA | W2 | 150 |
 | T1-DB-RECEIPT-ID-WRITERS | MUST | Writer assertions for receipts and the rest | T1-DB-ENTITY-ID-WRITERS | W3 | 150 |
-| T0-DB-INVARIANT-SCOPE | MUST | Narrower root rule and document links | T1-DB-RECEIPT-ID-WRITERS | W4 | 100 |
+| T0-DB-INVARIANT-SCOPE | MUST | Narrower root rule and document links | T1-DB-RECEIPT-ID-WRITERS | W4 | 150 |
 
-Cards 1 to 3 are drafted. Cards 2 to 4 use the classes of the card 1 inventory.
+Cards 1 to 4 are drafted. Cards 2 to 4 use the classes of the card 1 inventory.
 
 ## Boundaries
 - No card changes a `.sq` file, a migration, a schema snapshot, a stored identifier or a production writer.
