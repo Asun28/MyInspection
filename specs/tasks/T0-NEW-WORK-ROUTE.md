@@ -117,6 +117,19 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master 54215cf3, Windows
 - DoD on base: exit 5 at once, `NO TESTS RAN`.
 - Mutants M1 to M6: each kills its named test with an assertion failure. The unchanged copy M0 passes.
 
+Card run on base 88b66382, RED commit 4c40ad95, candidate 8ac5fdb3.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2 | `test_context_new_work.py` in `dod_command` | `Ran 2 tests`, `OK` |
+| A3 | `test_context*.py` and `selftest.ps1 -Only 1,7,8,9,11,16` in `dod_command` | `Ran 12 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=1,7,8,9,11,16`, `[DOD-PASS]`, exit 0 in 173 s |
+| A4 | test file on 4c40ad95, base hook | exit 1, `FAILED (failures=2)`, both subtests on the T0 line |
+| A5 | R3 against the diff | pending R3 |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 8ac5fdb3 | exit 0 in 1175 s, 5 shards exit 0, `selftest: PASS`, no failure to compare |
+
+- RED A4, each subtest: `AssertionError: 'aidlc goal new' not found in '    · T0 极简（脚本/玩具/一次性/单文件改）→ **跳过漏斗**，直接写一张任务卡 → task-loop R1–R5。最轻。'`
+- Mutants on 8ac5fdb3, copies outside the repository: M1 to M6 each fail their named test; M0 passes.
+
 ## PR summary
 
 ### What
