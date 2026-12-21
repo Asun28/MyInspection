@@ -52,7 +52,8 @@ CI skips Gradle on a pull request that changes only Markdown or `docs/`, so run 
 Key `generated` is an `id` that the owning service writes. `inherited` is the `id` of the inspection that owns the row.
 `path` is the relative path of one media file. `composite` is a receipt `id` plus the path of one file in that receipt.
 Every key column is `TEXT NOT NULL`. The schema shows no UUID version, so the test checks none.
-A `generated` id is a UUIDv7 in canonical lowercase text. Writer tests check it with `assertUuidV7Ids`, and an `inherited` key with `assertInheritedIds`, both in `GeneratedIdAssertions.kt`. `MediaArchiveLedgerTest` and `MediaArchiveContractTest` check the path and composite keys.
+A `generated` id is a UUIDv7 in canonical lowercase text. Writer tests check it with `assertUuidV7Ids`, and an `inherited` key with `assertInheritedIds`, both in `GeneratedIdAssertions.kt`.
+The writer test classes are `TemplateStoreTest`, `InspectionRepositoryTest`, `ImportCommitterTest`, `NoticeServiceTest`, `SupplementChainServiceTest`, `MediaArchiveLedgerTest` and `MediaArchiveContractTest`. The two `MediaArchive` classes also check the path and composite keys.
 This section is the authority for the key and lifecycle rule of `CLAUDE.md`. A new table adds its row here in the same pull request.
 Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INTEGER`. Lifecycle `no` is neither column.
 
