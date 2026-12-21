@@ -1,7 +1,7 @@
 ---
 id: T1-DB-IDENTITY-SCHEMA
 title: TableIdentityContractTest checks each table of MyInspectionDatabase against a key and lifecycle inventory in DATABASE-DESIGN.md
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -132,43 +132,3 @@ Scratch worktree on a9d5168f, Windows 11, `--offline --no-daemon`. Files: `_loca
 - GREEN: exit 0 in 18 s, 4 tests, 0 failures.
 - Mutants M1 to M11 and M13: each fails only its named test with an assertion. M0 passes, and the SHA-256 matched after each restore.
 - M12: with the input line, the edit `tenancy` to `tenancyx` exits 1 in A1. Without it, the test task does not run and the DoD exits 0.
-
-## Attempt evidence
-
-| Item | Proof | Result |
-|---|---|---|
-| A1-A4 | DoD on a43b7abc, also with `--no-build-cache` | exit 0, 4 tests, 0 failures |
-| A5 | DoD twice, outputs kept, `tenancy` to `tenancyx` | run 1 exit 0 up to date; run 2 exit 1 in A1: `tenancy: no inventory row, tenancyx: no table` |
-| A6 | New section, lines 3 to 7 | states (a) to (d); R3 verifies |
-| A7 | RED e07ac0d2, DoD plus `--no-build-cache` | exit 1 in A1, 21 `no inventory row` lines; plain DoD exit 0 from a build-cache hit (doc not yet an input) |
-| Guards | Mutants M1 to M11 and M13 one at a time; M0 | each fails only its named test (1 of 4); M0 passes; SHA-256 matched after each restore |
-| M12 | Input line deleted, edit, DoD with outputs kept | exit 0, test task up to date; line restored, SHA-256 matched |
-
-## PR summary
-
-### What
-`TableIdentityContractTest` checks each table of `MyInspectionDatabase` against a key and lifecycle inventory in `docs/DATABASE-DESIGN.md`.
-
-### Why / Intent
-Issue #601: the root rule asks for a UUIDv7 key and two lifecycle columns on every table, and six tables follow other designs.
-
-### How / Behaviour
-The test reads the inventory section and the generated SQLite schema. It fails on an unlisted table, a missing table, and a key or lifecycle column that differs.
-
-### System impact
-One new test, one document section and one Gradle input line. No schema, migration or production code changes.
-
-### Security
-The test reads one tracked document and writes nothing outside in-memory databases.
-
-### Tests and review
-Fixtures cover a generated key with and without lifecycle columns, the three other key classes, and each failure line. R3 reviews the diff.
-
-### Risk
-Low. A new table without an inventory row now fails `:core:test`.
-
-### Ownership
-Card T1-DB-IDENTITY-SCHEMA, issue #601, card 1 of 4.
-
-### Docs
-`docs/DATABASE-DESIGN.md` gains the inventory. T0-DB-INVARIANT-SCOPE narrows `CLAUDE.md:186`.
