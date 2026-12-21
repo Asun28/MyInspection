@@ -1,7 +1,7 @@
 ---
 id: T1-CONTRAST-DARK-PALETTE
 title: The dark Compose color scheme and dark status colors hold the DESIGN.md dark-colors value of each of the 21 roles that differ today
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -149,42 +149,3 @@ MA1, MA3 and MA4 also fail the status test, because `assertSchemeRoles` compares
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[DOD-PASS] 14 theme tests passed in 4 classes`.
-
-## PR summary
-### What
-The dark Compose color scheme and dark status colors take the DESIGN.md `dark-colors` value of the 21 roles that differed.
-
-### Why / Intent
-GitHub issue 602. The owner ruled that the DESIGN.md dark palette stays authoritative, so the Compose theme changes.
-
-### How / Behaviour
-`fieldLedgerDarkColorScheme` changes 19 roles and `onBackground`. `fieldLedgerDarkStatusColors` changes all five lines to the new values.
-
-### System impact
-No screen calls `FieldLedgerTheme` yet, so no pixel changes. The 11 derived roles keep old values until T1-CONTRAST-DARK-DERIVED.
-
-### Security
-Not applicable. The change holds color values only.
-
-### Tests and review
-`FieldLedgerThemeContractTest` pins each new value with its own literal. The 14 theme tests pass, and six mutants each fail a named test. R3 reviews the candidate.
-
-### Risk
-Low. The `notApplicable` pair has no DESIGN.md binding; a follow-up issue settles it before a screen applies the theme.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 602.
-
-### Docs
-None. DESIGN.md already holds the new values.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `dark scheme fixes stable semantic pairs with AA contrast` | pass; MA1 to MA4 fail it |
-| A2 | `five semantic roles remain distinct in light and dark palettes` | pass; MA5, MA6 fail it |
-| A3 | DoD: exit 0, `[DOD-PASS] 14 theme tests passed in 4 classes` | pass |
-| A4 | Diff values against `context/DESIGN.md` lines 35-61 | reviewer-verified |
-| A5 | RED on 23430162 + test (fc19c78f): DoD exit 1, 14 tests completed, 2 failed: the tests of A1 and A2, on assertions | met |
-- Mutants MA1 to MA6, one at a time, theme SHA-256 checked before each and restored by bytes (265f724e): each DoD exit 1, its named test failing on an assertion. MA1, MA3 and MA4 also fail the status test.
-- Guard sweep: the change adds no guard. It changes literal values only; the mutants show each value class is pinned.
