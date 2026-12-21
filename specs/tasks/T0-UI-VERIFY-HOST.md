@@ -163,3 +163,28 @@ The aidlc loop owns this card. The repository owner decides on issue 656.
 `plans/schedule-notice-ui-verification.md` holds the order of the six cards and the host contract.
 
 ## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A7 | `dod_command` on base `8f0a9d26`, Gradle with `--no-build-cache` | exit 1, `[DOD-FAIL] the debug APK holds no class nz.myinspection.app.verification.UiVerificationActivity` |
+| A1, A2, A3 | `dod_command` on candidate `a41b188d` | exit 0, `[DOD-PASS] the debug APK declares and holds UiVerificationActivity, ...` |
+| A3 | Host contract of the plan | start command, `-Ready` text, report line, Back, bounded box and fixture rules stated |
+| A4 | Host flow of section Device run, candidate APK sha256 `59f0fcae82fddcb87f1ebdb50d4cbc8bf3c20f31840c1fb259b91985bb9a5d1a` from `a41b188d` | exit 0; the 10 rows below Met; video 50.5 s against the 39.3 s back-button mark |
+| A5 | Same flow, mutant `scenario.content { }`, APK sha256 `3115986c` | exit 2; `report` Not Met (`has:Last event: Host row 2=False`), the other 9 rows Met; file restored by SHA-256, then rebuilt |
+| A6 | Run facts below; `git ls-files` on the candidate | no png, mp4 or apk tracked |
+| hygiene | 11 mutants of field `hygiene` in the card worktree, one at a time, each file restored by SHA-256, Gradle with `--no-build-cache` | 11 killed, each with its own `[DOD-FAIL]` line; the unchanged files pass |
+| guards | Host flow on two loosened guards, one at a time, restored by SHA-256: g1 `BackHandler(enabled = true, ...)`, g2 the Back button without `if (scenario != null)` | g1 exit 2, `closed` Not Met; g2 exit 2, `index` and `system-back` Not Met (`no:Back=False`) |
+
+| Row (all Met) | index | visible | open | report | negative | bottom | system-back | back-button | closed | video |
+|---|---|---|---|---|---|---|---|---|---|---|
+| capture sha256 | `59a9f09188d99f7e60c2b80e4e1b3da992efe1f0690871c2c927a2e592bdf110` | `59a9f09188d99f7e60c2b80e4e1b3da992efe1f0690871c2c927a2e592bdf110` | `7ab43105620f7a2bb90b468038541a4ff2f9799ff2cb13b6b4f42f505cf62157` | `98838b32829081ac87451460d235a38163bc639808ba6dc242f14be61f987f79` | `7a6a9cd2ac28ad52e1f1be3754cfd9dde01afb0f2485c8b8b1c91f7df6acae0b` | `cae691436ad2047fbce6f3e498253f6a78d810b5af6991fe1d52b9b061a5a29d` | `39c894bfc8fe73745736f201ce3a997747547733d04ec745295db257a29354d3` | `39c894bfc8fe73745736f201ce3a997747547733d04ec745295db257a29354d3` | `9b23835c21090dfedb01c50d3d5f2e5fd966ff8b76ef5695cb5f10cea644dab2` | `de77107a0425a1e295eddaff8d565202cc845dad3a4ce35e6b5ea66d0b274e04` |
+
+Each row is Met. Equal values are equal screens: index and visible, system-back and back-button.
+Device: emulator-5580, headless Pixel_6 AVD, API 35, cold boot in 36 s (candidate) and 33 s (mutant).
+Flow: `host-flow.ps1`, sha256 `d4e1488d79ad01aed2a99d95941f2c0c926957a522b6ecc7237a03f31939b362`, the code block of section Device run.
+Captures: `%TEMP%\claude\s\153027194210\scratchpad\host656\after` and `...\mutant`, outside every worktree.
+adb server: nothing listened on 5037, 5580 or 5581 before and after each run.
+Candidate run ended adb 18000, emulator 41152, conhost 35468 and 8912, qemu-system-x86_64-headless 24920, crashpad_handler 25728, netsimd 3852; job 0 left.
+Mutant run ended adb 21556, emulator 10264, conhost 28584 and 13516, qemu-system-x86_64-headless 44192, crashpad_handler 2644, netsimd 27736; job 0 left.
+Guard runs ended adb 41656 and 36204, emulator 36512 and 14712, conhost 10780, 4132, 17620 and 41604, qemu 20552 and 44128, crashpad_handler 9308 and 41676, netsimd 44732 and 26620; job 0 left.
+A first candidate run exited 1 before any row: its capture folder did not exist. It ended adb 44208, emulator 11036, conhost 33704 and 15792, qemu 37828, crashpad_handler 38360, netsimd 31612; job 0 left.
