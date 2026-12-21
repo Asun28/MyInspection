@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **Entry pointer**: new work starts with `aidlc goal new "<request>"`, which routes it by size and kind (section AI-native SDLC (aidlc) below).
 > The trigger phrase `根据脚手架` still fires the `UserPromptSubmit` hook `route-new-work` (`.claude/hooks/route-new-work.ps1`). Its size question (`ProjectTier` in `scripts/_config.ps1`) and its funnel skills can help shape an idea.
-> Its injected text still sends cards to `task-loop` and R1-R5. Run cards through the aidlc loop instead.
+> Its injected text sends every new card, Tier S and scaffold-core included, through the aidlc loop on the `shipPath` of `aidlc.config.json`.
 
 ## 文件放置约定（强制）
 - **禁止在仓库根随意新建文件**；按用途归入对应目录（每个目录有 `README.md` 提示放什么）：
