@@ -161,6 +161,16 @@ Scratch worktree D:/k/m601d on master 130e68b2 with the prototypes of cards 1 to
 - Each restore matched the SHA-256.
 
 ## Attempt evidence
+Base 84492a68, candidate 0e7a485a (docs commit). Lane files: `_local/lanes/T0-DB-INVARIANT-SCOPE/`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1-A5 | Python step of the DoD on 0e7a485a | `[DOD-DOCS-PASS]` |
+| A6 | Gradle step of the same DoD run | `TableIdentityContractTest` tests=4 failures=0, exit 0, 13 s |
+| A7 | R3 against the diff | see R3 |
+| A8 | DoD on 84492a68 | exit 1, Gradle not run; the ten `[DOD-FAIL]` lines of section Prototype evidence, first `[DOD-FAIL] CLAUDE.md states UUIDv7 without the Table identity contract` |
+| A9 | `mutants.ps1 -Base 84492a68` on 0e7a485a | M0 exit 0 `[DOD-DOCS-PASS]`; M1-M8 exit 1, each only its named line; M9 exit 1, both lines; M10 `[DOD-DOCS-PASS]`, then A1 fails `[tenancy: no inventory row, tenancyx: no table]`, exit 1; every restore SHA-256 matched |
+| A10 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 0e7a485a | `selftest: PASS`, 5 shards exit 0, wall 1228 s; no failure, so no base comparison |
 
 ## PR summary
 
