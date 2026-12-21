@@ -213,6 +213,30 @@ Records: `_local/orch-2026-12-19/issue-663/wf/`.
 - Comparison series `wf/lp-fr.*` on 11aa181a (cards 1 and 2 only), at the same time: runs 1 and 2 passed.
 - Comparison run 3 failed at 90.2% mean CPU: `check-pending：持续 queued 未由共享 deadline 收口（exit=1, checks=2, sec=69.61）`, the 55 s whole-ship bound this card replaces.
 
+Card run on candidate 5af9a7fe, base a9d5168f. Records: `_local/lanes/T0-SELFTEST-WORKFLOW-DEADLINE/` of the main checkout.
+- The `scripts/selftest.ps1` hunks of 5af9a7fe equal those of prototype 76dba7e1. `scripts/` is the same on ce83761f and a9d5168f.
+- So the prototype mutant and harness records above apply to this candidate.
+- RED (`red.txt`): on base a9d5168f the dod_command exits 1 with `[DOD-FAIL] check-pending of T37-CIGATE/WORKFLOW-BINDING has no bound from the first check-runs call`.
+- DoD (`dod-1.txt`): exit 0 in 153 s, `[GATE-RESULT] 1 PASS 120.6s`, `[GATE-RESULT] 7 PASS 28.9s`, `[SELFTEST-ONLY-PASS] gates=1,7`, `[DOD-PASS]`.
+- Full selftest (`full-1.txt`): `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 5af9a7fe completed. Every gate passed except 17post.
+- 17post printed `deadline-slow OK (3 legs, first leg to return 38.6s, budget 40s)`, then failed `git-fetch-hang` of T37-CIGATE/DEADLINE (`exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=24.6, merge=False`).
+- The checks of 17post after that failure were skipped and are unverified in the full run.
+- Harness on 5af9a7fe (`h-wf.txt`, `h663w.ps1 -Cases wf`): `check-pending OK (14 polls, first poll to return 28.3s, budget 30s)`, `T37-CIGATE/WORKFLOW-BINDING OK`, `[H663W-PASS]`.
+- Paired `-Only 17post` runs (`pair/RESULT.md`, `pair/lp.ps1`), in scratch checkouts D:/k/wm-base (a9d5168f) and D:/k/wm-cand (5af9a7fe):
+- Base run 1 failed `git-fetch-hang` with the same diagnostics (`allSec=22.9`). Base run 2 failed TD134-CIAPIFAIL, card T0-SELFTEST-API-DEADLINE.
+- Candidate run 1 printed `deadline-slow OK (3 legs, ... 38.5s ...)` and failed `git-fetch-hang` (same diagnostics, `allSec=26.5`).
+- Candidate run 2 printed `deadline-slow OK (4 legs, ... 39.1s ...)` and failed `git-revparse-hang` (same diagnostics, `allSec=24.9`). Base did not reproduce `git-revparse-hang`.
+- Ignored difference: `allSec` (timing). Both git cases are T37-CIGATE/DEADLINE git cases, which card T0-SELFTEST-GIT-DEADLINE fixes.
+- Owner ruling (2026-12-21, option 1, this card only): `git-revparse-hang` is the same load failure as `git-fetch-hang`. The card continues without another full selftest.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | dod_command on 5af9a7fe (`dod-1.txt`) | pass: exit 0, `[SELFTEST-ONLY-PASS] gates=1,7`, `[DOD-PASS]` |
+| A2 | dod_command on base a9d5168f (`red.txt`); loaded base failures above | pass: exit 1 with the named `[DOD-FAIL]` line |
+| A3 | `full-1.txt` (deadline-slow OK); `h-wf.txt` (check-pending OK, WORKFLOW-BINDING OK) | pass |
+| A4 | prototype mutant rounds 1 and 2 (`wf/mutantsw.txt`, `wf/mutantsw2.txt`), hunks equal to 5af9a7fe | pass: every line `expected=True` |
+| A5 | `full-1.txt`, `pair/RESULT.md`, owner ruling of 2026-12-21 (option 1) | pass under the owner ruling: git-case failures only |
+
 ## PR summary
 
 ### What
@@ -232,6 +256,7 @@ Test fixture only. It writes in temporary directories.
 
 ### Tests and review
 Gates 1 and 7 in the DoD, the changed cases under load, 19 `task.ps1` mutants and 2 gh mock mutants with 2 unchanged controls, and the full local selftest before merge. R3 reviews the diff.
+The full selftest failed only git cases of T37-CIGATE/DEADLINE, which card T0-SELFTEST-GIT-DEADLINE fixes. The owner accepted this on 2026-12-21.
 
 ### Risk
 Low. check-pending takes about 15 s longer and deadline-slow about 20 s longer. A failing identity case can wait up to 120 s.
