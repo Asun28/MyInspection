@@ -142,6 +142,19 @@ Scratch worktree on 57fd45c6 with the card 1 and card 2 prototypes, Windows 11, 
 - Other tests that fail: M4 to M7 fail existing archive tests too, M8 the import key test, and M9 two other `ImportCommitterTest` tests.
 
 ## Attempt evidence
+Runs on test commit 173bc040, `--no-build-cache` added by hand, old result XML deleted first, six XML files read after. Files: `_local/lanes/T1-DB-RECEIPT-ID-WRITERS/`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 to A6 | GREEN DoD run, the six new tests | exit 0; 0 failures, 0 errors in all six XML files |
+| A7 | same run: 19, 13, 5, 16, 67 and 10 tests | all pass |
+| A8 | `mutants.txt`: M0 exit 0; M1 to M9 exit 1, each an AssertionError in its named test | M0 passes, M1 to M9 killed; each restore matched SHA-256 |
+| A9 | `red.txt`: stand-in S (M1 M2 M3 M4 M8 M9) | exit 1; six new tests fail at the key assertion |
+| A10 | diff: `assertInheritedIds` plus one test in each class; no existing test changed | reviewer |
+
+A9 first errors: `notice: <id> is not a UUIDv7`; `supplement: ... is not a UUIDv7`; `report_export_receipt: ... is not a UUIDv7`; `verified_backup_receipt: ... is not a UUIDv7`; `inspection_photo_policy.inspection_id is not the id of the one inspection` (found []); `report_import_receipt.inspection_id is not the id of the one inspection`.
+Under S three existing tests fail too, as the prototype recorded: one by M4, two `ImportCommitterTest` tests by M9.
+Guard sweep: the card adds no production guard. Each test assertion is checked by its mutant above.
 
 ## PR summary
 
