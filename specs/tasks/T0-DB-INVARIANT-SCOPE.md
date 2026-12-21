@@ -161,16 +161,41 @@ Scratch worktree D:/k/m601d on master 130e68b2 with the prototypes of cards 1 to
 - Each restore matched the SHA-256.
 
 ## Attempt evidence
-Base 84492a68, candidate 0e7a485a (docs commit). Lane files: `_local/lanes/T0-DB-INVARIANT-SCOPE/`.
+Base 84492a68. Docs candidate 21cf8776 (R3 decision 1 repair of 0e7a485a). Lane files: `_local/lanes/T0-DB-INVARIANT-SCOPE/`.
 
 | Item | Proof | Result |
 |---|---|---|
-| A1-A5 | Python step of the DoD on 0e7a485a | `[DOD-DOCS-PASS]` |
-| A6 | Gradle step of the same DoD run | `TableIdentityContractTest` tests=4 failures=0, exit 0, 13 s |
-| A7 | R3 against the diff | see R3 |
-| A8 | DoD on 84492a68 | exit 1, Gradle not run; the ten `[DOD-FAIL]` lines of section Prototype evidence, first `[DOD-FAIL] CLAUDE.md states UUIDv7 without the Table identity contract` |
-| A9 | `mutants.ps1 -Base 84492a68` on 0e7a485a | M0 exit 0 `[DOD-DOCS-PASS]`; M1-M8 exit 1, each only its named line; M9 exit 1, both lines; M10 `[DOD-DOCS-PASS]`, then A1 fails `[tenancy: no inventory row, tenancyx: no table]`, exit 1; every restore SHA-256 matched |
-| A10 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 0e7a485a | `selftest: PASS`, 5 shards exit 0, wall 1228 s; no failure, so no base comparison |
+| A1-A5 | Python step of the DoD on 21cf8776 | `[DOD-DOCS-PASS]` |
+| A6 | Gradle step of the same DoD run | `TableIdentityContractTest` tests=4 failures=0, exit 0 |
+| A7 | R3 against the diff | R3 decision 1 blocked on the writer test classes; line 56 now names them |
+| A8 | DoD on 84492a68 | exit 1; Gradle did not run; the ten lines below |
+| A9 | `mutants.ps1 -Base 84492a68` on 21cf8776 | one line per mutant below; every restore matched its SHA-256 |
+| A10 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | 0e7a485a: `selftest: PASS`, 5 shards exit 0, 1228 s. 21cf8776: `selftest: PASS`, 5 shards exit 0, 1250 s. No failure, so no base comparison |
+
+A8 RED, exit 1, Gradle not run:
+- `[DOD-FAIL] CLAUDE.md states UUIDv7 without the Table identity contract`
+- `[DOD-FAIL] the requirements state UUIDv7 keys without the Table identity contract`
+- `[DOD-FAIL] the requirements state deleted_at without the Table identity contract`
+- `[DOD-FAIL] DATABASE-DESIGN.md section 9 states schema tests without the Table identity contract`
+- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of property that production code does not have`
+- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of tenancy that production code does not have`
+- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of audio that production code does not have`
+- `[DOD-FAIL] DATABASE-DESIGN.md section 3 names a write owner of phrase_entry that production code does not have`
+- `[DOD-FAIL] the Table identity contract section does not name assertUuidV7Ids`
+- `[DOD-FAIL] the Table identity contract section does not name assertInheritedIds`
+
+A9 mutants on 21cf8776:
+- M0 exit 0: `[DOD-DOCS-PASS]`
+- M1 exit 1: `[DOD-FAIL] CLAUDE.md states UUIDv7 without the Table identity contract`
+- M2 exit 1: `[DOD-FAIL] the requirements state UUIDv7 keys without the Table identity contract`
+- M3 exit 1: `[DOD-FAIL] the requirements state deleted_at without the Table identity contract`
+- M4 exit 1: `[DOD-FAIL] DATABASE-DESIGN.md section 9 states schema tests without the Table identity contract`
+- M5 exit 1: `[DOD-FAIL] ... names a write owner of property that production code does not have`
+- M6 exit 1: `[DOD-FAIL] ... names a write owner of tenancy that production code does not have`
+- M7 exit 1: `[DOD-FAIL] ... names a write owner of audio that production code does not have`
+- M8 exit 1: `[DOD-FAIL] ... names a write owner of phrase_entry that production code does not have`
+- M9 exit 1: `[DOD-FAIL] the Table identity contract section does not name assertUuidV7Ids` and `... assertInheritedIds`
+- M10 exit 1: `[DOD-DOCS-PASS]`, then A1 fails: `expected [[]] but found [[tenancy: no inventory row, tenancyx: no table]]`
 
 ## PR summary
 
