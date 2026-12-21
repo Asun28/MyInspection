@@ -1,7 +1,7 @@
 ---
 id: T0-NEW-WORK-ENTRYPOINTS
 title: The loop guides, AGENTS.md, the card lifecycle and CLAUDE.md send new cards through the aidlc loop and R3 through aidlc review r3
-status: todo
+status: merged
 depends_on: [T0-NEW-WORK-ROUTE]
 parallelizable_with: []
 allow_paths:
@@ -139,48 +139,3 @@ After an R3 repair that changes a guide, `AGENTS.md`, `CLAUDE.md` or `specs/READ
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 5 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=8,9,10,11,16` and `[DOD-PASS]`.
-
-## Attempt evidence
-Card run on base c312c283, RED commit 01fb2c74, candidate 6998c7d9.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1, A2, A3, A4, A5 | `test_context_new_work.py -k ActiveEntryPoints` in `dod_command` | `Ran 5 tests`, `OK` |
-| A6 | `test_context*.py` and `selftest.ps1 -Only 8,9,10,11,16` in `dod_command` | `Ran 17 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=8,9,10,11,16`, `[DOD-PASS]`, exit 0 in 147 s |
-| A7 | test class on 01fb2c74, base entry points | exit 1, `Ran 5 tests`, `FAILED (failures=7)`, every test on an assertion |
-| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 6998c7d9 | exit 0 in 1170 s, 5 shards exit 0, `selftest: PASS`, no failure to compare |
-
-- RED A7, failing lines: `arc.md` `- Tier S / scaffold-core cards go through task-loop under the same shared`; `card-loop.md` `=> STOP/capability. Tier S / scaffold-core => task-loop, same admission.`
-- RED A7, failing lines: `card-loop.md` ``disputed. Ship command: `aidlc card ship <id>` (scaffold: task.ps1 -Phase``; `CLAUDE.md` `"Tier S / scaffold-core => task-loop"`.
-- RED A7, failing lines: `AGENTS.md` names no `aidlc review r3` line and still names `scripts/review.ps1`; `specs/README.md` `` `dod_command` `` row lacks `aidlc card attempt`.
-- Mutants on the candidate, copies outside the repository: M1 to M16 each fail their named test; M0 passes.
-- R3 decision 1 on fdd2c7fa blocked F1 and F2: a lifecycle SHIP line with `aidlc card ship X` passed. The lifecycle test now rejects it and checks the SHIP line.
-
-## PR summary
-
-### What
-The loop guides, `AGENTS.md`, the card lifecycle and `CLAUDE.md` send new cards through the aidlc loop and R3 through `aidlc review r3`.
-
-### Why / Intent
-Issue #599: these entry points still sent new cards to task-loop and Codex R3 to `scripts/review.ps1`.
-
-### How / Behaviour
-Each entry point names the aidlc route, the SHIP command of the `github` path or the configured R3 gate. A CI test reads `aidlc.config.json` and fails on the retired text.
-
-### System impact
-Instruction text in five files. The review gate, its reviewer and the configuration do not change.
-
-### Security
-No new input is read. The tests read tracked files and write nothing.
-
-### Tests and review
-`ActiveEntryPoints` runs in the existing CI context step. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. Three guide rules now differ from the aidlc templates, and the tests guard them.
-
-### Ownership
-Card T0-NEW-WORK-ENTRYPOINTS, issue #599.
-
-### Docs
-`AGENTS.md`, `CLAUDE.md`, `specs/README.md` and the aidlc-loop guides are the change.
