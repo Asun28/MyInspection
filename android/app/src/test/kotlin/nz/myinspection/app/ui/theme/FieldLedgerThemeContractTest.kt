@@ -89,6 +89,7 @@ class FieldLedgerThemeContractTest {
                 surface to onSurface,
                 surfaceContainerLow to onSurface,
                 surfaceContainer to onSurface,
+                surfaceContainerHigh to onSurface,
                 surfaceContainerHigh to onSurfaceVariant,
                 error to onError,
                 errorContainer to onErrorContainer,
@@ -219,7 +220,7 @@ class FieldLedgerThemeContractTest {
         assertEquals(FieldLedgerStatusColor(scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.tertiary), roles.attention)
         assertEquals(FieldLedgerStatusColor(scheme.errorContainer, scheme.onErrorContainer, scheme.error), roles.critical)
         assertEquals(
-            FieldLedgerStatusColor(scheme.surfaceContainerHigh, scheme.onSurfaceVariant, scheme.outline),
+            FieldLedgerStatusColor(scheme.surfaceContainerHigh, scheme.onSurface, scheme.outline),
             roles.notApplicable,
         )
     }

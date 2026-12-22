@@ -136,7 +136,7 @@ val fieldLedgerLightStatusColors = FieldLedgerStatusColors(
     ok = FieldLedgerStatusColor(Color(0xFFC9ECE5), Color(0xFF073B35), Color(0xFF0B5D52)),
     attention = FieldLedgerStatusColor(Color(0xFFFFDEA8), Color(0xFF352000), Color(0xFF8B5C00)),
     critical = FieldLedgerStatusColor(Color(0xFFFFDAD5), Color(0xFF410002), Color(0xFFB3261E)),
-    notApplicable = FieldLedgerStatusColor(Color(0xFFE2E8E4), Color(0xFF44504B), Color(0xFF6F7C76)),
+    notApplicable = FieldLedgerStatusColor(Color(0xFFE2E8E4), Color(0xFF17201D), Color(0xFF6F7C76)),
     privacy = FieldLedgerStatusColor(Color(0xFFEADDFF), Color(0xFF241047), Color(0xFF60458E)),
 )
 
@@ -144,7 +144,7 @@ val fieldLedgerDarkStatusColors = FieldLedgerStatusColors(
     ok = FieldLedgerStatusColor(Color(0xFF0B5D52), Color(0xFFC9ECE5), Color(0xFF94D7CA)),
     attention = FieldLedgerStatusColor(Color(0xFF5E4100), Color(0xFFFFDEA8), Color(0xFFF1BD68)),
     critical = FieldLedgerStatusColor(Color(0xFF93000A), Color(0xFFFFDAD5), Color(0xFFFFB4AB)),
-    notApplicable = FieldLedgerStatusColor(Color(0xFF26312D), Color(0xFFBEC9C3), Color(0xFF89968F)),
+    notApplicable = FieldLedgerStatusColor(Color(0xFF26312D), Color(0xFFE0E8E4), Color(0xFF89968F)),
     privacy = FieldLedgerStatusColor(Color(0xFF48306D), Color(0xFFEADDFF), Color(0xFFD1BCFF)),
 )
 
