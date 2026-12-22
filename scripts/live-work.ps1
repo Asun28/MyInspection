@@ -70,7 +70,7 @@ function Invoke-LiveWorkGitRaw([string]$Dir, [string[]]$GitArgs, [switch]$Plain)
     }
     $p.WaitForExit()
     $text = $out.Result.TrimEnd("`r", "`n")
-    return [pscustomobject]@{ Code = $p.ExitCode; Lines = @(if ($text) { $text -split "`r?`n" }) }
+    return [pscustomobject]@{ Code = $p.ExitCode; Text = $text; Lines = @(if ($text) { $text -split "`r?`n" }) }
   } finally { $p.Dispose() }
 }
 
@@ -92,6 +92,20 @@ function Get-LiveWorkNoFilterArgs([string]$Dir) {
     $script:LiveWorkNoFilterArgs[$Dir] = @('-c', 'core.fsmonitor=') + @(foreach ($n in $names) { foreach ($k in 'clean', 'smudge', 'process', 'required') { "--config-env=filter.$n.$k=LIVE_WORK_NO_FILTER" } })
   }
   return $script:LiveWorkNoFilterArgs[$Dir]
+}
+
+# The populated submodule repositories under $Dir, nested ones included: each gitlink (mode 160000) that git ls-files -z
+# --stage lists whose directory is the top of its own repository, followed by the ones inside it. A missing directory is
+# skipped, and so is an uninitialized one: it resolves to the enclosing repository, so --show-prefix prints its path.
+# A git error throws. The ls-files call reads the index, so it needs the options that keep core.fsmonitor off.
+function Get-LiveWorkSubmodules([string]$Dir) {
+  $r = Invoke-LiveWorkGitRaw $Dir @('ls-files', '-z', '--stage')
+  if ($r.Code -ne 0) { throw "[LIVE-WORK-PROBE-FAIL] git ls-files -z --stage exited $($r.Code) in $Dir" }
+  foreach ($e in @($r.Text.Split([char]0) | Where-Object { $_.StartsWith('160000 ') } | ForEach-Object { $_.Substring($_.IndexOf([char]9) + 1) })) {
+    $p = Join-Path $Dir $e
+    if (-not (Test-Path -LiteralPath $p -PathType Container) -or @(Invoke-LiveWorkGit $p @('rev-parse', '--show-prefix')).Count) { continue }
+    $p; Get-LiveWorkSubmodules $p
+  }
 }
 
 # The tip of a ref, or $null when it does not exist (rev-parse --verify --quiet exits 1); any other exit is a git error.
@@ -440,6 +454,22 @@ function Invoke-LiveWorkSelfCheck {
       try { $null = Invoke-LiveWorkGitRaw $main @('rev-parse', 'HEAD'); 'ran' } catch { "$($_.Exception.Message)" } finally { $script:LiveWorkNoFilter = $false; $script:LiveWorkDeadline = [DateTime]::MaxValue } }
     Check 'library: the time a filter-driver lookup takes counts against the deadline of its git call' { "$late".Contains('the time budget ran out before git rev-parse') }
     Check 'library: the filter-driver cache keeps two paths that differ only in case apart' { $t = $script:LiveWorkNoFilterArgs; $t['lw-Case'] = @(); try { -not $t.ContainsKey('lw-case') } finally { $t.Remove('lw-Case') } }
+    # Superproject sp holds gitlink m1, whose index holds a.txt and gitlink 'm 2', a clone of origin. The index of 'm 2'
+    # adds gitlink empty, an uninitialized directory, gitlink gone, with no directory, and file plain, where a repository
+    # that is no submodule took the file's place. Its core.fsmonitor is mark.sh.
+    $sup = Join-Path $root 'sp'; $m1 = Join-Path $sup 'm1'; $m2 = Join-Path $m1 'm 2'; & $g $root clone -q $origin $m2; New-Item -ItemType Directory (Join-Path $m2 'empty') | Out-Null; & $g $root init -q (Join-Path $m2 'plain')
+    foreach ($e in @('160000', 'empty'), @('160000', 'gone'), @('100644', 'plain')) { & $g $m2 update-index --add --cacheinfo "$($e[0]),$(@(& git -C $m2 rev-parse HEAD)[0]),$($e[1])" }
+    Set-Content (Join-Path $m1 'a.txt') 'a' -Encoding utf8; foreach ($d in $m1, $sup) { & $g $d init -q -b master; & $g $d add -A; & $g $d commit -q -m (Split-Path $d -Leaf) }
+    & $g $m2 config core.fsmonitor (Join-Path $root 'mark.sh').Replace('\', '/'); Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    # A 60 s deadline bounds the call. Inside empty, git ls-files lists that gitlink as ./, so discovery without the
+    # prefix check would never end.
+    $script:LiveWorkNoFilter = $true; $script:LiveWorkDeadline = [DateTime]::UtcNow.AddSeconds(60)
+    $sm = try { @(Get-LiveWorkSubmodules $sup) } catch { "threw: $($_.Exception.Message)" } finally { $script:LiveWorkNoFilter = $false; $script:LiveWorkDeadline = [DateTime]::MaxValue }; $smRan = Test-Path -LiteralPath $ran
+    Check 'library: submodule discovery lists each populated submodule repository, a nested one included, and runs no core.fsmonitor program' { $sm -ccontains $m1 -and $sm -ccontains $m2 -and -not $smRan }
+    Check 'library: submodule discovery skips a gitlink whose directory is uninitialized or missing' { ($sm -join '|') -ceq "$m1|$m2" }
+    $ix = Join-Path $m1 '.git/index'; $ib = [IO.File]::ReadAllBytes($ix); [IO.File]::WriteAllText($ix, 'not an index')
+    $se = try { @(Get-LiveWorkSubmodules $sup) + 'listed' } catch { $_.Exception.Message } finally { [IO.File]::WriteAllBytes($ix, $ib) }
+    Check 'library: a git error in submodule discovery throws, so no partial list is returned' { "$se".StartsWith("[LIVE-WORK-PROBE-FAIL] git ls-files -z --stage exited 128 in $m1") }
     # wtS's src/app.txt keeps its size but not its time, so git status reads the attributes file of $slowAttr and waits
     # past the hook's 10 s deadline.
     $wtS = Join-Path $root 'wtS'; & $g $main worktree add -q --detach $wtS origin/master; & $slowAttr $wtS; Set-Content (Join-Path $wtS 'src/app.txt') 'ppa' -Encoding utf8

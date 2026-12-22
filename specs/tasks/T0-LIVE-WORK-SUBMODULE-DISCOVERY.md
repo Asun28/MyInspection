@@ -126,6 +126,26 @@ Prototype of 2026-12-21 in a scratch worktree on origin/master 9178c5e0 plus the
 - DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for submodule discovery`.
 - Mutants: each of M1 to M6 exits 1, and exactly the cases the table names fail. The unchanged copy M0 passes 190 cases.
 
+Card run of 2026-12-23, base f2d04314. RED commit 8b99fcd3, GREEN commit 37ec6369. Each self-check below ran on a scratch copy of the named commit.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `live-work.ps1 -SelfCheck` on 37ec6369, submodule listing case | pass |
+| A2 | `live-work.ps1 -SelfCheck` on 37ec6369, uninitialized or missing case | pass |
+| A3 | `live-work.ps1 -SelfCheck` on 37ec6369, git error case | pass |
+| A4 | `live-work.ps1 -SelfCheck` on 37ec6369 | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 190 cases` |
+| A5 | `live-work.ps1 -SelfCheck` on 8b99fcd3 | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 190 cases failed`: A1, A2 and A3 |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 37ec6369 | exit 0 in 1768 s, `selftest: PASS` |
+
+A5 failing lines, the same with an empty `Get-LiveWorkSubmodules` added to 8b99fcd3, so the assertions fail and not only the missing command:
+- `LIVE-WORK-FAIL: library: submodule discovery lists each populated submodule repository, a nested one included, and runs no core.fsmonitor program`
+- `LIVE-WORK-FAIL: library: submodule discovery skips a gitlink whose directory is uninitialized or missing`
+- `LIVE-WORK-FAIL: library: a git error in submodule discovery throws, so no partial list is returned`
+
+Mutants on copies of 37ec6369: M1 to M6 each exit 1, and exactly the cases the table names fail.
+M7, a sixth guard: without the `160000 ` filter, the A2 case fails, because the index file `plain` of `m 2` has a repository in its place. The unchanged copy M0 passes 190 cases.
+A6 detail: no gate failed, so the run needed no base comparison. The commit after 37ec6369 changes only this card file.
+
 ## PR summary
 
 ### What
