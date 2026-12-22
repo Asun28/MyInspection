@@ -1,7 +1,7 @@
 ---
 id: T0-CONTRAST-CI-CONTRACT
 title: context/DESIGN.md states the contrast coverage that scripts/check-contrast.py measures and names each finding code it reports
-status: todo
+status: merged
 depends_on: [T1-CONTRAST-PAIR-COVERAGE]
 parallelizable_with: []
 allow_paths:
@@ -111,44 +111,3 @@ MD4 is a probe of the test only; the card does not change the checker. Each muta
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 15 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
-
-## PR summary
-### What
-`context/DESIGN.md` now describes the contrast gate that CI runs. One new test keeps its finding codes equal to those of `scripts/check-contrast.py`. Closes #602
-
-### Why / Intent
-DESIGN.md said that every rendered pair has a binding and that a new pair without one fails the build. No check sees rendered pairs. The pseudocode also missed 9 of the 13 finding codes.
-
-### How / Behaviour
-Four paragraphs state the checker, the CI step, the required pairs, token parity and the pairs outside the gate. The pseudocode names each finding code.
-
-### System impact
-Documentation and one test only. The checker, the CI workflow, the color tokens, the bindings and the Compose theme do not change.
-
-### Security
-Not applicable. The change adds no input, permission or dependency.
-
-### Tests and review
-The new test failed first and listed the nine missing codes. The 14 earlier tests pass unchanged. Four mutants each fail the new test. R3 reviews the candidate.
-
-### Risk
-Low. A new checker code without a DESIGN.md line now fails the CI context step.
-
-### Ownership
-The aidlc loop owns this card. The repository owner ruled on the rewrite on 2026-12-21.
-
-### Docs
-This card is the documentation change. No other document describes the gate.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `test_design_names_each_finding_code` | pass, 13 codes on both sides; MD1 to MD4 each fail it |
-| A2 | paragraphs 1 to 3 of CI contrast gate metadata, read against the checker | for R3 |
-| A3 | paragraph 4 and the pseudocode; `renderedForegroundBackgroundPairs` is gone | for R3 |
-| A4 | the `dod_command` | exit 0: `Ran 15 tests` OK, `test_context*.py` OK, `0 context violations`, `Checked 75 bindings, 0 contrast findings.`, `[DOD-PASS]` |
-| A5 | the `dod_command` on 91d5158f (base e81f3981 plus the test) | exit 1, `Ran 15 tests`, `failures=1`: `test_design_names_each_finding_code` lists the nine missing codes |
-| A6 | `## PR summary`, What | holds `Closes #602` |
-- Mutants ran one at a time on 3f8972e3. SHA-256 was checked before each (DESIGN.md 942f7afc, checker f00317e8) and the bytes restored after.
-- Guard sweep: without the fence, a code in prose fails the test; without the MISSING_METADATA floor, two empty code sets pass it. The unchanged test handles both.
-- GitHub closed issue 602 on 2026-12-22, when the registration commit aecba72a reached master.
