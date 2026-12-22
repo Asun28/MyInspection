@@ -190,6 +190,7 @@ Wave 3 operations, one line each; each card holds the exact signature:
 - specs/tasks/T2-CAP2-PAGE-COMPARE.md (new)
 - specs/tasks/T2-CAP2-PAGE-DRAFT.md (new)
 - specs/tasks/T2-CAP2-PAGE-DEFAULTS.md (new)
+- specs/tasks/T2-CAP2-PAGE-RUN-STATUS.md, T2-CAP2-PAGE-RUN-FLOW.md (new, issue #709)
 - context/DESIGN.md
 - specs/tasks/T2-CAP2-SCHEMA-V7.md, T2-CAP2-POLICY-STORE.md, T2-CAP2-ITEM-PHOTO-SQL.md, T2-CAP2-ITEM-PHOTO.md, T2-CAP2-RUN-ITEMS.md, T2-CAP2-RUN-SAVE.md, T2-CAP2-PHOTO-REPLACE.md (new, wave 3)
 - specs/tasks/T2-CAP2-COMPARE-EARLIER.md, T2-CAP2-COMPARE-PANES.md, T2-CAP2-DRAFT-DISCARD-SQL.md, T2-CAP2-DRAFT-DISCARD.md, T2-CAP2-DRAFT-CREATE.md, T2-CAP2-DRAFT-CLEANUP.md, T2-CAP2-DEFAULTS-STORE.md (new, wave 3)
@@ -227,6 +228,8 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T2-CAP2-PAGE-COMPARE | MUST | Compare mode: one toggle, date chips, layout choice, `compare-panes`, pairing by core, overlay rule | T2-CAP2-PAGE-PHOTO-RUN | W2a, serial | 80 (62) |
 | T2-CAP2-PAGE-DRAFT | MUST | `Past inspections` on the property hub; `Discard draft` with confirmation and Undo | T2-CAP2-PAGE-COMPARE | W2a, serial | 45 (35) |
 | T2-CAP2-PAGE-DEFAULTS | MUST | The page `DEFAULTS_SETTINGS` with seven settings in five groups and their read moments | T2-CAP2-PAGE-DRAFT | W2a, serial | 40 (31) |
+| T2-CAP2-PAGE-RUN-STATUS | MUST | `context/DESIGN.md` and section 6 (issue #709): adverse statuses on the last-shot panel, the run action in the dock, `Photo for` at setup, a 6 s Undo window | - | before the #706 cards, serial | 120 (69) |
+| T2-CAP2-PAGE-RUN-FLOW | MUST | `context/DESIGN.md` and section 6 (issue #709): `Skip` in a photo run, a run start on the room photo panel, a `144dp` minimum for compare panes | T2-CAP2-PAGE-RUN-STATUS | before the #706 cards, serial | 120 (30) |
 | T2-CAP2-SCHEMA-V7 | MUST | Schema v7: `photo.item_stable_id` and `inspection_photo_policy`, migration, snapshot `6.db` | - | W3a, frozen | 145 (116) |
 | T2-CAP2-COMPARE-EARLIER | MUST | `EarlierInspections.of`: finalized, same property, strictly before, with the relation | - | W3a | 123 (99) |
 | T2-CAP2-DEFAULTS-STORE | MUST | `CaptureDefaults`: the seven settings, their first values and a strict codec | - | W3a | 133 (107) |
