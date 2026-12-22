@@ -10,14 +10,13 @@ import nz.myinspection.core.defaults.readCaptureDefaults
 /** The stored Defaults registry (context/DESIGN.md): one preferences file that holds only the keys of CaptureDefaultsCodec. */
 class CaptureDefaultsStore(private val sharedPreferences: SharedPreferences) {
     /** The stored defaults; a setting never stored reads its first value. A key or value that does not decode reads Failed. */
-    fun read(): DefaultsRead = readCaptureDefaults { emptyMap() }
+    fun read(): DefaultsRead = readCaptureDefaults { sharedPreferences.all.mapValues { (_, value) -> value as String } }
 
     /** Replaces the stored settings with [defaults] in one synchronous commit, and returns its result. Blocking. */
     fun write(defaults: CaptureDefaults): Boolean {
         val editor = sharedPreferences.edit().clear()
         CaptureDefaultsCodec.encode(defaults).forEach { (key, value) -> editor.putString(key, value) }
-        editor.commit()
-        return true
+        return editor.commit()
     }
 
     companion object {
