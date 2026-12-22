@@ -7656,14 +7656,16 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
   }
   if (Get-DocCountIssue "selftest v16 gates, 3.16 gates, _16 gates, $en" $gateCount @gateRule) { Fail '14b: a number after an ASCII letter, dot or underscore was read as a gate count.' }
   # Each separator ends a block, so the clause around it fails. The first is the case of R3 decision 1.
-  $clause14 = '[SHIP-MANUAL-RESUME]', 'fresh R3', $ci
-  foreach ($gap in " | note`n--- | ---`n", " | note`n:--- | ---:`n", " | note`n|:---|---:|`n", "`n| ", "`n===`n", "`n---`n", "`n***`n", "`n```````n", "`n~~~`n", "`n#`n", "`n+`n", "`n> ") {
+  $h = '[SHIP-MANUAL-RESUME]'; $t = "fresh R3 $ci"; $clause14 = $h, 'fresh R3', $ci
+  foreach ($gap in " | note`n--- | ---`n", " | note`n:--- | ---:`n", " | note`n|:---|---:|`n", "`n| ", "`n===`n", "`n---`n", "`n***`n", "`n```````n", "`n~~~`n", "`n#`n", "`n+`n", "`n> ", "`n<div>`n", "`n<!-- x -->`n") {
     if (Test-DocClause "[SHIP-MANUAL-RESUME]${gap}fresh R3 | $ci" $clause14) { Fail "14b: a clause split by '$($gap.Replace("`n", '\n'))' passed as one block." }
   }
-  foreach ($split in "> [SHIP-MANUAL-RESUME]`n>`n> fresh R3 $ci", "a | b`n- | -`n[SHIP-MANUAL-RESUME] | c`nfresh R3 | $ci", "[SHIP-MANUAL-RESUME]`nfresh R3 | $ci`n--- | ---") {
+  foreach ($split in "> [SHIP-MANUAL-RESUME]`n>`n> fresh R3 $ci", "a | b`n- | -`n[SHIP-MANUAL-RESUME] | c`nfresh R3 | $ci", "[SHIP-MANUAL-RESUME]`nfresh R3 | $ci`n--- | ---",
+    "> $h`n>> $t", "- > $h`n  >> $t", ">> $h`n2. $t", "    $h`n    $t", "- # $h`n  $t", "$h | n`n--- | ---`n$t", "${h}: http://x`n$t", "1. $h`n    ~~~`n$t", "1. $h`n    ===`n$t") {
     if (Test-DocClause $split $clause14) { Fail "14b: a clause split across blocks passed: $($split.Replace("`n", '\n'))" }
   }
-  foreach ($whole in "- [SHIP-MANUAL-RESUME] a|b`n  fresh R3 $ci", "a | b`n--- | ---`n# c`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci", "> [SHIP-MANUAL-RESUME]`n> fresh`n> R3 $ci", "a`n---`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci") {
+  foreach ($whole in "- [SHIP-MANUAL-RESUME] a|b`n  fresh R3 $ci", "a | b`n--- | ---`n# c`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci", "> [SHIP-MANUAL-RESUME]`n> fresh`n> R3 $ci", "a`n---`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci",
+    "- > $h`n  > fresh`n  > R3 $ci", "| $h | $t |`n|---|---|", "$h`n$t`n`n# c") {
     if (-not (Test-DocClause $whole $clause14)) { Fail "14b: a wrapped clause in one block failed: $($whole.Replace("`n", '\n'))" }
   }
   if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b fixtures: $($cases14.Count) cases OK" -ForegroundColor Green }
