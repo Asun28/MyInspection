@@ -6,9 +6,10 @@
   progress.md and .secrets/ are ignored and in no repository); an ignored directory counts once and is not dated. It
   asks and never denies, so a session discarding its own work confirms once.
   Git runs only for a command that matches, every git call passes --no-optional-locks, and core.fsmonitor and every
-  filter driver the repository configures are off for them, so none of those programs runs. A filter driver that
-  only a submodule's own configuration defines still runs in the child git status of that submodule. A file whose
-  time changed, and that only its clean filter turns into the committed content, counts as uncommitted.
+  filter driver the repository configures are off for them, so none of those programs runs. For git status, the
+  filter drivers of each populated submodule, nested ones included, are off too. A change in a submodule still
+  counts as uncommitted. A file whose time changed, and that only its clean filter turns into the committed content,
+  counts as uncommitted.
   Every git call sets GIT_NO_LAZY_FETCH=1, so git fetches no object that a partial clone lacks. A git status that
   needs one fails, so its command is left unasked even when that worktree holds work.
   Any other command, a target with no uncommitted changes (for clean -x or -X, no ignored files either) or unreadable

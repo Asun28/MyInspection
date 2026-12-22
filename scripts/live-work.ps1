@@ -3,8 +3,9 @@
 .SYNOPSIS
   Read-only report of the work other sessions hold (T0-LIVE-WORK-GUARD, L218): worktrees with uncommitted or unmerged
   changes, branches named after a card, and handoff files. Its own git commands write, fetch and push nothing. Each
-  one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. Git can
-  still run a filter driver that only a submodule's own configuration defines. Each git call sets GIT_NO_LAZY_FETCH=1,
+  one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. For git
+  status, the filter drivers of each populated submodule, nested ones included, are off too. A change in a submodule
+  still counts as uncommitted. Each git call sets GIT_NO_LAZY_FETCH=1,
   so git fetches no object that a partial clone lacks, and a call that needs one fails. A file whose time changed, and
   that only its clean filter turns into the committed content, counts as uncommitted. Its git log call passes
   --no-show-signature, so log.showSignature runs no gpg.program.
@@ -136,9 +137,11 @@ function Get-LiveWorkTrees([string]$Dir) {
 
 function Get-LiveWorkMissingReason($Tree) { return "registered worktree $($Tree.Path) has no directory, so what it holds is unknown; git worktree prune drops the entry once it is gone for good" }
 
-# Uncommitted paths of one worktree, untracked files included.
+# Uncommitted paths of one worktree, untracked files included. git status starts a child git status in each populated
+# submodule, which inherits its options, so git status also gets the filter-driver options of each submodule repository.
 function Get-LiveWorkUncommitted([string]$Path) {
-  return @(Invoke-LiveWorkGit $Path @('status', '--porcelain=v1', '--untracked-files=all') | Where-Object { $_.Length -gt 3 } | ForEach-Object {
+  $sub = @(@(if ($script:LiveWorkNoFilter) { foreach ($s in @(Get-LiveWorkSubmodules $Path)) { Get-LiveWorkNoFilterArgs $s } }) -clike '--config-env=*' | Select-Object -Unique)
+  return @(Invoke-LiveWorkGit $Path ($sub + @('status', '--porcelain=v1', '--untracked-files=all')) | Where-Object { $_.Length -gt 3 } | ForEach-Object {
       $p = $_.Substring(3); if ($p -match ' -> (.+)$') { $p = $Matches[1] }; $p.Trim('"') })
 }
 
