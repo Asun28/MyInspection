@@ -34,7 +34,36 @@ $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $opt = @{ Entry = $AidlcEntry; Base = $Base; Repo = $RepoPath; Self = [bool]$SelfCheck; Case = $Case }   # the census binds the same names
 . (Join-Path $PSScriptRoot 'card-census.ps1') -AsLibrary   # Get-CensusValidation, Get-CensusCards, Get-FrontMatter, Get-Scalar
 function Invoke-CardRatchet([string]$Entry, [string]$Repo, [string]$BaseRef) {
-  throw '[RATCHET-FAIL] not implemented'
+  $b = "$(& git -C $Repo merge-base $BaseRef HEAD 2>$null)"; if ($LASTEXITCODE -or -not $b) { throw "[RATCHET-FAIL] -Base $BaseRef and HEAD have no merge base" }
+  $hd = "$(& git -C $Repo rev-parse HEAD)"; $cfg = @(foreach ($c in $b, $hd) { (& git -C $Repo show "${c}:aidlc.config.json" 2>$null) -join "`n" })
+  $j = @($cfg | ForEach-Object { $_ | ConvertFrom-Json -AsHashtable })
+  $keys = @('cardsDir', 'archiveDir', 'plansDir', 'codePaths', 'tierPaths' | Where-Object { (ConvertTo-Json -InputObject $j[0][$_] -Compress -Depth 9) -cne (ConvertTo-Json -InputObject $j[1][$_] -Compress -Depth 9) })
+  if ($keys) { throw "[RATCHET-FAIL] the candidate changes $($keys -join ', ') in aidlc.config.json" }
+  $paths = @(& git -C $Repo -c core.quotepath=false diff --name-only --no-renames $b $hd -- specs/tasks specs/archive/tasks | Where-Object { $_ -match '^specs/(archive/)?tasks/[^/_][^/]*\.md$' })
+  $t = Join-Path ([IO.Path]::GetTempPath()) "card-ratchet-$PID"; $tasks = Join-Path $t 'specs/tasks'; $act = @(); $rawIds = @(); $raw = @()
+  $owner = { param($l) if ($l -match '^(.+?)(?:\.md)?: ') { $Matches[1] } }
+  $side = { param($Sha, $Label) Remove-Item -LiteralPath (Join-Path $t 'specs') -Recurse -Force -ErrorAction SilentlyContinue; $z = Join-Path $t 'side.zip'
+    & git -C $Repo archive --format=zip -o $z $Sha specs/tasks specs/archive/tasks 2>$null; if ($LASTEXITCODE) { throw "[RATCHET-FAIL] git archive of the $Label failed" }
+    Expand-Archive -LiteralPath $z -DestinationPath $t -Force; $v = Get-CensusValidation $Entry $t; @(@($v['blocking']) + @($v['errors']) | ForEach-Object { "$_" }) }
+  $rawRun = { if (-not $raw) { return }   # raw reading: into specs/tasks, status merged reads as todo, no superseded_by line
+    foreach ($p in $raw) { $n = [IO.Path]::GetFileNameWithoutExtension($p)
+      $src = @((Join-Path $t $p), (Join-Path $tasks "$n.md"), (Join-Path $t "specs/archive/tasks/$n.md") | Where-Object { Test-Path -LiteralPath $_ })
+      if ($src) { $x = Get-Content -Raw -LiteralPath $src[0]; $fm = [regex]::Match($x, '(?s)\A\uFEFF?---\r?\n.*?\r?\n---[ \t]*(?:\r?\n|\z)').Value; Remove-Item -LiteralPath $src[0]
+        Set-Content -NoNewline -LiteralPath (Join-Path $tasks "$n.md") -Value (($fm -replace '(?m)^(status[ \t]*:[ \t]*)merged\b', '${1}todo' -replace '(?m)^superseded_by[ \t]*:.*\r?\n', '') + $x.Substring($fm.Length)) } }
+    $v = Get-CensusValidation $Entry $t; @(@($v['blocking']) + @($v['errors']) | ForEach-Object { "$_" } | Where-Object { (& $owner $_) -cin $rawIds }) }
+  try {
+    $null = New-Item -ItemType Directory -Force $t; & git init -q $t; Set-Content -LiteralPath (Join-Path $t 'aidlc.config.json') -Value $cfg[0]
+    $lc = @(& $side $hd 'candidate'); $live = @(Get-CensusCards $tasks | Where-Object { $_.Status -ne 'merged' -and -not $_.By } | ForEach-Object { $_.Id })
+    foreach ($p in $paths) { $n = [IO.Path]::GetFileNameWithoutExtension($p); $f = Join-Path $t $p
+      $ids = @($n) + @($(if (Test-Path -LiteralPath $f) { Get-UncommentedValue (Get-Scalar "$(Get-FrontMatter (Get-Content -Raw -LiteralPath $f))" 'id') }) | Where-Object { $_ })
+      if ($n -cin $live) { $act += $ids } elseif (Test-Path -LiteralPath $f) { $raw += $p; $rawIds += $ids } }
+    $rc = @(& $rawRun); $lb = [Collections.Generic.List[string]]::new([string[]]@(& $side $b 'base')); $rb = [Collections.Generic.List[string]]::new([string[]]@(& $rawRun))
+  } finally { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
+  $out = @(foreach ($l in $lc) { if ((& $owner $l) -cin $act) { "[RATCHET-CHANGED] $l" } elseif ($lb.Remove($l)) { "[RATCHET-HISTORICAL] $l" } else { "[RATCHET-NEW] $l" } }) +
+    @($rc | Where-Object { -not $rb.Remove($_) } | ForEach-Object { "[RATCHET-RAW] $_" })
+  "[RATCHET-BASE] base=$b head=$hd entry=$Entry version=$((& node $Entry --version 2>$null) -join ' ')"; $out
+  $n = @($out | Where-Object { $_ -notlike '[[]RATCHET-HISTORICAL]*' }).Count
+  "[RATCHET-$(if ($n) { 'BLOCK' } else { 'PASS' })] changed=$($paths.Count) lines=$($lc.Count) historical=$($out.Count - $n) blocking=$n"
 }
 if (-not $opt.Self) {
   try { $o = @(Invoke-CardRatchet $opt.Entry (Resolve-Path -LiteralPath $opt.Repo).Path $opt.Base); $o; exit $(if ($o[-1] -like '[[]RATCHET-BLOCK]*') { 1 } else { 0 }) }
