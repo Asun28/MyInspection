@@ -17252,6 +17252,8 @@ exit $LASTEXITCODE
         # Max bounds the seconds from the check-runs call to the end of ship. Fixture and ship startup before
         # the CI gate count only against the 300 s outer watchdog (issue #663: load stretches startup).
         $apiSettle = @()
+        # The process that entered the check-runs mock, if it still runs. A start time after the entry means a reused PID.
+        $apiHangProc = { param($root) $e = @("$(Get-Content (Join-Path $root 'ci-api-entered') -Raw -ErrorAction SilentlyContinue)".Trim() -split '\|'); if ($e.Count -eq 2 -and $e[1] -match '^\d+$') { try { Get-Process -Id ([int]$e[1]) -ErrorAction Stop | Where-Object { $_.StartTime.ToUniversalTime() -le [DateTimeOffset]::Parse($e[0]).UtcDateTime } } catch { $null } } }
         foreach ($aCase in @(
             @{ Tag = 'malformed'; Mode = 'apifail'; Timeout = '30'; Max = 30 }
             @{ Tag = 'hang'; Mode = 'apihang'; Timeout = '30'; Max = 39 })) {
@@ -17287,15 +17289,21 @@ exit $LASTEXITCODE
                 elseif ($aCase.Mode -ceq 'apifail' -and "$($rA.Out)" -cnotmatch '\[CI-GATE-API\] checks: check_runs p1/0:') { Fail "TD134-CIAPIFAIL/malformed: rejection lost its endpoint/page API reason. tail=$($rA.Out.Substring([Math]::Max(0,$rA.Out.Length-700)))" }
                 elseif ($aCase.Mode -ceq 'apihang') {
                   $hangDone = Join-Path $fxA.Root 'ci-api-hang-completed'
-                  $hangLive = [bool]($entry.Count -eq 2 -and $entry[1] -match '^\d+$' -and (Get-Process -Id ([int]$entry[1]) -ErrorAction SilentlyContinue))
-                  if ($hangLive) { Stop-Process -Id ([int]$entry[1]) -Force -ErrorAction SilentlyContinue }
+                  $hangLive = [bool](& $apiHangProc $fxA.Root)
                   if ("$($rA.Out)" -cnotmatch '\[CI-GATE-TIMEOUT\] checks:') { Fail "TD134-CIAPIFAIL/hang: rejection was not the shared check deadline. tail=$($rA.Out.Substring([Math]::Max(0,$rA.Out.Length-700)))" }
                   elseif ((Test-Path $hangDone) -or $hangLive) { Fail "TD134-CIAPIFAIL/hang: $($aCase.Timeout)s deadline did not stop the real hanging endpoint (completed=$(Test-Path $hangDone), alive=$hangLive, elapsed=$([Math]::Round($entrySec,2))s)." }
                 }
               }
             }
           }
-          finally { $env:GH_MOCK_CI_MODE = ''; $env:SCAFFOLD_CI_TIMEOUT_SEC = ''; if ($fxA -and $fxA.Root) { Remove-Item -Recurse -Force $fxA.Root -ErrorAction SilentlyContinue } }
+          finally {
+            $env:GH_MOCK_CI_MODE = ''; $env:SCAFFOLD_CI_TIMEOUT_SEC = ''
+            if ($fxA -and $fxA.Root) {
+              # Stop the hanging process on every path, an early failure and the watchdog included, before the fixture goes.
+              if ($aCase.Mode -ceq 'apihang') { & $apiHangProc $fxA.Root | Stop-Process -Force -ErrorAction SilentlyContinue }
+              Remove-Item -Recurse -Force $fxA.Root -ErrorAction SilentlyContinue
+            }
+          }
         }
         if (-not $fail) { Write-Host "  TD134-CIAPIFAIL malformed API fails immediately with endpoint/page reason; real hanging API obeys 30s shared deadline and is killed; both consumed and never merge OK (check-runs call to end of ship: $($apiSettle -join ', '))" -ForegroundColor Green }
       }
