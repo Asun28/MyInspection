@@ -1,7 +1,7 @@
 ---
 id: T1-CARD-VALIDATOR-CENSUS
 title: A read-only card census gives each task card one class and counts the cards that aidlc and check-cards block in each class
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -159,58 +159,3 @@ After an R3 repair that changes `scripts/card-census.ps1`, run the full selftest
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[CENSUS-SELF-CHECK-PASS] 32 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-20 in a scratch worktree on origin/master c949b600, Windows 11, PowerShell 7.6, AIDLC 0.2.0.
-The census runs read an empty AIDLC_STATE_DIR, so the drafter ran no orch command on the real state. No goal was open then.
-- RED, self-check part with one stub function: exit 1, `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed`.
-- GREEN: exit 0, `[CENSUS-SELF-CHECK-PASS] 24 cases`. PSScriptAnalyzer reports no error or warning for the file.
-- Census: exit 0. Classes: merged 200 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 0, dependency-blocked 22 (20), ready 14 (8; 15 with this card), archived 227 (0).
-- check-cards blocks none. `[CENSUS-PASS] cards=491 aidlc=70 check-cards=0`, and 492 cards with this card. A direct `cards validate --worktree` run blocks 70 distinct ids.
-- DoD: exit 0, with `[CENSUS-SELF-CHECK-PASS] 24 cases`, `[CENSUS-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-- Mutants M1 to M33 and P1 to P4 are killed by their named cases. The unchanged text (M0) passes 24 cases.
-
-Lane run of 2026-12-21, repaired on 2026-12-22 after R3 decisions 1 and 2: master 8699fda0 merged, AIDLC 0394151c (0.2.0). Hygiene: M0 passes 32 cases; M1 to M39 and P1 to P4 are each killed by their named cases; the file is restored byte for byte. The goal-object and holds-shape answers hold one well-formed member, not an array, so the member check cannot hide M10 and M31.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `-SelfCheck`, census case | passes; DoD run: `[CENSUS-SELF-CHECK-PASS] 32 cases` |
-| A2 | `-SelfCheck`, four entry and validate cases | pass |
-| A3 | `-SelfCheck`, nine `aidlc JSON` cases | pass |
-| A4 | `-SelfCheck`, two finding and two check-cards cases | pass |
-| A5 | `-SelfCheck`, 13 ownership cases | pass |
-| A6 | `-SelfCheck`, library case | passes |
-| A7 | census of the card worktree | exit 0; merged 221 (aidlc 22), superseded 8 (4), prose-retired 20 (16), owned 15 (8), dependency-blocked 31 (19), ready 3 (1), archived 227 (0); `[CENSUS-PASS] cards=525 aidlc=70 check-cards=0`. Direct `cards validate --worktree`: exit 1, 165 findings, the same 70 ids |
-| A8 | `selftest.ps1 -Only 1,7` in the DoD | `[SELFTEST-ONLY-PASS] gates=1,7`; no PSScriptAnalyzer error or warning names card-census.ps1 |
-| A9 | `-SelfCheck` on RED commit 49b1e6f0 (one stub `Invoke-CardCensus`) | exit 1; each case `[CENSUS-SELF-CHECK-FAIL] <case> (exit 2)` with `[CENSUS-FAIL] not built` (library: `False`); `[CENSUS-SELF-CHECK-FAIL] 24 of 24 cases failed`. Repair RED 2d0a1755: goal-member and holds-member exit 0 with `[CENSUS-PASS]`; `2 of 26 cases failed`. Repair RED 764c2e4a: goal-card-number, goal-card-null and goal-card-object exit 0; `3 of 32 cases failed`. The other three goal field cases already fail closed there |
-| A10 | help `.DESCRIPTION` of the script | states R6; reviewer verifies |
-| A11 | `selftest.ps1 -Parallel` in the card worktree on 335b7de3 (the script of the candidate; later commits change only this card) | exit 0, 1865 s, `[SELFTEST-PARALLEL] 5` shards exit 0 over all 17 gates, `selftest: PASS`; no failure, so no base comparison |
-
-## PR summary
-
-### What
-A new read-only script, `scripts/card-census.ps1`, gives each task card one class and counts the cards each validator blocks.
-
-### Why / Intent
-Issue #603: CI passes check-cards while aidlc blocks 70 card ids. The census shows where those blocks fall.
-
-### How / Behaviour
-An aidlc adapter that fails closed, the front matter of each card, and the error lines of check-cards. A self-check uses a stub aidlc.
-
-### System impact
-One new script. No CI step, card or validator changes.
-
-### Security
-The census reads files and runs aidlc, node and check-cards. It writes only its self-check fixture in the temporary folder.
-
-### Tests and review
-32 self-check cases, gates 1 and 7, and the full local selftest before merge. R3 reviews the diff.
-
-### Risk
-Low. The script is new and nothing calls it yet.
-
-### Ownership
-Card T1-CARD-VALIDATOR-CENSUS, issue #603, card 1 of 3.
-
-### Docs
-The script's help. T1-CARD-VALIDATION-CI adds the command to specs/README.md.
