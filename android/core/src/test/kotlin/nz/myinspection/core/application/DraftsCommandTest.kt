@@ -51,17 +51,17 @@ class DraftsCommandTest {
 
     @Test fun `a start runs through the one DraftDiscard of the assembly and ends the Undo window of its property`() {
         val property = DbTestFixtures.insertProperty(db, uuid)
-        val token = assembly.draftDiscard.discard(assertIs<DraftStart.Started>(start(property)).inspectionId)!!
+        val held = assembly.draftDiscard // read once: a new instance for each access would leave this window open
+        val token = held.discard(assertIs<DraftStart.Started>(start(property)).inspectionId)!!
         val second = assertIs<DraftStart.Started>(start(property)).inspectionId
         // With the second draft gone, the SQL guard of restore no longer refuses, so only the ended window does.
         driver.execute(null, "UPDATE inspection SET deleted_at = $NOW WHERE id = '$second'", 0)
-        assertEquals(RestoreResult.WINDOW_ENDED, assembly.draftDiscard.restore(token))
+        assertEquals(RestoreResult.WINDOW_ENDED, held.restore(token))
     }
 
     @Test fun `a retired assembly starts no draft`() {
-        val property = DbTestFixtures.insertProperty(db, uuid)
         assembly.retire()
-        assertEquals(DraftStart.Unavailable, start(property))
+        assertEquals(DraftStart.Unavailable, start(DbTestFixtures.insertProperty(db, uuid)))
         assertEquals(0L, inspectionRows())
     }
 
