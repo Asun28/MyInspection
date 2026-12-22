@@ -16976,7 +16976,7 @@ if ($arm -and (Test-Path $arm)) {
         (($mode -ceq 'git-revparse-hang') -and ($leg -ceq 'git-revparse'))) {
       Remove-Item $arm -Force
       Set-Content (Join-Path $env:GH_MOCK_ROOT 'git-hang-started') "$mode|$PID|$([DateTimeOffset]::UtcNow.ToString('o'))|$joined"
-      Start-Sleep -Seconds 25
+      Start-Sleep -Seconds 180   # outlasts the 90 s shared deadline of the git cases below
       Set-Content (Join-Path $env:GH_MOCK_ROOT 'git-hang-completed') yes
       exit 0
     }
@@ -17025,16 +17025,20 @@ exit $LASTEXITCODE
               Set-Content (Join-Path $fxg.Wt 'README.md') 'GREENMX git deadline' -Encoding utf8
               $env:GH_MOCK_REAL_GIT = (Get-Command git -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
               Set-Content (Join-Path $fxg.Shim 'git.ps1') $rmGitShim -Encoding utf8
+              # Issue #663: a loaded run took up to 39 s from the first PR read to the rev-parse hang, 12 s of it
+              # the delay. A fresh timeout per git call would add the delay, so the bounds below tell them apart.
+              $gitBudget = 90; $gitDelaySec = 12; $gitSettle = @()
               foreach ($mode in @('git-fetch-hang','git-revparse-hang')) {
                 if ($dlProblem) { break }
-                $r = & $ciShip $fxg $mode @('-NoAutoMerge') '25' '' '12000'
+                $r = & $ciShip $fxg $mode @('-NoAutoMerge') "$gitBudget" '' "$($gitDelaySec * 1000)"
                 $started = "$(Get-Content (Join-Path $fxg.Root 'git-hang-started') -Raw -ErrorAction SilentlyContinue)"
                 $completed = Test-Path (Join-Path $fxg.Root 'git-hang-completed')
                 $sp = $started.Trim() -split '\|',4; $gp = if ($sp.Count -ge 3 -and $sp[1] -match '^\d+$') { Get-Process -Id ([int]$sp[1]) -ErrorAction SilentlyContinue } else { $null }
                 $hangSec = if ($sp.Count -ge 3) { ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse($sp[2])).TotalSeconds } else { 999 }
                 $pre = "$(Get-Content (Join-Path $fxg.Root 'deadline-pre-git') -Raw -ErrorAction SilentlyContinue)".Trim()
                 $allSec = if($pre){([DateTimeOffset]::UtcNow-[DateTimeOffset]::Parse($pre)).TotalSeconds}else{999}
-                if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $sp[0] -cne $mode -or $completed -or $gp -or $hangSec -ge 14 -or $allSec -ge 27.5 -or $r.MA) {
+                $gitSettle += "$mode hang $([Math]::Round($hangSec,1))s, all $([Math]::Round($allSec,1))s"
+                if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $sp[0] -cne $mode -or $completed -or $gp -or $hangSec -ge ($gitBudget - $gitDelaySec + 1) -or $allSec -ge ($gitBudget + 2.5) -or $r.MA) {
                   if ($gp) { Stop-Process -Id $gp.Id -Force -ErrorAction SilentlyContinue }
                   $tag = [regex]::Match($r.O,'\[CI-GATE-[A-Z-]+\]').Value
                   $dlProblem = "$mode 未被统一 deadline 收口（exit=$($r.X), tag=$tag, started=$started, completed=$completed, alive=$([bool]$gp), hangSec=$([Math]::Round($hangSec,1)), allSec=$([Math]::Round($allSec,1)), merge=$($r.MA)）"
@@ -17045,7 +17049,7 @@ exit $LASTEXITCODE
         }
         if ($dlRoot) { Remove-Item -Recurse -Force $dlRoot -ErrorAction SilentlyContinue }
         if ($dlProblem) { Fail "T37-CIGATE/DEADLINE: $dlProblem" }
-        else { Write-Host '  T37-CIGATE/DEADLINE OK' -ForegroundColor Green }
+        else { Write-Host "  T37-CIGATE/DEADLINE OK ($($gitSettle -join '; '), budget ${gitBudget}s)" -ForegroundColor Green }
       }
 
       if (-not $fail) {
