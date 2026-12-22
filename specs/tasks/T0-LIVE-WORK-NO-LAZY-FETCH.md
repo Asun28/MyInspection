@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-NO-LAZY-FETCH
 title: The live-work probe and the dirty-worktree hook make git fetch no object that a partial clone lacks
-status: todo
+status: merged
 depends_on: [T0-LIVE-WORK-CARD-FALLBACK]
 parallelizable_with: []
 allow_paths:
@@ -119,59 +119,3 @@ After an R3 repair that changes `scripts/live-work.ps1` or the hook, run the ful
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-20 in a scratch worktree on origin/master 2c7b3571 plus the T0-LIVE-WORK-CARD-FALLBACK prototype, Windows 11, git 2.56.1, PowerShell 7.6.
-- RED, self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 187 cases failed`. Only the A1, A2 and A4 cases fail.
-- The A3 case passes on base too: there the base tree lists no card, so git needs no missing object.
-- A diagnostic fixture of the same shape showed the cause. The base probe and hook wrote the fetch marker in the A1, A2 and A4 runs.
-- GREEN: exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 187 cases`.
-- DoD: exit 0 in 991 s, `[LIVE-WORK-SELF-CHECK-PASS] 187 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-- DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for the summary and a partial clone`.
-- Mutants M1 and M2: each exits 1, and only the A1, A2 and A4 cases fail. The unchanged copy passes 187 cases.
-
-Card run of 2026-12-22. RED commit 25c25b54, GREEN commit 8d60fd9d, base sync merge 4b866419 of origin/master 5ec6c51d.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `live-work.ps1 -SelfCheck`, summary partial-clone case | pass in the DoD |
-| A2 | `live-work.ps1 -SelfCheck`, overlap blob case | pass in the DoD |
-| A3 | `live-work.ps1 -SelfCheck`, overlap -RepoPath case | pass in the DoD |
-| A4 | `live-work.ps1 -SelfCheck`, hook partial-clone case | pass in the DoD |
-| A5 | the `dod_command` | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 187 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10`, `[DOD-PASS]` |
-| A6 | `live-work.ps1 -SelfCheck` on 25c25b54 | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 187 cases failed`: A1, A2 and A4 |
-| A7 | diff of the `.SYNOPSIS` and the hook header | reviewer-verified in R3 |
-| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 4b866419, 08:45Z to 09:58Z | exit 0 in 4362 s, `selftest: PASS` |
-
-A8 detail: all 5 shards exit 0, and each gate prints `[GATE-RESULT] <gate> PASS`.
-The 17post shard prints `T37-CIGATE/DEADLINE OK (git-fetch-hang hang 61.7s, all 90.6s; git-revparse-hang hang 52.6s, all 88.6s, deadline 90s)`.
-No gate failed, so the run needed no base comparison. The commit after 4b866419 changes only this card file.
-
-## PR summary
-
-### What
-The live-work probe and the dirty-worktree hook no longer make git fetch an object that a partial clone lacks.
-
-### Why / Intent
-Issue #572: git fetched a missing object from the promisor remote when a probe or hook git call needed it.
-
-### How / Behaviour
-Every git call sets `GIT_NO_LAZY_FETCH=1`. A call that needs a missing object fails, as other git errors do.
-
-### System impact
-`scripts/live-work.ps1` and the hook's header. In a partial clone, a worktree can now be `[LIVE-WORK-UNKNOWN]` or go unasked.
-
-### Security
-The probe and the hook disable the automatic fetch of missing objects by git.
-
-### Tests and review
-Four new self-check cases with local partial clones. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. One environment variable on each git call.
-
-### Ownership
-Card T0-LIVE-WORK-NO-LAZY-FETCH, issue #572.
-
-### Docs
-The probe's `.SYNOPSIS` and the hook's header state the change.
