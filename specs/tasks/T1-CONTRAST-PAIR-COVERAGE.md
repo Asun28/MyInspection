@@ -185,3 +185,42 @@ Accept only a failure that base reproduces at the same check with matching diagn
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 14 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
+
+## PR summary
+### What
+`scripts/check-contrast.py` now requires one binding for each declared color pair. Two new tests cover it.
+
+### Why / Intent
+GitHub issue 602. A component row or a Compose status color could name a pair without a binding, and CI stayed green.
+
+### How / Behaviour
+Each foreground color field of a DESIGN.md component needs a binding on its ground, in both themes. Each Compose status color needs a binding of its content on its container. A missing pair gives MISSING_METADATA. Two bindings of one pair give DUPLICATE_BINDING. A components line in another form gives PAIR_UNEXPANDED.
+
+### System impact
+The tracked DESIGN.md and theme give 0 findings. Earlier finding lines, the summary line and exit codes keep their form.
+
+### Security
+Not applicable. The checker reads two local files and uses the Python standard library only.
+
+### Tests and review
+Two new tests; the 12 earlier tests pass unchanged. Twenty-five mutants each fail a named test. R3 reviews the candidate.
+
+### Risk
+Low. A components line that the checker cannot read gives a finding, and a missing components block stops the checker.
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 602.
+
+### Docs
+None. T0-CONTRAST-CI-CONTRACT describes this coverage in context/DESIGN.md.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 to A5 | `test_declared_pair_needs_one_binding` | pass; MC1 to MC3, MC5, MC11 to MC13, MC20 and MC25 fail it |
+| A6, A7 | `test_component_color_it_cannot_expand` | pass; MC6 to MC10, MC15, MC17 to MC19 and MC21 to MC24 fail it |
+| A8 | DoD: `Ran 14 tests` OK, `test_context*.py` `Ran 31 tests` OK, `0 context violations`, `Checked 75 bindings, 0 contrast findings.`, `[DOD-PASS]`; MC4, MC14 and MC16 fail `test_design_metadata_passes` | pass |
+| A9 | RED on b97fbed9 + tests (bfbda33a): DoD exit 1, `Ran 14 tests`, only the two new tests failed, each on `(0, []) != (1, [...])` | met |
+| A10 | full selftest: pending | pending |
+- Mutants MC1 to MC25, one at a time on 58adcd17, checker SHA-256 1ffb36d3 checked before each and restored by bytes: each killed with an assertion; unchanged tree OK.
+- Guard sweep: each guard the change adds has a mutant above; none survived.
