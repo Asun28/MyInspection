@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-SUBMODULE-DISCOVERY
 title: The live-work probe lists the populated submodule repositories under a directory, nested ones included
-status: todo
+status: merged
 depends_on: [T0-LIVE-WORK-NO-LAZY-FETCH]
 parallelizable_with: []
 allow_paths:
@@ -117,60 +117,3 @@ After an R3 repair that changes `scripts/live-work.ps1`, run the full selftest a
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in a scratch worktree on origin/master 9178c5e0 plus the prototypes of T0-LIVE-WORK-CARD-FALLBACK and T0-LIVE-WORK-NO-LAZY-FETCH. Windows 11, git 2.56.1, PowerShell 7.6.
-- RED, self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 190 cases failed`. Only the A1, A2 and A3 cases fail: `Get-LiveWorkSubmodules` does not exist there.
-- GREEN: exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 190 cases`.
-- DoD: exit 0 in 844 s, `[LIVE-WORK-SELF-CHECK-PASS] 190 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-- DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for submodule discovery`.
-- Mutants: each of M1 to M6 exits 1, and exactly the cases the table names fail. The unchanged copy M0 passes 190 cases.
-
-Card run of 2026-12-23, base f2d04314. RED commit 8b99fcd3, GREEN commit 37ec6369. Each self-check below ran on a scratch copy of the named commit.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `live-work.ps1 -SelfCheck` on 37ec6369, submodule listing case | pass |
-| A2 | `live-work.ps1 -SelfCheck` on 37ec6369, uninitialized or missing case | pass |
-| A3 | `live-work.ps1 -SelfCheck` on 37ec6369, git error case | pass |
-| A4 | `live-work.ps1 -SelfCheck` on 37ec6369 | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 190 cases` |
-| A5 | `live-work.ps1 -SelfCheck` on 8b99fcd3 | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 190 cases failed`: A1, A2 and A3 |
-| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 37ec6369 | exit 0 in 1768 s, `selftest: PASS` |
-
-A5 failing lines, the same with an empty `Get-LiveWorkSubmodules` added to 8b99fcd3, so the assertions fail and not only the missing command:
-- `LIVE-WORK-FAIL: library: submodule discovery lists each populated submodule repository, a nested one included, and runs no core.fsmonitor program`
-- `LIVE-WORK-FAIL: library: submodule discovery skips a gitlink whose directory is uninitialized or missing`
-- `LIVE-WORK-FAIL: library: a git error in submodule discovery throws, so no partial list is returned`
-
-Mutants on copies of 37ec6369: M1 to M6 each exit 1, and exactly the cases the table names fail.
-M7, a sixth guard: without the `160000 ` filter, the A2 case fails, because the index file `plain` of `m 2` has a repository in its place. The unchanged copy M0 passes 190 cases.
-A6 detail: no gate failed, so the run needed no base comparison. The commit after 37ec6369 changes only this card file.
-
-## PR summary
-
-### What
-The live-work probe can list the populated submodule repositories under a directory, nested ones included.
-
-### Why / Intent
-Issue #571: git status runs a filter driver that only a submodule configures. The probe needs the submodule list to turn it off.
-
-### How / Behaviour
-`git ls-files -z --stage` gives the gitlinks. A gitlink whose directory is the top of its own repository is listed, then searched.
-
-### System impact
-`scripts/live-work.ps1` only. No probe mode calls the new function yet.
-
-### Security
-The discovery runs no `core.fsmonitor` program and fetches nothing.
-
-### Tests and review
-Three new self-check cases on a nested-submodule fixture. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. A new function that nothing calls yet.
-
-### Ownership
-Card T0-LIVE-WORK-SUBMODULE-DISCOVERY, issue #571.
-
-### Docs
-None. Card T0-LIVE-WORK-SUBMODULE-FILTERS updates the probe's help and the hook's header.
