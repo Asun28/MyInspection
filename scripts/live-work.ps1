@@ -20,6 +20,7 @@
       (local or origin) whose tip is not on the base. An older overlap gets [LIVE-WORK-OVERLAP-STALE], which does not
       count. Exit 3 when any [LIVE-WORK-OVERLAP] line was printed, 0 when none, 2 when a probe fails: an unreadable
       card, a git error, a registered worktree whose directory is missing, or the time budget running out.
+      The card is read from the base, and from -RepoPath only when the base tree lists no specs/tasks/<id>.md.
   live-work.ps1 -SelfCheck
       Builds temporary Git fixtures and checks both modes and the dirty-worktree hook (.claude/hooks/
       guard-dirty-worktree.ps1); prints [LIVE-WORK-SELF-CHECK-PASS].
@@ -193,10 +194,15 @@ function Invoke-LiveWorkSummary([string]$Dir, [string]$BaseName, [int]$Hours) {
 function Get-LiveWorkOverlap([string]$Dir, [string]$Id, [string]$BaseName, [int]$Hours) {
   $baseRef = Get-LiveWorkBaseRef $Dir $BaseName
   $cutoff = [DateTime]::UtcNow.AddHours(-$Hours)
-  $show = Invoke-LiveWorkGitRaw $Dir @('show', "${baseRef}:specs/tasks/$Id.md")
-  $cardText = if ($show.Code -eq 0) { $show.Lines -join "`n" }
-  elseif (Test-Path -LiteralPath (Join-Path $Dir "specs/tasks/$Id.md")) { [IO.File]::ReadAllText((Join-Path $Dir "specs/tasks/$Id.md")) }
-  else { throw "[LIVE-WORK-PROBE-FAIL] no card specs/tasks/$Id.md on $baseRef or in $Dir" }
+  # The copy in $Dir is read only when the base tree lists no card; a card or tree git cannot read fails the probe.
+  $rel = "specs/tasks/$Id.md"; $blob = @(Invoke-LiveWorkGit $Dir @('ls-tree', '--full-tree', '--object-only', $baseRef, '--', $rel))
+  $cardText = if ($blob.Count) {
+    $show = Invoke-LiveWorkGitRaw $Dir @('cat-file', 'blob', $blob[0])
+    if ($show.Code -ne 0) { throw "[LIVE-WORK-PROBE-FAIL] the card $rel on $baseRef cannot be read in $Dir (git cat-file exited $($show.Code))" }
+    $show.Lines -join "`n"
+  }
+  elseif (Test-Path -LiteralPath (Join-Path $Dir $rel)) { [IO.File]::ReadAllText((Join-Path $Dir $rel)) }
+  else { throw "[LIVE-WORK-PROBE-FAIL] no card $rel on $baseRef or in $Dir" }
   $allow = @(Get-ScaffoldCardAllowPathFromText -CardText $cardText)
   if (-not $allow.Count) { throw "[LIVE-WORK-PROBE-FAIL] the card $Id declares no allow_paths" }
   foreach ($t in @(Get-LiveWorkOthers $Dir)) {
@@ -319,6 +325,18 @@ function Invoke-LiveWorkSelfCheck {
     Check 'overlap: a card the base lacks is read from the caller''s tree' { $lc.Code -eq 3 -and (& $has $lc '[LIVE-WORK-OVERLAP] worktree=' 'paths=src/app.txt') -eq 1 }
     $p = & $run @('-RepoPath', $main, '-TaskId', 'T9-NONE')
     Check 'overlap: a card that cannot be read exits 2' { $p.Code -eq 2 -and (& $has $p '[LIVE-WORK-PROBE-FAIL]' 'T9-NONE') -eq 1 }
+    # Base lw-lost adds a card T9-LOST whose blob git never stored. $main holds another T9-LOST, which wtA overlaps. The
+    # second run follows the removal of the specs/tasks tree object of lw-lost.
+    $lf = Join-Path $root 'lost.md'; Set-Content $lf (& $card 'T9-LOST' 'docs/lost.md') -Encoding utf8; $env:GIT_INDEX_FILE = Join-Path $root 'lost.index'
+    try { & $g $main read-tree origin/master; & $g $main update-index --add --cacheinfo "100644,$(@(& git -C $main hash-object --no-filters $lf)[0]),specs/tasks/T9-LOST.md"; $lt = @(& git -C $main write-tree --missing-ok)[0] } finally { Remove-Item Env:GIT_INDEX_FILE }
+    & $g $main update-ref refs/heads/lw-lost @(& git -C $main -c user.email=lw@local -c user.name=lw commit-tree -p origin/master -m lost $lt)[0]
+    Set-Content (Join-Path $main 'specs/tasks/T9-LOST.md') (& $card 'T9-LOST' 'src/app.txt') -Encoding utf8; $lb = & $run @('-RepoPath', $main, '-TaskId', 'T9-LOST', '-Base', 'lw-lost')
+    $tt = @(& git -C $main rev-parse lw-lost:specs/tasks)[0]; Remove-Item -Force -LiteralPath (Join-Path $main ".git/objects/$($tt.Substring(0, 2))/$($tt.Substring(2))")
+    $ln = & $run @('-RepoPath', $main, '-TaskId', 'T9-LOST', '-Base', 'lw-lost'); & $g $main branch --delete --force lw-lost
+    Check 'overlap: a card on the base whose blob git cannot read exits 2, and the copy in -RepoPath is not read' { $lb.Code -eq 2 -and (& $has $lb '[LIVE-WORK-PROBE-FAIL] the card specs/tasks/T9-LOST.md on refs/heads/lw-lost' 'cannot be read') -eq 1 -and -not (& $has $lb '[LIVE-WORK-OVERLAP]' '') }
+    Check 'overlap: a base whose tree git cannot read exits 2, and the copy in -RepoPath is not read' { $ln.Code -eq 2 -and (& $has $ln '[LIVE-WORK-PROBE-FAIL] git ls-tree' 'specs/tasks/T9-LOST.md') -eq 1 -and -not (& $has $ln '[LIVE-WORK-OVERLAP]' '') }
+    $sd = & $run @('-RepoPath', (Join-Path $main 'src'), '-TaskId', 'T9-DEMO')
+    Check 'overlap: run in a subdirectory, the probe reads the card from the base' { $sd.Code -eq 3 -and (& $has $sd '[LIVE-WORK-OVERLAP] worktree=' 'paths=src/app.txt') -eq 1 }
 
     Remove-Item -LiteralPath (Join-Path $wtB 'docs/free.md')
     $d = & $run @('-RepoPath', $main)

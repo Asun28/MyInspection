@@ -9,7 +9,7 @@ allow_paths:
   - docs/QUALITY-RUBRIC.md
   - scripts/fixtures/prereview/facts/
   - specs/tasks/T0-PREREVIEW-FACTS.md
-dod_command: $t = (& pwsh -NoProfile -File scripts/selftest.ps1 -Shard seeded-git -Fixture review-facts *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[SELFTEST-FIXTURE] review-facts PASS')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-FACTS.ps1
 dod_exit: 0
 dod_assert: The seeded-git shard stays green through 17gg and 17a..17y, then the review-facts fixture (after review-runner and review-extract, before the seeded:17-git-main record) early-exits with [SELFTEST-FIXTURE] review-facts PASS after proving: two prompts for one tree are byte-equal after nonce normalisation with six fence lines each and different nonces; every -FactsOut file byte-equals the live value and is fence-hardened; the exported base ref and OID equal what the live path pinned, with and without -LocalBase; -Tree diffs against the merge-base; -SizeOnly -Tree counts uncommitted lines; .rounds untouched; no backend invoked; -FactsOut with -SizeOnly or -ResetRounds prints [R3-DIFF-ARGS-INVALID].
 review_gate: codex {verdict:pass}

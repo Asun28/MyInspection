@@ -25,6 +25,7 @@ on:
     # .md / docs/ 时跳过省 CI 分钟；混合推送（含任一非文档文件）仍全跑。**pull_request 侧刻意不过滤**——
     # PR 是强制层；且下游把本 job 设为规则集必需检查时，path filter 会让 doc-only PR 永远停在
     # 「Expected — waiting for status」（GitHub 必需检查 + path filter 不相容的已知坑）。
+    # cards.yml runs card validation alone on a push that touches task cards (owner ruling 2026-12-21, issue #603).
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
     branches: [main, master]
@@ -78,6 +79,13 @@ jobs:
         run: |
           $f = 'scripts/check-cards.ps1'
           if (Test-Path $f) { pwsh -NoProfile -File $f } else { Write-Error 'check-cards.ps1 missing (gate removed?)'; exit 1 }
+
+      - name: Report run records in new cards (warning only)
+        shell: pwsh
+        run: |
+          $f = 'scripts/report-card-registration.ps1'
+          if ('${{ github.event_name }}' -eq 'pull_request') { pwsh -NoProfile -File $f -Base '${{ github.event.pull_request.base.sha }}' -Head '${{ github.event.pull_request.head.sha }}' }
+          else { pwsh -NoProfile -File $f -Commit HEAD }
 
       - name: Validate archive card index
         shell: pwsh

@@ -26,7 +26,7 @@ forbid:
   - key 入证据库/代码/日志；本机凭据统一经 LocalSecretBox/Keystore，不另造持久化秘密方案
 non_goals:
   - 成本估算（需求 §9 明确不做）；多 provider 聚合 UI（provider 接口可换即可）
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.remediation.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.remediation.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: mock provider 测试绿：种子表命中项直出建议；LLM 响应经措辞门（禁处方式动词表——「更换/维修 X」拒，重写为「建议联系持牌 XX 评估」形态；NZS 4306 分级枚举强制）；网络失败/跳过 → 报告优雅无建议节（不报错不占位）；payload 最小化测试（只送版本号、锁定模板 stable id、合法状态与锁定 seed 建议码；各类自由文本/PII/路径/媒体的负例均不得进入最终请求字节）
 requirements:

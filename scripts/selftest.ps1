@@ -16141,7 +16141,7 @@ elseif (-not $fail) {
       'ci-check-count', 'ci-workflow-count', 'ci-jobs-count',
       # T0-CI-IDENTITY-DEADLINE 新增：R3 窗口移 HEAD 的一次性闸（不在列 ⇒ 残留会让下一场景假红，同 codex R3 r2 #4）。
       'r3-head-moved', 'local-base-moved', 'base-moved-applied', 'headmove-count', 'ci-final-pr-count', 'ci-recipe-checked', 'deadline-legs', 'orphan-started', 'orphan-completed', 'git-hang-started',
-      'git-hang-completed', 'deadline-pre-git', 'arm-git-hang', 'ci-git-calls', 'ci-api-hang-started',
+      'git-hang-completed', 'deadline-pre-git', 'arm-git-hang', 'ci-git-calls', 'ci-api-entered',
       'ci-api-hang-completed')   # base-count 属 17aa(8)，本卡 stub 不写；last five: TD134
     $rmReset = {
       param($root)
@@ -16155,8 +16155,9 @@ elseif (-not $fail) {
     # Finding B（Codex R3 r3 #2）：证远端投影真被更新——push 成功后裸 origin 的任务 ref 须 == worktree HEAD。
     $rmOriginRef = { param($origin) "$(& git --git-dir=$origin rev-parse refs/heads/T0-REMOTEMX 2>$null)".Trim() }
     # Restored downstream CI identity/deadline fixture driver (T0-CI-IDENTITY-DEADLINE).
+    # Issue #663: a loaded green ship spent more than 30 s in its 10 CI calls, so the default deadline is 120 s.
     $ciShip = {
-      param($fx, [string]$Mode, [string[]]$Extra = @(), [string]$TimeoutSec = '30', [string]$Fault = '', [string]$SlowMs = '')
+      param($fx, [string]$Mode, [string[]]$Extra = @(), [string]$TimeoutSec = '120', [string]$Fault = '', [string]$SlowMs = '')
       & $rmReset $fx.Root
       # 效果账本随每次 ship 复位：闸的**逐字段拒因**只落在这里（Add-CatchRecord，不打印到 stdout），
       # 身份负例要证明「命中的是被造坏的那一处」就得读它——跨轮残留会让上一例的拒因冒充本例的证据。
@@ -16218,6 +16219,8 @@ function Next-CiCount([string]$Name) {
 }
 function Send-CiJson($o) { $o | ConvertTo-Json -Depth 6 -Compress; exit 0 }
 function Wait-CiDeadlineLeg([string]$Name) {
+  # check-pending records its check-runs legs too: its bound starts at the first one (issue #663).
+  if ($env:GH_MOCK_CI_MODE -ceq 'check-pending') { Add-Content (Join-Path $env:GH_MOCK_ROOT 'deadline-legs') "$Name|$([DateTimeOffset]::UtcNow.ToString('o'))" }
   if ($env:GH_MOCK_CI_MODE -ceq 'deadline-slow') {
     Add-Content (Join-Path $env:GH_MOCK_ROOT 'deadline-legs') "$Name|$([DateTimeOffset]::UtcNow.ToString('o'))"
     Start-Sleep -Milliseconds ([int]$env:GH_MOCK_SLOW_MS)
@@ -16317,9 +16320,10 @@ if ($args -contains 'api') {
     Set-Content (Join-Path $env:GH_MOCK_ROOT 'ci-checked') 'yes'
     Add-CiTrace 'ci'
     $checkN = Next-CiCount 'ci-check-count'
+    if ($env:GH_MOCK_CI_MODE -cin @('apifail', 'apihang')) { Set-Content (Join-Path $env:GH_MOCK_ROOT 'ci-api-entered') "$([DateTimeOffset]::UtcNow.ToString('o'))|$PID" }
     if ($env:GH_MOCK_CI_MODE -ceq 'apihang') {
-      Set-Content (Join-Path $env:GH_MOCK_ROOT 'ci-api-hang-started') ([DateTimeOffset]::UtcNow.ToString('o'))
-      Start-Sleep -Seconds 30
+      # The hang outlasts the case deadline and the 300 s outer watchdog of TD134-CIAPIFAIL.
+      Start-Sleep -Seconds 360
       Set-Content (Join-Path $env:GH_MOCK_ROOT 'ci-api-hang-completed') 'yes'
     }
     # Apply the remote-base race as soon as the CI phase consumes its first server response. The baseline
@@ -16972,7 +16976,7 @@ if ($arm -and (Test-Path $arm)) {
         (($mode -ceq 'git-revparse-hang') -and ($leg -ceq 'git-revparse'))) {
       Remove-Item $arm -Force
       Set-Content (Join-Path $env:GH_MOCK_ROOT 'git-hang-started') "$mode|$PID|$([DateTimeOffset]::UtcNow.ToString('o'))|$joined"
-      Start-Sleep -Seconds 25
+      Start-Sleep -Seconds 180   # outlasts the 90 s shared deadline of the git cases below
       Set-Content (Join-Path $env:GH_MOCK_ROOT 'git-hang-completed') yes
       exit 0
     }
@@ -16989,12 +16993,16 @@ exit $LASTEXITCODE
               $env:GH_MOCK_WT = $fxd.Wt
               & pwsh -NoProfile -File (Join-Path $fxd.Repo 'scripts/task.ps1') -TaskId T0-REMOTEMX -Phase red *> $null
               Set-Content (Join-Path $fxd.Wt 'README.md') 'GREENMX deadline' -Encoding utf8
-              $r = & $ciShip $fxd 'deadline-slow' @('-NoAutoMerge') '20' '' '11000'
+              # Issue #663: under load the checks leg began up to 9.3 s after the deadline started, and the next call
+              # took up to 7.3 s to reach its leg. 40 s reaches a second 11 s leg; four slow legs (44 s) never fit.
+              $slowBudget = 40
+              $r = & $ciShip $fxd 'deadline-slow' @('-NoAutoMerge') "$slowBudget" '' '11000'
               $legs = @((Get-Content (Join-Path $fxd.Root 'deadline-legs') -ErrorAction SilentlyContinue) | Where-Object { $_ })
               $ciSec = if ($legs.Count) { ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse(($legs[0] -split '\|',2)[1])).TotalSeconds } else { 999 }
-              if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $legs.Count -lt 2 -or $r.MA -or $ciSec -ge 24) {
+              if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $legs.Count -lt 2 -or $r.MA -or $ciSec -ge ($slowBudget + 4)) {
                 $dlProblem = "gh 多腿未共享同一 wall-clock deadline（exit=$($r.X), legs=$($legs -join ','), ciSec=$([Math]::Round($ciSec,1)), merge=$($r.MA)）"
               }
+              else { Write-Host "  T37-CIGATE/DEADLINE deadline-slow OK ($($legs.Count) legs, first leg to return $([Math]::Round($ciSec,1))s, budget ${slowBudget}s)" -ForegroundColor Green }
             }
           } finally { if ($fxd -and $fxd.Root) { Remove-Item -Recurse -Force $fxd.Root -ErrorAction SilentlyContinue } }
         }
@@ -17017,16 +17025,20 @@ exit $LASTEXITCODE
               Set-Content (Join-Path $fxg.Wt 'README.md') 'GREENMX git deadline' -Encoding utf8
               $env:GH_MOCK_REAL_GIT = (Get-Command git -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
               Set-Content (Join-Path $fxg.Shim 'git.ps1') $rmGitShim -Encoding utf8
+              # Issue #663: a loaded run took up to 39 s from the first PR read to the rev-parse hang, 12 s of it
+              # the delay. A fresh timeout per git call would add the delay, so the bounds below tell them apart.
+              $gitBudget = 90; $gitDelaySec = 12; $gitSettle = @()
               foreach ($mode in @('git-fetch-hang','git-revparse-hang')) {
                 if ($dlProblem) { break }
-                $r = & $ciShip $fxg $mode @('-NoAutoMerge') '25' '' '12000'
+                $r = & $ciShip $fxg $mode @('-NoAutoMerge') "$gitBudget" '' "$($gitDelaySec * 1000)"
                 $started = "$(Get-Content (Join-Path $fxg.Root 'git-hang-started') -Raw -ErrorAction SilentlyContinue)"
                 $completed = Test-Path (Join-Path $fxg.Root 'git-hang-completed')
                 $sp = $started.Trim() -split '\|',4; $gp = if ($sp.Count -ge 3 -and $sp[1] -match '^\d+$') { Get-Process -Id ([int]$sp[1]) -ErrorAction SilentlyContinue } else { $null }
                 $hangSec = if ($sp.Count -ge 3) { ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse($sp[2])).TotalSeconds } else { 999 }
                 $pre = "$(Get-Content (Join-Path $fxg.Root 'deadline-pre-git') -Raw -ErrorAction SilentlyContinue)".Trim()
                 $allSec = if($pre){([DateTimeOffset]::UtcNow-[DateTimeOffset]::Parse($pre)).TotalSeconds}else{999}
-                if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $sp[0] -cne $mode -or $completed -or $gp -or $hangSec -ge 14 -or $allSec -ge 27.5 -or $r.MA) {
+                $gitSettle += "$mode hang $([Math]::Round($hangSec,1))s, all $([Math]::Round($allSec,1))s"
+                if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $sp[0] -cne $mode -or $completed -or $gp -or $hangSec -ge ($gitBudget - $gitDelaySec + 1) -or $allSec -ge ($gitBudget + 2.5) -or $r.MA) {
                   if ($gp) { Stop-Process -Id $gp.Id -Force -ErrorAction SilentlyContinue }
                   $tag = [regex]::Match($r.O,'\[CI-GATE-[A-Z-]+\]').Value
                   $dlProblem = "$mode 未被统一 deadline 收口（exit=$($r.X), tag=$tag, started=$started, completed=$completed, alive=$([bool]$gp), hangSec=$([Math]::Round($hangSec,1)), allSec=$([Math]::Round($allSec,1)), merge=$($r.MA)）"
@@ -17037,7 +17049,7 @@ exit $LASTEXITCODE
         }
         if ($dlRoot) { Remove-Item -Recurse -Force $dlRoot -ErrorAction SilentlyContinue }
         if ($dlProblem) { Fail "T37-CIGATE/DEADLINE: $dlProblem" }
-        else { Write-Host '  T37-CIGATE/DEADLINE OK' -ForegroundColor Green }
+        else { Write-Host "  T37-CIGATE/DEADLINE OK ($($gitSettle -join '; '), deadline ${gitBudget}s)" -ForegroundColor Green }
       }
 
       if (-not $fail) {
@@ -17116,10 +17128,16 @@ exit $LASTEXITCODE
             elseif ($r.MA -or $r.M) { $wbProblem = "$pm：-NoAutoMerge 却触达 merge" }
           }
           if (-not $wbProblem) {
-            $r = & $ciShip $wbNeg 'check-pending' @('-NoAutoMerge') '15'
-            if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $r.CR -lt 2 -or $r.Sec -gt 55) { $wbProblem = "check-pending：持续 queued 未由共享 deadline 收口（exit=$($r.X), checks=$($r.CR), sec=$([Math]::Round($r.Sec,2))）" }
+            # Issue #663: under load ship startup took up to 57 s, so the bound starts at the first check-runs call.
+            # 30 s leaves room for a second poll after a slow first call; the bound is that deadline plus 9 s.
+            $pendBudget = 30
+            $r = & $ciShip $wbNeg 'check-pending' @('-NoAutoMerge') "$pendBudget"
+            $pendLegs = @((Get-Content (Join-Path $wbNeg.Root 'deadline-legs') -ErrorAction SilentlyContinue) | Where-Object { $_ })
+            $pendSec = if ($pendLegs.Count) { ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse(($pendLegs[0] -split '\|',2)[1])).TotalSeconds } else { 999 }
+            if ($r.X -eq 0 -or $r.O -cnotmatch '\[CI-GATE-TIMEOUT\]' -or $r.CR -lt 2 -or $pendSec -gt ($pendBudget + 9)) { $wbProblem = "check-pending：持续 queued 未由共享 deadline 收口（exit=$($r.X), checks=$($r.CR), ciSec=$([Math]::Round($pendSec,2)) from the first check-runs call (bound $($pendBudget + 9)s), sec=$([Math]::Round($r.Sec,2))）" }
             elseif (-not (Test-Path (Join-Path $wbNeg.Root 'ci-checked'))) { $wbProblem = 'check-pending：未真实消费 check-runs endpoint' }
             elseif ($r.MA -or $r.M) { $wbProblem = 'check-pending：timeout 后仍触达 merge' }
+            else { Write-Host "  T37-CIGATE/WORKFLOW-BINDING check-pending OK ($($r.CR) polls, first poll to return $([Math]::Round($pendSec,1))s, budget ${pendBudget}s)" -ForegroundColor Green }
           }
         }
         finally { if ($wbNeg -and $wbNeg.Root) { Remove-Item -Recurse -Force $wbNeg.Root -ErrorAction SilentlyContinue } }
@@ -17235,9 +17253,14 @@ exit $LASTEXITCODE
       }
 
       if (-not $fail) {
+        # Max bounds the seconds from the check-runs call to the end of ship. Fixture and ship startup before
+        # the CI gate count only against the 300 s outer watchdog (issue #663: load stretches startup).
+        $apiSettle = @()
+        # The process that entered the check-runs mock, if it still runs. A start time after the entry means a reused PID.
+        $apiHangProc = { param($root) $e = @("$(Get-Content (Join-Path $root 'ci-api-entered') -Raw -ErrorAction SilentlyContinue)".Trim() -split '\|'); if ($e.Count -eq 2 -and $e[1] -match '^\d+$') { try { Get-Process -Id ([int]$e[1]) -ErrorAction Stop | Where-Object { $_.StartTime.ToUniversalTime() -le [DateTimeOffset]::Parse($e[0]).UtcDateTime } } catch { $null } } }
         foreach ($aCase in @(
-            @{ Tag = 'malformed'; Mode = 'apifail'; Timeout = '30'; Max = 60 }
-            @{ Tag = 'hang'; Mode = 'apihang'; Timeout = '3'; Max = 60 })) {
+            @{ Tag = 'malformed'; Mode = 'apifail'; Timeout = '30'; Max = 30 }
+            @{ Tag = 'hang'; Mode = 'apihang'; Timeout = '30'; Max = 39 })) {
           $fxA = & $rmMake ("ciapi" + $aCase.Tag)
           try {
             if (-not $fxA.Ok) { Fail "TD134-CIAPIFAIL/$($aCase.Tag) setup: fixture start produced no worktree." }
@@ -17253,30 +17276,40 @@ exit $LASTEXITCODE
                 param($Exe,$Root,$Wt,$Mode,$Timeout,$PathValue)
                 $env:PATH=$PathValue; $env:GH_MOCK_ROOT=$Root; $env:GH_MOCK_WT=$Wt; $env:GH_MOCK_CI_MODE=$Mode; $env:SCAFFOLD_CI_TIMEOUT_SEC=$Timeout
                 $sw=[Diagnostics.Stopwatch]::StartNew(); $o=(& pwsh -NoProfile -File $Exe -TaskId T0-REMOTEMX -Phase ship 2>&1|Out-String);$x=$LASTEXITCODE;$sw.Stop()
-                [pscustomobject]@{Out=$o;Exit=$x;Seconds=$sw.Elapsed.TotalSeconds}
+                [pscustomobject]@{Out=$o;Exit=$x;Seconds=$sw.Elapsed.TotalSeconds;End=[DateTimeOffset]::UtcNow.ToString('o')}
               }
-              $jobADone = Wait-Job $jobA -Timeout 90
-              if (-not $jobADone) { Stop-Job $jobA; Remove-Job $jobA -Force; Fail "TD134-CIAPIFAIL/$($aCase.Tag): ship still running after 90s — the configured deadline is not containing the API call." }
+              $jobADone = Wait-Job $jobA -Timeout 300
+              if (-not $jobADone) { Stop-Job $jobA; Remove-Job $jobA -Force; Fail "TD134-CIAPIFAIL/$($aCase.Tag): ship still running after 300s — the configured deadline is not containing the API call." }
               else {
                 $rA = @(Receive-Job $jobA) | Select-Object -Last 1; Remove-Job $jobA -Force
                 $apiCount = if (Test-Path (Join-Path $fxA.Root 'ci-check-count')) { [int]((Get-Content (Join-Path $fxA.Root 'ci-check-count') -Raw).Trim()) } else { 0 }
+                $entry = @("$(Get-Content (Join-Path $fxA.Root 'ci-api-entered') -Raw -ErrorAction SilentlyContinue)".Trim() -split '\|')
+                $entrySec = if ($entry.Count -eq 2) { ([DateTimeOffset]::Parse($rA.End) - [DateTimeOffset]::Parse($entry[0])).TotalSeconds } else { 999 }
+                $apiSettle += "$($aCase.Tag) $([Math]::Round($entrySec,1))s of $([Math]::Round($rA.Seconds,1))s"
                 if ($rA.Exit -eq 0) { Fail "TD134-CIAPIFAIL/$($aCase.Tag): unverifiable check-runs exited 0." }
                 elseif (-not (Test-Path (Join-Path $fxA.Root 'ci-checked')) -or $apiCount -lt 1) { Fail "TD134-CIAPIFAIL/$($aCase.Tag): check-runs endpoint was not actually consumed (count=$apiCount)." }
-                elseif ($rA.Seconds -gt $aCase.Max) { Fail "TD134-CIAPIFAIL/$($aCase.Tag): bounded failure took $([Math]::Round($rA.Seconds,2))s (> $($aCase.Max)s)." }
+                elseif ($entrySec -gt $aCase.Max) { Fail "TD134-CIAPIFAIL/$($aCase.Tag): bounded failure took $([Math]::Round($entrySec,2))s from the check-runs call to the end of ship (> $($aCase.Max)s, entered=$($entry.Count -eq 2), ship=$([Math]::Round($rA.Seconds,2))s)." }
                 elseif (Test-Path (Join-Path $fxA.Root 'merge-attempted')) { Fail "TD134-CIAPIFAIL/$($aCase.Tag): unverifiable CI reached merge." }
                 elseif ($aCase.Mode -ceq 'apifail' -and "$($rA.Out)" -cnotmatch '\[CI-GATE-API\] checks: check_runs p1/0:') { Fail "TD134-CIAPIFAIL/malformed: rejection lost its endpoint/page API reason. tail=$($rA.Out.Substring([Math]::Max(0,$rA.Out.Length-700)))" }
                 elseif ($aCase.Mode -ceq 'apihang') {
-                  $hangStart = Join-Path $fxA.Root 'ci-api-hang-started'; $hangDone = Join-Path $fxA.Root 'ci-api-hang-completed'
-                  $hangSec = if (Test-Path $hangStart) { ([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse("$(Get-Content $hangStart -Raw)".Trim())).TotalSeconds } else { 999 }
+                  $hangDone = Join-Path $fxA.Root 'ci-api-hang-completed'
+                  $hangLive = [bool](& $apiHangProc $fxA.Root)
                   if ("$($rA.Out)" -cnotmatch '\[CI-GATE-TIMEOUT\] checks:') { Fail "TD134-CIAPIFAIL/hang: rejection was not the shared check deadline. tail=$($rA.Out.Substring([Math]::Max(0,$rA.Out.Length-700)))" }
-                  elseif (-not (Test-Path $hangStart) -or (Test-Path $hangDone) -or $hangSec -gt 12) { Fail "TD134-CIAPIFAIL/hang: 3s deadline did not stop the real hanging endpoint (started=$(Test-Path $hangStart), completed=$(Test-Path $hangDone), elapsed=$([Math]::Round($hangSec,2))s)." }
+                  elseif ((Test-Path $hangDone) -or $hangLive) { Fail "TD134-CIAPIFAIL/hang: $($aCase.Timeout)s deadline did not stop the real hanging endpoint (completed=$(Test-Path $hangDone), alive=$hangLive, elapsed=$([Math]::Round($entrySec,2))s)." }
                 }
               }
             }
           }
-          finally { $env:GH_MOCK_CI_MODE = ''; $env:SCAFFOLD_CI_TIMEOUT_SEC = ''; if ($fxA -and $fxA.Root) { Remove-Item -Recurse -Force $fxA.Root -ErrorAction SilentlyContinue } }
+          finally {
+            $env:GH_MOCK_CI_MODE = ''; $env:SCAFFOLD_CI_TIMEOUT_SEC = ''
+            if ($fxA -and $fxA.Root) {
+              # Stop the hanging process on every path, an early failure and the watchdog included, before the fixture goes.
+              if ($aCase.Mode -ceq 'apihang') { & $apiHangProc $fxA.Root | Stop-Process -Force -ErrorAction SilentlyContinue }
+              Remove-Item -Recurse -Force $fxA.Root -ErrorAction SilentlyContinue
+            }
+          }
         }
-        if (-not $fail) { Write-Host '  TD134-CIAPIFAIL malformed API fails immediately with endpoint/page reason; real hanging API obeys 3s shared deadline; both consumed and never merge OK' -ForegroundColor Green }
+        if (-not $fail) { Write-Host "  TD134-CIAPIFAIL malformed API fails immediately with endpoint/page reason; real hanging API obeys 30s shared deadline and is killed; both consumed and never merge OK (check-runs call to end of ship: $($apiSettle -join ', '))" -ForegroundColor Green }
       }
 
       if (-not $fail) {

@@ -1,7 +1,7 @@
 ---
 id: T0-NEW-WORK-ENTRYPOINTS
 title: The loop guides, AGENTS.md, the card lifecycle and CLAUDE.md send new cards through the aidlc loop and R3 through aidlc review r3
-status: todo
+status: merged
 depends_on: [T0-NEW-WORK-ROUTE]
 parallelizable_with: []
 allow_paths:
@@ -118,6 +118,9 @@ Gate 10 took 135 s of that. An earlier run under load from another lane took 245
 | M11 `card-loop.md` names `aidlc card ship <id>` as the ship command again | `test_card_guide_ships_through_card_next` |
 | M12 the SHIP line of `card-loop.md` names `shipPath=scaffold` | `test_card_guide_ships_through_card_next` |
 | M13 the `dod_command` row of `specs/README.md` names `task.ps1 -Phase ship` again | `test_specs_readme_runs_cards_through_aidlc` |
+| M14 the lifecycle SHIP line names `aidlc card ship X` again | `test_specs_readme_runs_cards_through_aidlc` |
+| M15 the lifecycle SHIP line drops `shipPath=github` | `test_specs_readme_runs_cards_through_aidlc` |
+| M16 the lifecycle SHIP line names `shipPath=scaffold` | `test_specs_readme_runs_cards_through_aidlc` |
 
 Guard sweep: each changed entry point has a mutant that restores the retired text. Where the test reads a positive token, a second mutant removes it.
 
@@ -136,41 +139,3 @@ After an R3 repair that changes a guide, `AGENTS.md`, `CLAUDE.md` or `specs/READ
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 5 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=8,9,10,11,16` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-20 in a scratch worktree on 2ba75360, which is origin/master 54215cf3 plus the T0-NEW-WORK-ROUTE prototype.
-- RED, test class with the base entry points: exit 1. The five new tests fail, each on its entry point.
-- The failing lines: arc.md:32, card-loop.md:47 and 77, AGENTS.md:59, CLAUDE.md:108, and specs/README.md:64 and the lifecycle.
-- GREEN: exit 0, `Ran 17 tests` and `OK` for the whole context suite.
-- DoD: exit 0 in 154 s, `Ran 5 tests`, `OK`, `[SELFTEST-ONLY-PASS] gates=8,9,10,11,16` and `[DOD-PASS]`.
-- DoD on base: exit 5 at once, `NO TESTS RAN`.
-- Mutants M1 to M13: each kills its named test with an assertion failure. The unchanged copy M0 passes.
-
-## PR summary
-
-### What
-The loop guides, `AGENTS.md`, the card lifecycle and `CLAUDE.md` send new cards through the aidlc loop and R3 through `aidlc review r3`.
-
-### Why / Intent
-Issue #599: these entry points still sent new cards to task-loop and Codex R3 to `scripts/review.ps1`.
-
-### How / Behaviour
-Each entry point names the aidlc route, the SHIP command of the `github` path or the configured R3 gate. A CI test reads `aidlc.config.json` and fails on the retired text.
-
-### System impact
-Instruction text in five files. The review gate, its reviewer and the configuration do not change.
-
-### Security
-No new input is read. The tests read tracked files and write nothing.
-
-### Tests and review
-`ActiveEntryPoints` runs in the existing CI context step. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. Three guide rules now differ from the aidlc templates, and the tests guard them.
-
-### Ownership
-Card T0-NEW-WORK-ENTRYPOINTS, issue #599.
-
-### Docs
-`AGENTS.md`, `CLAUDE.md`, `specs/README.md` and the aidlc-loop guides are the change.

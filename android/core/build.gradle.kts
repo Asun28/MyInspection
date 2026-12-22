@@ -162,6 +162,7 @@ tasks.test {
         appMediaWiringSources,
         otherAppWiringSources,
         templateContractSources,
+        repositoryRoot.file("docs/DATABASE-DESIGN.md"), // read by TableIdentityContractTest
     )
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

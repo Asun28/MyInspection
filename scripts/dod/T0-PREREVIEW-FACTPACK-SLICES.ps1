@@ -1,0 +1,2 @@
+﻿# DoD of specs/tasks/T0-PREREVIEW-FACTPACK-SLICES.md (issue 679). Line 2 is the scaffold DoD prefix, then the card's former dod_command, unchanged.
+$ErrorActionPreference='Stop'; $PSNativeCommandUseErrorActionPreference=$true; pwsh -NoProfile -File scripts/prereview-facts.ps1 -SelfCheck; if ($LASTEXITCODE -ne 0) { exit 1 }; $t = (& pwsh -NoProfile -File scripts/prereview-facts.ps1 -SelfCheck -Fixture slices *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-SLICES-SELFCHECK-PASS]')) { exit 1 }

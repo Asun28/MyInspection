@@ -7,7 +7,7 @@ allow_paths:
   - scripts/_prereview-prompt.ps1
   - scripts/fixtures/prereview/prompt/
   - specs/tasks/T0-PREREVIEW-PROMPT.md
-dod_command: $t = (& pwsh -NoProfile -File scripts/_prereview-prompt.ps1 -SelfCheck *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-PROMPT-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-PROMPT.ps1
 dod_exit: 0
 dod_assert: -SelfCheck exits 0 and prints [PREREVIEW-PROMPT-SELFCHECK-PASS] after the golden prompt is byte-equal to the built prompt modulo DATA-{nonce}, the R3 verdict instruction is absent, an injected report-no-findings line stays inside a fenced data segment, and lens sections are selected by path class including the case scripts change plus own card => scripts section only.
 review_gate: codex {verdict:pass}

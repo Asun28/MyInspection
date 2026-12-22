@@ -29,7 +29,7 @@ acceptance:
   - "A5 main-thread work stays bounded with LRU and performance checks"
   - "A6 [R1] 预设选择、撤销、编辑与杀进程恢复保留已保存备注；release 不包含本卡引入的录音/听写入口或麦克风请求。"
   - "A7 [R2] 真实 fixture 证明保存与证据错误来自核心，ViewModel/Composable 不取得 DB 或任意存储根；导航消费 T1-APP-BOUNDARY-ASSEMBLY。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.capture.*"
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.capture.*"
 dod_exit: 0
 dod_assert: app 主题/语义单测 + assembleDebug + capture 核测试全绿（UI 未旁路核心规则）；真机走完一个两房间 fixture：Field Ledger 固定主题、状态大按钮、预设短语/键盘、全景与不利发现拍照提示、杀进程恢复；记录附 PR
 requirements:

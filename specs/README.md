@@ -32,6 +32,8 @@ I/O 失败退出非零并保留已完成移动及完整副本；排除故障后�
 `branch`/`worktree` 不与 id 漂移、`dod_command`/`allow_paths` 完整、卡文无模板占位符 token 字面量（双大括号大写蛇形，L61/TD111；selftest 闸10g 回归）。`task.ps1 -Phase start` 会前置自动跑它，
 selftest 闸 ⑩ 与 CI 也跑——卡写错在动手前即暴露，而非拖到 `ship`。`_TEMPLATE.md` 跳过（占位故意违规）。
 
+`aidlc cards validate` applies more rules than check-cards and also reads `specs/archive/tasks` (issue #603). `pwsh -NoProfile -File scripts/card-census.ps1 -AidlcEntry <AIDLC checkout>/bin/aidlc.js` gives each card one class and counts the cards that each validator blocks. `pwsh -NoProfile -File scripts/card-ratchet.ps1 -AidlcEntry <AIDLC checkout>/bin/aidlc.js -Base origin/master` blocks a change that adds a finding its base lacks. `.github/workflows/cards.yml` runs check-cards, then the ratchet, on each pull request against the pull request base. It also runs on a push to main or master that touches `specs/tasks/**` or `specs/archive/tasks/**`, against the tip before the push.
+
 **卡片即代码（信任边界）**：`check-cards.ps1` 只校验**形态**（no-op/block-scalar/嵌套包裹等语法坑），不校验**内容意图**——
 `dod_command` 经 `pwsh -Command` 按原文执行，本质是代码。不得对未经审查的外部 PR、第三方来源、或下载来的模板卡片
 直接跑 `task.ps1 -Phase red` 或 `-Phase ship`（两者均执行 `dod_command`）；先读一遍 `dod_command` 内容再执行任何会跑该命令的相位。详见 `docs/SECURITY.md` §1.2。
@@ -54,14 +56,14 @@ selftest 闸 ⑩ 与 CI 也跑——卡写错在动手前即暴露，而非拖�
 | `id` | 任务号，对应分支名 / worktree 名 |
 | `title` | 一句话产出 |
 | `depends_on` | 前置任务（拓扑序，决定可并行性） |
-| `plan_ref` | **可选**。本卡对应计划节（如 `docs/PLAN.md#节名`）——实现 agent 的最小上下文指针（免读全计划） |
+| `plan_ref` | **可选**。本卡对应的计划文件（如 `plans/<slug>.md`），只能是 `plans/` 或 `docs/plans/` 下的 Markdown：aidlc context pack 只读这两处，`aidlc cards validate` 对未合并、未被取代的卡报 `[CARD-PLAN-REF]` |
 | `parallelizable_with` | **可选**。可并行卡 id 列表；并行卡 `allow_paths` 必须互不重叠（`check-cards.ps1` 全卡模式机检，对称处理：单向声明即比对） |
 | `acceptance` | **可选**。作者声明的验收清单（块式双引号字符串，严格 `A1..An`，至少 3 条）；只机检形态，本仓当前 rubric 语义不变，清单外问题不会因本字段自动变成 `[FOLLOW-UP]` |
 | `status` | `todo` → `in-progress` → `in-review` → `merged`。已 `merged` 的卡由 `scripts/archive.ps1` 移入 `specs/archive/tasks/`（冷存；`check-cards` 非递归扫 `specs/tasks/*.md`，不再校验冻结卡）+ 精简索引 `specs/archive/cards-index.md`——活目录只留在飞卡，省新任务上下文（TD86/T28，见 `specs/archive/README.md`） |
 | `allow_paths` | 本卡允许改动的路径（评审据此判越界） |
 | `forbid` | 禁止事项（按项目硬边界：横切的网络/登录态/冻结契约） |
 | `non_goals` | 本卡**能力级**「不做」（从计划「本版砍掉/推迟」下沉；R3 评审 #14 判「能力级越界/顺手多做」）；无则 `none`。是 `forbid` 的能力级对偶 |
-| `dod_command` | **DoD = 命令**：`task.ps1 -Phase ship` 直接执行，必须退出码 0 |
+| `dod_command` | **DoD = 命令**：aidlc loop 经平台 shell 执行，结果由 `aidlc card attempt` 记录；退出码须等于 `dod_exit` |
 | `dod_assert` | 人/评审可读的断言（与命令配套） |
 | `review_gate` | `codex {verdict:pass}`（见 verdict.schema.json） |
 | `hygiene` | R4 测试卫生承诺（mutation-survivor 剪枝） |
@@ -115,10 +117,13 @@ T0-SCAFFOLD ‖ T0-SAMPLE-ASSET            （depends_on:[]，可并行）
 **照着写的样板**：TD109（预算冲突 + 候选轴 + 已落地那半）· TD118（单体解剖 + 廉价自测）· TD122（三轴代价重估 + 可测夹具）·
 TD124（把「以为已被别的卡偿还」核实成否 + 修法到行）。与 TD98「闸的失败信息即修法」同一条纪律，只是换到登记层。
 
-## 一张卡的生命周期（R1–R5，详见 docs\DEVOPS-WORKFLOW.md）
+## 一张卡的生命周期（aidlc loop，详见 `.claude/skills/aidlc-loop/card-loop.md`）
 ```
-task.ps1 -TaskId X -Phase start     # R1 worktree + 环境
-  ...在 worktree 内：红→绿→重构→R4 剪枝...
-task.ps1 -TaskId X -Phase ship      # DoD/verify → 范围/许可/密钥/预算 → PR → R3 闸门通过 → CI/base/head → 合并
-task.ps1 -TaskId X -Phase cleanup   # R1 拆 worktree → R5 文档同步
+aidlc goal new "<需求>"   # 入口：按规模与类型路由，登记卡
+aidlc card next X         # 每次回一个指令并做它的有界动作：PREPARE / BUILD / SHIP / CLOSE
+  ...在卡 worktree 内：红→绿→重构→R4 剪枝；aidlc card attempt X 记 RED 与 DoD 收据...
+aidlc review r3 X         # R3：aidlc.config.json 的 formalReview 按 REVIEW.md 评审当前候选
+aidlc card next X         # SHIP（shipPath=github）：推分支、开 PR，required 通过且 R3 绑定候选后合并
+aidlc card close X        # 收尾：记录关闭步骤；master 上提交 status: merged
 ```
+脚手架的 `task.ps1 -Phase start|ship|cleanup`（R1–R5）不用于新卡；`docs/DEVOPS-WORKFLOW.md` 保留其记录。

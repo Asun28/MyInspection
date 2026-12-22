@@ -7,6 +7,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.Uuid7Generator
+import nz.myinspection.core.db.assertUuidV7Ids
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -190,6 +191,13 @@ class TemplateStoreTest {
         assertEquals("ROUTINE", row.type)
         assertEquals(1L, row.version)
         assertEquals(now, row.created_at)
+    }
+
+    @Test
+    fun `persist writes a UUIDv7 id on each template_version, template_room_def and check_item_def row`() {
+        store.persist(loadRoutineWithRooms())
+
+        assertUuidV7Ids(driver, "template_version", "template_room_def", "check_item_def")
     }
 
     @Test

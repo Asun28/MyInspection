@@ -10,7 +10,7 @@ allow_paths:
   - docs/QUALITY-RUBRIC.md
   - scripts/fixtures/prereview/extract/
   - specs/tasks/T0-PREREVIEW-FACTS-EXTRACT.md
-dod_command: $t = (& pwsh -NoProfile -File scripts/selftest.ps1 -Shard seeded-git -Fixture review-extract *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[SELFTEST-FIXTURE] review-extract PASS')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-FACTS-EXTRACT.ps1
 dod_exit: 0
 dod_assert: The seeded-git shard runs 17gg and 17a..17y unchanged and green, then the review-extract fixture (after review-runner, before the seeded:17-git-main record) early-exits with [SELFTEST-FIXTURE] review-extract PASS after proving that the same tree yields the same reviewer prompt modulo DATA-{nonce} before and after the move, that the diff/numstat/budget block and every [R3-...] emission are still in review.ps1, and that Protect-FenceMarkers and New-FenceNonce are exported by scripts/_reviewprompt.ps1.
 review_gate: codex {verdict:pass}

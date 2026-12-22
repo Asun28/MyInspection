@@ -7,7 +7,7 @@ allow_paths:
   - scripts/prereview-workers.ps1
   - scripts/fixtures/prereview/workers-claude/
   - specs/tasks/T0-PREREVIEW-WORKERS-CLAUDE.md
-dod_command: pwsh -NoProfile -File scripts/prereview-workers.ps1 -SelfCheck; if ($LASTEXITCODE -ne 0) { exit 1 }; $t = (& pwsh -NoProfile -File scripts/prereview-workers.ps1 -SelfCheck -Adapter claude *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-CLAUDE-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-WORKERS-CLAUDE.ps1
 dod_exit: 0
 dod_assert: The plain prereview-workers.ps1 -SelfCheck (T0-PREREVIEW-WORKERS) stays green, then -SelfCheck -Adapter claude exits 0 and prints [PREREVIEW-CLAUDE-SELFCHECK-PASS] after the adapter resolves claude to the fake's absolute path, the fake receives --settings JSON equal to the project deny list and the inline --json-schema projection byte-equal to worker-envelope.min.json, the envelope is extracted from the CLI wrapper JSON, a built-in launch without PRE_LIVE yields [PRE-LIVE-REFUSED] with no spawn, the four projection checks pass, and the argv probe with HOME and USERPROFILE on an empty temp directory exits with a not-logged-in message and zero proxy-sink connections.
 review_gate: codex {verdict:pass}

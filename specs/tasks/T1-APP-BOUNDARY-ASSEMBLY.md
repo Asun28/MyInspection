@@ -19,7 +19,7 @@ acceptance:
   - "A1 [R1] 装配测试证明默认 capture 与 finalize 共用同一 DB，UI 接口不暴露 DB、任意 SQL 或根路径。"
   - "A2 [R2] 通过真实 SQLite fixture 验证正常保存/完成、跨物业引用、已完成写入拒绝及事务回滚；保留原核心行为测试。"
   - "A3 [R3] assembled APK 的生产 assets 与 data/templates 锁定源文件逐个核对内容 hash，并用生产 AssetManager 加载；空库可开始 Routine v2，历史 v1 可读取，短语可用；资产缺失/错误版本及恢复未完成阻止相应用例，恢复后重新装配。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.application.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug :app:verifyPackagedTemplateAssets
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.application.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug :app:verifyPackagedTemplateAssets
 dod_exit: 0
 dod_assert: 真实 SQLite 保存/finalize 拒绝与回滚全绿；同一 DB 装配、维护中写入拒绝；assembled APK 内模板/短语 hash 对源且生产 AssetManager 加载、空库 Routine v2 与历史 v1 通过；缺资产不得伪绿
 review_gate: codex {verdict:pass}

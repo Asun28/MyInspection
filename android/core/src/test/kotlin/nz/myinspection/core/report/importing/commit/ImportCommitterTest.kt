@@ -8,6 +8,8 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.*
 import nz.myinspection.core.db.DbTestFixtures
 import nz.myinspection.core.db.DbTestFixtures.NOW
+import nz.myinspection.core.db.assertInheritedIds
+import nz.myinspection.core.db.assertUuidV7Ids
 
 /** ImportCommitter on real SQLite and real temporary directories: the order of its steps and the files each outcome leaves. */
 class ImportCommitterTest {
@@ -44,6 +46,16 @@ class ImportCommitterTest {
         assertEquals(1L, f.count("inspection"))
         assertEquals(photoRelPaths(), mediaFiles())
         assertEquals(emptyList(), markerNames())
+    }
+
+    @Test fun `a commit writes a UUIDv7 id on its inspection and photo rows`() {
+        assertIs<ImportCommitOutcome.Committed>(committer().commit(f.plan(), f.imageBytes))
+        assertUuidV7Ids(f.driver, "inspection", "photo")
+    }
+
+    @Test fun `a commit keys its import receipt and photo policy by the id of its inspection`() {
+        val id = assertIs<ImportCommitOutcome.Committed>(committer().commit(f.plan(), f.imageBytes)).inspectionId
+        assertInheritedIds(f.driver, id, "report_import_receipt", "inspection_photo_policy")
     }
 
     @Test fun `a failure while publishing, after staging or before the receipt throws and leaves nothing`() {
