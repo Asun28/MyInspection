@@ -80,6 +80,28 @@ class ContextGates(unittest.TestCase):
         self.check("docs/references/uv-llmsXtxt", rejected=True)
         self.check("docs/references/uv-llms.txt.md", rejected=True)
 
+    def test_agent_skill_targets(self):
+        tracked, absent, local = (f".claude/skills/{name}.md" for name in ("tdd/SKILL", "absent/docs/a", "local/SKILL"))
+        self.check(tracked)
+        self.check("docs/notes.md", absent)
+        self.check(".claude/agents/notes.txt", absent)
+        self.check(".claude/agents/any.md", f"Read `{tracked}`, then run `.claude/skills/absent/run.py`.")
+        (self.root / local).parent.mkdir()
+        (self.root / local).touch()
+        for missing in ([absent], [local], [absent, local]):
+            with self.subTest(missing=missing):
+                text = " ".join(f"Read `{path}`." for path in [tracked, *reversed(missing), *missing])
+                self.assertEqual(
+                    self.check(".claude/agents/any.md", text, rejected=True),
+                    f".claude/agents/any.md: names a skill the checkout does not track: {', '.join(missing)}\n")
+
+    def test_conditional_external_skill(self):
+        for path in ("~/.claude/skills/absent/SKILL.md", "/home/me/.claude/skills/absent/SKILL.md",
+                     "C:/Users/me/.claude/skills/absent/SKILL.md", ".claude/skills/verify-<surface>/SKILL.md",
+                     ".claude/skills/absent/<file>.md"):
+            with self.subTest(path=path):
+                self.check(".claude/agents/any.md", f"If it is installed, read `{path}`.")
+
     def test_nested_templates(self):
         for text in (
             'val text = "${"import android.os.Bundle"}"',
