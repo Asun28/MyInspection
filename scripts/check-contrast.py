@@ -1,5 +1,6 @@
 """Check the CI contrast gate metadata of context/DESIGN.md against its own frontmatter tokens (issue 602).
-It validates the declared bindings only. It does not find a rendered pair that lacks a binding."""
+It validates the declared bindings only. It does not find a rendered pair that lacks a binding.
+It also compares the color tokens with the literal colors of the Compose theme in FieldLedgerTheme.kt."""
 
 import json
 import re
@@ -8,9 +9,14 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 DESIGN = Path(__file__).resolve().parents[1] / "context" / "DESIGN.md"
+THEME = DESIGN.parents[1] / "android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt"
 HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 NUMBER = r"[0-9]+(?:\.[0-9]+)?"
 COMPOSITE = re.compile(r"alphaCompositeSrgb\(([\w.-]+), (" + NUMBER + r"), (#[0-9A-Fa-f]{6})\)")
+COLOR = r"(?:Color\(0xFF[0-9A-F]{6}\)|Color\.White)"
+# The privacy FieldLedgerStatusColor holds three tokens as container, content and rail. No Compose slot holds on-privacy.
+PRIVACY = {"privacy-container": 0, "on-privacy-container": 1, "privacy": 2}
+NO_SLOT = ("on-privacy",)
 
 
 def frontmatter(text):
@@ -29,7 +35,29 @@ def luminance(value):
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
 
-def main(path=DESIGN):
+def compose(source, theme):
+    # Read the theme's color scheme and status colors as role -> hex values, and list each declaration or line it cannot read.
+    scheme, status, unread = {}, {}, []
+    for kind, call, roles, form in (("ColorScheme", theme.lower() + "ColorScheme", scheme, COLOR),
+                                    ("StatusColors", "FieldLedgerStatusColors", status,
+                                     rf"FieldLedgerStatusColor\({COLOR}, {COLOR}, {COLOR}\)")):
+        # The one declaration of the name starts outside a block comment and ends at its first line ")". Only blank lines and then
+        # the end of the file or a `val` or `data class` declaration follow, so no call, accessor, operator or comment continues it.
+        block = re.search(rf"^val fieldLedger{theme}{kind} = {call}\(\n((?:(?!\)$).*\n)*)\)\n(?:[ \t]*\n)*(?:\Z|val |data class )",
+                          source, re.M)
+        named = len(re.findall(rf"\b(?:val|var)\s+fieldLedger{theme}{kind}\b", source))
+        if not block or named != 1 or source[:block.start()].count("/*") != source[:block.start()].count("*/"):
+            unread.append(f"fieldLedger{theme}{kind}")
+            continue
+        for line in block[1].splitlines():
+            if found := re.fullmatch(rf"    (\w+) = ({form}),", line):
+                roles[found[1]] = ["#" + (value or "FFFFFF") for value in re.findall(r"0xFF(\w{6})|White", found[2])]
+            elif line.strip():
+                unread.append(line.strip())
+    return scheme, status, unread
+
+
+def main(path=DESIGN, theme=THEME):
     text = Path(path).read_text(encoding="utf-8")
     block = re.search(r"^### CI contrast gate metadata\n.*?^```json\n(.*?)^```", text, re.M | re.S)
     if not block:
@@ -78,6 +106,22 @@ def main(path=DESIGN):
     for name in scanned:
         if (value := resolve(name) or "").upper() in ("#000000", "#FFFFFF") and name not in meta["pureColorAllowlist"]:
             findings.append(f"PURE_COLOR_USE {name} {value}")
+    # Token parity: each hex color token equals its Compose value, and each Compose color is a token value of a theme.
+    source = Path(theme).read_text(encoding="utf-8")
+    palette = {value.upper() for key in ("colors", "dark-colors") for value in tokens.get(key, {}).values()}
+    for label, key in (("light", "colors"), ("dark", "dark-colors")):
+        scheme, status, unread = compose(source, label.title())
+        findings += [f"THEME_UNRESOLVED {label} {line}" for line in unread]
+        findings += [f"THEME_OFF_PALETTE {label}.{role} {v}" for role, vs in [*scheme.items(), *status.items()]
+                     for v in vs if v not in palette]
+        for token, value in tokens.get(key, {}).items():
+            if token in NO_SLOT or not HEX.fullmatch(value):
+                continue
+            camel = re.sub(r"-(\w)", lambda m: m[1].upper(), token)
+            if not (values := status.get("privacy", [])[PRIVACY[token]:] if token in PRIVACY else scheme.get(camel, [])):
+                findings.append(f"THEME_UNMAPPED {label}.{token}")
+            elif values[0] != value.upper():
+                findings.append(f"THEME_MISMATCH {label}.{token} {values[0]} != {value}")
     sys.stderr.writelines(finding + "\n" for finding in findings)
     print(f"Checked {len(meta['bindings'])} bindings, {len(findings)} contrast findings.")
     return int(bool(findings))
