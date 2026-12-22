@@ -31,9 +31,13 @@ object AppComposition {
         return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets))
     }
 
+    private var kept: CompositionResult.Ready? = null
+
+    /** The one composition of the process, so it has one Undo window. Maintenance is not kept: the next call composes again. */
     fun forProcess(context: Context): CompositionResult = forProcess { compose(context) }
 
-    internal fun forProcess(compose: () -> CompositionResult): CompositionResult = compose()
+    internal fun forProcess(compose: () -> CompositionResult): CompositionResult =
+        synchronized(this) { kept ?: compose().also { kept = it as? CompositionResult.Ready } }
 
     internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
                          assets: TemplateAssetSource): CompositionResult =

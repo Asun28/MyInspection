@@ -54,10 +54,22 @@ internal class DraftsCommand(private val assembly: ApplicationAssembly) : Drafts
         GatedWrite.Closed -> DraftStart.Unavailable
     }
 
-    override fun activeDraft(propertyId: String): String? = null
-    override fun discard(inspectionId: String): DiscardOutcome = DiscardOutcome.NotDraft
-    override fun restore(token: DiscardToken): RestoreResult = RestoreResult.WINDOW_ENDED
-    override fun counts(inspectionId: String): DraftCounts = DraftCounts(0, 0, 0)
+    override fun activeDraft(propertyId: String): String? =
+        assembly.database.inspectionQueries.selectDraftByProperty(propertyId).executeAsList().firstOrNull()?.id
+
+    override fun discard(inspectionId: String): DiscardOutcome =
+        when (val write = assembly.gatedWrite { assembly.draftDiscard.discard(inspectionId) }) {
+            is GatedWrite.Done -> write.value?.let { DiscardOutcome.Discarded(it) } ?: DiscardOutcome.NotDraft
+            GatedWrite.Closed -> DiscardOutcome.Unavailable
+        }
+
+    override fun restore(token: DiscardToken): RestoreResult =
+        when (val write = assembly.gatedWrite { assembly.draftDiscard.restore(token) }) {
+            is GatedWrite.Done -> write.value
+            GatedWrite.Closed -> RestoreResult.WINDOW_ENDED
+        }
+
+    override fun counts(inspectionId: String): DraftCounts = draftCounts(assembly.database, inspectionId)
 }
 
 /** The draft commands of this assembly. Every instance uses the one DraftDiscard that the assembly holds. */
