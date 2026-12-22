@@ -7649,6 +7649,15 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
     if (@($issues).Count -ne $want) { Fail "14b fixture '$name': expected $want failure(s), got $(@($issues).Count): $($issues -join ' | ')" }
   }
   if (Get-DocCountIssue "selftest v16 gates, 3.16 gates, _16 gates, $en" $gateCount @gateRule) { Fail '14b: a number after an ASCII letter, dot or underscore was read as a gate count.' }
+  # Each separator ends a block, so the clause around it fails. The first is the case of R3 decision 1.
+  $clause14 = '[SHIP-MANUAL-RESUME]', 'fresh R3', $ci
+  foreach ($gap in " | note`n--- | ---`n", " | note`n:--- | ---:`n", " | note`n|:---|---:|`n", " | note`n- | -`nx | y`n", "`n| ", "`n===`n", "`n---`n", "`n* * *`n", "`n``````n", "`n~~~`n", "`n#`n", "`n-`n", "`n> ") {
+    if (Test-DocClause "[SHIP-MANUAL-RESUME]${gap}fresh R3 | $ci" $clause14) { Fail "14b: a clause split by '$($gap.Replace("`n", '\n'))' passed as one block." }
+  }
+  if (Test-DocClause "> [SHIP-MANUAL-RESUME]`n>`n> fresh R3 $ci" $clause14) { Fail '14b: a clause in two quoted paragraphs passed as one block.' }
+  foreach ($whole in "- [SHIP-MANUAL-RESUME] a|b`n  fresh R3 $ci", "a | b`n--- | ---`n# c`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci", "> [SHIP-MANUAL-RESUME]`n> fresh`n> R3 $ci") {
+    if (-not (Test-DocClause $whole $clause14)) { Fail "14b: a wrapped clause in one block failed: $($whole.Replace("`n", '\n'))" }
+  }
   if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b fixtures: $($cases14.Count) cases OK" -ForegroundColor Green }
   # Gate 15 cannot report its own deleted call, so gate 14 reads the call line.
   $call14 = 'foreach ($issue in Get-ResumeDocIssue *CLAUDE.md*.claude/skills/task-loop/SKILL.md*) { Fail $issue }'
