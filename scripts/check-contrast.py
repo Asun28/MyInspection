@@ -121,7 +121,7 @@ def main(path=DESIGN, theme=THEME):
 
     bound = [(binding["foreground"], binding["background"]) for binding in meta["bindings"]]
     findings += [f"DUPLICATE_BINDING {fg}|{bg}" for fg, bg in dict.fromkeys(bound) if bound.count((fg, bg)) > 1]
-    if not (found := re.search(r"^components:\n(.*?)(?=^[a-z][\w-]*:|^---|\Z)", text, re.M | re.S)):
+    if not (found := re.search(r"^components:\n(.*?)(?=^[^\s#][^\n]*:|^---|\Z)", text, re.M | re.S)):
         raise SystemExit(f"{path}: no components block")
     declared, component, seen = {}, None, set()
     for line in found[1].splitlines():

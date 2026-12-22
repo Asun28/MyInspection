@@ -209,3 +209,5 @@ class ContrastMetadata(unittest.TestCase):
         self.assertEqual((body.returncode, body.stderr), (0, ""), body)  # A color line after the frontmatter declares nothing.
         after = self.check("CLOSED]\n---\n", 'CLOSED]\nExtra:\n  example:\n    textColor: "{colors.primary}"\n---\n')
         self.assertEqual((after.returncode, after.stderr), (0, ""), after)  # Any top-level key ends the components block.
+        self.theme_gives(['PAIR_UNEXPANDED button-secondary tint: "#352000"'],  # A comment line does not end it.
+                         "\n  button-secondary:\n", '\n# note: x\n  button-secondary:\n    tint: "#352000"\n')
