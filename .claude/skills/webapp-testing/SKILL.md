@@ -25,7 +25,11 @@ description: >-
    **铁律(关键):它运行期有模型在回路=非确定+联网,只能当【上游探索】,绝不当 DoD 闸**(见下「两层分清」)。
 2. **Claude Code 内置 `webapp-testing`**(若本环境有,常以 `document-skills:webapp-testing` 提供):就地用它启动本地 app、
    用 Playwright 交互、截图、看 console/network 日志。**别把它的正文拷进本仓。** 与 Playwright MCP 二选一即可(都为上游探索)。
-3. **本卡通用纪律**(下节):即使上面都没加载,也按它做基本浏览器验收。
+3. **本机已装、能跑的 Playwright 库**(Node 或 Python 的 `playwright` 包,加一个它能启动的浏览器):把驱动步骤写成脚本,
+   放在 worktree 之外再运行。它同样只作上游探索。
+4. **都没有**(没接 Playwright MCP,没有能驱动浏览器的内置 `webapp-testing`,也没有能跑的 `playwright` 包):逐项查过再下结论,
+   别假定已装 MCP server、内置 skill 或 Playwright 库。这时浏览器验收没有跑:写明缺的前提(接入命令见第 1 项);
+   verifier 把浏览器行记 `Unverified`,以 `VERIFY: inconclusive` 收尾,绝不记 pass。有工具时按下节通用纪律做。
 
 ## 通用纪律
 - **先把 app 跑起来**再测:本地起服务(或打开静态 HTML),拿到 URL/路径。
@@ -50,7 +54,7 @@ description: >-
 - **是 dev-time 验收,不是运行期依赖**:浏览器自动化只在验证时用,不进产品运行期、不破坏「运行期离线/确定性」边界;
   `dod_command` 若含浏览器验收,标清它是人工/演示卡的验收,别塞进确定性禁网门禁(参考 specs 投影约定)。
 - **装 Chromium 要联网**:`playwright install chromium` 从其 CDN 下载,属**构建期联网**(显式批准),离线环境会失败——
-  无网时退回静态断言(解析生成的 HTML)而非浏览器驱动。
+  无网时退回静态断言(解析生成的 HTML);它不算浏览器验收,verifier 照第 4 项以 `VERIFY: inconclusive` 收尾。
 - 与 `verify`/`run` 等命令互补:本卡负责「真浏览器看一眼」,确定性回归仍走 `verify.ps1`/pytest。
 
 ## 红线

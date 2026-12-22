@@ -17,9 +17,14 @@ Rules:
   environment you used.
 - "It probably works" is not a result. If you could not exercise a flow, say
   so and why.
-- A web page with no project harness: drive it through
-  `.claude/skills/web-devtools/SKILL.md` and stop the session before you
-  report.
+- A web page: use the project's browser harness when it has one. Otherwise
+  drive the page through `.claude/skills/webapp-testing/SKILL.md` with a
+  browser tool this session has: Playwright MCP, a built-in skill, or an
+  installed Playwright library run from a script outside the worktree.
+  Check each; do not assume one is installed. Navigate, interact, assert
+  what the page shows, and stop the browser you started before you report.
+  With no browser tool, mark each browser row `Unverified`, name the missing
+  prerequisite and end with `VERIFY: inconclusive`.
 - End with one line: `VERIFY: pass|fail|inconclusive` plus the evidence refs.
 
 Write the report for a reader who saw none of the work: the outcome first,
