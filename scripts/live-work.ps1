@@ -70,7 +70,7 @@ function Invoke-LiveWorkGitRaw([string]$Dir, [string[]]$GitArgs, [switch]$Plain)
     }
     $p.WaitForExit()
     $text = $out.Result.TrimEnd("`r", "`n")
-    return [pscustomobject]@{ Code = $p.ExitCode; Lines = @(if ($text) { $text -split "`r?`n" }) }
+    return [pscustomobject]@{ Code = $p.ExitCode; Text = $text; Lines = @(if ($text) { $text -split "`r?`n" }) }
   } finally { $p.Dispose() }
 }
 
@@ -92,6 +92,20 @@ function Get-LiveWorkNoFilterArgs([string]$Dir) {
     $script:LiveWorkNoFilterArgs[$Dir] = @('-c', 'core.fsmonitor=') + @(foreach ($n in $names) { foreach ($k in 'clean', 'smudge', 'process', 'required') { "--config-env=filter.$n.$k=LIVE_WORK_NO_FILTER" } })
   }
   return $script:LiveWorkNoFilterArgs[$Dir]
+}
+
+# The populated submodule repositories under $Dir, nested ones included: each gitlink (mode 160000) that git ls-files -z
+# --stage lists whose directory is the top of its own repository, followed by the ones inside it. A missing directory is
+# skipped, and so is an uninitialized one: it resolves to the enclosing repository, so --show-prefix prints its path.
+# A git error throws. The ls-files call reads the index, so it needs the options that keep core.fsmonitor off.
+function Get-LiveWorkSubmodules([string]$Dir) {
+  $r = Invoke-LiveWorkGitRaw $Dir @('ls-files', '-z', '--stage')
+  if ($r.Code -ne 0) { throw "[LIVE-WORK-PROBE-FAIL] git ls-files -z --stage exited $($r.Code) in $Dir" }
+  foreach ($e in @($r.Text.Split([char]0) | Where-Object { $_.StartsWith('160000 ') } | ForEach-Object { $_.Substring($_.IndexOf([char]9) + 1) })) {
+    $p = Join-Path $Dir $e
+    if (-not (Test-Path -LiteralPath $p -PathType Container) -or @(Invoke-LiveWorkGit $p @('rev-parse', '--show-prefix')).Count) { continue }
+    $p; Get-LiveWorkSubmodules $p
+  }
 }
 
 # The tip of a ref, or $null when it does not exist (rev-parse --verify --quiet exits 1); any other exit is a git error.
