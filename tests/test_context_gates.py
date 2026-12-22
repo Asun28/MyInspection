@@ -92,11 +92,12 @@ class ContextGates(unittest.TestCase):
         (self.root / local).parent.mkdir()
         (self.root / local).touch()
         for missing in ([absent], [local], [absent, local]):
-            with self.subTest(missing=missing):
-                text = " ".join(f"Read {path}. 读{path}。" for path in [tracked, *reversed(missing)])
-                self.assertEqual(
-                    self.check(".claude/agents/any.md", text, rejected=True),
-                    f".claude/agents/any.md: names a skill the checkout does not track: {', '.join(missing)}\n")
+            for form in ("Read `{}`.\n", "Read {}.\n", "读{}文件\n"):
+                with self.subTest(missing=missing, form=form):
+                    text = "".join(form.format(path) for path in [tracked, *reversed(missing), *missing])
+                    self.assertEqual(
+                        self.check(".claude/agents/any.md", text, rejected=True),
+                        f".claude/agents/any.md: names a skill the checkout does not track: {', '.join(missing)}\n")
 
     def test_conditional_external_skill(self):
         for path in ("~/.claude/skills/absent/SKILL.md", "/home/me/.claude/skills/absent/SKILL.md",
