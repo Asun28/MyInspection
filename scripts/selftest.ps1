@@ -66,6 +66,7 @@
        目录**里真正覆盖「非 git 仓优雅跳过」路径（该路径此前长期零覆盖，TD63 item12）；下游 git 仓同样真扫
        追踪/工作树（见 docs/SECURITY.md）。
    14. 计数一致性：从 triage.ps1 机数探针数、从本脚本 Step 'N/M' 机数闸总数 M，反查相关 docs 里的计数字面量吻合
+       （14a/14b 与 15s(r) 按 Markdown 块判定：提及 triage / selftest 的块只许出现真值，换行与量词「个/道」不改变结论；issue #604）
        （探针数 → docs/LOOP-ENGINEERING.md + .claude/skills/triage/SKILL.md；闸数 → CLAUDE.md + TEMPLATE-README.md）——治本防计数漂移复发。
        14e 另断言「执行边界」节 CLAUDE.md ↔ CLAUDE.template.md 逐字同步 + 必备红线锚点在场（人工同步要求机检化），
        及模板「## 硬边界」节内的「敏感面无人值守不动（FrozenPaths）」基线在场（节内定位，移出该节即 FAIL）。
@@ -933,15 +934,36 @@ function Get-SelftestPs1List {
 # $initExts：原闸 5 区内（init 会做 token 替换的扩展名清单），闸 8 冒烟也用。
 $initExts = @('.md', '.json', '.yml', '.yaml', '.toml', '.example')
 
-# RED stubs: the base predicates of gates 14a, 14b and 15s(r).
+# Issue #604: gates 14a, 14b and 15s(r) judge a document fact within one Markdown block, so a line wrap keeps
+# the verdict. A block is one heading line, list item, table row or paragraph.
+function Get-DocBlock([string]$Text) {
+  $blocks = @('')
+  foreach ($line in ($Text -split '\r?\n')) {
+    $oneLine = $line -match '^\s*(#{1,6}\s|\|)'
+    if ($oneLine -or $line -match '^\s*$|^\s*([-*+]|\d+[.)])\s') { $blocks += '' }
+    $blocks[-1] += "$line`n"
+    if ($oneLine) { $blocks += '' }
+  }
+  $blocks
+}
+# True when one block holds every phrase in order. Whitespace counts neither in the block nor in a phrase.
+function Test-DocClause([string]$Text, [string[]]$Phrases) {
+  $clause = ($Phrases | ForEach-Object { [regex]::Escape($_ -replace '\s') }) -join '.*'
+  @(Get-DocBlock $Text | Where-Object { ($_ -replace '\s') -match $clause }).Count -gt 0
+}
+# Returns '' when the blocks that name the anchor publish only the true count, else the counts found, or 'none'.
 function Get-DocCountIssue([string]$Text, [int]$Truth, [string]$Anchor, [string]$Unit) {
-  if ($Text -notmatch "\b$Truth\s*$($Unit.Split('|')[0])") { 'none' }
+  $counts = @(Get-DocBlock $Text | Where-Object { $_ -match $Anchor } |
+    Select-String -AllMatches "(?<![A-Za-z0-9_.])([0-9]+)\s*[个道]?\s*($Unit)" | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value })
+  if ($counts.Count -eq 0) { return 'none' }
+  if (@($counts | Where-Object { $_ -ne "$Truth" }).Count -gt 0) { return $counts -join ', ' }
+  ''
 }
 function Get-ResumeDocIssue([string]$Claude, [string]$Loop) {
-  if ($Claude -notmatch '\[SHIP-MANUAL-RESUME\].*fresh R3.*workflow/run-attempt/PR/jobs') { '闸15s(r)：CLAUDE 范围恢复入口未声明最终交付须按 [SHIP-MANUAL-RESUME] 进入 fresh 精确身份 ship。' }
-  elseif ($Claude -match '合并配 `gh pr merge') { '闸15s(r)：CLAUDE 仍把裸 gh pr merge 当手工恢复的最终交付。' }
-  if ($Loop -notmatch '\[SHIP-MANUAL-RESUME\].*fresh 重跑同一 ship.*workflow/run-attempt/PR/jobs') { '闸15s(r)：task-loop 未把 -NoAutoMerge 后续定义为 fresh protected ship。' }
-  elseif ($Loop -notmatch '同一次连续 ship 内只跑一次.*fresh 受保护 ship，须重新评审') { '闸15s(r)：task-loop 的 L15 指针仍会被读成禁止暂停后 fresh ship 重评审。' }
+  if (-not (Test-DocClause $Claude '[SHIP-MANUAL-RESUME]', 'fresh R3', 'workflow/run-attempt/PR/jobs')) { '闸15s(r)：CLAUDE 范围恢复入口未声明最终交付须按 [SHIP-MANUAL-RESUME] 进入 fresh 精确身份 ship。' }
+  elseif (Test-DocClause $Claude '合并配 `gh pr merge') { '闸15s(r)：CLAUDE 仍把裸 gh pr merge 当手工恢复的最终交付。' }
+  if (-not (Test-DocClause $Loop '[SHIP-MANUAL-RESUME]', 'fresh 重跑同一 ship', 'workflow/run-attempt/PR/jobs')) { '闸15s(r)：task-loop 未把 -NoAutoMerge 后续定义为 fresh protected ship。' }
+  elseif (-not (Test-DocClause $Loop '同一次连续 ship 内只跑一次', 'fresh 受保护 ship，须重新评审')) { '闸15s(r)：task-loop 的 L15 指针仍会被读成禁止暂停后 fresh ship 重评审。' }
 }
 
 # T44-W6FIXTURES
@@ -7626,6 +7648,7 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
     }) | Where-Object { $_ }
     if (@($issues).Count -ne $want) { Fail "14b fixture '$name': expected $want failure(s), got $(@($issues).Count): $($issues -join ' | ')" }
   }
+  if (Get-DocCountIssue "selftest v16 gates, 3.16 gates, _16 gates, $en" $gateCount @gateRule) { Fail '14b: a number after an ASCII letter, dot or underscore was read as a gate count.' }
   if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b fixtures: $($cases14.Count) cases OK" -ForegroundColor Green }
   # Gate 15 cannot report its own deleted call, so gate 14 reads the call line.
   $call14 = 'foreach ($issue in Get-ResumeDocIssue *CLAUDE.md*.claude/skills/task-loop/SKILL.md*) { Fail $issue }'
@@ -11213,12 +11236,7 @@ if (-not $gitS) {
     if (-not $rcvLastResort) { Fail '闸15s(r)：无法定位手工最后手段的可执行块。' }
     elseif ($rcvLastResort -match '(?m)^>\s*(?:pwsh .*review\.ps1|gh pr checks|gh pr merge)\b') { Fail '闸15s(r)：手工最后手段仍暴露 review/checks/merge 裸命令，绕过 task ship 的完整精确 CI 身份与终局快照。' }
     elseif ($rcvLastResort -match '(?m)^>\s*pwsh -NoProfile -File scripts\\task\.ps1 .* -NoAutoMerge\b') { Fail '闸15s(r)：最终交付接续仍带 -NoAutoMerge，只会再次暂停而不会进入共享合并腿。' }
-    $rcvClaude = Get-Content (Join-Path $RepoRoot 'CLAUDE.md') -Raw
-    $rcvLoop = Get-Content (Join-Path $RepoRoot '.claude/skills/task-loop/SKILL.md') -Raw
-    if ($rcvClaude -notmatch '\[SHIP-MANUAL-RESUME\].*fresh R3.*workflow/run-attempt/PR/jobs') { Fail '闸15s(r)：CLAUDE 范围恢复入口未声明最终交付须按 [SHIP-MANUAL-RESUME] 进入 fresh 精确身份 ship。' }
-    elseif ($rcvClaude -match '合并配 `gh pr merge') { Fail '闸15s(r)：CLAUDE 仍把裸 gh pr merge 当手工恢复的最终交付。' }
-    if ($rcvLoop -notmatch '\[SHIP-MANUAL-RESUME\].*fresh 重跑同一 ship.*workflow/run-attempt/PR/jobs') { Fail '闸15s(r)：task-loop 未把 -NoAutoMerge 后续定义为 fresh protected ship。' }
-    elseif ($rcvLoop -notmatch '同一次连续 ship 内只跑一次.*fresh 受保护 ship，须重新评审') { Fail '闸15s(r)：task-loop 的 L15 指针仍会被读成禁止暂停后 fresh ship 重评审。' }
+    foreach ($issue in Get-ResumeDocIssue (Get-Content (Join-Path $RepoRoot 'CLAUDE.md') -Raw) (Get-Content (Join-Path $RepoRoot '.claude/skills/task-loop/SKILL.md') -Raw)) { Fail $issue }
     # 那条「说明判据」的 git diff 必须是**注释掉的**：它一旦可执行就会覆盖掉范围闸的 $LASTEXITCODE（同上）。
     if ($rcvDoc -match '(?m)^>\s*git -c core\.quotepath=false') { Fail '闸15s(r)：恢复配方里那条说明用的 git diff 未被注释掉——它会执行并覆盖范围闸的 $LASTEXITCODE，令 BLOCK 被后续步骤忽略。' }
     # 收回夹具态：把分支尖端还原到进本段前存下的 sha、删掉临造的远端跟踪引用，后续 f/c 仍按原样跑
