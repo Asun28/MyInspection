@@ -117,3 +117,44 @@ Accept only a failure that base reproduces at the same check with matching diagn
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 9 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
+
+## PR summary
+### What
+`scripts/check-contrast.py` now classifies two frontmatter scalar forms correctly. Two new tests cover them.
+
+### Why / Intent
+GitHub issue 680 (findings F2, F9 and F10 of PR 681). A blank line hid tokens, and `""` gave the wrong finding.
+
+### How / Behaviour
+A namespace body keeps empty and one-space lines. The continuation check skips blank lines before it looks for a deeper line. The quoted form accepts zero characters, so `""` gives INVALID_HEX.
+
+### System impact
+The checker reads the same 75 bindings of DESIGN.md with 0 findings. Finding lines, the summary line and exit codes keep their form.
+
+### Security
+Not applicable. The checker reads one local file and uses the Python standard library only.
+
+### Tests and review
+Two new tests and one helper; the seven earlier tests pass unchanged. Six mutants each fail a named test. R3 reviews the candidate.
+
+### Risk
+Low. A line of three or more spaces only, after a token line, still makes the token unresolved (fail closed).
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 680.
+
+### Docs
+None. DESIGN.md uses none of these forms.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `test_blank_line_inside_a_namespace`, three continued forms | pass; M19 to M21 and M23 fail it |
+| A2 | `test_blank_line_inside_a_namespace`, blank lines of 0, 1 and 2 spaces | pass |
+| A3 | `test_empty_quoted_scalar_is_invalid_hex` | pass; M18 and M22 fail it |
+| A4 | DoD: `Ran 9 tests` OK, `Checked 75 bindings, 0 contrast findings.` | pass |
+| A5 | DoD: `test_context*.py` OK, `0 context violations`, `[DOD-PASS]` | pass |
+| A6 | RED on a133d57d + tests (070dadb6): DoD exit 1, 9 tests, 2 failed on assertions: the two new tests | met |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 64fe6c96, 2026-12-22 12:39 to 13:08 +13:00 | exit 0, `selftest: PASS`, 5 shards `failed=none`; no failure to compare with base |
+- Mutants M18 to M23, one at a time on 64fe6c96, checker SHA-256 8b82c4cf checked before each and restored by bytes: each exit 1, its named test failing on an assertion; unchanged tree OK.
+- Guard sweep: each changed expression, each blank-line width and the `is None` test in `main` have a mutant above; none survived.

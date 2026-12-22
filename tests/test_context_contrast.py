@@ -66,6 +66,25 @@ class ContrastMetadata(unittest.TestCase):
         self.rejects("INVALID_HEX light.on-primary|light.primary light.on-primary #FFF",
                      '  on-primary: "#FFFFFF"', '  on-primary: "#FFF"')
 
+    def on_primary_gives(self, form, *lines):
+        # The light on-primary token takes the form, and the checker reports exactly these lines.
+        result = self.check('  on-primary: "#FFFFFF"', '  on-primary:' + form)
+        self.assertEqual((result.returncode, result.stderr.splitlines()), (1, list(lines)), result)
+        self.assertRegex(result.stdout, rf"^Checked \d+ bindings, {len(lines)} contrast findings\.$")
+
+    def test_blank_line_inside_a_namespace(self):
+        # Issue 680, F2: a blank line neither ends a namespace nor hides the continuation of a scalar.
+        for form in (' FFFFFF\n\n    x', ' "#FFFFFF"\n  \n    x', ' FFFFFF\n \n    x'):
+            self.on_primary_gives(form, "UNRESOLVED_TOKEN light.on-primary|light.primary light.on-primary",
+                                  "UNRESOLVED_TOKEN light.primary|light.on-primary light.on-primary")
+        blank = self.check('  on-primary: "#FFFFFF"\n', '  on-primary: "#FFFFFF"\n\n \n  \n')
+        self.assertEqual((blank.returncode, blank.stderr), (0, ""), blank)
+
+    def test_empty_quoted_scalar_is_invalid_hex(self):
+        # Issue 680, F9 and F10: "" is a supported one-line scalar whose value is empty.
+        self.on_primary_gives(' ""', "INVALID_HEX light.on-primary|light.primary light.on-primary ",
+                              "INVALID_HEX light.primary|light.on-primary light.on-primary ")
+
     def test_ratio_under_the_minimum(self):
         passes = self.check('"usage":"text-icon","minRatio":4.5', '"usage":"text-icon","minRatio":6.68')
         self.assertEqual((passes.returncode, passes.stderr), (0, ""), passes)
