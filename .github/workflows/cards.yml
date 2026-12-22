@@ -1,0 +1,39 @@
+name: cards
+
+# Card validation alone (owner ruling 2026-12-21, issue #603): check-cards and the card debt ratchet, never the build.
+# ci.yml skips a push of only .md files or docs/. This workflow checks a direct card push after the fact, and each pull request.
+# No concurrency group: a push run compares one push with the tip before it, so a cancelled run leaves a push unchecked.
+on:
+  push:
+    branches: [main, master]
+    paths: ['specs/tasks/**', 'specs/archive/tasks/**']
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest   # Linux minutes bill at 1x, Windows at 2x
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          repository: Asun28/AIDLC
+          ref: 34723f3a778ac8fa7e5a6e3f3bba0d118e9bcc5c   # the pinned AIDLC commit
+          path: _local/aidlc
+          persist-credentials: false
+      - name: Validate task cards
+        run: pwsh -NoProfile -File scripts/check-cards.ps1
+      - name: Card debt ratchet
+        run: >-
+          npm ci --prefix _local/aidlc --omit=dev --ignore-scripts --no-audit --no-fund &&
+          pwsh -NoProfile -File scripts/card-ratchet.ps1 -AidlcEntry _local/aidlc/bin/aidlc.js
+          -Base '${{ github.event.pull_request.base.sha || github.event.before }}'
