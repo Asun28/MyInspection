@@ -128,13 +128,14 @@ Card run of 2026-12-22 on base e81f3981. RED commit 23c2df5a, GREEN commit 46c53
 | A3 | the `dod_command` | exit 0, `Ran 2 tests`, `OK`, `Ran 38 tests`, `OK`, `0 context violations`, `[DOD-PASS]` |
 | A4 | the `-k skill` run on 23c2df5a | exit 1, `FAILED (failures=3)`: each subtest of `test_agent_skill_targets` fails with `AssertionError: 0 != 1`; `test_conditional_external_skill` passes, as a control |
 | A5 | the checker of a15fd1f1 on 5e24a7ae, the parent of T0-BROWSER-SKILL-ROUTES | exit 1, the two lines below |
-| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on the repaired code | not run yet |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 53ac4c79, 2026-12-22 23:02Z to 23:26Z | exit 0, `selftest: PASS`; all 5 shards exit 0 and `failed=none` in each |
 
 A5 lines:
 - `.claude/agents/implementer.md: names a skill the checkout does not track: .claude/skills/web-guidance/SKILL.md`
 - `.claude/agents/verifier.md: names a skill the checkout does not track: .claude/skills/web-devtools/SKILL.md`
 
-A6 detail: a first full run on 46c53d0e, before the repair, exits 0 with `selftest: PASS`. It does not cover the repair.
+A6 detail: 53ac4c79 holds the R3 repair. No gate failed, so the run needed no base comparison. The commit after it changes only this card file.
+An earlier full run on 46c53d0e, before the repair, also passed.
 
 R3 decision 1 blocked: the checker read `SKILL.md.template` and `template.md/<file>.md` as skill references. The repair ends the pattern at the end of the path.
 - RED, commit 3a0c9237: exit 1, `FAILED (failures=7)`. Each longer path fails with `AssertionError: 1 != 0`.
