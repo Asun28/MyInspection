@@ -65,3 +65,65 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
+
+## Attempt evidence
+Run of 2026-12-23 (local date) by the orch lane (session 03bae268, goal g-20261222224908-55d76b), on base 1dcaa813. Each step is one run of the `dod_command`.
+
+| Step | Result |
+| --- | --- |
+| RED 1 (A6) at 416bd029: the new tests, no Drafts.kt | DoD exit 1 in 57 s, the test compile fails |
+| RED 2 (A6) at 34400ad7: `draftDiscard` exists, start stubbed to a direct `createInspection` call | DoD exit 1 in 85 s, 8 tests, 3 failed on assertions |
+| GREEN at 51c1f05c, with `--rerun` | DoD exit 0 in 33 s, 8 tests, 0 failed, 0 skipped |
+| RED 2 again: the tests of 94538afc, the start stub of 34400ad7 | DoD exit 1 in 24 s, the same 3 tests fail on the same assertions |
+| GREEN at 94538afc, with `--rerun` | DoD exit 0 in 16 s, 8 tests, 0 failed, 0 skipped |
+
+RED 1 output: `CommandSurfaceTest.kt:87:13 Unresolved reference 'Drafts'` and `CommandSurfaceTest.kt:87:33 Unresolved reference 'DraftStart'`.
+
+The RED 2 failures, all in DraftsCommandTest:
+- A1: `expected [EVERY_RATED_ITEM] but found [ADVERSE_ONLY]`.
+- A2: `expected [WINDOW_ENDED] but found [RESTORED]`.
+- A3: `expected [Unavailable] but found [Started(inspectionId=...)]`.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | DraftsCommandTest `a start stores the given photo policy, and a second start of the property writes no row` | pass |
+| A2 | DraftsCommandTest `a start runs through the one DraftDiscard of the assembly and ends the Undo window of its property` | pass |
+| A3 | DraftsCommandTest `a retired assembly starts no draft` | pass |
+| A4 | CommandSurfaceTest `the assembly and command surface names no database, driver, transacter, query, file or path` | pass |
+| A5 | DraftCreateTest, 3 tests in the same Gradle run; the file has no change | pass |
+| A6 | The rows RED 1 and RED 2 | exit 1 twice |
+| Size | 116 added and 4 deleted lines outside this card file, of 120 | pass |
+
+Mutants and guard sweep on 94538afc, each alone, then the file restored and compared by SHA-256. No mutant had a compile error.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 start passes no photoPolicy | A1 |
+| M2 start calls createInspection outside DraftDiscard.create | A1, A2 |
+| M3 start creates on a DraftDiscard of its own | A2 |
+| M4 start skips gatedWrite | A3 |
+| M5 the assembly makes a new DraftDiscard for each access | A2 |
+| M6 start always stores EVERY_RATED_ITEM | A1 |
+
+M5 and M6 are additions of this run. M5 passed every test at 51c1f05c. Commit 94538afc makes the A2 test hold one `DraftDiscard`, and M5 then fails it.
+No test reads the time source of the window. DraftDiscardTest covers the window length on an injected clock.
+
+## PR summary
+### What
+`ApplicationAssembly.drafts().start(...)` saves a new draft with the photo policy that the caller gives. Issue #703.
+### Why / Intent
+The app had no command that starts a draft. No caller passed a photo policy, so each draft stored `ADVERSE_ONLY`.
+### How / Behaviour
+The assembly holds one `DraftDiscard`, and each start runs under its lock. A second start of a property returns `Exists`. A start on a retired assembly returns `Unavailable`. Both write no row.
+### System impact
+No screen calls the command yet. No schema or dependency changes.
+### Security
+The public types name no database, driver, file or path type. The change adds no permission or network access.
+### Tests and review
+Three new tests use real SQLite. The surface test now includes the new types. Six mutants each fail a named test. No test ran on a device.
+### Risk
+Low. A start blocks, so a caller must run it off the main thread. Report import does not use this lock yet.
+### Ownership
+Card T2-CAP2-SVC-DRAFT-START, plan `plans/capture-2.md`.
+### Docs
+None. The plan already describes the command.
