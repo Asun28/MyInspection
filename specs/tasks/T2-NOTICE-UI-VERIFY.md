@@ -2,7 +2,7 @@
 id: T2-NOTICE-UI-VERIFY
 title: The verify-notice skill drives the five Notice scenarios of the debug host on the emulator in two short flows, one of them a scroll
 status: todo
-depends_on: [T0-UI-VERIFY-ORDER-COUNT, T2-NOTICE-VERIFY-FIXTURES, T2-NOTICE-SCROLL-FIXTURE, T4-SCHEDULE-UI-VERIFY, T0-UI-VERIFY-XPATH-LITERAL]
+depends_on: [T0-UI-VERIFY-ORDER-COUNT, T2-NOTICE-VERIFY-FIXTURES, T2-NOTICE-SCROLL-FIXTURE, T4-SCHEDULE-UI-VERIFY, T0-UI-VERIFY-XPATH-LITERAL, T2-NOTICE-DELIVERY-PICKER]
 parallelizable_with: []
 allow_paths:
   - .claude/skills/verify-notice/SKILL.md
