@@ -1,5 +1,5 @@
 """Check the CI contrast gate metadata of context/DESIGN.md against its own frontmatter tokens (issue 602).
-It validates the declared bindings only. It does not find a rendered pair that lacks a binding.
+It requires one binding for each pair the components block or a Compose status color declares. Other rendered pairs stay unchecked.
 It also compares the color tokens with the literal colors of the Compose theme in FieldLedgerTheme.kt."""
 
 import json
@@ -17,6 +17,8 @@ COLOR = r"(?:Color\(0xFF[0-9A-F]{6}\)|Color\.White)"
 # The privacy FieldLedgerStatusColor holds three tokens as container, content and rail. No Compose slot holds on-privacy.
 PRIVACY = {"privacy-container": 0, "on-privacy-container": 1, "privacy": 2}
 NO_SLOT = ("on-privacy",)
+# A component color field names a role of colors in both themes, and its ground field is backgroundColor unless listed here.
+THEMES, GROUND = {"colors": ("colors", "dark-colors")}, {"boundaryColor": "boundaryAdjacentColor"}
 
 
 def frontmatter(text):
@@ -106,6 +108,42 @@ def main(path=DESIGN, theme=THEME):
     for name in scanned:
         if (value := resolve(name) or "").upper() in ("#000000", "#FFFFFF") and name not in meta["pureColorAllowlist"]:
             findings.append(f"PURE_COLOR_USE {name} {value}")
+    # Pair coverage: each foreground color field of a component needs a binding on its ground, light and dark. A ground with a
+    # composite, as camera.scrim has camera.scrim-over-white, needs it on that composite. A ground alone declares no pair.
+    def named(ref):
+        # The namespace name whose rule reads the token {block.key}, or None.
+        block, key = ref.split(".")
+        return next((name.replace("<role>", key) for name, rule in names.items()
+                     if rule in (f"frontmatter.{ref}", f"frontmatter.{block}.<role>")), None)
+
+    def grounds(name):
+        return [over for over, rule in names.items() if (mix := COMPOSITE.fullmatch(rule)) and mix[1] == name] or [name]
+
+    bound = [(binding["foreground"], binding["background"]) for binding in meta["bindings"]]
+    findings += [f"DUPLICATE_BINDING {fg}|{bg}" for fg, bg in dict.fromkeys(bound) if bound.count((fg, bg)) > 1]
+    if not (found := re.search(r"^components:\n(.*?)(?=^[^\s#][^\n]*:|^---|\Z)", text, re.M | re.S)):
+        raise SystemExit(f"{path}: no components block")
+    declared, component, seen = {}, None, set()
+    for line in found[1].splitlines():
+        if re.match(r" {1,3}\S", line):  # A line of one to three spaces starts a component only as `  <name>:`, once.
+            top = re.fullmatch(r"  ([\w-]+):", line)
+            component = top[1] if top and top[1] not in seen else None
+            seen.add(component)
+        field = re.fullmatch(r'    (\w+Color): "\{([\w-]+)\.([\w-]+)\}"', line)
+        if (field and component and field[1] not in declared.get(component, {})
+                and None not in (both := [named(f"{key}.{field[3]}") for key in THEMES.get(field[2], (field[2],) * 2)])):
+            declared.setdefault(component, {})[field[1]] = both
+        elif re.search(r"Color\s*:", line) or HEX.search(line) or any(map(named, re.findall(r"\{([\w-]+\.[\w-]+)\}", line))):
+            findings.append(f"PAIR_UNEXPANDED {component or 'components'} {line.strip()}")
+    for component, fields in declared.items():
+        for field, foreground in fields.items():
+            if field in ("backgroundColor", "boundaryAdjacentColor"):
+                continue
+            if not (ground := fields.get(GROUND.get(field, "backgroundColor"))):
+                findings.append(f"PAIR_UNEXPANDED {component} {field}")
+            for fg, bg in dict.fromkeys((f, b) for f, g in zip(foreground, ground or []) for b in grounds(g)):
+                if (fg, bg) not in bound:
+                    findings.append(f"MISSING_METADATA {component}.{field} {fg}|{bg}")
     # Token parity: each hex color token equals its Compose value, and each Compose color is a token value of a theme.
     source = Path(theme).read_text(encoding="utf-8")
     palette = {value.upper() for key in ("colors", "dark-colors") for value in tokens.get(key, {}).values()}
@@ -122,6 +160,15 @@ def main(path=DESIGN, theme=THEME):
                 findings.append(f"THEME_UNMAPPED {label}.{token}")
             elif values[0] != value.upper():
                 findings.append(f"THEME_MISMATCH {label}.{token} {values[0]} != {value}")
+        # A status color puts its content on its container: a binding of this theme holds both values. Parity ties the privacy
+        # status to its tokens, so it needs the binding of those token names.
+        held = {(str(b["value"]).upper(), str(b["backgroundValue"]).upper()) for b in meta["bindings"]
+                if {b["foreground"].split(".")[0], b["background"].split(".")[0]} == {label}}
+        for role, (container, content, _) in status.items():
+            pair = (f"{label}.on-privacy-container", f"{label}.privacy-container") if role == "privacy" else (content, container)
+            if pair not in (bound if role == "privacy" else held):
+                findings.append(f"MISSING_METADATA {label}.{role} {pair[0]}|{pair[1]}")
+    sys.stderr.reconfigure(encoding="utf-8")  # A PAIR_UNEXPANDED line repeats a DESIGN.md line, which may hold any character.
     sys.stderr.writelines(finding + "\n" for finding in findings)
     print(f"Checked {len(meta['bindings'])} bindings, {len(findings)} contrast findings.")
     return int(bool(findings))
