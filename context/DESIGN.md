@@ -1385,7 +1385,13 @@ The state colors are `primary`, `tertiary`, `error`, `outline` and `privacy`: th
 
 ### CI contrast gate metadata
 
-Every rendered foreground/background pair for text, icons, focus indicators, essential boundaries, and evidence segments has one metadata entry. New rendered pairs without exact-pair metadata fail the build.
+`scripts/check-contrast.py` checks the bindings below, the `components` block of the frontmatter, and the Compose theme in `FieldLedgerTheme.kt`. The CI step `Check repository and core boundaries` runs it on this file and that theme through `tests/test_context_contrast.py`, on every pull request. Each finding fails that step, and so the build. The pseudocode below names each finding code.
+
+The gate requires exactly one binding for each component pair. In a component, each color field is a foreground, except the grounds `backgroundColor` and `boundaryAdjacentColor`. The ground of `boundaryColor` is `boundaryAdjacentColor`; the ground of every other foreground is `backgroundColor`. A `{colors.<role>}` reference stands for the role in both themes, so its pair needs a light and a dark binding. A pair on `camera.scrim` needs its binding on the composite `camera.scrim-over-white`. A readable color field is one line `<name>Color: "{<block>.<key>}"`, indented four spaces, whose reference `namespaceResolution` maps. Any other `components` line that holds a `Color:` field, a hex color, or a reference that `namespaceResolution` maps fails as `PAIR_UNEXPANDED`. So does a color field that is repeated or outside a component, and a foreground without its ground.
+
+Each Compose status color puts its content on its container, and a binding of the same theme must hold both values. The privacy status needs the binding of `on-privacy-container` on `privacy-container` by name, in each theme. Each hex token of `colors` and `dark-colors` must equal its value in the Compose theme, except `on-privacy`, which has no Compose slot. Each color of the Compose theme must be a token value of `colors` or `dark-colors`.
+
+The gate cannot see colors that screen code sets, Material 3 default colors, colors that a component inherits, or rendered pixels. A component that declares only a ground, such as `divider` or `focus-indicator`, declares no pair. The gate does not report a missing binding for a pair that no component field or status color declares.
 
 ```json
 {
@@ -1486,10 +1492,12 @@ Build gate pseudocode:
 
 ```text
 for binding in metadata.bindings:
-  require binding.foreground and binding.background resolve through namespaceResolution
-  require binding.value == resolvedValue(binding.foreground)
-  require validHex(binding.value)
-  require binding.backgroundValue == resolvedValueOrComposite(binding.background)
+  for (name, value) in [(binding.foreground, binding.value), (binding.background, binding.backgroundValue)]:
+    source = resolvedValueOrComposite(name)  # through namespaceResolution
+    if source is missing: BUILD_FAIL(UNRESOLVED_TOKEN)
+    else if !validHex(source): BUILD_FAIL(INVALID_HEX)
+    else if value != source: BUILD_FAIL(VALUE_MISMATCH)
+  # The ratio is checked only when both sides pass the checks above.
   ratio = wcagContrast(binding.value, binding.backgroundValue)
   if ratio + 0.0001 < binding.minRatio: BUILD_FAIL(CONTRAST_RATIO)
   if binding.essential && binding.usage == "decorative": BUILD_FAIL(INVALID_CLASSIFICATION)
@@ -1498,8 +1506,23 @@ for token in resolvedDesignTokensAndCameraTokens:
   if token.value in ["#000000", "#FFFFFF"] && !pureColorAllowlist.contains(token.name):
       BUILD_FAIL(PURE_COLOR_USE)
 
-for pair in renderedForegroundBackgroundPairs:
-  if metadata.bindings lacks exact (pair.foreground, pair.background): BUILD_FAIL(MISSING_METADATA)
+for pair in metadata.bindings:
+  if pair has more than one binding: BUILD_FAIL(DUPLICATE_BINDING)
+
+for component in frontmatter.components:
+  if a color line is not readable or a foreground has no ground: BUILD_FAIL(PAIR_UNEXPANDED)
+  for pair in declaredPairs(component):  # light and dark, a scrim ground as its composite
+    if metadata.bindings lacks exact (pair.foreground, pair.background): BUILD_FAIL(MISSING_METADATA)
+
+for theme in [light, dark]:
+  if a Compose color declaration or line is not readable: BUILD_FAIL(THEME_UNRESOLVED)
+  for color in composeColors(theme):
+    if color is no token value of colors or dark-colors: BUILD_FAIL(THEME_OFF_PALETTE)
+  for token in hexTokens(theme) except on-privacy:
+    if token has no Compose value: BUILD_FAIL(THEME_UNMAPPED)
+    else if token.value != composeValue(token): BUILD_FAIL(THEME_MISMATCH)
+  for status in composeStatusColors(theme):  # privacy by token name, the others by value
+    if no binding of theme holds (status.content, status.container): BUILD_FAIL(MISSING_METADATA)
 ```
 
 The palette is light-first for daylight legibility. Large fields of pure white are avoided; the cool stone background reduces glare while keeping dark text crisp.
