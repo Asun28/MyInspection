@@ -169,6 +169,25 @@ Records: `_local/orch-2026-12-19/issue-663/`. The records of the 60 s prototype 
 - Base failed `git-fetch-hang ... started=` in four of the five runs. lp-base run 3 passed region 17post; the other four runs failed.
 - The prototype did not run the full `-Parallel` selftest. A5 runs it.
 
+Lane run of 2026-12-22 UTC: candidate 50c629e0 on base a6900a51, beside other lanes. Records: `_local/lanes/T0-SELFTEST-GIT-DEADLINE/`.
+The OK line says `deadline 90s`, not the prototype's `budget 90s`. The git-case text is the same on 57454115 and a6900a51.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | dod_command on 50c629e0 (`dod-1.txt`) | exit 0 in 159.8 s, `[SELFTEST-ONLY-PASS] gates=1,7`, `[DOD-PASS]` |
+| A2 | dod_command on a6900a51 (`red-dod.txt`); loaded base runs of Measurements | exit 1 in 0.7 s with the named `[DOD-FAIL]`; four base runs failed `git-fetch-hang ... started=, hangSec=999` |
+| A3 | region 17post of the full run (`full1.txt`) | `T37-CIGATE/DEADLINE OK (git-fetch-hang hang 70.9s, all 89.5s; git-revparse-hang hang 69s, all 89.6s, deadline 90s)` |
+| A4 | `mut.ps1` B0 to B7 on 50c629e0 (`mut1.txt`) | each as named; no process left; `task.ps1` restored to its blob |
+| A5 | `selftest.ps1 -Parallel` on 50c629e0 (`full1.txt`) | 05:55:19Z to 06:17:49Z, exit 0, `selftest: PASS`; all five shards `failed=none` |
+
+- A4: B0 `[H663-PASS]`, hang 73.5 s and 72.8 s, all 89.7 s and 89.5 s. B1 `hangSec=89.9, allSec=105.9`.
+- A4: B2 `exit=1, tag=[CI-GATE-TIMEOUT]`, `alive=True`. B3 and B4 `exit=0, tag=[CI-GATE-PASS]`; B4 `started=`.
+- A4: B5 `merge=True`. B6 `completed=True, hangSec=180.6`. B7 `git-revparse-hang ... exit=0, ... started=`.
+- The harness on a6900a51 passed the old git cases once at 05:27Z. Base fails under heavier load only; Measurements holds those runs.
+- A5 needed no base comparison: no check failed.
+- Guard sweep: the rescaled bounds are 79 s and 92.5 s. B1 exceeds each one alone (89.9 s, 105.9 s).
+- So B1 still fails with either bound loosened; by its times it would pass with both loosened (inferred, not run). No card mutant fails the 79 s bound alone.
+
 ## PR summary
 
 ### What
