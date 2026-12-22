@@ -156,3 +156,54 @@ class ContrastMetadata(unittest.TestCase):
                           "rail = Color(0xFFD1BCFF)),", "THEME_UNMAPPED dark.privacy", "THEME_UNMAPPED dark.privacy-container",
                           "THEME_UNMAPPED dark.on-privacy-container"],
                          theme=("Color(0xFFEADDFF), Color(0xFFD1BCFF)", "content = Color(0xFFEADDFF), rail = Color(0xFFD1BCFF)"))
+
+    def test_declared_pair_needs_one_binding(self):
+        # Each foreground color field of a component needs a binding on its ground in both themes, and so does each
+        # Compose status content on its container. A ground with a composite counts as that composite (issue 602).
+        def drop(foreground, background):
+            return next(line for line in DESIGN.splitlines(keepends=True)
+                        if f'"foreground":"{foreground}",' in line and f'"background":"{background}",' in line), ""
+        self.theme_gives(["MISSING_METADATA missing-evidence-strip.textColor light.on-tertiary|light.tertiary"],
+                         *drop("light.on-tertiary", "light.tertiary"))
+        self.theme_gives(["MISSING_METADATA inspection-item-card.boundaryColor dark.outline|dark.surface-container-low"],
+                         *drop("dark.outline", "dark.surface-container-low"))
+        self.theme_gives(["MISSING_METADATA compliance-block.textColor light.on-error-container|light.error-container",
+                          "MISSING_METADATA light.critical #410002|#FFDAD5"], *drop("light.on-error-container", "light.error-container"))
+        self.theme_gives(["MISSING_METADATA camera-shutter.textColor camera.on-scrim|light.on-primary",
+                          "MISSING_METADATA camera-shutter.textColor camera.on-scrim|dark.on-primary"],
+                         'textColor: "{colors.primary}"', 'textColor: "{interaction.onCameraScrim}"')
+        self.theme_gives(["MISSING_METADATA light.ok #C9ECE5|#0B5D52", "MISSING_METADATA dark.notApplicable #BEC9C3|#26312D"],
+                         theme=("Color(0xFFC9ECE5), Color(0xFF073B35)", "Color(0xFF0B5D52), Color(0xFFC9ECE5)",
+                                "Color(0xFF26312D), Color(0xFFE0E8E4)", "Color(0xFF26312D), Color(0xFFBEC9C3)"))
+        self.theme_gives(["MISSING_METADATA light.ok #073B35|#C9ECE5"],  # The background has the same value in the other theme.
+                         '"background":"light.primary-container"', '"background":"dark.on-primary-container"')
+        chip = '    backgroundColor: "{colors.privacy-container}"\n    textColor: "{colors.on-privacy-container}"\n'
+        self.theme_gives(["MISSING_METADATA light.privacy light.on-privacy-container|light.privacy-container"],
+                         chip, chip.replace("privacy", "secondary"), *drop("light.on-privacy-container", "light.privacy-container"))
+        line = drop("light.on-primary", "light.primary")[0]
+        self.theme_gives(["DUPLICATE_BINDING light.on-primary|light.primary"], line, line + line)
+        for value, shown in (("123456", "123456"), ("null", "None")):  # A value that is no string keeps its finding line.
+            self.theme_gives([f"VALUE_MISMATCH light.on-primary|light.primary value {shown} != #FFFFFF"],
+                             '"foreground":"light.on-primary","value":"#FFFFFF"', f'"foreground":"light.on-primary","value":{value}')
+
+    def test_component_color_it_cannot_expand(self):
+        # A color field in another form or repeated, a foreground without its ground, or a color token in another field is a finding.
+        strip = '    backgroundColor: "{colors.tertiary}"\n    textColor: "{colors.on-tertiary}"\n'
+        for old, new, line in ((strip, strip.replace("{colors.on-tertiary}", "#FFFFFF"), 'textColor: "#FFFFFF"'),
+                               (strip, strip.replace('"{colors.on-tertiary}"', "{colors.on-tertiary}"), "textColor: {colors.on-tertiary}"),
+                               (strip, strip.replace("colors.on-tertiary", "typography.label-lg"), 'textColor: "{typography.label-lg}"'),
+                               (strip, strip.replace("    textColor", "      textColor"), 'textColor: "{colors.on-tertiary}"'),
+                               (strip, strip + '    iconTint: "{colors.on-tertiary}"\n', 'iconTint: "{colors.on-tertiary}"'),
+                               (strip, strip + '    tint: "#352000" \u2265 3:1\n', 'tint: "#352000" \u2265 3:1'),
+                               (strip, strip + '    textColor: "{colors.on-surface}"\n', 'textColor: "{colors.on-surface}"'),
+                               (strip, strip.split("\n", 1)[1], "textColor"),
+                               ('    boundaryAdjacentColor: "{colors.surface-container-low}"\n', "", "boundaryColor")):
+            component = "inspection-item-card" if "boundary" in old else "missing-evidence-strip"
+            self.theme_gives([f"PAIR_UNEXPANDED {component} {line}"], old, new)
+        for header in ("  extra: # note", "  button-primary:"):  # Not a component header, or a repeated one.
+            self.theme_gives(['PAIR_UNEXPANDED components textColor: "{colors.on-primary}"'],
+                             "\n  button-secondary:\n", f'\n{header}\n    textColor: "{{colors.on-primary}}"\n  button-secondary:\n')
+        missing = self.check("\ncomponents:\n", "\nparts:\n")
+        self.assertEqual((missing.returncode, missing.stderr.strip()[-19:]), (1, "no components block"), missing)
+        body = self.check("\n# Design System Truth Source", '\n    textColor: "#FFFFFF"\n# Design System Truth Source')
+        self.assertEqual((body.returncode, body.stderr), (0, ""), body)  # A color line after the frontmatter declares nothing.
