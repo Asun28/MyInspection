@@ -86,11 +86,14 @@ class ContextGates(unittest.TestCase):
         self.check("docs/notes.md", absent)
         self.check(".claude/agents/notes.txt", absent)
         self.check(".claude/agents/any.md", f"Read `{tracked}`, then run `.claude/skills/absent/run.py`.")
+        for path in ("a.md.template", "a.md/b.txt", "a.md-old", "a.mdx"):
+            with self.subTest(path=path):
+                self.check(".claude/agents/any.md", f"Read .claude/skills/absent/{path}")
         (self.root / local).parent.mkdir()
         (self.root / local).touch()
         for missing in ([absent], [local], [absent, local]):
             with self.subTest(missing=missing):
-                text = " ".join(f"Read `{path}`." for path in [tracked, *reversed(missing), *missing])
+                text = " ".join(f"Read {path}. 读{path}。" for path in [tracked, *reversed(missing)])
                 self.assertEqual(
                     self.check(".claude/agents/any.md", text, rejected=True),
                     f".claude/agents/any.md: names a skill the checkout does not track: {', '.join(missing)}\n")
@@ -98,7 +101,8 @@ class ContextGates(unittest.TestCase):
     def test_conditional_external_skill(self):
         for path in ("~/.claude/skills/absent/SKILL.md", "/home/me/.claude/skills/absent/SKILL.md",
                      "C:/Users/me/.claude/skills/absent/SKILL.md", ".claude/skills/verify-<surface>/SKILL.md",
-                     ".claude/skills/absent/<file>.md"):
+                     ".claude/skills/absent/<file>.md", ".claude/skills/absent/a.md/<file>.md",
+                     ".claude/skills/absent/a.md<suffix>", ".claude/skills/absent/a.md.<suffix>"):
             with self.subTest(path=path):
                 self.check(".claude/agents/any.md", f"If it is installed, read `{path}`.")
 
