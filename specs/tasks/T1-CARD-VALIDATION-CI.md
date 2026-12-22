@@ -1,7 +1,7 @@
 ---
 id: T1-CARD-VALIDATION-CI
 title: A cards workflow runs check-cards and the card debt ratchet alone on each pull request and on each push that touches task cards
-status: todo
+status: merged
 depends_on: [T1-CARD-DEBT-RATCHET]
 parallelizable_with: []
 allow_paths:
@@ -164,35 +164,3 @@ A missing or failed run becomes a follow-up issue.
 ## Cost
 In the week to 2026-12-21, 114 of 116 direct pushes and 55 of 56 pull request merges touched cards.
 That is about 169 push runs a week, plus one run for each pull request event. A run bills about one Linux minute.
-## PR summary
-### What
-A new workflow, `.github/workflows/cards.yml`, runs check-cards and then the card debt ratchet. It runs no build.
-### Why / Intent
-Issue #603: card pushes change only Markdown, so `ci.yml` skips them. A bad card reached master that way.
-### How / Behaviour
-It runs on each pull request and on a push to main or master under `specs/tasks/` or `specs/archive/tasks/`. The ratchet base is the pull request base, else the tip before the push.
-### System impact
-One optional check named `cards`. The `required` check, `ci.yml` triggers and its jobs do not change.
-### Security
-The job reads the repository only and uses no secret. Each action and the AIDLC checkout are pinned to a commit.
-### Tests and review
-The ci-docs-scope self-test routes eight events and checks 21 mutated workflow texts. Mutants, step runs and the full selftest are in Attempt evidence.
-### Risk
-Low. A failed cards check blocks ship of a pull request. A failed push run turns master red but stops nothing.
-### Ownership
-Card T1-CARD-VALIDATION-CI, issue #603, card 3 of 3.
-### Docs
-`specs/README.md` gives the census and ratchet commands and the `plan_ref` rule. `CLAUDE.md` states when `cards.yml` runs.
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ci-docs-scope.ps1 -SelfTest` (DoD): eight routes through both workflows | `ci-docs-scope: PASS` |
-| A2 | same self-test: 21 mutated workflow texts, each with its named error | pass |
-| A3 | `card-ratchet.ps1 -AidlcEntry D:/Projects/AIDLC/bin/aidlc.js -Base origin/master` (DoD) | `[RATCHET-PASS]`, exit 0 |
-| A4 | `selftest.ps1 -Only 1,7` (DoD) | `[SELFTEST-ONLY-PASS] gates=1,7`; gate 7 lists the five ci-docs-scope.ps1 warnings that base a6900a51 lists |
-| A5 | RED ac693dc7: the self-test part only, no cards.yml. Behavioural RED: lane script `behaviour-red.ps1` routes a push to master of a card citing an undeclared `[R12]` through every workflow with the candidate `Test-WorkflowRunsFor`, then runs the routed check-cards and ratchet steps under `bash -e` | self-test: exit 1, `ci-docs-scope selftest: cards.yml missing`. Behavioural on base a6900a51: exit 1, `FAIL: no workflow runs card validation on a push to master of specs/tasks/T9-CI-BAD.md`. On candidate 888df98a: exit 0, cards.yml routed, check-cards exit 0, ratchet step exit 1 `[RATCHET-BLOCK] blocking=1` |
-| A6 | ratchet step under `bash -e`, npm and pwsh as functions | npm 7: step exit 7, ratchet not started; npm 0: ratchet started |
-| A7 | both step commands under `bash -e` on scratch commits over 3ab73bc9 | clean card: 0, 0 `[RATCHET-PASS]`; undeclared R12: 0, 1 `[RATCHET-BLOCK]`; no dod_command: check-cards 1, ratchet skipped |
-| A8 | `specs/README.md:35` (R10 a-c) and `:59` (R10 d), `CLAUDE.md:118` (R11) | reviewer-verified |
-| A9 | M0 to M10 on temporary copies beside both workflows; worktree files keep their SHA-256 | M0 PASS `ci-docs-scope: PASS`<br>M1 KILLED: the `specs/**` probe<br>M2 KILLED: push of a card runs ci.yml<br>M3 KILLED: push of an archived card skips cards.yml<br>M4 KILLED: push of a card runs ci.yml<br>M5 KILLED: the push trigger renamed<br>M6 KILLED: push to dev runs cards.yml<br>M7 KILLED: a concurrency group<br>M8 KILLED: a literal `<sha>` as the checkout pin<br>M9 KILLED: a setup-node tag<br>M10 KILLED: an AIDLC ref `main` |
-| A10 | `selftest.ps1 -Parallel` on 3ab73bc9 (base a6900a51) | 05:06:15Z to 05:26:54Z UTC: exit 0, `selftest: PASS`, five shards exit 0 over all 17 gates; no gate failed, so no base run |
