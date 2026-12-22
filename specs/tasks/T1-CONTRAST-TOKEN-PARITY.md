@@ -171,3 +171,44 @@ Accept only a failure that base reproduces at the same check with matching diagn
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 12 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
+
+## PR summary
+### What
+`scripts/check-contrast.py` now compares the DESIGN.md color tokens with the Compose theme. Three new tests cover it.
+
+### Why / Intent
+GitHub issue 602. Nothing tied `FieldLedgerTheme.kt` to the tokens, and the dark scheme drifted in 21 of 27 roles.
+
+### How / Behaviour
+The checker reads the two color schemes and two status color sets of `FieldLedgerTheme.kt`. A token that differs gives THEME_MISMATCH. A literal that is no token value gives THEME_OFF_PALETTE. A form it cannot read gives THEME_UNRESOLVED or THEME_UNMAPPED.
+
+### System impact
+The tracked DESIGN.md and theme give 0 findings. Earlier finding lines, the summary line and exit codes keep their form.
+
+### Security
+Not applicable. The checker reads two local files and uses the Python standard library only.
+
+### Tests and review
+Three new tests; the nine earlier tests pass unchanged. Eighteen mutants each fail a named test. R3 reviews the candidate.
+
+### Risk
+Low. Any other Kotlin form in the four declarations fails closed. `on-privacy` has no Compose slot and stays unchecked (follow-up 695).
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 602.
+
+### Docs
+None. T0-CONTRAST-CI-CONTRACT describes the parity check in context/DESIGN.md.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `test_compose_theme_holds_each_color_token` | pass; MP3 and MP8 fail it |
+| A2 | `test_compose_theme_uses_only_token_values` | pass; MP4 and MP13 fail it |
+| A3 | `test_token_without_a_readable_compose_value` | pass; MP5 to MP7, MP9, MP11, MP12 and MP14 to MP18 fail it |
+| A4 | DoD: `Ran 12 tests` OK, `Checked 75 bindings, 0 contrast findings.`; MP1, MP2 and MP10 fail earlier tests | pass |
+| A5 | DoD: `test_context*.py` `Ran 29 tests` OK, `0 context violations`, `[DOD-PASS]` | pass |
+| A6 | RED on ca44faa6 + tests (b1cf6b57): DoD exit 1, 12 tests, the three new tests failed; with `main(path, theme=None)` stubbed, each fails `(0, []) != (1, [...])` | met |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on a9f674ec, 2026-12-22 14:32 to 14:59 +13:00 (a 14:04 run died in a machine restart) | exit 0, `selftest: PASS`, 5 shards `failed=none`; no failure to compare with base |
+- Mutants MP1 to MP18, one at a time on a9f674ec, checker SHA-256 53878fab checked before each and restored by bytes: each killed with an assertion; unchanged tree OK.
+- Guard sweep: each finding kind, the literal, status and declaration forms, NO_SLOT, the privacy indexes and the dark loop have a mutant above; none survived.
