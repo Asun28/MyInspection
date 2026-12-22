@@ -14,9 +14,11 @@ ROOT_DIRS = set("""
 .claude .github android backend configs context data docs evals frontend intent plans prompts scripts specs tests
 """.split())
 
-# A "/" before .claude puts the skill in another directory, such as a home directory.
-# The last group rejects a longer path, such as SKILL.md.template, but allows a full stop after the path.
-SKILL_REF = re.compile(r"(?<!/)\.claude/skills/[\w-]+/[\w./-]+\.md(?![a-zA-Z0-9_/<{-]|\.[\w<{])")
+# A skill path counts only when it is whole: after .md comes a line number, an anchor, or closing punctuation and the end of the word.
+# A "/" or "\" before .claude puts the skill in another directory, such as a home directory.
+SKILL_REF = re.compile(
+    r"(?<![/\\])\.claude/skills/[\w-]+/[\w./-]+\.md"
+    r"""(?=[:#]|]\(|(?:[.,:;!?)\]}>|]|\*\*)*(?:[\s`"'\u0080-\U0010ffff]|\.claude/|\Z))""", re.ASCII)
 
 # Keep quoted text in one token so a literal or comment cannot supply an import.
 TOKEN = re.compile(

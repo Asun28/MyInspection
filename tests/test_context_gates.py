@@ -96,7 +96,7 @@ class ContextGates(unittest.TestCase):
         for missing in ([absent], [local], [absent, local]):
             for form in ("Read `{}`.\n", "Read {}.\n", "读{}文件\n", "读{}和a.md\n", "({})\n", "[x]({}#top),\n",
                          "[{}](x)\n", "**{}**\n", "<{}>\n", "{}:12\n", "'{}'\n", '"{}"\n', "{{{}}};\n",
-                         "[{}]!\n", "{}?\n", "|{}|\n", "{},"):
+                         "[{}]!\n", "{}?\n", "|{}|\n", "**{}**: x\n", "({}): x\n", "{},"):
                 with self.subTest(missing=missing, form=form):
                     text = "".join(form.format(path) for path in [tracked, *reversed(missing), *missing])
                     self.assertEqual(
