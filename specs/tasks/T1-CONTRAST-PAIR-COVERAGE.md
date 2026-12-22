@@ -218,9 +218,10 @@ None. T0-CONTRAST-CI-CONTRACT describes this coverage in context/DESIGN.md.
 | Item | Proof | Result |
 |---|---|---|
 | A1 to A5 | `test_declared_pair_needs_one_binding` | pass; MC1 to MC3, MC5, MC11 to MC13, MC20 and MC25 fail it |
-| A6, A7 | `test_component_color_it_cannot_expand` | pass; MC6 to MC10, MC15, MC17 to MC19 and MC21 to MC24 fail it |
+| A6, A7 | `test_component_color_it_cannot_expand` | pass; MC6 to MC10, MC15, MC17 to MC19, MC17a, MC17b and MC21 to MC24 fail it |
 | A8 | DoD: `Ran 14 tests` OK, `test_context*.py` `Ran 31 tests` OK, `0 context violations`, `Checked 75 bindings, 0 contrast findings.`, `[DOD-PASS]`; MC4, MC14 and MC16 fail `test_design_metadata_passes` | pass |
 | A9 | RED on b97fbed9 + tests (bfbda33a): DoD exit 1, `Ran 14 tests`, only the two new tests failed, each on `(0, []) != (1, [...])` | met |
 | A10 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on a03810b1, 2026-12-22 06:18 to 06:36 UTC | exit 0, `selftest: PASS`, 5 shards `failed=none`; no failure to compare with base |
-- Mutants MC1 to MC25, one at a time on 58adcd17, checker SHA-256 1ffb36d3 checked before each and restored by bytes: each killed with an assertion; unchanged tree OK.
+- Mutants MC1 to MC25, MC17a and MC17b, one at a time on c9da07bc, checker SHA-256 f00317e8 checked before each and restored by bytes: each killed with an assertion; unchanged tree OK.
 - Guard sweep: each guard the change adds has a mutant above; none survived.
+- R3 decision 1 (P2): the components block ended only at a lowercase key. Now any column-0 line that is no comment and holds a colon ends it (c9da07bc; RED dac40e60). MC17a and MC17b cover it.
