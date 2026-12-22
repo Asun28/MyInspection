@@ -15,7 +15,8 @@ ROOT_DIRS = set("""
 """.split())
 
 # A "/" before .claude puts the skill in another directory, such as a home directory.
-SKILL_REF = re.compile(r"(?<!/)\.claude/skills/[\w-]+/[\w./-]+\.md")
+# The last group rejects a longer path, such as SKILL.md.template, but allows a full stop after the path.
+SKILL_REF = re.compile(r"(?<!/)\.claude/skills/[\w-]+/[\w./-]+\.md(?![a-zA-Z0-9_/<{-]|\.[\w<{])")
 
 # Keep quoted text in one token so a literal or comment cannot supply an import.
 TOKEN = re.compile(

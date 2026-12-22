@@ -86,7 +86,7 @@ class ContextGates(unittest.TestCase):
         self.check("docs/notes.md", absent)
         self.check(".claude/agents/notes.txt", absent)
         self.check(".claude/agents/any.md", f"Read `{tracked}`, then run `.claude/skills/absent/run.py`.")
-        for path in ("a.md.template", "a.md/b.txt", "a.md-old", "a.mdx"):
+        for path in ("a.md.template", "a.md/b.txt", "a.md-old", "a.md_old", "a.md5", "a.mdx", "a.mdX"):
             with self.subTest(path=path):
                 self.check(".claude/agents/any.md", f"Read .claude/skills/absent/{path}")
         (self.root / local).parent.mkdir()
@@ -102,7 +102,8 @@ class ContextGates(unittest.TestCase):
         for path in ("~/.claude/skills/absent/SKILL.md", "/home/me/.claude/skills/absent/SKILL.md",
                      "C:/Users/me/.claude/skills/absent/SKILL.md", ".claude/skills/verify-<surface>/SKILL.md",
                      ".claude/skills/absent/<file>.md", ".claude/skills/absent/a.md/<file>.md",
-                     ".claude/skills/absent/a.md<suffix>", ".claude/skills/absent/a.md.<suffix>"):
+                     ".claude/skills/absent/a.md<suffix>", ".claude/skills/absent/a.md.<suffix>",
+                     ".claude/skills/absent/a.md{suffix}", ".claude/skills/absent/a.md.{suffix}"):
             with self.subTest(path=path):
                 self.check(".claude/agents/any.md", f"If it is installed, read `{path}`.")
 
