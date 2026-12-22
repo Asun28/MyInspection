@@ -161,6 +161,36 @@ Prototype of 2026-12-21 in scratch worktrees on master 57454115 (b04b0fde), Wind
 - The harness ran TD134-CIAPIFAIL on 7a0f1f35 at 100% CPU: PASS, `malformed 0.6s of 80.3s, hang 26.2s of 86.5s`. The old whole-ship bound of 60 s fails this malformed ship of 80.3 s.
 - The prototype did not run the full `-Parallel` selftest. A5 runs it.
 
+Lane run of 2026-12-22 UTC on base 640d3e9d and candidate f452ffeb. Records: `_local/lanes/T0-SELFTEST-API-DEADLINE/`.
+- RED: on 640d3e9d the dod_command exits 1 in 1.1 s with `[DOD-FAIL] TD134-CIAPIFAIL has no bound from the check-runs call to the end of ship`.
+- Behavioural RED: the base check failed `TD134-CIAPIFAIL/hang: check-runs endpoint was not actually consumed (count=0)` in a loaded harness run (A4 tree, 189.5 s). A base A0 run passed.
+- DoD on f452ffeb: exit 0 in 309 s, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+- Full `selftest.ps1 -Parallel` on f452ffeb: exit 1 in 1397 s. Shards light, e2e, seed-pre and seed-b passed. seed-post failed only T37-CIGATE/DEADLINE `git-fetch-hang` (`started=, completed=False, alive=False, hangSec=999, allSec=24.9`).
+- `-Only 17post`, in parallel: candidate f452ffeb (`D:/k/a663c`) failed `git-fetch-hang` (`started=`, `allSec=24.5`). Base 640d3e9d (`D:/k/a663b`) failed `git-revparse-hang` (`started=`, `allSec=27`) and passed `git-fetch-hang`.
+- Base did not reproduce `git-fetch-hang`. The rule of Selftest before merge does not cover this failure: the card stops for an owner ruling.
+- Unverified after that failure in 17post: WORKFLOW-BINDING, TD134-CIMANUAL, -CIWFMISS, -CIHEADMOVE, -CIMATRIX and T37-REMOTEMX/4. The harness covers TD134-CIAPIFAIL.
+- Ruling (Codex, owner's delegation; `_local/orch-2026-12-19/answer-ruling-663-card2.txt`): run the full selftest with no other lane active; the six checks must pass. No amendment.
+- Isolated rerun, `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on d5279f25 (selftest.ps1 as f452ffeb), 2026-12-22 03:22:54Z to 03:42:51Z: exit 0 in 1196.6 s, `selftest: PASS`. Record: `full-2.txt`.
+- Every shard passed with `failed=none`: light, e2e, seed-pre, seed-post (17post PASS 1169.8 s) and seed-b.
+- TD134-CIAPIFAIL OK in 17post: `malformed 0.3s of 11s, hang 29s of 39.8s`. T37-CIGATE/DEADLINE OK.
+- The six checks printed OK: WORKFLOW-BINDING, TD134-CIMANUAL, -CIWFMISS, -CIHEADMOVE, -CIMATRIX and T37-REMOTEMX/4.
+- DoD on d1f3809b: exit 0 in 161.2 s, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+- R3 decision 1 blocked: the hang process stop ran only at the end of the elseif chain, so an earlier failure or the watchdog left it alive.
+- Repair b26316e4: the case `finally` stops that process on every path before the fixture goes. A start time after the entry excludes a reused PID.
+- Mutants on b26316e4 (03:57:35Z to 04:13:26Z, lock held): A0 PASS; A1 to A7 each fail with the named message; no run left a process.
+- New A8 = A2 plus A4: an early failure while the hang lives. It fails `unverifiable CI reached merge` and leaves no process. On d1f3809b, A8 left the hang process 4508.
+- The harness copy now also takes the helper line above the loop. Records: `r1/`, `r1pre/`.
+- Second isolated full run on b26316e4, 04:15:08Z to 04:31:52Z after a 0.8 s lock wait: exit 0 in 1003.4 s, `selftest: PASS`, every shard `failed=none`. Record: `full-3.txt`.
+- TD134-CIAPIFAIL OK: `malformed 0.2s of 8.5s, hang 29.3s of 37.5s`. The six checks and T37-CIGATE/DEADLINE printed OK again.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | dod_command on f452ffeb | pass, exit 0 |
+| A2 | dod_command on 640d3e9d, harness run on base | pass, exit 1 with the named line; base count=0 failure |
+| A3 | 17post of the isolated full runs on d5279f25 and b26316e4 | pass, `malformed 0.2s of 8.5s, hang 29.3s of 37.5s` on b26316e4 |
+| A4 | mutants A0 to A8 through `h663.ps1` on b26316e4 | pass: A0 PASS; A1 300 s watchdog; A2, A3, A8 merge; A4 `alive=True`; A5 count=0; A6 59.04 s > 39 s; A7 40.25 s > 30 s; no process left |
+| A5 | isolated full `-Parallel` on d5279f25 and b26316e4 | pass, exit 0, `selftest: PASS` both times, no failure to compare with base |
+
 ## PR summary
 
 ### What
@@ -171,6 +201,7 @@ Issue #663: under load the 3 s deadline expired before the check-runs mock ran, 
 
 ### How / Behaviour
 The mock records its entry time and PID. The check bounds entry to end, requires a dead hang process, and waits 300 s at most.
+The check stops a live hang process on every path before it removes the fixture.
 
 ### System impact
 `scripts/selftest.ps1` only. `task.ps1` and every other check stay as they are.
@@ -185,7 +216,7 @@ Gates 1 and 7 in the DoD, region 17post under load, seven `task.ps1` mutants and
 Low. The hang case takes about 27 s longer, and a failing ship now waits up to 300 s.
 
 ### Ownership
-Card T0-SELFTEST-API-DEADLINE, issue #663, card 1 of 3.
+Card T0-SELFTEST-API-DEADLINE, issue #663. Card T0-SELFTEST-WORKFLOW-DEADLINE came first.
 
 ### Docs
 None.
