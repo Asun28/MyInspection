@@ -133,6 +133,37 @@ Prototype of 2026-12-21 in a scratch worktree on origin/master 9178c5e0 plus the
 - DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for the summary and a nested submodule`.
 - Mutants: each of M1 to M3 exits 1, and exactly the cases the table names fail. The unchanged copy M0 passes 194 cases.
 
+Card run of 2026-12-23, base f0090b49. RED commit 18959820, GREEN commit b6838d2b. Each self-check below ran on a scratch copy of the named commit.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `live-work.ps1 -SelfCheck` on b6838d2b, summary case | pass |
+| A2 | `live-work.ps1 -SelfCheck` on b6838d2b, overlap case | pass |
+| A3 | `live-work.ps1 -SelfCheck` on b6838d2b, hook case | pass |
+| A4 | `live-work.ps1 -SelfCheck` on b6838d2b, library deadline case | pass |
+| A5 | `live-work.ps1 -SelfCheck` on b6838d2b | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases` |
+| A6 | `live-work.ps1 -SelfCheck` on 18959820 | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 4 of 194 cases failed`: A1, A2, A3 and A4 |
+| A7 | The `.SYNOPSIS` and the hook's header in the diff | both statements of R4 are present |
+| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on b6838d2b | run 1 exit 1 (gate 15), run 2 exit 0, `selftest: PASS`; see A8 detail |
+
+A6 failing lines:
+- `LIVE-WORK-FAIL: summary: no filter driver that only a nested submodule configures runs, and the superproject still lists the submodule as uncommitted`
+- `LIVE-WORK-FAIL: overlap: no filter driver that only a nested submodule configures runs, and the changed submodule still overlaps`
+- `LIVE-WORK-FAIL: hook: no filter driver that only a nested submodule configures runs (the superproject still asks)`
+- `LIVE-WORK-FAIL: library: a deadline that passes during submodule discovery fails git status before it runs`
+
+Mutants on copies of b6838d2b: M1, M2 and M3 each exit 1, and exactly the cases the table names fail. The unchanged copy M0 passes 194 cases.
+
+A8 detail, both runs on b6838d2b. The commit after it changes only this card file.
+- Run 1, 2026-12-22 20:41:43Z to 21:08:45Z: exit 1. Four of five shards passed. Gate 15 failed after 434.4 s with one failure line: `15b' setup: required-review worktree was not created (exit 1).`
+- The cause of the run 1 failure is not known. The selftest discards the output of the failing start call. That call runs `live-work.ps1`, which this card changes, so the change is not fully excluded.
+- Run 1 lacks 29 result lines of gate 15 that a passing run has: the line of 15b' and those of 17 later checks (15c, 15d, 15d4, 15g(T68), 15g4, 15g9, 15h1 to 15h5, 15lw, 15m, 15w1 to 15w4).
+- Comparison, three runs of `selftest.ps1 -Only 15` started together: b6838d2b gave exit 0, `[GATE-RESULT] 15 PASS 1172.3s`. The runs on base f0090b49, and on a copy of b6838d2b that kept the start output, passed the 15b' start call. The lane then stopped both, so they have no gate result.
+- The 15b' start call in a rebuilt fixture, outside the selftest, passed 9 of 9 times on b6838d2b and 9 of 9 times on f0090b49. The base did not reproduce the failure.
+- Ruling D9, by a fresh agent under the owner's delegation of 2026-12-22: the failure is not accepted as unrelated. One more full run on b6838d2b must be green, with no third run.
+- Run 2, 2026-12-22 22:24:43Z to 22:53:01Z (1698 s): exit 0, `selftest: PASS`, all five shards exit 0, and the 15b' line passed.
+- Follow-up issue: #723.
+
 ## PR summary
 
 ### What
@@ -151,10 +182,20 @@ Issue #571: the child `git status` of a submodule ran a filter driver that only 
 The probe and the hook no longer run a filter program that a submodule's configuration defines.
 
 ### Tests and review
-Four new self-check cases on a nested-submodule fixture. The full local selftest runs before merge, and R3 reviews the diff.
+Four new self-check cases on a nested-submodule fixture. R3 reviews the diff. The full local selftest ran twice on b6838d2b:
+
+- Run 1, 2026-12-22 20:41:43Z to 21:08:45Z: exit 1. Four of five shards passed. Gate 15 failed after 434.4 s with one failure line: `15b' setup: required-review worktree was not created (exit 1).`
+- The cause of the run 1 failure is not known. The selftest discards the output of the failing start call. That call runs `live-work.ps1`, which this card changes, so the change is not fully excluded.
+- Run 1 lacks 29 result lines of gate 15 that a passing run has: the line of 15b' and those of 17 later checks (15c, 15d, 15d4, 15g(T68), 15g4, 15g9, 15h1 to 15h5, 15lw, 15m, 15w1 to 15w4).
+- Comparison, three runs of `selftest.ps1 -Only 15` started together: b6838d2b gave exit 0, `[GATE-RESULT] 15 PASS 1172.3s`. The runs on base f0090b49, and on a copy of b6838d2b that kept the start output, passed the 15b' start call. The lane then stopped both, so they have no gate result.
+- The 15b' start call in a rebuilt fixture, outside the selftest, passed 9 of 9 times on b6838d2b and 9 of 9 times on f0090b49. The base did not reproduce the failure.
+- Ruling D9, by a fresh agent under the owner's delegation of 2026-12-22: the failure is not accepted as unrelated. One more full run on b6838d2b must be green, with no third run.
+- Run 2, 2026-12-22 22:24:43Z to 22:53:01Z (1698 s): exit 0, `selftest: PASS`, all five shards exit 0, and the 15b' line passed.
+- Follow-up issue: #723.
 
 ### Risk
 Low. One more option list on one git call.
+One of two full selftest runs failed once in gate 15 at a step that calls the changed script. The cause is unknown. See Attempt evidence A8.
 
 ### Ownership
 Card T0-LIVE-WORK-SUBMODULE-FILTERS, issue #571.
