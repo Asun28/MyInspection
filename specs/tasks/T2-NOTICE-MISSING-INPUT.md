@@ -30,7 +30,7 @@ non_goals:
   - "The height and width of the actions and of the delivery method rows: T2-NOTICE-TOUCH-SIZE"
   - "An active action that names the next correction when it is tapped. Issue 707 asks for a line above the disabled action."
   - "A line above Copy notice. The Copy boundary panel directly above it states what to do."
-  - "What the screen shows after Record delivery (issue 707, fact 5). The owner decides that wording."
+  - "What the screen shows after Record delivery (issue 707, fact 5). T2-NOTICE-RECORDED-RESULT delivers it."
 acceptance:
   - "A1 [R1][R3] NoticeBlockerTest - a blank recipient name gives Enter the recipient name. With a recipient name, a blank sender name gives Enter the sender name. Both names give no line (dod)."
   - "A2 [R2][R3] NoticeBlockerTest - no method gives Choose the delivery method. With a method, a blank time gives Add the delivery time. A refused time gives Correct the delivery time. A method and an accepted time give no line (dod)."
