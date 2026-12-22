@@ -20,7 +20,7 @@ forbid:
 non_goals:
   - 数据库修复/编辑器、客服账号、云端日志平台、崩溃分析 SDK
   - 备份替代品；诊断包不能恢复数据
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.diagnostics.export.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.diagnostics.export.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: 设置页明确展示包含/排除项；默认 7 天且只允许 7/30/90 天、最多 90 天；导出只含版本化 manifest、allowlisted events、quick_check 结果与计数摘要；无 serial/account/network id/精确路径；core+app unit tests 与 assemble 绿；SAF 保存和临时只读 content:// 分享均可离线完成；所有取消/失败路径清除私有 staging 与未发布分享副本；SAF 写失败须捕获已创建目标 URI、尝试删除并验证不可读，provider 拒绝删除时结果保持失败且明确提示用户手动清理指定显示名，不得声称零残件；成功分享沿用临时读授权，接收端读取竞态测试证明 chooser 返回不会触发清理，启动或下次分享时才删除超过 24 小时的副本并验证旧 URI 不可读；输出 manifest/hash 自校验，恶意夹具验证成品零命中地址、姓名、联系方式、备注/转写、URI、token 与 CRLF；admin/support 无写入口
 review_gate: codex {verdict:pass}

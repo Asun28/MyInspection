@@ -21,7 +21,7 @@ acceptance:
   - "A3 [R3] manifest 少/多文件、路径越界、活跃记录缺字节和其他物业残留均拒绝，不产生隔离回执。"
   - "A4 [R4] 空物业恢复后可开始巡检；历史模板可重渲；仅墓碑引用且合同允许缺字节的媒体不被误判为活跃缺失。"
   - "A5 [R5] 版本评审列出精确冻结路径、逐表历史/软删覆盖、查询合同、迁移与schema快照；真实SQLDelight查询与迁移检查通过。无版本变化的情况提供现有API覆盖全部所需行的证据，不接受手写SQL替代。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.backup.scope.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:check
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.backup.scope.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:check
 dod_exit: 0
 dod_assert: SQLDelight查询版本评审获批、冻结路径/迁移/schema快照证据齐全，core check包含真实verifyMigrations；每张表漏/加/改及每种引用孤儿都拒绝；PK+版本化row hash精确相等，媒体/manifest双向完备；空物业/历史模板/墓碑成功，活跃缺字节失败；SnapshotRows只用批准的生成API，不接受live DB/任意路径/SQL
 review_gate: codex {verdict:pass}

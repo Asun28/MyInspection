@@ -18,7 +18,7 @@ forbid:
   - 改既有 routine-v1 的 stable_id（v1 定稿后 id 永不改）
 non_goals:
   - 模板编辑器 UI（永不做）；whisper 语音（v2）
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.content.rest.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug :app:verifyPackagedTemplateAssets
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.content.rest.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug :app:verifyPackagedTemplateAssets
 dod_exit: 0
 dod_assert: 三模板过引擎校验+完备性测试（双语/唯一/photoRule/枚举按类型——ANNUAL 用 5 态）；INGOING 与 EXIT 条目 stable_id 对齐（Exit 差异计算的前提，测试断言两模板 stable_id 集合一致）；建 EXIT 时读取该 tenancy 的权威 baseline 指针；无有效基线时警告不阻断，已指定 Routine 时展示真实来源而不误报无基线
 requirements:

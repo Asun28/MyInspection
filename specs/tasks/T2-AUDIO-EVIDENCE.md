@@ -23,7 +23,7 @@ acceptance:
   - "A2 [R2] 保存后关闭重开、哈希核验和回放成功，重复录制追加而不覆盖，识别失败不丢原件。"
   - "A3 [R3] 每个录音阶段注入取消、进程死亡、低空间和卷失联；按批准策略处置未完成片段，无伪成功或孤儿关联。"
   - "A4 [R4] 已完成证据不可改，既有备份音频往返不回归，两种报告不泄露音频引用。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.media.audio.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.media.audio.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: 真实保存后重开 hash 相等且回放成功、录音追加不覆盖、finalized 改写拒绝；真机系统/机型/权限及各失败路径有证据；未完成片段按批准策略处理，原件不因转写失败删除
 review_gate: codex {verdict:pass}

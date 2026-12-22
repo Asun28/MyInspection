@@ -27,7 +27,7 @@ acceptance:
   - "A1 the executor consumes a PdfRenderProgram and issues one page start, its ops, and one page finish per page, forwarding text metrics unchanged and delegating each image op to the delivered IMAGE-BRIDGE without deriving layout, dpi, path, fit or text measurements"
   - "A2 every successfully started page receives a finish attempt and every created document receives a close attempt, including when drawing or finishing fails; success requires page finalization, write and document close to complete, and any failure leaves no completed-artifact claim"
   - "A3 every ImageOp invokes the delivered real image bridge before the next op; an integration test uses that bridge with fake native image resources to prove consecutive and cross-page cleanup and propagation of image failures into page/document cleanup"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
 dod_exit: 0
 dod_assert: assembleDebug 绿；:app:testDebugUnitTest 绿且覆盖不依赖 Android 运行期的执行器状态机（页开/页闭配对、失败不宣称成功、位图存活计数）；执行器仅画前置已测量的 PdfTextOp，任何 remeasurement/wrap/ellipsis 均失败。完整真机验收由 T3-PDF-DEVICE-ACCEPTANCE 承接，本卡通过不代表真机或完整导出已验收。
 review_gate: codex {verdict:pass}

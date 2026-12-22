@@ -16,7 +16,7 @@ acceptance:
   - "A1 [R1] 决策记录有官方接口依据、用户选择和可替换 adapter 范围，凭据不得写入文档。"
   - "A2 [R2] 示例 payload 仅用合成闭集值，确认对象与最终请求字节绑定；任何供应商默认 SDK 字段另行核验。"
   - "A3 [R3] 明确取消/超时/拒绝/限额/离线的结果及本地回退，选型影响落实到实现卡；未确认选项不得登记为 accepted。"
-dod_command: pwsh -NoProfile -File scripts/check-cards.ps1; if ($LASTEXITCODE -ne 0) { exit 1 }; git diff --check
+dod_command: pwsh -NoProfile -File scripts/check-cards.ps1 && git diff --check
 dod_exit: 0
 dod_assert: 新增 ADR 0009 有官方依据、用户选择、provider/端点/API/key获取/费用与数据条件、取消失败矩阵及请求限额；禁止字段/无默认 Anthropic 边界落实实现卡，静态命令不代替真实用户选择
 review_gate: codex {verdict:pass}
