@@ -15,8 +15,8 @@ It holds the contrast threshold contract at line 1313, the CI contrast gate meta
 On 2026-12-20 the owner asked for Codex's solutions on all open issues. That solution is the decision of each card.
 
 ## Files that change
-- scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS)
-- tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS)
+- scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS, T1-CONTRAST-TOKEN-PARITY)
+- tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS, T1-CONTRAST-TOKEN-PARITY)
 - android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED, T1-CONTRAST-NA-STATUS)
 - android/app/src/test/kotlin/nz/myinspection/app/ui/theme/FieldLedgerThemeContractTest.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED, T1-CONTRAST-NA-STATUS)
 
@@ -27,7 +27,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 4. T1-CONTRAST-DARK-DERIVED: the 11 derived Material roles that repeat a dark token take its new value, in both schemes.
 5. T1-CONTRAST-NA-STATUS: the Compose `notApplicable` status content takes `onSurface`, the one text role DESIGN.md binds on `surface-container-high`, in both themes (issue #688).
 6. T1-CONTRAST-SCALAR-DIAGNOSTICS: the checker reports UNRESOLVED_TOKEN for a scalar continued after a blank line and INVALID_HEX for an empty double-quoted scalar (issue #680).
-7. T1-CONTRAST-TOKEN-PARITY (not registered): the check that the Compose theme equals the DESIGN.md tokens.
+7. T1-CONTRAST-TOKEN-PARITY: the checker reports a color token that differs from its Compose theme value, and a theme color that is no token value.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -39,6 +39,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 | T1-CONTRAST-DARK-DERIVED | MUST | 11 derived Material roles follow the new dark values | T1-CONTRAST-DARK-PALETTE | W4 | 150 |
 | T1-CONTRAST-NA-STATUS | MUST | notApplicable status content uses the bound onSurface pair (#688) | T1-CONTRAST-DARK-DERIVED | W5 | 150 |
 | T1-CONTRAST-SCALAR-DIAGNOSTICS | SHOULD | Blank-line and empty-quote scalar diagnostics (#680) | T1-CONTRAST-RATIOS | W5 | 150 |
+| T1-CONTRAST-TOKEN-PARITY | MUST | Checker compares the Compose theme with the color tokens | T1-CONTRAST-NA-STATUS, T1-CONTRAST-SCALAR-DIAGNOSTICS | W6 | 150 |
 
 ## Split of Codex card 1
 - Codex card 1, CONTRAST-METADATA, covers the resolver, the ratios and the metadata fixtures. It forecast 140 to 150 lines.
@@ -47,14 +48,17 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 - Both cards change the same two files, so the second depends on the first.
 
 ## Codex card 2, T1-CONTRAST-TOKEN-PARITY, after the dark palette cards
-- It compares the Compose theme with the DESIGN.md tokens. No card is registered for it.
-- The light scheme equals DESIGN.md `colors` in all 27 shared roles. The dark scheme differs from `dark-colors` in 21 of 27.
+- It compares the Compose theme with the DESIGN.md tokens.
+- Before T1-CONTRAST-DARK-PALETTE, the light scheme equaled DESIGN.md `colors` in all 27 shared roles. The dark scheme differed from `dark-colors` in 21 of 27.
+- On 74b34581, after T1-CONTRAST-NA-STATUS, both schemes equal DESIGN.md in all 27 shared roles.
 - The owner ruled on 2026-12-21 (Codex answer A22, option A): the DESIGN.md dark palette stays authoritative, and the Compose theme changes.
 - The ruling reopens the Compose dark palette that `plans/field-ledger-look-2.md` deferred, and lifts that plan's rule to keep every color value.
 - The whole Compose change measures 136 changed lines before run records, so it is two cards.
 - T1-CONTRAST-DARK-PALETTE changes the 21 roles that DESIGN.md names, `onBackground` and the status colors (92 lines).
 - T1-CONTRAST-DARK-DERIVED changes the 11 derived Material roles that repeat a dark token (44 lines).
-- T1-CONTRAST-TOKEN-PARITY depends on both and on T1-CONTRAST-NA-STATUS. Neither Compose theme has a slot for `on-privacy`; that card decides how its check treats the role.
+- T1-CONTRAST-TOKEN-PARITY depends on both, on T1-CONTRAST-NA-STATUS and on T1-CONTRAST-SCALAR-DIAGNOSTICS, which changes the same two files.
+- The check is in `scripts/check-contrast.py`, because the CI context step runs it on every pull request, docs-only ones included.
+- Neither Compose theme has a slot for `on-privacy`. The check skips it as the one known gap, and a follow-up issue adds the slot.
 
 ## Not registered: Codex cards 3 and 4
 - T1-CONTRAST-PAIR-COVERAGE extracts the color pairs that the DESIGN.md components block declares and requires a binding for each, in both themes. It reports duplicate bindings and each declaration it cannot expand. Pairs from the Compose theme wait for card 2.
@@ -65,6 +69,7 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 - Between the merges of T1-CONTRAST-DARK-PALETTE and T1-CONTRAST-DARK-DERIVED, the 11 derived Material roles hold old dark values. No screen applies the theme, so no user sees them.
 - The Compose `notApplicable` status color puts `on-surface-variant` on `surface-container-high` (7.91:1 dark, 6.77:1 light). DESIGN.md binds that pair in neither theme. T1-CONTRAST-NA-STATUS (issue #688) remaps the content to `onSurface` before a screen applies the theme.
 - T4-DESIGN-PAIR-USAGE-DUTIES (todo) may make the `usage` field a list. The decorative check of T1-CONTRAST-RATIOS compares a string, so that card extends the check.
+- T1-CONTRAST-TOKEN-PARITY reads FieldLedgerTheme.kt as text. A theme declaration or line in another form, such as a chained `.copy`, a getter or a comment after it, gives THEME_UNRESOLVED. The card section Slots defines the forms it reads.
 - The tests edit a copy of the tracked DESIGN.md at fixed anchors. A later DESIGN.md edit that moves an anchor fails the test that uses it, by design.
 
 ## Proof
