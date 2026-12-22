@@ -26,6 +26,8 @@ interface PublicationLease<Result> : AutoCloseable {
 /**
  * Shared final-JPEG workflow for camera and import. A publisher remains app-owned because its no-overwrite policy is
  * filesystem-specific; recording remains app-owned because it carries the existing DB compensation contract.
+ * After a publish, [syncPublishedParent] gets the parent of the target, and [record] runs only after that sync
+ * returns (issue 704). A sync failure is thrown before any record.
  */
 object VerifiedAssetWorkflow {
     fun <Input, Plan, Result> encodeStagePublishRecord(
@@ -36,6 +38,7 @@ object VerifiedAssetWorkflow {
         shouldPublish: (Plan) -> Boolean,
         publicationLease: (Plan) -> PublicationLease<Result>? = { null },
         publish: (StagedFile, Plan) -> Unit,
+        syncPublishedParent: (File) -> Unit = {},
         record: (Plan) -> Result,
     ): Result = encodeStagePublishRecordWith(
         stager = StreamFileStager,
@@ -46,6 +49,7 @@ object VerifiedAssetWorkflow {
         shouldPublish = shouldPublish,
         publicationLease = publicationLease,
         publish = publish,
+        syncPublishedParent = syncPublishedParent,
         record = record,
     )
 
@@ -59,6 +63,7 @@ object VerifiedAssetWorkflow {
         shouldPublish: (Plan) -> Boolean,
         publicationLease: (Plan) -> PublicationLease<Result>? = { null },
         publish: (StagedFile, Plan) -> Unit,
+        syncPublishedParent: (File) -> Unit = {},
         record: (Plan) -> Result,
     ): Result {
         val staged = stager.stage(target) { output -> encoder.encodeInto(input, output) }

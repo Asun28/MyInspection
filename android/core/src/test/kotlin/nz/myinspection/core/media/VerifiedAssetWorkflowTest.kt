@@ -90,6 +90,55 @@ class VerifiedAssetWorkflowTest {
     }
 
     @Test
+    fun `issue 704 - the parent of the published target is synced after publish and before record`() = inTempDir { directory ->
+        val target = File(directory, "inspection/photo.jpg")
+        val events = mutableListOf<String>()
+
+        VerifiedAssetWorkflow.encodeStagePublishRecordWith(
+            stager = VerificationRecordingStager(events),
+            target = target,
+            input = "asset",
+            encoder = StreamEncoder { value, output -> output.write(value.toByteArray(Charsets.US_ASCII)) },
+            plan = { "new" },
+            shouldPublish = { true },
+            publicationLease = { events += "lease"; RecordingPublicationLease(events) },
+            publish = { staged, _ -> events += "publish"; Files.move(staged.file.toPath(), target.toPath()) },
+            syncPublishedParent = { synced -> events += "sync:${synced.relativeTo(directory).invariantSeparatorsPath}" },
+            record = { events += "record"; "recorded" },
+        )
+
+        assertEquals(
+            listOf("stage", "verify", "lease", "publish", "sync:inspection", "record", "finish:recorded", "close"),
+            events,
+        )
+    }
+
+    @Test
+    fun `issue 704 - a parent sync failure is thrown before record and the lease closes unfinished`() = inTempDir { directory ->
+        val target = File(directory, "photo.jpg")
+        val events = mutableListOf<String>()
+        val failure = IOException("directory fsync failed")
+
+        val thrown = assertFailsWith<IOException> {
+            VerifiedAssetWorkflow.encodeStagePublishRecord(
+                target = target,
+                input = Unit,
+                encoder = StreamEncoder { _, output -> output.write(1) },
+                plan = { "new" },
+                shouldPublish = { true },
+                publicationLease = { RecordingPublicationLease(events) },
+                publish = { staged, _ -> Files.move(staged.file.toPath(), target.toPath()) },
+                syncPublishedParent = { throw failure },
+                record = { events += "record"; "recorded" },
+            )
+        }
+
+        assertSame(failure, thrown)
+        assertEquals(listOf("close"), events, "no record and no finish, so the lease keeps its marker for recovery")
+        assertEquals(listOf(target), directory.listFiles()?.toList(), "the published file stays and no staged temp remains")
+    }
+
+    @Test
     fun `plan through lease close run in the photo asset lock, and staging runs before it`() = inTempDir { directory ->
         val target = File(directory, "photo.jpg")
         val events = object : ArrayList<String>() { // Issue 620: each event notes whether the cleanup lock is held.
@@ -243,6 +292,7 @@ class VerifiedAssetWorkflowTest {
             },
             shouldPublish = { false },
             publish = { _, _ -> error("camera reuse must not publish") },
+            syncPublishedParent = { error("camera reuse publishes nothing to sync") },
             record = { it },
         )
 
