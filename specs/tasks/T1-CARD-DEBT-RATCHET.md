@@ -182,12 +182,12 @@ Card run of 2026-12-22, base 5ec10539, AIDLC 0.2.0 at fca2a59c.
 | Item | Proof | Result |
 |---|---|---|
 | A1-A6 | `card-ratchet.ps1 -SelfCheck` (dod) | `[RATCHET-SELF-CHECK-PASS] 29 cases` |
-| A7 | `card-ratchet.ps1 -Base origin/master` (dod) | exit 0, `[RATCHET-BASE] base=5ec10539 head=9e375fc0 version=0.2.0`, `[RATCHET-PASS] changed=0 lines=165 historical=165 blocking=0` |
+| A7 | `card-ratchet.ps1 -Base origin/master` (dod) | exit 0, `[RATCHET-BASE] base=5ec10539 head=54a1532a version=0.2.0`, `[RATCHET-PASS] changed=1 lines=165 historical=165 blocking=0` |
 | A8 | `selftest.ps1 -Only 1,7` (dod); PSScriptAnalyzer on the file | `[SELFTEST-ONLY-PASS] gates=1,7`; no error or warning |
 | A9 | RED commit 9348b424, stub `Invoke-CardRatchet` | exit 1, `[RATCHET-SELF-CHECK-FAIL] 29 of 29 cases failed` |
 | A10 | Help of `scripts/card-ratchet.ps1` | R9 (a) to (e) stated; R3 verifies |
-| A11 | `selftest.ps1 -Parallel` on the candidate | not run yet |
-| Hygiene | M1 to M26, each on a copy with `-Case` | 26 killed; worktree file SHA unchanged |
+| A11 | `selftest.ps1 -Parallel` on 54a1532a, 02:00 to 02:30Z | exit 0, `selftest: PASS`, 5 shards `failed=none`; no base comparison needed |
+| Hygiene | M1 to M26, each on a copy with `-Case` | 26 killed; worktree file SHA unchanged. No case loosens the `.md` filter of changed paths; the `_` filter is equivalent, as aidlc skips `_` files |
 
 ## PR summary
 
