@@ -3,6 +3,7 @@ package nz.myinspection.core.application
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import nz.myinspection.core.capture.CaptureTestFixtures
+import nz.myinspection.core.capture.InspectionRepository
 import nz.myinspection.core.capture.ItemPhotoPolicy
 import nz.myinspection.core.capture.storedPhotoPolicy
 import nz.myinspection.core.db.ClockMs
@@ -15,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-/** The draft start of the assembly on real SQLite: the given photo policy, one draft per property, and the gate. */
+/** The draft commands of the assembly on real SQLite: start, find, count, discard and restore, and the gate. */
 class DraftsCommandTest {
     private lateinit var driver: JdbcSqliteDriver
     private lateinit var assembly: ApplicationAssembly
@@ -63,6 +64,34 @@ class DraftsCommandTest {
         assembly.retire()
         assertEquals(DraftStart.Unavailable, start(DbTestFixtures.insertProperty(db, uuid)))
         assertEquals(0L, inspectionRows())
+    }
+
+    @Test fun `two service instances share one Undo window, find the draft, and count what the dialog states`() {
+        val property = DbTestFixtures.insertProperty(db, uuid)
+        val id = assertIs<DraftStart.Started>(start(property)).inspectionId
+        val kitchen = db.roomInstanceQueries.selectByInspection(id).executeAsList().first { it.room_key == "KITCHEN" }.id
+        InspectionRepository(db, uuid, ClockMs { NOW }).setItemStatus(id, kitchen, "KIT-BENCH-01", "POOR", "cracked")
+        CaptureTestFixtures.insertRoomPhoto(db, uuid, kitchen)
+        assertEquals(DraftCounts(ratings = 1, photos = 1, notes = 1), assembly.drafts().counts(id))
+        assertEquals(id, assembly.drafts().activeDraft(property))
+        val token = assertIs<DiscardOutcome.Discarded>(assembly.drafts().discard(id)).token
+        assertEquals(null, assembly.drafts().activeDraft(property))
+        assertEquals(DiscardOutcome.NotDraft, assembly.drafts().discard(id))
+        assertEquals(RestoreResult.RESTORED, assembly.drafts().restore(token))
+        assertEquals(id, assembly.drafts().activeDraft(property))
+    }
+
+    @Test fun `a retired assembly neither discards nor restores`() {
+        val kept = DbTestFixtures.insertProperty(db, uuid)
+        val gone = DbTestFixtures.insertProperty(db, uuid)
+        val keptId = assertIs<DraftStart.Started>(start(kept)).inspectionId
+        val goneId = assertIs<DraftStart.Started>(start(gone)).inspectionId
+        val token = assertIs<DiscardOutcome.Discarded>(assembly.drafts().discard(goneId)).token
+        assembly.retire()
+        assertEquals(DiscardOutcome.Unavailable, assembly.drafts().discard(keptId))
+        assertEquals(keptId, assembly.drafts().activeDraft(kept))
+        assertEquals(RestoreResult.WINDOW_ENDED, assembly.drafts().restore(token))
+        assertEquals(null, assembly.drafts().activeDraft(gone))
     }
 
     private companion object { const val NOW = CaptureTestFixtures.NOW }

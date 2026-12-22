@@ -67,3 +67,63 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the four classes passes.
+
+## Attempt evidence
+Run of 2026-12-23 (local date) by the orch lane (session 03bae268, goal g-20261222232739-9f7241), on base 1852f511. Each step is one run of the `dod_command`.
+
+| Step | Result |
+| --- | --- |
+| RED 1 (A6) at 08acb175: the new tests, no new member | DoD exit 1 in 91 s, both test compiles fail |
+| RED 2 (A6) at 3fe40686: the new members stubbed as A6 says | DoD exit 1 in 91 s, 13 tests, 3 failed on assertions |
+| GREEN at 2c762fca, with `--rerun` on both test tasks | DoD exit 0 in 37 s, 13 tests, 0 failed, 0 skipped |
+
+RED 1 output, among others: `DraftsCommandTest.kt:75:89 Unresolved reference 'counts'` and `AppCompositionTest.kt:54:64 Unresolved reference 'forProcess'`.
+
+The RED 2 failures:
+- A1: `expected [DraftCounts(ratings=1, photos=1, notes=1)] but found [DraftCounts(ratings=0, photos=0, notes=0)]`.
+- A2: `Expected value to be of type <...DiscardOutcome$Discarded>, actual <...DiscardOutcome$NotDraft>`.
+- A4: `expected [...CompositionResult$Ready@89ff02e] but found [...CompositionResult$Ready@6865c751]`.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | DraftsCommandTest `two service instances share one Undo window, find the draft, and count what the dialog states` | pass |
+| A2 | DraftsCommandTest `a retired assembly neither discards nor restores` | pass |
+| A3 | AppCompositionTest `compose builds Drafts without SQL, and the process keeps one Ready composition` and `AppServices and the composition result expose no database, driver, context, asset manager, file or path` | pass |
+| A4 | AppCompositionTest `compose builds Drafts without SQL, and the process keeps one Ready composition` | pass |
+| A5 | CommandSurfaceTest, 2 tests, and DraftCreateTest, 3 tests, in the same Gradle run; neither file has a change | pass |
+| A6 | The rows RED 1 and RED 2 | exit 1 twice |
+| Size | 105 added and 5 deleted lines outside this card file, of 120 | pass |
+
+Mutants and guard sweep on 2c762fca, each alone with `--rerun`, then the file restored and compared by SHA-256. The unchanged file passed the same runner first. No mutant had a compile error.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 discard skips gatedWrite | A2 |
+| M2 restore skips gatedWrite | A2 |
+| M3 forProcess keeps a Maintenance result | A4 |
+| M4 forProcess composes on every call | A4 |
+| M5 each Drafts instance has its own DraftDiscard | A1 |
+| M6 building Drafts runs SQL | A3 |
+| M7 discard of a draft that is not active returns Unavailable | A1 |
+
+M5, M6 and M7 are additions of this run. No test calls `forProcess` from two threads, so none covers its `synchronized` block.
+
+## PR summary
+### What
+`Drafts` now finds, discards, restores and counts the draft of a property. `AppServices` holds it, and `AppComposition.forProcess` keeps one composition. Issue #703.
+### Why / Intent
+No code in the app could find or discard a draft. A second composition would also hold a second Undo window.
+### How / Behaviour
+Every `Drafts` instance uses the one `DraftDiscard` of the assembly. A retired assembly writes nothing. `forProcess` keeps the first `Ready` result and composes again after `Maintenance`.
+### System impact
+No screen calls these members yet. No schema or dependency changes.
+### Security
+`AppServices` exposes no database, driver, context or file type. The change adds no permission or network access.
+### Tests and review
+Two new tests use real SQLite, and one uses a driver that fails on any call. Seven mutants each fail a named test. No test ran on a device.
+### Risk
+Low. The calls block, so a caller must run them off the main thread. No test calls `forProcess` from two threads.
+### Ownership
+Card T2-CAP2-SVC-DRAFT-DISCARD, plan `plans/capture-2.md`.
+### Docs
+None. The plan already describes the members.
