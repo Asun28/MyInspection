@@ -172,24 +172,25 @@ Prototype of 2026-12-21 in a scratch worktree on origin/master 2c7b3571, Windows
 - Mutants M1 to M20: each fails gate 14 with its named case or check. The unchanged copy M0 passes, and the restored file matches its SHA-256.
 - Base `-Only 15` passed in 906 s and printed the 15s OK line. The prototype did not run gate 15 or region 17post; A7 runs them.
 
-Card run of 2026-12-22 (UTC), Windows 11, PowerShell 7.6. RED is b86f06c0. The tested script is c17aff34. Later commits change this card file only.
+Card run of 2026-12-22 (UTC), Windows 11, PowerShell 7.6. RED is b86f06c0. The tested script is 8368f335, after the repair of R3 decision 1. Later commits change this card file only.
 
 | Item | Proof | Result |
 |---|---|---|
 | A1 | gate 14b, 7 count and 2 probe count cases | pass: `14b fixtures: 22 cases OK` |
 | A2 | gate 14b, 8 resume cases and 1 bare merge case | pass, same line |
 | A3 | gate 14b, 4 loop cases | pass, same line |
-| A4 | gate 14 on c17aff34 | `[GATE-RESULT] 14 PASS 236.8s` |
-| A5 | gates 1 and 7 on c17aff34 | `[GATE-RESULT] 1 PASS 208.5s`, `[GATE-RESULT] 7 PASS 54.4s` |
+| A4 | gate 14 on 8368f335 | `[GATE-RESULT] 14 PASS 266.6s` |
+| A5 | gates 1 and 7 on 8368f335 | `[GATE-RESULT] 1 PASS 173.8s`, `[GATE-RESULT] 7 PASS 65.6s` |
 | A6 | the `dod_command` on b86f06c0 | exit 1: 11 of 22 cases and the call check fail; the child run of 14q repeats them |
-| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on c17aff34, card worktree, 29 min | exit 0, `selftest: PASS`, all 17 gates, no failure to compare with base |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 8368f335, card worktree, 28 min | exit 0, `selftest: PASS`, all 17 gates, no failure to compare with base |
 
 A7 lines: `15s 独立范围检查器 OK`, `闸15t protected-resume 特殊 Base 单次调用 + 参数保真 + 无额外命令 OK`, `闸15t / T37-REMOTEMX/4 manual diagnostics + protected ship resume OK`.
 A6 lines, each `14b fixture '<case>': expected <n> failure(s), got <m>`: count: measure word, count: wrong beside a right one, count: Chinese before the number, count: wrong after Chinese, probe count: Chinese before the number, probe count: wrong after Chinese, resume: wrap, resume: one wrapped list item, bare merge: wrapped, loop resume: wrap, loop L15: wrap. The last one is `14b: gate 15s(r) no longer calls Get-ResumeDocIssue on CLAUDE.md and the task-loop skill.`
 Mutants M1 to M20: each exits 1 under `-Only 14` with `SCAFFOLD_TIER_FIXTURE=1`, with its named case or check. M0, the unchanged text, exits 0.
-They ran one at a time in the card worktree at c17aff34. SHA-256 confirms each restore.
+They ran one at a time in the card worktree at c17aff34. SHA-256 confirms each restore. M0, M1, M2, M18 and M19 ran again at 8368f335, because the repair changes `Get-DocBlock` only.
 Extra guard: 14b also asserts that a number after an ASCII letter, digit, dot or underscore is not a count. Removing any one class from the lookbehind fails it.
-That sweep, and the loosened blank-line, bullet, heading and commented-call forms, ran on the fixture block alone, outside `-Only 14`. Each fails.
+R3 decision 1: `Get-DocBlock` joined table rows without a leading pipe. d52d0f6f adds 14b assertions for block separators. The R3 case and 10 more fail on the old code. 8368f335 repairs it.
+The lookbehind sweep, 21 loosened forms of `Get-DocBlock` and the commented call ran on the fixture block alone, outside `-Only 14`. Each fails.
 
 ## PR summary
 
