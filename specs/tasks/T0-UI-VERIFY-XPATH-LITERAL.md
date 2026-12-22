@@ -146,7 +146,7 @@ Base 23430162. RED commit 1d226079, run commit C 1d2adf77, Sync commit 23a6cc43.
 | A4 | DoD: Drive holds both sentences; Sync commit 1d2adf77 is an ancestor; no covered file changed after it | pass |
 | A5 | Skeleton run on C, below | exit 0, all rows Met, `job: 0 left` |
 | A6 | Device run facts, below; `git ls-files` lists no png, mp4 or apk | pass |
-| A7 | Full local selftest on the candidate, below | FAIL: gate 17post; the base fails it too; stopped for an owner decision |
+| A7 | Full local selftest on the candidate, below | `selftest: PASS` on 53eb46a4 |
 | A8 | DoD with only the new checks script on base 23430162 | exit 1, line below |
 
 A8 RED: `[DOD-FAIL] line 22 is QUOTE has single quote | has:Owner's | exit 1 | FAIL, expected exit 0: ui-verify-android.ps1: Exception calling "SelectSingleNode" with "1" argument(s): "'//node[starts-with(@text,'Owner's')]' has an invalid token."`, exit 1.
@@ -164,7 +164,12 @@ Selftest run (A7): `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 040
 - `[SELFTEST-ONLY-PASS]` for gates 1 to 14, 16, 15, 17pre and 17t,17ac. `[GATE-RESULT] 17post FAIL 1016.5s`, then `selftest: FAIL`, exit 1.
 - The 17post failure is the timing check `T37-CIGATE/DEADLINE` of the CI gate of scripts/task.ps1: the root wait missed deadline plus one grace (5.02 s).
 - `-Only 17post` in scratch checkouts, beside another lane's full selftest: candidate 040bf82e exit 1, base 23430162 exit 1. Both fail `T37-CIGATE/DEADLINE` on leg git-fetch-hang (hangSec=999).
-- The failing check runs scripts/task.ps1, which this card does not change. The card stops here for the owner decision that section Selftest before merge asks for.
+- The failing check runs scripts/task.ps1, which this card does not change. The card stopped here for an owner decision.
+- T0-SELFTEST-GIT-DEADLINE (PR 702) then repaired that check. The branch merged origin/master 5ec6c51d as 53eb46a4; the DoD passed again.
+
+Selftest rerun (A7): the same command on 53eb46a4, under D:\k\selftest.lock, 11:34Z to 11:54Z. Result lines:
+- `[SELFTEST-ONLY-PASS]` for gates 1 to 14, 16, 15, 17pre, 17post and 17t,17ac. Then `selftest: PASS`, exit 0.
+- `T37-CIGATE/DEADLINE OK (git-fetch-hang hang 73.3s, all 89.7s; git-revparse-hang hang 72.7s, all 89.7s, deadline 90s)`.
 
 ## PR summary
 ### What
