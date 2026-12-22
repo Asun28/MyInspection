@@ -1,7 +1,7 @@
 ---
 id: T1-CARD-VALIDATION-CI
 title: A cards workflow runs check-cards and the card debt ratchet alone on each pull request and on each push that touches task cards
-status: todo
+status: merged
 depends_on: [T1-CARD-DEBT-RATCHET]
 parallelizable_with: []
 allow_paths:
