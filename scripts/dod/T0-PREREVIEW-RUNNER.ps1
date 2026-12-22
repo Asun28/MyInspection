@@ -1,0 +1,2 @@
+﻿# DoD of specs/tasks/T0-PREREVIEW-RUNNER.md (issue 679). Line 2 is the scaffold DoD prefix, then the card's former dod_command, unchanged.
+$ErrorActionPreference='Stop'; $PSNativeCommandUseErrorActionPreference=$true; $t = (& pwsh -NoProfile -File scripts/selftest.ps1 -Shard seeded-git -Fixture review-runner *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[SELFTEST-FIXTURE] review-runner PASS')) { exit 1 }

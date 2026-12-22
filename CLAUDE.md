@@ -40,6 +40,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 参考文档 | `docs/references/<name>-llms.txt` | `docs/references/README.md` |
 | 架构决策 | `docs/adr/` 下按其 `README.md` 约定 | `docs/adr/README.md` |
 | 模板占位符 | 双大括号包裹的 `UPPER_SNAKE`（见 `init-scaffold.ps1` 的 token 清单） | `init-scaffold.ps1` |
+| 卡的 DoD 脚本 | `scripts/dod/<任务卡 id>.ps1`，一卡一个，由该卡 `dod_command` 以 `pwsh -NoProfile -File` 调用 | 该卡 `dod_command`；`scripts/selftest.ps1` 闸 1 与闸 7 |
 
 - **复用 > 新造**：已有命名体系覆盖的场景，必须沿用；确需新增一类工件命名时，**先在本表登记一行 + 指明机检来源**，再使用。
 - **禁止新建顶层目录**：根目录条目白名单由 `scripts/selftest.ps1` 的 `$RootAllow` 机检；要加目录先改白名单并在上表/放置约定登记。

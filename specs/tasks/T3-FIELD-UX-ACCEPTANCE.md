@@ -22,7 +22,7 @@ acceptance:
   - "A3 verify TalkBack, 200% text, and Reduce Motion"
   - "A4 verify process death, offline use, and provider recovery"
   - "A5 every P0/P1 finding has a verified fix or explicit user risk-acceptance record within the project hard boundaries; a tracking link alone is not closure"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug; if ($LASTEXITCODE -ne 0) { exit 1 }; if (-not (Test-Path docs/ux/FIELD-UX-ACCEPTANCE.md)) { exit 1 }; if (Select-String -Path docs/ux/FIELD-UX-ACCEPTANCE.md -Pattern '⬜|PENDING|待验证') { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T3-FIELD-UX-ACCEPTANCE.ps1
 dod_exit: 0
 dod_assert: 真机报告逐项含设备/构建、步骤、截图或录屏、结果与发现 TD：日光、单手拇指、48dp、TalkBack、200% 字号、保存/失败反馈、减少动态效果、相机/历史对位；所有 P0/P1 发现有复测通过的修复，或用户明确风险接受记录（不能豁免项目硬边界）；只有待办指针不算发布通过
 requirements:

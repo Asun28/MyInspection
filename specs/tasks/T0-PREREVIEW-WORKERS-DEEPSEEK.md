@@ -7,7 +7,7 @@ allow_paths:
   - scripts/prereview-workers.ps1
   - scripts/fixtures/prereview/workers-deepseek/
   - specs/tasks/T0-PREREVIEW-WORKERS-DEEPSEEK.md
-dod_command: pwsh -NoProfile -File scripts/prereview-workers.ps1 -SelfCheck; if ($LASTEXITCODE -ne 0) { exit 1 }; $t = (& pwsh -NoProfile -File scripts/prereview-workers.ps1 -SelfCheck -Adapter deepseek *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-DEEPSEEK-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-WORKERS-DEEPSEEK.ps1
 dod_exit: 0
 dod_assert: -SelfCheck -Adapter deepseek exits 0 and prints [PREREVIEW-DEEPSEEK-SELFCHECK-PASS] after a local HttpListener on PRE_LENS_ENDPOINT replays a valid envelope (parsed and stamped), bad JSON (=> [PRE-BAD-RECORD], lens skipped) and an empty body (=> [PRE-NO-OUTPUT]); with PRE_LIVE=1 set only for the direct adapter call and the key absent, the logged line is lens_endpoint=production and the listener saw zero requests; a dummy key value never appears in any log; a missing key => [PRE-WORKER-MISSING].
 review_gate: codex {verdict:pass}

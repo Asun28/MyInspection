@@ -7,7 +7,7 @@ allow_paths:
   - scripts/prereview.ps1
   - scripts/fixtures/prereview/link-recall/
   - specs/tasks/T0-PREREVIEW-LINK-RECALL.md
-dod_command: pwsh -NoProfile -File scripts/prereview.ps1 -SelfCheck; if ($LASTEXITCODE -ne 0) { exit 1 }; $t = (& pwsh -NoProfile -File scripts/prereview.ps1 -SelfCheck -Fixture link-recall *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-LINK-RECALL-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-LINK-RECALL.ps1
 dod_exit: 0
 dod_assert: -SelfCheck -Fixture link-recall exits 0 and prints [PREREVIEW-LINK-RECALL-SELFCHECK-PASS] after link-r3 links reasons from a fixture verdict file, rejects an unknown candidate id and an out-of-range reason index without writing, records reason_sha256 per dispute, and recall -Out {temp} reproduces the golden pooled and per-worker numbers without writing _local/; the plain RUN -SelfCheck stays green.
 review_gate: codex {verdict:pass}
