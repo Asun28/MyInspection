@@ -130,6 +130,23 @@ Prototype of 2026-12-20 in a scratch worktree on origin/master 2c7b3571 plus the
 - DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for the summary and a partial clone`.
 - Mutants M1 and M2: each exits 1, and only the A1, A2 and A4 cases fail. The unchanged copy passes 187 cases.
 
+Card run of 2026-12-22. RED commit 25c25b54, GREEN commit 8d60fd9d, base sync merge 4b866419 of origin/master 5ec6c51d.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `live-work.ps1 -SelfCheck`, summary partial-clone case | pass in the DoD |
+| A2 | `live-work.ps1 -SelfCheck`, overlap blob case | pass in the DoD |
+| A3 | `live-work.ps1 -SelfCheck`, overlap -RepoPath case | pass in the DoD |
+| A4 | `live-work.ps1 -SelfCheck`, hook partial-clone case | pass in the DoD |
+| A5 | the `dod_command` | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 187 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10`, `[DOD-PASS]` |
+| A6 | `live-work.ps1 -SelfCheck` on 25c25b54 | exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 187 cases failed`: A1, A2 and A4 |
+| A7 | diff of the `.SYNOPSIS` and the hook header | reviewer-verified in R3 |
+| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 4b866419, 08:45Z to 09:58Z | exit 0 in 4362 s, `selftest: PASS` |
+
+A8 detail: all 5 shards exit 0, and each gate prints `[GATE-RESULT] <gate> PASS`.
+The 17post shard prints `T37-CIGATE/DEADLINE OK (git-fetch-hang hang 61.7s, all 90.6s; git-revparse-hang hang 52.6s, all 88.6s, deadline 90s)`.
+No gate failed, so the run needed no base comparison. The commit after 4b866419 changes only this card file.
+
 ## PR summary
 
 ### What
