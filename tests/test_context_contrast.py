@@ -1,5 +1,6 @@
 """Run scripts/check-contrast.py on context/DESIGN.md and on copies that each differ by one edit (issue 602)."""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -211,3 +212,10 @@ class ContrastMetadata(unittest.TestCase):
         self.assertEqual((after.returncode, after.stderr), (0, ""), after)  # Any top-level key ends the components block.
         self.theme_gives(['PAIR_UNEXPANDED button-secondary tint: "#352000"'],  # A comment line does not end it.
                          "\n  button-secondary:\n", '\n# note: x\n  button-secondary:\n    tint: "#352000"\n')
+
+    def test_design_names_each_finding_code(self):
+        # The build gate pseudocode names exactly the codes that the checker writes, each a literal at the start of an f-string.
+        written = set(re.findall(r'f"([A-Z_]+) ', CHECKER.read_text(encoding="utf-8")))
+        self.assertIn("MISSING_METADATA", written)
+        gate = re.search(r"^Build gate pseudocode:\n\n```text\n(.*?)^```$", DESIGN, re.M | re.S)
+        self.assertEqual(set(re.findall(r"BUILD_FAIL\(([^)]*)\)", gate[1])), written)
