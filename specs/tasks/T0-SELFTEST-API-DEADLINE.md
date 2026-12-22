@@ -169,14 +169,19 @@ Lane run of 2026-12-22 UTC on base 640d3e9d and candidate f452ffeb. Records: `_l
 - `-Only 17post`, in parallel: candidate f452ffeb (`D:/k/a663c`) failed `git-fetch-hang` (`started=`, `allSec=24.5`). Base 640d3e9d (`D:/k/a663b`) failed `git-revparse-hang` (`started=`, `allSec=27`) and passed `git-fetch-hang`.
 - Base did not reproduce `git-fetch-hang`. The rule of Selftest before merge does not cover this failure: the card stops for an owner ruling.
 - Unverified after that failure in 17post: WORKFLOW-BINDING, TD134-CIMANUAL, -CIWFMISS, -CIHEADMOVE, -CIMATRIX and T37-REMOTEMX/4. The harness covers TD134-CIAPIFAIL.
+- Ruling (Codex, owner's delegation; `_local/orch-2026-12-19/answer-ruling-663-card2.txt`): run the full selftest with no other lane active; the six checks must pass. No amendment.
+- Isolated rerun, `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on d5279f25 (selftest.ps1 as f452ffeb), 2026-12-22 03:22:54Z to 03:42:51Z: exit 0 in 1196.6 s, `selftest: PASS`. Record: `full-2.txt`.
+- Every shard passed with `failed=none`: light, e2e, seed-pre, seed-post (17post PASS 1169.8 s) and seed-b.
+- TD134-CIAPIFAIL OK in 17post: `malformed 0.3s of 11s, hang 29s of 39.8s`. T37-CIGATE/DEADLINE OK.
+- The six checks printed OK: WORKFLOW-BINDING, TD134-CIMANUAL, -CIWFMISS, -CIHEADMOVE, -CIMATRIX and T37-REMOTEMX/4.
 
 | Item | Proof | Result |
 |---|---|---|
 | A1 | dod_command on f452ffeb | pass, exit 0 |
 | A2 | dod_command on 640d3e9d, harness run on base | pass, exit 1 with the named line; base count=0 failure |
-| A3 | harness A0 on f452ffeb (17post skipped the check) | pass, `malformed 0.8s of 50.7s, hang 26.2s of 61.1s` |
+| A3 | 17post of the isolated full run on d5279f25; earlier harness A0 on f452ffeb | pass, `malformed 0.3s of 11s, hang 29s of 39.8s` |
 | A4 | mutants A0 to A7 through `h663.ps1` | pass: A0 PASS; A1 300 s watchdog; A2, A3 merge; A4 `alive=True`; A5 count=0; A6 58.69 s > 39 s; A7 40.21 s > 30 s |
-| A5 | full `-Parallel`, `-Only 17post` on base and candidate | not met: base failed `git-revparse-hang`, not `git-fetch-hang` |
+| A5 | isolated full `-Parallel` on d5279f25 | pass, exit 0, `selftest: PASS`, no failure to compare with base |
 
 ## PR summary
 
