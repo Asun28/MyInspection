@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.AssetManager
 import app.cash.sqldelight.db.SqlDriver
 import java.io.File
+import java.lang.reflect.Proxy
 import java.nio.file.Path
 import kotlin.test.*
 import nz.myinspection.core.application.*
@@ -32,8 +33,27 @@ class AppCompositionTest {
             cls.constructors.forEach { seen += it.parameterTypes }
             cls.fields.forEach { seen += it.type }
         }
-        val services = listOf(RoomSaver::class.java, InspectionFinalizer::class.java, TemplateCatalog::class.java)
+        val services = listOf(RoomSaver::class.java, InspectionFinalizer::class.java, TemplateCatalog::class.java,
+            Drafts::class.java,
+        )
         assertTrue(seen.containsAll(services + AppServices::class.java), "the walk missed the services: $seen")
         assertEquals(emptyList(), seen.filter { type -> banned.any { it.isAssignableFrom(type) } })
+    }
+
+    /** Composes on a database whose driver fails on any call, with no template asset. */
+    private fun composeReady() = assertIs<CompositionResult.Ready>(AppComposition.compose(emptyList(), {
+        MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
+            fail("compose ran SQL: ${m.name}") } as SqlDriver)
+    }, TemplateAssetSource { null }))
+
+    @Test
+    fun `compose builds Drafts without SQL, and the process keeps one Ready composition`() {
+        val ready = composeReady()
+        assertIs<Drafts>(ready.services.drafts)
+        var composed = 0
+        assertIs<CompositionResult.Maintenance>(AppComposition.forProcess { composed++; CompositionResult.Maintenance("journal") })
+        assertSame(ready, AppComposition.forProcess { composed++; ready })
+        assertSame(ready, AppComposition.forProcess { composed++; composeReady() })
+        assertEquals(2, composed)
     }
 }
