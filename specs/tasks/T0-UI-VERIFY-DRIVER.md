@@ -1,7 +1,7 @@
 ---
 id: T0-UI-VERIFY-DRIVER
 title: The verify-main-screen emulator driver runs from scripts/ui-verify-android.ps1 with explicit activity, readiness and flow inputs, and the skeleton check keeps its rows
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -132,33 +132,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   It reads the base block from commit `d0343f5b` with `git show`. It needs PSScriptAnalyzer, which this host has (1.25.0).
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-The verify-main-screen emulator driver moves into `scripts/ui-verify-android.ps1`. Its activity, readiness text and flow become inputs.
-
-### Why / Intent
-GitHub issue 656, card 1 of 6. The Schedule and Notice verify skills reuse the driver with their own inputs.
-
-### How / Behaviour
-The flow moves to `scripts/ui-verify-main-screen.ps1`. `Negative` and `Mark` carry the negative check and the video mark. Every other driver line is unchanged.
-
-### System impact
-Two new scripts and the skill change. No app code, workflow or hook changes.
-
-### Security
-No secrets or real data. The emulator runs use made-up text.
-
-### Tests and review
-The DoD pins the base driver text, the inputs, the flow and `-Assert`. A before and after emulator pair shows equal rows. R3 reviews the candidate.
-
-### Risk
-Low. The base and candidate runs gave the same rows on one APK.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-Launch, Drive, Flows and Coverage of verify-main-screen state the script, its inputs and the flow file.
-
-## Attempt evidence

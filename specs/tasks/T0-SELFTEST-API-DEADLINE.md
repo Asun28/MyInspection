@@ -1,0 +1,144 @@
+---
+id: T0-SELFTEST-API-DEADLINE
+title: TD134-CIAPIFAIL times the check-runs call to the end of ship and gives the hang case a 30 s deadline, with startup headroom measured under load
+status: merged
+depends_on: [T0-SELFTEST-WORKFLOW-DEADLINE]
+parallelizable_with: []
+allow_paths:
+  - scripts/selftest.ps1
+  - specs/tasks/T0-SELFTEST-API-DEADLINE.md
+requirements:
+  - R1. The TD134-CIAPIFAIL hang case shall run the ship with a 30 s CI deadline against a check-runs mock that sleeps 360 s.
+  - R2. TD134-CIAPIFAIL shall fail a case whose time from the mock check-runs entry to the end of ship exceeds 30 s for malformed or 39 s for hang.
+  - R3. IF the ship of a TD134-CIAPIFAIL case still runs after 300 s, THEN the check shall stop the job and fail the case.
+  - R4. IF the hanging check-runs process is alive after the ship returns, or the hang completed, THEN TD134-CIAPIFAIL shall stop the process and fail the hang case.
+  - R5. TD134-CIAPIFAIL shall keep its other assertions: a non-zero exit, a consumed check-runs endpoint, no merge attempt, and the API or timeout reason of each case.
+  - R6. WHEN TD134-CIAPIFAIL passes, it shall print, for each case, the seconds from the check-runs entry to the end of ship and the seconds of the whole ship.
+forbid:
+  - A change to scripts/task.ps1 or another production script
+  - A retry or rerun around a failed assertion
+  - Removing or loosening an assertion other than the whole-ship bound that R2 replaces
+  - A change to another check of region 17post
+non_goals:
+  - "The git cases of T37-CIGATE/DEADLINE. Card T0-SELFTEST-GIT-DEADLINE (issue #663, card 2) changes them."
+  - "The 17ib and 17t(t27) temp-file failures. Card T0-SELFTEST-ARTIFACT-DIAGNOSIS (issue #663, card 3) collects their evidence first."
+  - "Other wall-time bounds of 17post: the check-pending case of T37-CIGATE/WORKFLOW-BINDING (55 s, L386) and the deadline-slow case of T37-CIGATE/DEADLINE. They stay as they are."
+  - "Closing issue #663. It needs three consecutive full -Parallel runs under load after every repair."
+diagnosis:
+  root_cause: The hang case gave the whole CI path 3 s, and two pwsh launches took up to 8.8 s under load before the check-runs mock ran. The 60 s case bound and the 90 s watchdog also timed fixture and ship startup.
+  same_class: The malformed case shares the 60 s whole-ship bound and the 90 s watchdog. L386 records it at 60.19 s, and T0-SCRIPTS-ORPHAN-CLEANUP records it past 90 s. This card changes both cases.
+acceptance:
+  - "A1 [R1] [R2] [R3] [R4] The dod_command finds the 30 s hang case, the entry-to-end bound, the live-process check and the 300 s watchdog in scripts/selftest.ps1, and gates 1 and 7 pass (dod)."
+  - "A2 RED first: on this card's base the dod_command exits 1 at once with [DOD-FAIL] TD134-CIAPIFAIL has no bound from the check-runs call to the end of ship. Attempt evidence also holds the loaded base failures of Measurements."
+  - "A3 [R1] [R2] [R5] [R6] On the candidate commit, TD134-CIAPIFAIL prints its OK line with both settle times. It prints it in region 17post, or in the harness run of Mutants when an earlier 17post failure skipped it. A base comparison never excuses a failure of this check."
+  - "A4 [R3] [R4] [R5] Each mutant of the section Mutants fails TD134-CIAPIFAIL with its named message, and the unchanged copy passes. Attempt evidence records each result line."
+  - "A5 The full local selftest completed on the candidate commit. Every failure of a check this card does not change meets the base-comparison conditions in Selftest before merge. Attempt evidence records the commits, commands, result lines and diagnostic comparison."
+dod_command: pwsh -NoProfile -Command "if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern 'from the check-runs call to the end of ship')) { Write-Host '[DOD-FAIL] TD134-CIAPIFAIL has no bound from the check-runs call to the end of ship'; exit 1 }; if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern 'Mode = ''apihang''; Timeout = ''30''; Max = 39')) { Write-Host '[DOD-FAIL] the TD134-CIAPIFAIL hang case has no 30 s deadline'; exit 1 }; if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern 'did not stop the real hanging endpoint (completed=')) { Write-Host '[DOD-FAIL] no live-process check for the hanging check-runs endpoint'; exit 1 }; if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern 'ship still running after 300s')) { Write-Host '[DOD-FAIL] no 300 s outer watchdog'; exit 1 }; exit 0" && pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7 && echo [DOD-PASS]
+dod_exit: 0
+dod_assert: Gates 1 and 7 print [SELFTEST-ONLY-PASS] gates=1,7, and the command prints [DOD-PASS]. On base it exits 1 at once with [DOD-FAIL] TD134-CIAPIFAIL has no bound from the check-runs call to the end of ship.
+review_gate: codex {verdict:pass}
+budget: 150
+tdd: true
+hygiene: R4 mutants of scripts/task.ps1, one at a time in a scratch worktree, run through only TD134-CIAPIFAIL as the section Mutants says. Each must fail with its named message. The unchanged copy must pass, and the file is restored byte for byte.
+doc_sync: None after merge.
+---
+
+# T0-SELFTEST-API-DEADLINE
+
+## Deliverable
+TD134-CIAPIFAIL proves the shared CI deadline under machine load (issue #663, card 1 of 3).
+It times each case from the check-runs call to the end of ship, not from fixture startup.
+The hang case gets a 30 s deadline, a 360 s hang and a 300 s outer watchdog.
+The check now also requires that the hanging process is dead after the ship returns.
+
+## Why
+Issue #663: the full `selftest.ps1 -Parallel` failed `TD134-CIAPIFAIL/hang: check-runs endpoint was not actually consumed (count=0)` on two lanes.
+`-Only 17post` passed on the same commits, and the candidates did not touch the code this check runs.
+The hang case set `SCAFFOLD_CI_TIMEOUT_SEC=3` (`scripts/selftest.ps1:17240` on 57454115).
+`task.ps1` starts that deadline before the first PR read (`scripts/task.ps1:1725`).
+The PR read and the check-runs call each start a pwsh process, and the mock writes its count only after both (`selftest.ps1:16319`).
+The case bound `Max = 60` and the 90 s `Wait-Job` timed the whole ship, fixture and R3 stub included.
+
+## Decision
+The owner asked for Codex's solutions on 2026-12-20, and that solution decides (#663, card 1 of 3).
+Change only the selftest harness and this card.
+Adjust the deadline, the injected hang and the outer watchdog together.
+Keep the proof that the real check-runs endpoint was consumed and killed by the configured deadline.
+Measure the endpoint entry and the end of ship apart from ship startup.
+Card 2, T0-SELFTEST-GIT-DEADLINE, follows. Card 3 diagnoses 17ib and t27.
+
+## How
+- The mock check-runs endpoint writes `ci-api-entered` (`<UTC time>|<PID>`) in both modes, after its count. The name replaces `ci-api-hang-started` in `$rmSentinels`.
+- The hang mode then sleeps 360 s. That outlasts the 30 s deadline and the 300 s watchdog.
+- The job returns `End`, the UTC time when `task.ps1` returned. The check computes `End` minus the entry time.
+- `Max` is now that time: 30 s for malformed (its deadline) and 39 s for hang (the deadline plus the 9 s slack of the old 12 s bound).
+- The `Wait-Job` watchdog is 300 s. It bounds the ship job, its startup included. Fixture creation and the red step come before the job.
+- The hang case reads the PID of the entry line. A live process fails the case, and the check stops that PID.
+- The OK line prints both settle times. A loaded prototype run printed `malformed 0.2s of 27.4s, hang 25.4s of 51.1s`.
+
+## Measurements
+Base 57454115, harness runs of TD134-CIAPIFAIL only, 2026-12-21 NZDT, at 90% mean CPU beside two AIDLC lanes and other drafters:
+- Hang case at 3 s: the check-runs mock started 2.89 s after the deadline started, 0.11 s before it expired. The whole ship took 60.88 s, so the case failed `bounded failure took 60.88s (> 60s)`.
+- Hang case at 90 s, timing only: the PR read took 7.26 s. The check-runs mock started 8.82 s after the deadline started.
+- Ship startup before the CI gate took about 57 s. Malformed ships took 19.6 s and 52.7 s in all.
+- The 30 s deadline is 3.4 times the slowest entry measured. The 300 s watchdog is more than 3 times a 57 s startup plus the 30 s deadline.
+Load-proof runs of the candidate: section Attempt evidence.
+
+## Overlap with other cards
+- T1-SELFTEST-DOC-SEMANTICS and T1-SELFTEST-REVIEW-CONSUMERS (#604, todo) change gates 14a, 14b, 15s, 17z and a new 14r of `scripts/selftest.ps1`.
+- Their prototypes change lines 67 to 15060 of base 57454115. This card changes lines 16141 to 17290.
+- Both of their prototypes and this card's prototype apply together to 57454115 without a conflict. So this card does not depend on them.
+- T0-R3-DIFF-BUDGET-R3-CLOSURE (todo, held) also lists `scripts/selftest.ps1`. This card does not depend on it.
+- The orchestrator serializes the cards that change `scripts/selftest.ps1`, as the #663 solution says.
+- Codex round 2 of this draft asks for a follow-up card before this one. It would cover WORKFLOW-BINDING `nomerge-green` and `check-pending`, and deadline-slow.
+- Those unchanged checks failed all three loaded final-candidate runs.
+
+## Size estimate
+The prototype on 57454115 changes 34 lines of `scripts/selftest.ps1`: 21 added and 13 deleted.
+The budget of 150 counts the added and deleted lines of every file in the card PR, run records included.
+Register this card before the run. A later edit of this card in the card PR counts toward the budget.
+IF the card PR exceeds 150 added plus deleted lines across all files, THEN the lane stops before ship and reports.
+
+## DoD time
+The prototype's DoD took 386 s here: gate 1 took 308 s and gate 7 70 s.
+It ran beside two AIDLC lanes, a mutant run and two loaded 17post runs.
+Region 17post took 15 to 45 minutes in the loaded runs here, so A3 and A5 run outside the DoD.
+
+## Mutants (hygiene)
+A mutant of `task.ps1` usually fails an earlier check of 17post first, and `if (-not $fail)` then skips TD134-CIAPIFAIL.
+So each mutant runs only TD134-CIAPIFAIL, through `_local/orch-2026-12-19/issue-663/h663.ps1` of the main checkout.
+That harness extracts the T37 fixture setup and the TD134-CIAPIFAIL block from the given `selftest.ps1` verbatim.
+Run: `pwsh -NoProfile -File <h663.ps1> -Src <scratch>/scripts/selftest.ps1 -Root <scratch> -Cases api`.
+
+| Mutant | Message that must appear |
+|---|---|
+| A0 unchanged `task.ps1` | `[H663-PASS]` |
+| A1 `task.ps1` ignores `SCAFFOLD_CI_TIMEOUT_SEC` and keeps 1800 s | `TD134-CIAPIFAIL/hang: ship still running after 300s` |
+| A2 a check-runs timeout calls `gh pr merge` before it throws | `TD134-CIAPIFAIL/hang: unverifiable CI reached merge` |
+| A3 an unreadable check-runs answer calls `gh pr merge` before it throws | `TD134-CIAPIFAIL/malformed: unverifiable CI reached merge` |
+| A4 a timed-out call returns at once, and the job object no longer kills its process | `TD134-CIAPIFAIL/hang: 30s deadline did not stop the real hanging endpoint (completed=False, alive=True` |
+| A5 the CI deadline is one thirtieth of the configured value | `check-runs endpoint was not actually consumed (count=0)` |
+| A6 the CI deadline is twice the configured value | `TD134-CIAPIFAIL/hang: bounded failure took <s>s from the check-runs call to the end of ship (> 39s` |
+| A7 an unreadable check-runs answer waits 40 s before it throws | `TD134-CIAPIFAIL/malformed: bounded failure took <s>s from the check-runs call to the end of ship (> 30s` |
+
+Guard sweep: the card adds the entry-to-end bound, the live-process check and the 300 s watchdog.
+A1 breaks the watchdog's bound, A4 the kill, and A6 and A7 the entry-to-end bound of each case. A2, A3 and A5 break kept assertions.
+`mutants.json` in the same folder holds the exact edit of each mutant.
+Under A4 the check itself stops the live hang process. Track the descendants of each harness run, and stop any left after it by PID.
+
+## Selftest before merge
+`CLAUDE.md:116` asks for a full local selftest before merge of a meta-layer change. `scripts/` is meta-layer.
+Run `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` from the card worktree on the candidate commit, with the PowerShell tool (L17).
+The run is not part of `dod_command`: it can take longer than 30 minutes under load, and aidlc stops a DoD after 9 minutes.
+TD134-CIAPIFAIL must print its OK line. A failure of this check stops the card, whatever base shows.
+IF an earlier failure in 17post skips TD134-CIAPIFAIL, THEN run only TD134-CIAPIFAIL on the candidate with the harness of Mutants, and record the result.
+For a failure in a check this card does not change, run that gate with `-Only` on the candidate and on the card's base, in separate scratch checkouts.
+Record both commit IDs, commands, result lines and failure diagnostics in Attempt evidence.
+Accept only a failure that base reproduces at the same check with matching diagnostics. List any ignored timing or temporary-path differences.
+Do not exempt a whole gate because one check already fails on base. Record the checks skipped after a failure as unverified.
+Any other failure stops the card for an owner ruling.
+After an R3 repair that changes `scripts/selftest.ps1`, run the full selftest again before the next R3.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+- Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
+- Assertion: `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.

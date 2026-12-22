@@ -1,7 +1,7 @@
 ---
 id: T0-UI-VERIFY-HOST
 title: A debug-only UiVerificationActivity hosts one verification scenario at a time, and the release APK holds none of it
-status: todo
+status: merged
 depends_on: [T0-UI-VERIFY-DRIVER]
 parallelizable_with: []
 allow_paths:
@@ -133,33 +133,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   The `node -e` payload holds no `"`, `%`, `$`, backtick or backslash. It reads each APK named by its `output-metadata.json` and the zip entries `classes*.dex` and `AndroidManifest.xml`.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-A debug-only `UiVerificationActivity` hosts one verification scenario at a time. A caller needs android.permission.DUMP, and the release APK holds none of it.
-
-### Why / Intent
-GitHub issue 656, card 2 of 6. Cards 3 and 4 add Schedule and Notice scenarios to this host; cards 5 and 6 drive them on the emulator.
-
-### How / Behaviour
-The index lists one button per scenario. A scenario reports its callbacks to the line `Last event:`. The Back button and system Back return to the index. The content pads by the safe drawing insets.
-
-### System impact
-One debug source file, one debug manifest entry and one plan. No main source, dependency, workflow or script changes.
-
-### Security
-The activity is exported under `android.permission.DUMP`, as the existing probes are, so a caller needs that permission. It holds made-up text only.
-
-### Tests and review
-The DoD builds both APKs and checks the class and the declaration in the debug APK and their absence in the release APK. An emulator run drives the host flow, and a mutant run fails it. R3 reviews the candidate.
-
-### Risk
-Low. The release APK is unchanged apart from build metadata.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-`plans/schedule-notice-ui-verification.md` holds the order of the six cards and the host contract.
-
-## Attempt evidence

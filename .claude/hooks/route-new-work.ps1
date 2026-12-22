@@ -4,6 +4,7 @@
   当用户 prompt 含启动触发语「根据脚手架」(及近义:按照/按/依据脚手架;含英文 per/using/based on the scaffold)时，
   注入高优先级路由指令——**先与用户定规模档位(T0/T1/T2)，再按档位走对应深度**，而非默认一律上全链
   (治「小活被全套流程拖慢」，见 LEDGER L37/L46)；产品级新项目(T2)才在元仓内先 init 下游项目。
+  每张新卡(含 Tier S 与 scaffold-core)都路由到 aidlc loop，按 aidlc.config.json 的 shipPath 交付(#599)。
   治根因:漏斗入口此前只是 CLAUDE.md 软指针，模型可忽略(L 见 LEDGER)。本钩子即该经验的 enforced_by。
   纯注入(stdout)、exit 0、绝不阻断；无触发语则静默。权威:docs/IDEA-TO-PLAN.md。
 #>
@@ -27,13 +28,15 @@ try {
     $tier = Get-ScaffoldProjectTier
     if ($tier) { $tierLine = "当前默认档 ProjectTier=$tier（软提示，取自 scripts/_config.ps1）；用户说了算，问一句即可。" }
   } catch {}
+  # 下方 shipPath 须等于 aidlc.config.json 的 shipPath（#599）；tests/test_context_new_work.py 在 CI 里核对。
   # 注意：下方是**双引号** here-string（为插值 $tierLine）；新增文案若含 $ 或 ` 须转义。
   $msg = @"
 [route-new-work] 命中启动触发语「根据脚手架」—— 这是脚手架的「新活」启动闸。**先和用户定规模档位（altitude），再按档位走对应深度**，不要默认一律上全链（治「小活被全套流程拖慢」，见 LEDGER L37/L46）：
   ⛳ 定档规则（消解首尾矛盾，只此一句）：档位含糊才问；能从上下文明确判断档位时，声明假定档位并直接按它继续，不必先停下等答案。
-    · T0 极简（脚本/玩具/一次性/单文件改）→ **跳过漏斗**，直接写一张任务卡 → task-loop R1–R5。最轻。
-    · T1 标准（多数功能性改动）→ 轻量：必要时 shape-idea 理清需求 → 直接填计划要点 → 投影卡 → task-loop。可跳 scout-options / grill-design。
+    · T0 极简（脚本/玩具/一次性/单文件改）→ **跳过漏斗**，直接 aidlc goal new "<需求>"。最轻。
+    · T1 标准（多数功能性改动）→ 轻量：必要时 shape-idea 理清需求 → aidlc goal new，由它路由计划与卡。可跳 scout-options / grill-design。
     · T2 完整（新产品/大特性/团队/合规）→ 全链（下方阶段 A–D）。
+  每张新卡（T0/T1/T2，含 Tier S 与 scaffold-core 卡）都走 aidlc loop（.claude/skills/aidlc-loop/SKILL.md），按 aidlc.config.json 的 shipPath=github 交付。
   $tierLine
   —— T2 全链（仅 T2 / 用户要求时走全套）——
   阶段 A–D（立项→想法漏斗→开工→收口）全链演练与检查点边界，权威见

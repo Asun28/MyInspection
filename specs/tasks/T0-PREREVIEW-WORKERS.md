@@ -7,7 +7,7 @@ allow_paths:
   - scripts/prereview-workers.ps1
   - scripts/fixtures/prereview/workers/
   - specs/tasks/T0-PREREVIEW-WORKERS.md
-dod_command: $t = (& pwsh -NoProfile -File scripts/prereview-workers.ps1 -SelfCheck *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-WORKERS-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-WORKERS.ps1
 dod_exit: 0
 dod_assert: -SelfCheck exits 0 and prints [PREREVIEW-WORKERS-SELFCHECK-PASS] with a custom shim command on a private PATH: the envelope is taken from PRE_OUT, unpacked to schema-valid JSONL and stamped with provenance from the environment; empty output yields [PRE-NO-OUTPUT], a hanging shim yields exit 124 and [PRE-TIMEOUT], a missing command yields [PRE-WORKER-MISSING]; sentinel variables planted in the parent are absent in the child while the essentials, HTTPS_PROXY (loopback sink) and CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC are present, asserted by key names only.
 review_gate: codex {verdict:pass}

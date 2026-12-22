@@ -22,7 +22,7 @@ acceptance:
   - "A2 [R2] 缺服务/缺离线语言/失败时无 HTTP 降级，音频哈希与可回放性不变。"
   - "A3 [R3] 并发回调、切项、取消、进程恢复和 finalize 后的迟到结果不能串项或覆盖已确认文字。"
   - "A4 [R4] 重复开始/停止和错误路径释放识别资源，测试与真机报告记录支持与不支持边界。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.speech.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.speech.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: 目标设备验证从已保存原件离线转写；缺模型/语言无联网降级；取消、切项、finalize 与迟到结果不覆盖备注；资源释放与原件 hash/回放保持测试通过
 review_gate: codex {verdict:pass}

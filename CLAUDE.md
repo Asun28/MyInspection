@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **Entry pointer**: new work starts with `aidlc goal new "<request>"`, which routes it by size and kind (section AI-native SDLC (aidlc) below).
 > The trigger phrase `根据脚手架` still fires the `UserPromptSubmit` hook `route-new-work` (`.claude/hooks/route-new-work.ps1`). Its size question (`ProjectTier` in `scripts/_config.ps1`) and its funnel skills can help shape an idea.
-> Its injected text still sends cards to `task-loop` and R1-R5. Run cards through the aidlc loop instead.
+> Its injected text sends every new card, Tier S and scaffold-core included, through the aidlc loop on the `shipPath` of `aidlc.config.json`.
 
 ## 文件放置约定（强制）
 - **禁止在仓库根随意新建文件**；按用途归入对应目录（每个目录有 `README.md` 提示放什么）：
@@ -40,6 +40,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | 参考文档 | `docs/references/<name>-llms.txt` | `docs/references/README.md` |
 | 架构决策 | `docs/adr/` 下按其 `README.md` 约定 | `docs/adr/README.md` |
 | 模板占位符 | 双大括号包裹的 `UPPER_SNAKE`（见 `init-scaffold.ps1` 的 token 清单） | `init-scaffold.ps1` |
+| 卡的 DoD 脚本 | `scripts/dod/<任务卡 id>.ps1`，一卡一个，由该卡 `dod_command` 以 `pwsh -NoProfile -File` 调用 | 该卡 `dod_command`；`scripts/selftest.ps1` 闸 1 与闸 7 |
 
 - **复用 > 新造**：已有命名体系覆盖的场景，必须沿用；确需新增一类工件命名时，**先在本表登记一行 + 指明机检来源**，再使用。
 - **禁止新建顶层目录**：根目录条目白名单由 `scripts/selftest.ps1` 的 `$RootAllow` 机检；要加目录先改白名单并在上表/放置约定登记。
@@ -105,15 +106,16 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 ## Delivery workflow (each card)
 Cards run through the aidlc loop: skill `.claude/skills/aidlc-loop/SKILL.md`, the commands of the section AI-native SDLC (aidlc) below, and the settings in `aidlc.config.json`.
 - **Not run for new cards**: `scripts\task.ps1 -Phase start|ship|cleanup`, `scripts\review.ps1`, and `scripts\post-merge.ps1 r5` and `retire`. `docs/DEVOPS-WORKFLOW.md` and `docs/DELIVERY-LOG.md` keep the record of that scaffold workflow. The other scripts stay as tools, for example `scripts\verify.ps1` (the CI E2E verify gate), `scripts\check-cards.ps1` (a CI step), `scripts\selftest.ps1` and `scripts\post-merge.ps1 prune` (deletes merged card branches; see section 执行边界).
-- **Tier S and scaffold-core cards**: the aidlc-loop skill rule "Tier S / scaffold-core => task-loop" (`card-loop.md` PREPARE, `arc.md`) does not apply here. Every new card runs through the aidlc loop and ships on the `github` path.
+- **Tier S and scaffold-core cards** run through the aidlc loop like every new card and ship on the `github` path.
 - **Plans**: a card's `plan_ref` names a Markdown file under `plans/` or `docs/plans/`, the only plan sources the aidlc context pack reads (owner ruling, AIDLC issue 947). A card whose design lives elsewhere, such as `specs/`, `docs/adr/`, `context/DESIGN.md` or `docs/TASK-BOARD.md`, gets a plan under `plans/` that points to that design. `plans/app-boundary-assembly.md` is the example. `aidlc cards validate` refuses any other `plan_ref` on a card that is not merged or superseded (`[CARD-PLAN-REF]`).
+- **Registration**: register a new card without `## PR summary` and `## Attempt evidence`. Both describe a run that has not happened, and the card PR adds them. Before the registration commit, run `pwsh -NoProfile -File scripts/report-card-registration.ps1 -Staged`. CI runs the same report next to `scripts/check-cards.ps1`. It warns and exits 0.
 - **Worktree**: code changes happen in the card worktree, never in the main checkout.
 - **TDD**: write the failing test first, make it pass, then refactor; contract tests with mocks pass 100%. aidlc runs the card's `dod_command` through the platform shell (cmd.exe on Windows). `aidlc card attempt` records the RED and DoD receipts.
 - **R3 review**: `aidlc review r3 <ID>` runs `formalReview` of `aidlc.config.json` under `REVIEW.md`: Codex `gpt-6-astra`, and `claude-opus-5-5` only while Codex is held on quota. The argv pins the model, so a user-level `~/.codex/config.toml` cannot change it. A missing or malformed verdict blocks the ship. `preReview.command` is empty, so no R2 pre-review runs. `ReviewModel` and `ReviewEffort` in `scripts/_config.ps1` pin only the reviewer of `scripts\review.ps1`; aidlc does not read them.
 - **Ship**: on the `github` ship path aidlc pushes branch `<ID>` and opens the PR with the card's `## PR summary` as its text. It squash-merges the PR after the check `required` concludes success, every other reported check ends success, neutral or skipped, and the R3 verdict binds the candidate.
 - **Closure**: `aidlc card close <ID>` records the closure steps, and the session commits the card's `status: merged` on master. `aidlc card close --lesson` appends at most one line to `docs/LESSONS.md`, only when a review block or an incident taught a rule the playbook did not state; otherwise `--skip-lesson` records why. PREPARE reads `docs/LESSONS.md` once per card. Past lines are never rewritten.
 - **Old `doc_sync` steps**: closure does not update `docs/TASK-BOARD.md`. A `doc_sync` value that asks for the TASK-BOARD row, a CLAUDE.md current-stage line or `post-merge.ps1 r5` belongs to the scaffold workflow, and the session does not do it.
-- **CI**: `ci.yml` runs on push and pull request for `[main, master]`; a push that changes only `.md` files or `docs/` skips it. The required check `required` aggregates the `verify` job. `scaffold-selftest.yml` runs on a default-branch push to its paths, daily and as a manual canary, never on a pull request. Its matrix sets the shards and timeouts of both OSes, and their union covers all 17 gates (checks 8.2d, 8.2e and 8.2h). A meta-layer change still needs a full local selftest before merge, besides the card DoD, verify and R3.
+- **CI**: `ci.yml` runs on push and pull request for `[main, master]`; a push that changes only `.md` files or `docs/` skips it. `cards.yml` runs card validation alone: check-cards, then the card ratchet. It runs on each pull request and on a push that touches `specs/tasks/**` or `specs/archive/tasks/**` (owner ruling 2026-12-21, issue #603). The required check `required` aggregates the `verify` job. `scaffold-selftest.yml` runs on a default-branch push to its paths, daily and as a manual canary, never on a pull request. Its matrix sets the shards and timeouts of both OSes, and their union covers all 17 gates (checks 8.2d, 8.2e and 8.2h). A meta-layer change still needs a full local selftest before merge, besides the card DoD, verify and R3.
   The push trigger detects after the fact; it does not block a push. Without an enforceable ruleset (free private repository), a failing direct push turns red. This matters most for the secret-leak gate: a leaked key must be found before it can be rotated.
   Only two layers enforce before a push: the local pre-push hook that `gh-bootstrap.ps1` installs (only in clones that have it) and a server-side ruleset (needs GitHub Pro or a public repository).
 - **Test hygiene (R4)**: prune redundant tests by surviving mutants (each card's `hygiene` field).
@@ -183,7 +185,7 @@ Cards run through the aidlc loop: skill `.claude/skills/aidlc-loop/SKILL.md`, th
 
 ## 关键不变量
 - **检查项 ID 稳定**：历史对齐只靠 ID、不靠名字；模板带版本号——改措辞不改 ID，加项给新 ID（需求 §4）。
-- 主键一律 **UUIDv7**（禁自增整数——同步时是死局）；每表带 `updated_at`（UTC）+ `deleted_at`（软删除）。
+- **Keys and lifecycle columns**: for `MyInspectionDatabase`, the Table identity contract in `docs/DATABASE-DESIGN.md` section 3 defines each table's key and lifecycle columns (issue #601). A `generated` key is a UUIDv7 `id`, never an autoincrement integer, which blocks a later sync. A table with lifecycle `yes` has `updated_at` (UTC) and `deleted_at` (soft delete). The diagnostics database follows section 8.
 - 照片/音频存**文件系统**，DB 只存相对路径 + 内容哈希，**禁 BLOB**。导入照片必存：EXIF 拍摄时间（与巡检时间分开）+ 来源标记（`camera`/`imported`）+ 内容哈希防重；**复制不移动**原文件，EXIF 旋转必须处理。
 - **finalize 后原始条目只读**，只允许追加带独立时间戳的「补充说明」；导出 PDF 页脚写入该次巡检数据哈希（自证未事后修改）。
 - 基线引用双轨分开存：`previous_inspection`（时间上前一次）≠ `baseline_inspection`（该 tenancy 已指定的 Ingoing 或 Routine 基线）；**Exit 默认对照 baseline**、不是上次 Routine。

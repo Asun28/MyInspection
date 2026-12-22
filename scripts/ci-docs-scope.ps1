@@ -177,6 +177,46 @@ function Get-WorkflowContractErrors {
     return @($errors)
 }
 
+function Test-WorkflowRunsFor {
+    # The GitHub branch and path filters of one trigger: paths runs on any matching path, paths-ignore skips only when every path matches.
+    param([AllowEmptyString()][string]$WorkflowText, [string]$Trigger, [string]$Branch, [string[]]$Paths)
+    $on = [regex]::Match($WorkflowText, "(?m)^  ${Trigger}:[^\n]*\n(?<body>(?:    [^\n]*(?:\n|\z))*)")
+    $branches = [regex]::Match($on.Groups['body'].Value, '(?m)^    branches:\s*\[(?<list>[^\]]*)\]')
+    if ($branches.Success -and $Branch -cnotin ($branches.Groups['list'].Value -replace "[\s']", '').Split(',')) { return $false }
+    $filter = [regex]::Match($on.Groups['body'].Value, '(?m)^    (?<key>paths(?:-ignore)?):\s*\[(?<list>[^\]]*)\]')
+    if (-not ($on.Success -and $filter.Success)) { return $on.Success }
+    $patterns = @($filter.Groups['list'].Value.Split(',') | ForEach-Object { '^' + ([regex]::Escape($_.Trim().Trim('''')) -replace '\\\*\\\*', '.*' -replace '\\\*', '[^/]*') + '$' })
+    $hits = @($Paths | Where-Object { $path = $_; @($patterns | Where-Object { $path -cmatch $_ }).Count -gt 0 }).Count
+    if ($filter.Groups['key'].Value -ceq 'paths') { return $hits -gt 0 } else { return $hits -lt $Paths.Count }
+}
+
+function Get-CardWorkflowContractError {
+    # cards.yml runs card validation alone on a card push and on each pull request; ci.yml keeps its doc exclusions
+    # (owner rulings 2026-07-29 and 2026-12-21, issue #603).
+    param([AllowEmptyString()][string]$CardsText, [string]$CiText)
+    if (-not $CardsText) { return @('cards.yml missing') }
+    $errors = [Collections.Generic.List[string]]::new()
+    foreach ($route in @(
+        @{ Trigger = 'push'; Branch = 'master'; Paths = @('specs/tasks/T9-X.md'); ci = $false; cards = $true },
+        @{ Trigger = 'push'; Branch = 'main'; Paths = @('specs/archive/tasks/T9-X.md', 'specs/archive/cards-index.md'); ci = $false; cards = $true },
+        @{ Trigger = 'push'; Branch = 'master'; Paths = @('docs/guide.txt', 'specs/README.md', 'README.md'); ci = $false; cards = $false },
+        @{ Trigger = 'push'; Branch = 'master'; Paths = @('scripts/check.ps1'); ci = $true; cards = $false },
+        @{ Trigger = 'push'; Branch = 'master'; Paths = @('specs/tasks/T9-X.md', 'android/app/Main.kt'); ci = $true; cards = $true },
+        @{ Trigger = 'push'; Branch = 'dev'; Paths = @('specs/tasks/T9-X.md'); ci = $false; cards = $false },
+        @{ Trigger = 'pull_request'; Branch = 'master'; Paths = @('docs/guide.txt'); ci = $true; cards = $true },
+        @{ Trigger = 'pull_request'; Branch = 'dev'; Paths = @('specs/tasks/T9-X.md'); ci = $false; cards = $false })) {
+        foreach ($wf in @{ Name = 'ci'; Text = $CiText }, @{ Name = 'cards'; Text = $CardsText }) {
+            $runs = Test-WorkflowRunsFor -WorkflowText $wf.Text -Trigger $route.Trigger -Branch $route.Branch -Paths $route.Paths
+            if ($runs -ne $route[$wf.Name]) { $errors.Add("route: $($route.Trigger) to $($route.Branch) of $($route.Paths -join ' ') runs $($wf.Name).yml=$runs") }
+        }
+    }
+    # cards.yml with LF line ends and each 40-hex pin as <sha> must hash to the reviewed text. Any other edit, a comment included, fails.
+    $norm = ($CardsText -replace '\r\n', "`n") -replace '@[0-9a-f]{40}(?=\s)', '@<sha>' -replace '(?m)^( +ref: )[0-9a-f]{40}(?=\s)', '${1}<sha>'
+    $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($norm)))
+    if ($CardsText.Contains('<sha>') -or $hash -cne '5877A55066D6EF7542BB323E0CB82C0DEC414A81858B8383A10CC70CAC03F038') { $errors.Add('cards.yml differs from the contract text') }
+    return @($errors)
+}
+
 function Assert-SelfTest {
     param(
         [bool]$Condition,
@@ -297,6 +337,39 @@ function Invoke-SelfTest {
         }
         $expectedError = "heavy step lacks docs-only guard: $name"
         Assert-SelfTest -Condition (@(Get-WorkflowContractErrors -WorkflowText $mutant) -contains $expectedError) -Message "heavy-step guard deletion survived: $name"
+    }
+
+    $cards = "$(Get-Content -Raw -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) '.github/workflows/cards.yml') -ErrorAction SilentlyContinue)"
+    $cardErrors = @(Get-CardWorkflowContractError -CardsText $cards -CiText $workflow)
+    Assert-SelfTest -Condition ($cardErrors.Count -eq 0) -Message ($cardErrors -join '; ')
+    $pin, $checkout, $node = 'ref: ', 'actions/checkout@', 'actions/setup-node@' | ForEach-Object { [regex]::Match($cards, "$_([0-9a-f]{40})", 'IgnoreCase').Groups[1].Value }
+    $canon = 'cards.yml differs from the contract text'
+    foreach ($mutation in @(
+        @{ File = 'cards'; From = "'specs/tasks/**', 'specs/archive/tasks/**'"; To = "'specs/**'"; Error = 'route: push to master of docs/guide.txt specs/README.md README.md runs cards.yml=True' },
+        @{ File = 'cards'; From = ", 'specs/archive/tasks/**'"; To = ''; Error = 'route: push to main of specs/archive/tasks/T9-X.md specs/archive/cards-index.md runs cards.yml=False' },
+        @{ File = 'cards'; From = "'specs/tasks/**', 'specs/archive/tasks/**'"; To = "'**'"; Error = 'route: push to master of scripts/check.ps1 runs cards.yml=True' },
+        @{ File = 'cards'; From = "`n  push:"; To = "`n  pushed:"; Error = 'route: push to master of specs/tasks/T9-X.md runs cards.yml=False' },
+        @{ File = 'cards'; From = "    branches: [main, master]`n    paths:"; To = '    paths:'; Error = 'route: push to dev of specs/tasks/T9-X.md runs cards.yml=True' },
+        @{ File = 'cards'; From = "  pull_request:`n    branches: [main, master]"; To = '  pull_request:'; Error = 'route: pull_request to dev of specs/tasks/T9-X.md runs cards.yml=True' },
+        @{ File = 'cards'; From = "  pull_request:`n"; To = "  pull_request:`n    paths: ['specs/**']`n"; Error = 'route: pull_request to master of docs/guide.txt runs cards.yml=False' },
+        @{ File = 'ci'; From = ", 'docs/**'"; To = ''; Error = 'route: push to master of docs/guide.txt specs/README.md README.md runs ci.yml=True' },
+        @{ File = 'cards'; From = "`njobs:"; To = "`nconcurrency: cards`njobs:"; Error = $canon },
+        @{ File = 'cards'; From = "`njobs:"; To = "`nconcurrency : cards`njobs:"; Error = $canon },
+        @{ File = 'cards'; From = "actions/setup-node@$node"; To = 'actions/setup-node@v7'; Error = $canon },
+        @{ File = 'cards'; From = "- uses: actions/setup-node@$node"; To = '- uses : actions/setup-node@v7'; Error = $canon },
+        @{ File = 'cards'; From = "ref: $pin"; To = 'ref: main'; Error = $canon },
+        @{ File = 'cards'; From = "ref: $pin"; To = "ref: $pin#x"; Error = $canon },
+        @{ File = 'cards'; From = '      - name: Validate'; To = "      - {run: ./gradlew build}`n      - name: Validate"; Error = $canon },
+        @{ File = 'cards'; From = "actions/checkout@$checkout"; To = 'actions/checkout@<sha>'; Error = $canon },
+        @{ File = 'cards'; From = "run: >-`n          npm ci"; To = "run: >-`n          # disabled`n          npm ci"; Error = $canon },
+        @{ File = 'cards'; From = 'run: pwsh -NoProfile -File scripts/check-cards.ps1'; To = 'run: echo off # pwsh -NoProfile -File scripts/check-cards.ps1'; Error = $canon },
+        @{ File = 'cards'; From = '--no-fund &&'; To = '--no-fund;'; Error = $canon },
+        @{ File = 'cards'; From = ' || github.event.before'; To = ''; Error = $canon },
+        @{ File = 'cards'; From = "github.event.before }}'"; To = "github.event.before }}'`n      - run: ./gradlew build"; Error = $canon })) {
+        $texts = @{ ci = $workflow; cards = $cards }
+        Assert-SelfTest -Condition ($pin -and $checkout -and $node -and $texts[$mutation.File].Contains($mutation.From)) -Message "selftest setup: $($mutation.File).yml lacks $($mutation.From)"
+        $texts[$mutation.File] = $texts[$mutation.File].Replace($mutation.From, $mutation.To)
+        Assert-SelfTest -Condition (@(Get-CardWorkflowContractError -CardsText $texts.cards -CiText $texts.ci) -contains $mutation.Error) -Message "cards.yml contract missed: $($mutation.Error) [$($mutation.From) -> $($mutation.To)]"
     }
 
     Write-Host 'ci-docs-scope: PASS'

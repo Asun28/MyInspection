@@ -23,7 +23,7 @@ forbid:
   - 未经预览确认自动删除本机照片；把 Google Photos 状态当归档回执
 non_goals:
   - 后台无人值守自动清理；云账号/同步/云端删除；重压 finalized 照片；联系人保留策略（T5-RETENTION）
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.media.archive.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.media.archive.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug
 dod_exit: 0
 dod_assert: 设置仅有 1/3/5/10/ALWAYS 且默认 3；纯 core 计划器按每物业 finalized_at 降序计代、30 天宽限，并永久排除 DRAFT/当前/previous/baseline/手动保留/无 PDF/无 exact verified receipt；预览显示巡检数、照片数、释放字节、备份目的地与风险，逐次确认后才经临时状态安全删除；中断可恢复且不伪报 ARCHIVED；选定 .mibk 回填单资产须复核 hash/size 后原子置 PRESENT；边界/变异测试与 assembleDebug 全绿，真机流程记录附 PR
 review_gate: codex {verdict:pass}

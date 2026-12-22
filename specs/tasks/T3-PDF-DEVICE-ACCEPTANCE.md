@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-DEVICE-ACCEPTANCE
 title: Real-device four-quality PDF acceptance with a fixed complex 80-photo fixture
-status: todo
+status: merged
 depends_on: [T3-PDF-RENDER-ANDROID, T3-PDF-DEVICE-FIXTURE]
 allow_paths:
   - android/app/src/debug/kotlin/nz/myinspection/app/export/pdf/
@@ -24,7 +24,7 @@ acceptance:
   - "A5 each drawn footer matches the first 12 characters of the fixed native data_hash, program.identity.dataHash matches its full fixed native value, and program.identity.semanticFingerprint matches the fixed filtered-content value across qualities; these distinct labels are never compared for equality"
   - "A6 missing fixture authorization, missing categories or device evidence, and absent or failed manual-check conclusions prevent an acceptance-complete claim; debug integration has no release entrypoint"
   - "A7 each FixturePhotoDescriptor.file opened for drawing is re-hashed against the descriptor's contentHash and a mismatch is refused before anything from it is drawn, because DEVICE-FIXTURE verifies the bytes only at preflight (user ruling 2026-09-24)"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug :app:assembleRelease; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug :app:assembleRelease && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
 dod_exit: 0
 dod_assert: builds and app JVM runner tests pass; docs/spike/PDF-DEVICE-ACCEPTANCE.md contains the actual physical-device four-quality records, fixed authorized real80 manifest reference and per-quality binary manual-check conclusions; A1-A6 evidence is mandatory in addition to build green
 review_gate: codex {verdict:pass}

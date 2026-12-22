@@ -19,7 +19,7 @@ forbid:
 non_goals:
   - 面向支持人员的导出 UI（交 T5-DIAGNOSTIC-EXPORT）
   - 崩溃上报 SaaS、远程告警、跨设备日志聚合、法定不可否认审计
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.diagnostics.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:check
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.diagnostics.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:check
 dod_exit: 0
 dod_assert: 独立 diagnostics DB 的 diagnostic_run/operation_event/diagnostic_counter/diagnostic_health 与 registry v1 精确匹配设计权威，所有表 UUIDv7 PK+updated_at/deleted_at，sequence_no 由事务 counter 唯一分配且回滚不泄漏；run-stable context 不在 event 重复；typed recorder 拒绝未知 code/reason/outcome/scope/key、CRLF、超 2KiB context 与禁记字段；同毫秒/时钟回拨只按 sequence 排序，health latch 跨 90 天或 20000 event 裁剪仍保持且只由声明 transition 清除；首个 run/APP_START 原子、零事件遗留可裁剪；注入 DB 损坏/空间满/写异常时业务调用结果不变；数据库不进入 .mibk/Android backup；飞行模式全绿
 review_gate: codex {verdict:pass}

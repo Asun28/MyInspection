@@ -1,7 +1,7 @@
 ---
 id: T1-CONTRAST-METADATA
 title: scripts/check-contrast.py resolves every binding of the DESIGN.md contrast metadata to its frontmatter token and reports an unresolved token, an invalid hex value or a mismatched value
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -116,40 +116,3 @@ Accept only a failure that base reproduces at the same check with matching diagn
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 4 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in a scratch worktree on origin/master 9178c5e0, Windows 11, Python 3.13.13, through cmd.exe.
-- RED, test file on base: exit 1 in 1 s, `FAILED (failures=4)`. Each test fails because the checker file does not exist.
-- DoD: exit 0 in 30 s, `Ran 4 tests`, `OK`, `Ran 14 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.` and `[DOD-PASS]`.
-- DoD on base: exit 5 at once, `NO TESTS RAN`.
-- Mutants M1 to M8: each kills its named test with an assertion failure. The unchanged tree M0 passes, and the checker's SHA-256 matched after the batch.
-- The prototype did not run the full selftest of A8.
-
-## PR summary
-
-### What
-`scripts/check-contrast.py` resolves every binding of the DESIGN.md contrast metadata to its frontmatter token. It reports an unresolved token, an invalid hex value or a mismatched value.
-
-### Why / Intent
-Issue #602: DESIGN.md promises a build failure for contrast metadata problems, but no script reads the metadata.
-
-### How / Behaviour
-The checker reads the frontmatter tokens and the metadata JSON of `context/DESIGN.md`, and resolves each name through `namespaceResolution`. It prints one line per finding and exits 1 on any.
-
-### System impact
-One new script and one new test file. CI runs the tests in its existing context step. No workflow, app or document changes.
-
-### Security
-The checker reads one local file and writes nothing. The tests write only to a temporary directory.
-
-### Tests and review
-`tests/test_context_contrast.py` runs the checker on the tracked DESIGN.md and on one-edit copies of it. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. A later DESIGN.md edit that breaks the metadata now fails the CI context step.
-
-### Ownership
-Card T1-CONTRAST-METADATA, issue #602.
-
-### Docs
-None. T0-CONTRAST-CI-CONTRACT updates DESIGN.md.

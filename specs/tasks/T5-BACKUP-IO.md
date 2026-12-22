@@ -32,7 +32,7 @@ forbid:
 non_goals:
   - 合并式恢复（v1 整包替换，ADR-0002）；口令找回（不存在，格式层无后门）
   - Google/OneDrive 账号接入、读取 Google Photos 的“已备份”状态、云端删除；执行本机照片清理（交 T5-LOCAL-MEDIA-RETENTION）
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.backup.restore.*" --tests "nz.myinspection.core.backup.receipt.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.backup.restore.*" --tests "nz.myinspection.core.backup.receipt.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: 恢复状态机 JVM 测试绿（staging 展开→逐文件哈希校验→全对才 commit 替换；任一败=原库原文件不动；中途杀进程重启后残留 staging 被安全清理）；导出成功只有在目标 .mibk 关闭后重新打开、解密 manifest、逐一核对本次资产 rel_path/hash/size 才写 VerifiedBackupReceipt，失败/授权收回/内容缺失不得留下成功回执；assembleDebug 绿；真机冒烟：SAF 选 Drive/OneDrive 或本地树→手动整包导出→读回验证→「清库」→恢复全回来；自动导出在 finalize 后触发一次，记录附 PR
 requirements:

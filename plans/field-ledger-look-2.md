@@ -34,7 +34,9 @@ Deferred to a revision of this plan, after wave 1 has merged (no card is registe
 - Shared composables for surfaces, actions and selectors, and a debug-only gallery screen for a check on a device.
 - The restyle of the merged screens: notice, schedule, retention settings and photo quality settings.
 - A tracked copy of the visual reference for card worktrees, which do not hold `_local/`.
-- The dark palette of the Compose theme. Its code values differ from DESIGN.md today, for example dark primary `#88D0C5` in code and `#94D7CA` in DESIGN.md.
+
+Reopened from this list: the dark palette of the Compose theme. Its code values differed from DESIGN.md, for example dark primary `#88D0C5` in code and `#94D7CA` in DESIGN.md.
+The owner reopened it on 2026-12-21 (issue #602, option A). `plans/contrast-gate.md` holds its two cards, T1-CONTRAST-DARK-PALETTE and T1-CONTRAST-DARK-DERIVED.
 
 Success: the five cards merge; DESIGN.md and the Compose theme hold the same radii, shadow levels and type values; `FieldLedgerTheme` exists for the screen cards to apply.
 

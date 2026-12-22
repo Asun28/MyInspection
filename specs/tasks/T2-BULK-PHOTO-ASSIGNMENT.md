@@ -20,7 +20,7 @@ acceptance:
   - "A2 [R2] 未分配、跨物业、目标已完成与重复动作被拒绝或幂等处理，不能产生错配关联。"
   - "A3 [R3] 同源不同档位、旋转照片和重复导入遵守原单张契约，源文件字节不变。"
   - "A4 [R4] 策略确定后对每阶段注入失败/取消/进程死亡，断言每张照片的最终 DB/文件状态和 UI 结果。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.media.bulk.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.media.bulk.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: 批次策略和资源限额有决策记录；未分配/跨物业/已完成目标拒绝；每阶段失败/取消/重启准确保留每张终态，复制不改来源；V1.1 真机选择→分配→提交接线可走通
 review_gate: codex {verdict:pass}
