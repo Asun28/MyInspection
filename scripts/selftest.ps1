@@ -937,10 +937,16 @@ $initExts = @('.md', '.json', '.yml', '.yaml', '.toml', '.example')
 # Issue #604: gates 14a, 14b and 15s(r) judge a document fact within one Markdown block, so a line wrap keeps
 # the verdict. A block is one heading line, list item, table row or paragraph.
 function Get-DocBlock([string]$Text) {
-  $blocks = @('')
-  foreach ($line in ($Text -split '\r?\n')) {
-    $oneLine = $line -match '^\s*(#{1,6}\s|\|)'
-    if ($oneLine -or $line -match '^\s*$|^\s*([-*+]|\d+[.)])\s') { $blocks += '' }
+  $lines = "$Text`n" -split '\r?\n'
+  $blocks = @(''); $table = $quoted = $false
+  for ($i = 0; $i -lt $lines.Count - 1; $i++) {
+    $wasQuoted = $quoted; $quoted = $lines[$i] -match '^\s*>'
+    $line, $next = $lines[$i, ($i + 1)] -replace '^\s*(>\s?)+'
+    $starts = $line -match '^\s*$|^\s*([-*+]|\d+[.)]|#{1,6})(\s|$)' -or ($quoted -and -not $wasQuoted)
+    # A delimiter line makes the line above it and the lines below it table rows, with or without outer pipes.
+    $table = "$line`n$next" -match '(?m)^[ \t:-]*\|[ \t|:-]*$' -or ($table -and -not $starts)
+    $oneLine = $table -or $line -match '^\s*(#{1,6}(\s|$)|\||(=+|-+|([*_]\s*){3,})$|`{3}|~{3})'
+    if ($oneLine -or $starts) { $blocks += '' }
     $blocks[-1] += "$line`n"
     if ($oneLine) { $blocks += '' }
   }
@@ -7651,11 +7657,13 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
   if (Get-DocCountIssue "selftest v16 gates, 3.16 gates, _16 gates, $en" $gateCount @gateRule) { Fail '14b: a number after an ASCII letter, dot or underscore was read as a gate count.' }
   # Each separator ends a block, so the clause around it fails. The first is the case of R3 decision 1.
   $clause14 = '[SHIP-MANUAL-RESUME]', 'fresh R3', $ci
-  foreach ($gap in " | note`n--- | ---`n", " | note`n:--- | ---:`n", " | note`n|:---|---:|`n", " | note`n- | -`nx | y`n", "`n| ", "`n===`n", "`n---`n", "`n* * *`n", "`n``````n", "`n~~~`n", "`n#`n", "`n-`n", "`n> ") {
+  foreach ($gap in " | note`n--- | ---`n", " | note`n:--- | ---:`n", " | note`n|:---|---:|`n", "`n| ", "`n===`n", "`n---`n", "`n***`n", "`n```````n", "`n~~~`n", "`n#`n", "`n+`n", "`n> ") {
     if (Test-DocClause "[SHIP-MANUAL-RESUME]${gap}fresh R3 | $ci" $clause14) { Fail "14b: a clause split by '$($gap.Replace("`n", '\n'))' passed as one block." }
   }
-  if (Test-DocClause "> [SHIP-MANUAL-RESUME]`n>`n> fresh R3 $ci" $clause14) { Fail '14b: a clause in two quoted paragraphs passed as one block.' }
-  foreach ($whole in "- [SHIP-MANUAL-RESUME] a|b`n  fresh R3 $ci", "a | b`n--- | ---`n# c`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci", "> [SHIP-MANUAL-RESUME]`n> fresh`n> R3 $ci") {
+  foreach ($split in "> [SHIP-MANUAL-RESUME]`n>`n> fresh R3 $ci", "a | b`n- | -`n[SHIP-MANUAL-RESUME] | c`nfresh R3 | $ci", "[SHIP-MANUAL-RESUME]`nfresh R3 | $ci`n--- | ---") {
+    if (Test-DocClause $split $clause14) { Fail "14b: a clause split across blocks passed: $($split.Replace("`n", '\n'))" }
+  }
+  foreach ($whole in "- [SHIP-MANUAL-RESUME] a|b`n  fresh R3 $ci", "a | b`n--- | ---`n# c`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci", "> [SHIP-MANUAL-RESUME]`n> fresh`n> R3 $ci", "a`n---`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci") {
     if (-not (Test-DocClause $whole $clause14)) { Fail "14b: a wrapped clause in one block failed: $($whole.Replace("`n", '\n'))" }
   }
   if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b fixtures: $($cases14.Count) cases OK" -ForegroundColor Green }
