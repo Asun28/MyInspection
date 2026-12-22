@@ -1,7 +1,5 @@
 name: cards
 
-# Card validation alone (owner ruling 2026-12-21, issue #603): check-cards and the card debt ratchet, never the build.
-# ci.yml skips a push of only .md files or docs/. This workflow checks a direct card push after the fact, and each pull request.
 # No concurrency group: a push run compares one push with the tip before it, so a cancelled run leaves a push unchecked.
 on:
   push:

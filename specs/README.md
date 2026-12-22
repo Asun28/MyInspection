@@ -32,10 +32,7 @@ I/O 失败退出非零并保留已完成移动及完整副本；排除故障后�
 `branch`/`worktree` 不与 id 漂移、`dod_command`/`allow_paths` 完整、卡文无模板占位符 token 字面量（双大括号大写蛇形，L61/TD111；selftest 闸10g 回归）。`task.ps1 -Phase start` 会前置自动跑它，
 selftest 闸 ⑩ 与 CI 也跑——卡写错在动手前即暴露，而非拖到 `ship`。`_TEMPLATE.md` 跳过（占位故意违规）。
 
-`aidlc cards validate` applies more rules than check-cards and also reads `specs/archive/tasks` (issue #603).
-`pwsh -NoProfile -File scripts/card-census.ps1 -AidlcEntry <AIDLC checkout>/bin/aidlc.js` gives each card one class and counts the cards that each validator blocks.
-`pwsh -NoProfile -File scripts/card-ratchet.ps1 -AidlcEntry <AIDLC checkout>/bin/aidlc.js -Base origin/master` blocks a change that adds a finding its base lacks.
-`.github/workflows/cards.yml` runs check-cards, then the ratchet, on each pull request against the pull request base. It also runs on a push to main or master that touches `specs/tasks/**` or `specs/archive/tasks/**`, against the tip before the push.
+`aidlc cards validate` applies more rules than check-cards and also reads `specs/archive/tasks` (issue #603). `pwsh -NoProfile -File scripts/card-census.ps1 -AidlcEntry <AIDLC checkout>/bin/aidlc.js` gives each card one class and counts the cards that each validator blocks. `pwsh -NoProfile -File scripts/card-ratchet.ps1 -AidlcEntry <AIDLC checkout>/bin/aidlc.js -Base origin/master` blocks a change that adds a finding its base lacks. `.github/workflows/cards.yml` runs check-cards, then the ratchet, on each pull request against the pull request base. It also runs on a push to main or master that touches `specs/tasks/**` or `specs/archive/tasks/**`, against the tip before the push.
 
 **卡片即代码（信任边界）**：`check-cards.ps1` 只校验**形态**（no-op/block-scalar/嵌套包裹等语法坑），不校验**内容意图**——
 `dod_command` 经 `pwsh -Command` 按原文执行，本质是代码。不得对未经审查的外部 PR、第三方来源、或下载来的模板卡片

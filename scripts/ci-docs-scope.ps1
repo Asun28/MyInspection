@@ -213,7 +213,7 @@ function Get-CardWorkflowContractError {
     # cards.yml with LF line ends and each 40-hex pin as <sha> must hash to the reviewed text. Any other edit, a comment included, fails.
     $norm = ($CardsText -replace '\r\n', "`n") -replace '@[0-9a-f]{40}(?=\s)', '@<sha>' -replace '(?m)^( +ref: )[0-9a-f]{40}(?=\s)', '${1}<sha>'
     $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($norm)))
-    if ($CardsText.Contains('<sha>') -or $hash -cne 'BF35671F8E8841E1FD82AAF85B830D4E569C1882606AA1FB80F4C5391B34D81F') { $errors.Add('cards.yml differs from the contract text') }
+    if ($CardsText.Contains('<sha>') -or $hash -cne '5877A55066D6EF7542BB323E0CB82C0DEC414A81858B8383A10CC70CAC03F038') { $errors.Add('cards.yml differs from the contract text') }
     return @($errors)
 }
 
