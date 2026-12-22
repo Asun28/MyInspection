@@ -39,24 +39,31 @@ Working interpretation and proposed details of 2026-12-12:
 Prototype v3 shows U1 to U7. It is `_local/prototype/myinspection-v1-prototype.html` on the owner's machine, with screenshots in `_local/prototype/shots/v3/`; both are gitignored.
 The evidence for the interpretation and for the solutions is `_local/deep-review/2026-12-12.md` on the owner's machine.
 
-In scope, registered with this plan: wave 1 of stage A, the first four cards of section 7, all merged; wave 2a, the five page-contract cards of section 7, registered by the revision of 2026-12-13, all merged; and wave 3, the fourteen core cards of section 7, registered by the revision of 2026-12-14.
+In scope, registered with this plan: wave 1 of stage A, the first four cards of section 7, all merged; wave 2a, the five page-contract cards of section 7, registered by the revision of 2026-12-13, all merged; wave 3, the fourteen core cards of section 7, registered by the revision of 2026-12-14, all merged; and the wave 2b services, the eleven service cards of section 7, registered by the revision of 2026-12-22 (issue #703).
 
 Wave 3 supplies the core operations that the page contracts name. No UI card is registered before the wave 3 card that supplies its operation.
 - Capture: durable attachment of an item photo before a rating exists, by inspection, room instance and stable item ID, with no invented rating and no change into room evidence. One command that attaches a photo and, in a photo run with `Rate OK on photo` on, rates an unrated item in the same transaction. One command that replaces a photo and keeps the old photo until the new one is saved. The run-item query. Where the photo policy of an inspection is stored, and its use by finalize. A change that these need in a frozen contract receives its version review first.
-- Compare, as a rewrite of `T3-HISTORY-COMPARE`: the earlier inspections of the current inspection, the relation of each to it, the pair of a room by room key and instance number, the pair of an item also by stable ID, the one photo of each pane, and the outcome of each pane.
+- Compare, the core part of `T3-HISTORY-COMPARE`, which the revision that registers the wave 2b screens supersedes: the earlier inspections of the current inspection, the relation of each to it, the pair of a room by room key and instance number, the pair of an item also by stable ID, the one photo of each pane, and the outcome of each pane.
 - Draft discard and restore in `:core`, serialized with draft creation, so a property never holds two drafts: soft delete, the baseline pointer of an Ingoing draft, photo files kept through the Undo window, then cleanup. The authoritative counts of ratings, photos and notes for the discard confirmation.
 - A typed defaults store with the seven settings of the Defaults registry.
+
+The wave 2b services give each operation that issue #703 names an entry point in `:app`. They change no screen. A screen card is the first caller of most of them; the photo cleanup worker calls `PhotoCleanup`, which runs the draft step first.
+- Drafts: start a draft through `DraftDiscard.create` with the photo policy as a parameter, find the active draft of a property, discard, restore, and the counts of the dialog. The process holds one `DraftDiscard`.
+- History, read only: the past inspections, the earlier inspections and the compare panes.
+- Photo writes: the run items, the run save and the retake, each write through the gate.
+- Defaults: `:app` stores the `CaptureDefaults` codec in its preferences.
+- Cleanup: the photo cleanup worker runs `PhotoCleanup` of the process composition, so it gets no database and the process keeps one connection. `PhotoCleanup` soft-deletes the photos of a draft whose window has ended, before its orphan cleanup.
 
 Cut:
 - An in-app report viewer and a difference PDF.
 - Automatic comparison of any kind in stage A.
 - Accounts, sync and team features.
 - The look tokens. `plans/field-ledger-look-2.md` owns them.
-- `T2-CAPTURE-UI` and `T3-HISTORY-COMPARE` in wave 1. A revision of this plan rewrites them.
+- `T2-CAPTURE-UI` and `T3-HISTORY-COMPARE` in waves 1 to 3 and in the wave 2b services. The wave 2b screen cards supersede them (section 7, T2-CAPTURE-UI and T3-HISTORY-COMPARE).
 
 Deferred to revisions of this plan (no card is registered for these now):
-- Wave 2b, after wave 3 has merged: the rewrite of `T2-CAPTURE-UI` as cards of at most 150 changed lines, without `T1-SHARE-SCREEN-PRIVACY` as a dependency (U5). Each UI card depends on the wave 3 card that supplies its core operation. The service operations follow `plans/app-boundary-assembly.md`.
-- Wave 4: one database connection shared with the cleanup worker. Storage paths through `AppStoragePolicy`. A preview file written at ingest. A forced-kill test matrix and a timing harness.
+- The wave 2b screens (issue #706): the screens of `T2-CAPTURE-UI` and `T3-HISTORY-COMPARE` as cards of at most 120 changed lines, without `T1-SHARE-SCREEN-PRIVACY` as a dependency (U5). Section 7 names the screen fixes, their order and their dependencies. Each screen card depends on the service card that supplies its operation. The service operations follow `plans/app-boundary-assembly.md`.
+- Wave 4: storage paths through `AppStoragePolicy`. A preview file written at ingest. A forced-kill test matrix and a timing harness. T2-CAP2-SVC-CLEANUP-DB gives the cleanup worker the one database connection, so wave 4 no longer holds that item.
 - Stage B, photo alignment. Entry gate: the compare panes have merged, and the owner has supplied a fixed set of real old and new photo pairs from two inspections of one property. The revision that registers stage B sets the size of the set and the pass thresholds before the trial runs. The owner rules on the trial report.
 - Stage C, automatic change marking. Entry gate: stage B has merged and its trial has passed, and the owner has labelled the same pairs as changed or unchanged. The revision sets the pass thresholds before the trial runs. A mark is a suggestion that the inspector confirms; no mark enters a report without a tap.
 
@@ -73,8 +80,9 @@ Targets, proposed in the deep review. A later wave turns each into an acceptance
 Wave 1 success: the four cards merge. The requirements file states U1 to U7. `:core` reports photo gaps under both photo policies, lists the finalized inspections of a property, and forces a staged photo file before it verifies it.
 Wave 2a succeeds when its five cards merge and `context/DESIGN.md` states the page contracts of U1, U2, U3, U6 and U7.
 Wave 3 succeeds when its fourteen cards merge. `:core` then supplies each operation that the five page-contract cards name, and changes no screen.
-Waves 1, 2a and 3 change no screen. The new capture flow is not usable before wave 3 and wave 2b have merged.
-U2 is delivered only when a `Past inspections` row opens working report actions. `T3-REPORT-EXPORT-UI` owns those actions, and the revision that registers wave 2b names the dependency.
+The wave 2b services succeed when their eleven cards merge. `:app` then has an entry point for each operation that issue #703 names: in `AppServices`, in `CaptureDefaultsStore`, or in the cleanup worker. No service of `AppServices` names a database, driver, file or path type. `PhotoCleanup` takes the media root of the worker. The photo ingest port (W1), the property service (W2) and the reads of the item screens (W9) stay open.
+Waves 1, 2a and 3 and the wave 2b services change no screen. The new capture flow is not usable before the wave 2b screens have merged.
+U2 is delivered only when a `Past inspections` row opens working report actions. `T3-REPORT-EXPORT-UI` owns those actions. Screen fix 5 of section 7 opens them only after `T3-REPORT-EXPORT-UI` has merged.
 
 ## 2. Minimal acceptable loop
 T2-CAP2-RULINGS and T2-CAP2-PHOTO-POLICY together put the every-item photo rule in the requirements file and in the completeness function of `:core`.
@@ -83,7 +91,7 @@ T2-CAP2-RULINGS and T2-CAP2-PHOTO-POLICY together put the every-item photo rule 
 none this version
 
 ## 4. Directory structure
-One new package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, with its test package.
+New packages, each with its test package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, `android/core/src/main/kotlin/nz/myinspection/core/defaults/` and `android/app/src/main/kotlin/nz/myinspection/app/feature/settings/defaults/`.
 
 ## 4.5 Module design
 - `docs/inspection-app-requirements.md` is the product boundary. Section 5 holds the photo rules and the draft rules. Section 6 holds the history scope. Section 12 lists what is confirmed.
@@ -93,9 +101,10 @@ One new package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, w
 - `:core` `db/Inspection.sq` holds the inspection table and its queries. Since wave 1 it provides `selectFinalizedByProperty`.
 - `:app` `media/MediaFileStore.kt` publishes a staged file with `Files.move` and forces no directory. T2-CAP2-PUBLISH-SYNC (issue #704) adds a sync of the photo directory at each publish site, after the move and before the photo row.
 - `context/DESIGN.md` is the page and component contract. On d61fc9bb no existing automated check reads it. Wave 2a adds document-contract DoDs: each page-contract card holds its exact replacement text, and its DoD finds the new rule texts and the removed texts, compares one main section with its registered text by SHA-256, and finds each dated owner-confirmation statement of the requirements file once, in its section, outside an HTML comment, with one answer date.
-- Wave 1 adds no caller in `:app`. Wave 2b connects the report list. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
+- Wave 1 adds no caller in `:app`. The wave 2b service `History` gives the report list its entry point. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
 - Wave 3 places each operation beside the code it extends. `capture/` gains the stored policy and the run items. `media/` gains the item target and the retake. `history/` gains compare. `application/` gains the run save and draft discard. A new package `defaults/` holds the typed defaults.
-- Wave 3 adds no caller in `:app`. Wave 2b connects each operation, holds one `DraftDiscard` for the process, routes every draft creation through `DraftDiscard.create`, report import included, and stores the defaults in its preferences.
+- Wave 3 adds no caller in `:app`. The wave 2b services give the operations of issue #703 an entry point in `AppServices`, in `CaptureDefaultsStore` or in the cleanup worker. The assembly holds the one `DraftDiscard`, and `AppComposition.forProcess` keeps one assembly for the process. The cleanup worker runs `photoCleanup` of that composition, so the process keeps one database connection. `Drafts.start` routes the draft creation of the capture screens through `DraftDiscard.create`; report import stays open item 8. `:app` stores the defaults in its preferences.
+- The wave 2b services follow `RoomSave.kt`: in `:core` `application/`, each group is an interface and an extension of `ApplicationAssembly` that builds its implementation, a class or a lambda, on the assembly. The groups are `Drafts.kt`, `History.kt`, `PhotoRun.kt`, `PhotoCleanup.kt` and `DiscardedDraftPhotos.kt`. `:app` `feature/settings/defaults/` holds `CaptureDefaultsStore`, as `feature/settings/media/` holds the photo quality store. `:app` `media/PhotoRuntimeStorage` builds the photo port of `History`, so only the media package references `MediaFileStore`.
 
 ## 5. Data model and state machine
 No schema change and no migration in wave 1. `Inspection.sq` gains one named query, `selectFinalizedByProperty`, under a query-only freeze exception for T2-CAP2-REPORT-LIST.
@@ -115,7 +124,7 @@ The owner delegated the exception choice to Codex's advice in the session of 202
 A fourth query-only version review adds `selectActiveByTemplateVersionAndStableId` to `CheckItemDef.sq` for issue #705 (T2-CAP2-ITEM-DEF-LOOKUP), by the same steps. The same card reads it in `setItemStatus`, `PhotoRunSave` and `ComparePanes`.
 The owner recommended option A of the issue on 2026-12-22. The owner's ruling is recorded in the card before registration.
 
-Draft discard state: an active DRAFT has `deleted_at` NULL. Discard sets `deleted_at` and opens a 5 s Undo window in memory. Restore inside the window clears `deleted_at`. The window ends after 5 s, at a later discard, when a new draft of its property is saved, or when the process ends. One window is open at a time: the `undo-snackbar` component commits the first action at the second. `DraftDiscard.create` refuses a second draft of a property. After the window ends, the cleanup soft-deletes the photos of the draft, and `OrphanedAssetCleanup` removes their files.
+Draft discard state: an active DRAFT has `deleted_at` NULL. Discard sets `deleted_at` and opens a 5 s Undo window in memory. Restore inside the window clears `deleted_at`. The window ends after 5 s, at a later discard, when a new draft of its property is saved, or when the process ends. One window is open at a time: the `undo-snackbar` component commits the first action at the second. `DraftDiscard.create` refuses a second draft of a property. After the window ends, the cleanup soft-deletes the photos of the draft, and `OrphanedAssetCleanup` removes each file that no active photo names.
 
 ## 6. Contracts and core interfaces
 Photo policy, in `capture/Completeness.kt`:
@@ -170,6 +179,18 @@ Wave 3 operations, one line each; each card holds the exact signature:
 - `DraftDiscard.discard`, `restore`, `create(propertyId) { ... }` and `removeEndedDiscardPhotos`, under one lock of the one instance of the process; `create` returns null while the property holds a draft; `draftCounts(db, id)` for the dialog.
 - `CaptureDefaults`, `CaptureDefaultsCodec` and `readCaptureDefaults`, with the seven first values of the Defaults registry.
 
+Wave 2b services, one line each; each card names its members, and the prototype holds the exact signatures. Each write of a `:core` group runs inside `gatedWrite`, so a retired assembly writes nothing. The orphan cleanup of `PhotoCleanup` writes no row. It reads the database and deletes files without the gate, as on master (W4). Its draft step soft-deletes photos inside `gatedWrite`. `CaptureDefaultsStore` writes the preferences of `:app` and has no gate. A read does not pass the gate, as no read of the existing commands does.
+- `ApplicationAssembly.draftDiscard` (internal): the one `DraftDiscard` of the assembly, with its Undo window timed on `System.nanoTime`.
+- `drafts().start(type, propertyId, tenancyId, templateVersionId, scheduledAt, photoPolicy)` returns `Started(inspectionId)`, `Exists` or `Unavailable`.
+- `drafts().activeDraft(propertyId)`, `discard(inspectionId)` with `Discarded(token)`, `NotDraft` or `Unavailable`, `restore(token)`, and `counts(inspectionId)`. A retired assembly restores nothing: `restore` returns `WINDOW_ENDED`.
+- `AppComposition.forProcess(context)` keeps the first `Ready` composition of the process. A `Maintenance` result is not kept.
+- `history(readable)`: `pastInspections(propertyId)`, `earlierInspections(inspectionId)` and `pane(roomInstanceId, stableId?, earlierInspectionId)`. `:app` answers `readable` with `PhotoRuntimeStorage.photoReadable()`, which asks `MediaFileStore.photoAssetExists` under the media root.
+- `photoRun()`: `replace(oldPhotoId, plan, photoId, source, exifTimeMs, discard)`, `items(inspectionId, roomInstanceId)` and `save(inspectionId, roomInstanceId, stableId, rateOk, plan, photoId, source, exifTimeMs, discard)`. A write returns `PhotoWrite.Done(result)` or `PhotoWrite.Unavailable`.
+- `CaptureDefaultsStore.read()` and `write(defaults)` keep the codec form in the preferences file `capture_defaults`.
+- `photoCleanup().run(mediaRoot, deleter, syncAssetParentDirectory)` runs `PhotoOrphanCleanupRunner` on the assembly database and returns its report. `CompositionResult.Ready.photoCleanup` (internal) holds it for the worker; `AppServices` does not.
+- `discardedDraftPhotos().removeEnded()` returns the number of photos it soft-deleted. `photoCleanup()` calls it before `PhotoOrphanCleanupRunner.run`.
+- `PhotoOrphanCleanupWorker.execute(compose, cleanup, retryable)` runs one cleanup on the composition that `compose` returns. For `Maintenance` the open step throws `RecoveryPending`, so a run opens no database and retries.
+
 ## Files that change
 - plans/capture-2.md (new)
 - specs/tasks/T2-CAP2-RULINGS.md (new)
@@ -205,15 +226,25 @@ Wave 3 operations, one line each; each card holds the exact signature:
 - android/core/src/main/kotlin/nz/myinspection/core/defaults/CaptureDefaults.kt (new)
 - one new test class per card under android/core/src/test/kotlin/nz/myinspection/core/, and the three schema version pins
 - docs/DATABASE-DESIGN.md
+- specs/tasks/T2-CAP2-SVC-DRAFT-START.md, T2-CAP2-SVC-DRAFT-DISCARD.md, T2-CAP2-SVC-HISTORY.md, T2-CAP2-SVC-HISTORY-PORT.md, T2-CAP2-SVC-RETAKE.md, T2-CAP2-SVC-PHOTO-RUN.md, T2-CAP2-SVC-PHOTO-CLEANUP.md, T2-CAP2-SVC-CLEANUP-READY.md, T2-CAP2-SVC-CLEANUP-DB.md, T2-CAP2-SVC-DRAFT-CLEANUP.md, T2-CAP2-SVC-DEFAULTS.md (new, wave 2b services)
+- android/core/src/main/kotlin/nz/myinspection/core/application/ApplicationAssembly.kt, Drafts.kt (new), History.kt (new), PhotoRun.kt (new), PhotoCleanup.kt (new), DiscardedDraftPhotos.kt (new)
+- android/core/src/test/kotlin/nz/myinspection/core/application/CommandSurfaceTest.kt, DraftsCommandTest.kt (new), HistoryReadsTest.kt (new), PhotoRunCommandTest.kt (new), PhotoCleanupTest.kt (new), DiscardedDraftPhotosTest.kt (new)
+- android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppComposition.kt and android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppCompositionTest.kt
+- android/app/src/debug/kotlin/nz/myinspection/app/platform/composition/TemplateAssetProbeActivity.kt
+- android/app/src/main/kotlin/nz/myinspection/app/media/PhotoOrphanCleanupWorker.kt, PhotoRuntimeStorage.kt, and in its test directory PhotoOrphanCleanupWorkerTest.kt (new) and PhotoRuntimeStorageTest.kt (new)
+- android/core/src/test/kotlin/nz/myinspection/core/media/PhotoOrphanCleanupWiringTest.kt, and android/core/build.gradle.kts for its new test input
+- android/app/src/main/kotlin/nz/myinspection/app/feature/settings/defaults/CaptureDefaultsStore.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/feature/settings/defaults/CaptureDefaultsStoreTest.kt (new)
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
 1. The registration commit adds this plan and the four cards. It changes no existing card.
 2. The four cards run in any order. No two of them change the same file.
 3. The revision of 2026-12-13 registers wave 2a, the five page-contract cards. They run in the serial order of section 7, because each changes `context/DESIGN.md`. Each asks the owner its own questions before it edits a line.
-4. Wave 3 follows wave 2a, wave 2b follows wave 3, and wave 4 follows wave 2b. Each is a revision of this plan, registered after the wave before it has merged.
+4. Wave 3 follows wave 2a, wave 2b follows wave 3, and wave 4 follows wave 2b. Each is a revision of this plan, registered after the wave before it has merged. T2-CAP2-PUBLISH-SYNC (issue #704) syncs the photo directory at publication. It runs before the photo ingest port (W1) and screen fix 4.
 5. The revision of 2026-12-14 registers wave 3, the fourteen core cards. The three frozen cards run one at a time, each after its owner ruling: T2-CAP2-SCHEMA-V7, then T2-CAP2-ITEM-PHOTO-SQL, then T2-CAP2-DRAFT-DISCARD-SQL. The other cards follow depends_on.
-6. Stage B and stage C follow, each after its entry gate.
+6. The revision of 2026-12-22 registers the eleven wave 2b service cards (issue #703). Ten of them run one after the other in depends_on order. T2-CAP2-SVC-DEFAULTS shares no file and runs in parallel.
+7. A later revision registers the wave 2b screen cards (issue #706), after the service cards are agreed. T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) change the page contracts in `context/DESIGN.md` and in this plan. Both merge before any screen card is written.
+8. Stage B and stage C follow, each after its entry gate.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -268,9 +299,98 @@ Owner answers of 2026-12-14, in orchestrator session 462b5ede, given as AskUserQ
 
 Open items that the cards record and leave to a later card:
 6. A pending photo whose item has no rating at finalize stays pending, for example when the item is suppressed after the photo. The snapshot lists it with `isRoomLevel` false and no item row. Compare shows it on the pane of its item, by stable id (T2-CAP2-COMPARE-PANES). `ReportContentProjector` admits it neither as a room photo nor as an item photo, so the card that builds a report from database rows decides its place in a report.
-7. `T3-HISTORY-COMPARE` keeps status todo. The registration commit leaves it unchanged; the revision that registers wave 2b supersedes its core part with T2-CAP2-COMPARE-EARLIER and T2-CAP2-COMPARE-PANES.
-8. `DraftDiscard.create` refuses a second draft of a property (T2-CAP2-DRAFT-CREATE). `createInspection` itself does not, so wave 2b routes every draft creation through `create`, with `ImportDraftWriter` and `ImportCommitter` of report import.
+7. `T3-HISTORY-COMPARE` keeps status todo. T2-CAP2-COMPARE-EARLIER and T2-CAP2-COMPARE-PANES hold its core part. The revision that registers the wave 2b screens supersedes it (T2-CAPTURE-UI and T3-HISTORY-COMPARE, below).
+8. `DraftDiscard.create` refuses a second draft of a property (T2-CAP2-DRAFT-CREATE). `createInspection` itself does not. `Drafts.start` routes the draft creation of the capture screens through `create` (T2-CAP2-SVC-DRAFT-START). `ImportDraftWriter` and `ImportCommitter` of report import still call `createInspection`. The card that gives report import an app caller routes them through the one `DraftDiscard` of the assembly.
 9. The draft row of a discarded draft stays in the database. A purge of old discarded drafts belongs to a retention card.
+
+### Wave 2b services (issue #703)
+Design A of issue #703: one small interface group for each fix in `nz.myinspection.core.application`, built by an extension of `ApplicationAssembly` as `roomSaver()` is. `AppServices` holds each group that a screen calls. `CompositionResult.Ready` holds `PhotoCleanup` for the worker, because it takes the media root.
+The design holds for the five fixes. Each `:core` group takes the assembly database. `CommandSurfaceTest` walks the groups that `AppServices` holds, and `DiscardedDraftPhotos`, with no finding. Their result types name only strings, numbers, booleans, enums and other result types. `PhotoCleanup` takes the media root and the file adapters of `:app`, so it is not a root of that walk. Fix 5 moves the cleanup worker onto the composition of the process, so the worker gets no database and the process keeps one connection.
+Fix 4 is no group. `CaptureDefaultsStore` lives in `:app`, as the photo quality store does, and a screen builds it from its context.
+
+| Card | Fix of #703 | Output | depends_on | Parallel window | Budget (prototype) |
+|---|---|---|---|---|---|
+| T2-CAP2-SVC-DRAFT-START | 1 | `Drafts.start` with the photo policy as a parameter, through the one `DraftDiscard` of the assembly | - | W2b-1 | 120 (118) |
+| T2-CAP2-SVC-DRAFT-DISCARD | 1 | `Drafts.activeDraft`, `discard`, `restore` and `counts`; `AppServices.drafts`; `AppComposition.forProcess` | T2-CAP2-SVC-DRAFT-START | W2b-2 | 120 (105) |
+| T2-CAP2-SVC-HISTORY | 2 | `History`: past inspections, earlier inspections and panes, with the photo port as a parameter | T2-CAP2-SVC-DRAFT-DISCARD | W2b-3 | 120 (98) |
+| T2-CAP2-SVC-HISTORY-PORT | 2 | `AppServices.history`; `PhotoRuntimeStorage.photoReadable()` builds the port in the media package | T2-CAP2-SVC-HISTORY | W2b-4 | 120 (42) |
+| T2-CAP2-SVC-RETAKE | 3 | `PhotoWrite` and `PhotoRun.replace` through the gate | T2-CAP2-SVC-HISTORY-PORT | W2b-5 | 120 (119) |
+| T2-CAP2-SVC-PHOTO-RUN | 3 | `PhotoRun.items` and `PhotoRun.save`: the rating and the photo commit together or not at all; `AppServices.photoRun` | T2-CAP2-SVC-RETAKE | W2b-6 | 120 (70) |
+| T2-CAP2-SVC-PHOTO-CLEANUP | 5 | `PhotoCleanup`: the orphan cleanup on the assembly database, with the media root and the file adapters as parameters | T2-CAP2-SVC-PHOTO-RUN | W2b-7 | 120 (112) |
+| T2-CAP2-SVC-CLEANUP-READY | 5 | `Ready.photoCleanup` for the worker; `AppServices` does not hold it | T2-CAP2-SVC-PHOTO-CLEANUP | W2b-8 | 120 (16) |
+| T2-CAP2-SVC-CLEANUP-DB | 5 | The cleanup worker runs `Ready.photoCleanup` of `forProcess` on its media root, opens no driver, and retries with no database under `Maintenance` | T2-CAP2-SVC-CLEANUP-READY | W2b-9 | 120 (113) |
+| T2-CAP2-SVC-DRAFT-CLEANUP | 5 | `DiscardedDraftPhotos.removeEnded`; `photoCleanup` runs it before the orphan cleanup | T2-CAP2-SVC-CLEANUP-DB, T2-CAP2-SVC-DRAFT-DISCARD | W2b-10 | 120 (96) |
+| T2-CAP2-SVC-DEFAULTS | 4 | `CaptureDefaultsStore` in `:app`: the seven settings read back equal, and a failed commit returns false | - | W2b-1 | 120 (103) |
+
+Each budget is the owner limit of 2026-12-22: 120 added plus deleted lines by `git diff --numstat`, tests included and the card file not counted.
+The count in brackets is the changed lines of the prototype of 2026-12-22 or 2026-12-23. The base is 5ec6c51d. The ten serial prototypes were stacked in depends_on order. T2-CAP2-SVC-DEFAULTS came last and shares no file with them.
+Fixes 1, 2 and 3 do not fit in 120 lines, so each is split into two cards. Fix 5 is split into four: the `:core` use case, its place on `Ready`, the worker of `:app`, and the draft step. With the checks that Codex asked for in round 3, the worker card measured 125 lines, so `Ready.photoCleanup` moved to T2-CAP2-SVC-CLEANUP-READY. Each card has its own tests and its own DoD. No test was removed and no statement was joined to fit. One KDoc of T2-CAP2-SVC-RETAKE was reworded from four lines to one.
+A card reverts alone while no later card of the chain has merged. Once a later card has merged, the cards revert in reverse depends_on order (open item W10). T2-CAP2-SVC-DEFAULTS reverts alone at any time.
+The serial cards change `CommandSurfaceTest.kt`, `AppComposition.kt`, `AppCompositionTest.kt`, `PhotoCleanup.kt` or `PhotoCleanupTest.kt`, so depends_on serializes them. T2-CAP2-SVC-PHOTO-CLEANUP adds only new files; it joins the chain so that the four fix-5 cards merge in one order. T2-CAP2-SVC-DRAFT-CLEANUP also needs the one `DraftDiscard`.
+T2-CAP2-SVC-DRAFT-DISCARD puts each group of `AppServices` and of `compose` on its own line. Each later card adds one line to each and changes no line of another group.
+
+### Wave 2b screens (issue #706), named and not registered
+A second drafter writes these cards after the service cards are agreed. Each is at most 120 changed lines; a fix that does not fit is split by state or by control.
+T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) merge before any screen card is written (W5).
+The skeleton stays reachable from the host of fix 1 until fix 3 merges. Fix 3 deletes the skeleton package, and `verify-main-screen` then checks that the launcher opens the new host.
+Issue #706 sets the checks. Each screen card starts with a failing test and ends with an emulator check on Pixel_6, `verify-main-screen` and `scripts/ui-verify-android.ps1`, with screenshots. After fix 4, a physical phone measures three targets of section 1: 1 tap for a good item in the photo run, 1 s or less from the shutter to the next item, and 0 items lost in 200 forced kills. The record gives the sample count, p50, p95 and the phone model. A Routine inspection ends with Review and `Finish inspection` (`context/DESIGN.md`, lines 1034 and 1035), so the independent check waits for fix 8. After fixes 7 and 8, a person who is neither the owner nor a developer completes a Routine inspection offline without help, and the record holds the time, the errors and each request for help.
+
+| Fix | Screen | Service cards | Also needs |
+|---|---|---|---|
+| 1 | Root: `MainActivity` calls `AppComposition.forProcess` and shows `Maintenance` or a navigation host | T2-CAP2-SVC-DRAFT-DISCARD | shares the host with #656 |
+| 1a | Property: create or choose the property of an inspection (open item W2) | a property service, not drafted | fix 1 |
+| 2 | Start or continue the draft of a property; setup shows `Photo for` as an editable value with the default preselected; leaving keeps the draft | T2-CAP2-SVC-DRAFT-START, T2-CAP2-SVC-DRAFT-DISCARD, T2-CAP2-SVC-DEFAULTS | fix 1a, T2-CAP2-PAGE-RUN-STATUS (W5), open item W9 |
+| 3 | Item card with the photo tile, the status buttons and the notes; a room saves through `RoomSaver`; the skeleton package is deleted | T2-CAP2-SVC-PHOTO-RUN | fix 2, T2-CAP2-PAGE-RUN-STATUS, open items W1 and W9, T2-MEDIA-SYMLINK-PROOF |
+| 4 | Photo run: one tap saves, rates OK when the setting is on, and moves on; one tap on the last-shot panel stores an adverse status and the run continues (W5, gap 1); the dock restarts a run while run items remain (W5, gap 2); Retake; ingest off the main thread; camera permission denied keeps an offline path | T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-RETAKE, T2-CAP2-SVC-DEFAULTS | fix 3, T2-CAP2-PUBLISH-SYNC (#704), T2-CAP2-PAGE-RUN-FLOW (#709), open items W1 and W9, T2-MEDIA-SYMLINK-PROOF; T2-CAP2-PUBLISH-SYNC-TIMING is registered with it |
+| 5 | `Past inspections`; `Discard draft` with the counts, the confirmation and the 6 s Undo | T2-CAP2-SVC-DRAFT-DISCARD, T2-CAP2-SVC-HISTORY-PORT, T2-CAP2-SVC-DRAFT-CLEANUP | fix 2; the 6 s window card (W5); report actions after T3-REPORT-EXPORT-UI |
+| 6 | Compare: one toggle, date chips, side-by-side or stacked panes, the five outcomes; the production ghost overlay | T2-CAP2-SVC-HISTORY-PORT, T2-CAP2-SVC-DEFAULTS | fix 3; fix 4 for the camera route of the overlay; T2-CAP2-PAGE-RUN-FLOW (#709, gap 5); T2-GHOST-EDGE-OVERLAY |
+| 7 | Defaults page: the seven settings in five groups | T2-CAP2-SVC-DEFAULTS | fix 1 |
+| 8 | Review: the review route of the primary journey, with the gaps of the inspection and finalize through `AppServices.finalizer` | none new | fix 3; not in #706, so the registering revision first files an issue for it |
+
+### T2-CAPTURE-UI and T3-HISTORY-COMPARE
+Both are superseded, not rewritten. In this revision both keep `status: todo` and change no line. Neither can run: T2-CAPTURE-UI waits on T1-SHARE-SCREEN-PRIVACY and T2-MEDIA-SYMLINK-PROOF, and T3-HISTORY-COMPARE waits on T2-CAPTURE-UI.
+The revision that registers the screen cards does three things:
+- It sets `superseded_by` on both and keeps `status: todo`, as `T1-APP-BOUNDARY-ASSEMBLY` does.
+- It maps each acceptance item to a screen card, to T3-FIELD-UX-ACCEPTANCE or to T2-GHOST-EDGE-OVERLAY, or names a follow-up issue.
+- It moves the depends_on of each open dependent to the screen card that delivers the same screen.
+
+The proposed map of T2-CAPTURE-UI:
+- A1 setup, capture, review and camera routes: fix 1 the host and its routes, fix 2 setup, fix 3 capture, fix 4 camera, fix 8 review.
+- A2 resume rereads the core save and the evidence progress, then restores focus, the expanded item and the scroll position: fix 2 with its read card (W9) for the reread, fix 3 for the restore.
+- A3 camera permission denied keeps an offline path: fix 4.
+- A4 48dp, 200% text and TalkBack: each screen card, then T3-FIELD-UX-ACCEPTANCE.
+- A5 bounded main-thread work with an LRU and performance checks: fix 4 for ingest off the main thread and the thumbnail LRU, fix 6 for the compare thumbnails, and the phone run after fix 4 for the numbers.
+- A6 phrase presets, undo, edit, and saved notes kept across a process kill; no recording, dictation or microphone request in release: fix 3, and each screen card keeps the release manifest free of RECORD_AUDIO.
+- A7 a real fixture shows that save and evidence errors come from core; no ViewModel or composable gets the database or a storage root; navigation uses T1-APP-BOUNDARY-ASSEMBLY: fix 1 for navigation, and every screen card for the rest.
+- Its open dependency T2-MEDIA-SYMLINK-PROOF moves to fixes 3 and 4. T1-SHARE-SCREEN-PRIVACY does not move (U5).
+
+The proposed map of T3-HISTORY-COMPARE:
+- A1 previous and baseline with empty and archived panes: fix 6.
+- A2 visible controls for every history step: fix 6.
+- A3 preview only, with focus return: fix 6.
+- A4 offline read: fixes 5 and 6.
+- The ghost overlay of its title: fix 6 draws it in production and owns the style setting. T2-GHOST-EDGE-OVERLAY keeps the edge extraction and its debug probe.
+
+The open dependents of T2-CAPTURE-UI are T3-FIELD-UX-ACCEPTANCE, T3-REPORT-EXPORT-UI, T3-REPORT-IMPORT-UI, T4-COMPLIANCE-OVERRIDE-IMPORT and T7-SMOKE-POLISH. Those of T3-HISTORY-COMPARE are T3-FIELD-UX-ACCEPTANCE, T5-LOCAL-MEDIA-RETENTION and T6-TEMPLATES-REST.
+`scripts/card-ratchet.ps1` blocks every finding of a changed card that stays active. A changed card that the commit supersedes is read raw, so only a finding that its base text lacks blocks it. The seven dependents stay active and carry 24 historical findings on 5ec6c51d: [CARD-PLAN-REF] in six, [CARD-REQ-DANGLING] in four, and [CARD-SWEEP] in two. The registering revision fixes the findings of each card whose depends_on it moves, in the same commit, and runs the ratchet and `aidlc cards validate` on the result.
+
+### Wave 2b open items
+W1. Photo ingest. `CameraPhotoIngestPipeline` and `PhotoImportPipeline` take a `PhotoAssociationRecorder`, which needs the database, and an `activeAssetLookup` that reads it. `PhotoRun` covers the record step of a run photo and of a retake. It does not cover the path context, the reuse lookup, a room photo, or an item photo outside a run. Recommendation: one service card for that port, drafted with screen fix 3. It runs after T2-CAP2-PUBLISH-SYNC (#704), which changes the same pipelines.
+W2. Property. No command of `:core` or `:app` creates a property or a tenancy; only tests call `propertyQueries.insert`. Recommendation: a property service card before screen fix 1a, drafted with the screen cards.
+W3. Report import keeps `createInspection` (open item 8).
+W4. `forProcess` keeps its `Ready` result, with its assembly and its database connection, for the life of the process. A card that retires the assembly for a restore, such as T5-BACKUP-IO or T5-PROPERTY-RESTORE-INTEGRATION, also replaces that result. The orphan cleanup of `PhotoCleanup` reads that database and deletes files without the gate; only its draft step writes, inside `gatedWrite`. So that card also stops the worker during a restore, for the file deletes and the reads.
+W5. Issue #709, owner decisions of 2026-12-22. No service card changes for them. T2-CAP2-PAGE-RUN-STATUS and then T2-CAP2-PAGE-RUN-FLOW change `context/DESIGN.md` and add the page contract to section 6 of this plan. Both merge before a screen card of #706 is written. The code card T2-CAP2-UNDO-WINDOW-6S changes `DraftDiscard`; it is not drafted on 2026-12-23.
+   - Undo window: 6 s. No service card holds the length of the window, in code or in a test. `DraftDiscard.kt`, `DraftDiscardTest`, `DraftCleanupTest`, a comment of `DraftCreateTest` and section 5 of this plan hold 5 s until the code card changes them. `context/DESIGN.md` holds 5 s until T2-CAP2-PAGE-RUN-STATUS changes it. The service cards change none of these files, so the code card can run before, beside or after them. It merges before screen fix 5.
+   - `Photo for` at setup: an editable value with the default preselected. `CaptureDefaultsStore.read` gives the default, and `Drafts.start` takes the value of the form. T2-CAP2-PAGE-RUN-STATUS states it, and screen fix 2 builds it.
+   - Option A covers gaps 1 and 2, with no new core state. T2-CAP2-PAGE-RUN-STATUS states both, and screen fix 4 builds both.
+   - Gap 1, status in the run: the last-shot panel offers each adverse status that core allows for the item. One tap stores the status, the camera keeps its target, and the run continues. The panel can store the status with `AppServices.roomSaver` and one `ItemAnswer`. `setItemStatus` replaces the note of the item with the note of the answer, so the panel passes the stored note. That read belongs to W9.
+   - Gap 2, restart of the run: while core lists run items for the room, the dock of the capture screen also offers `Photograph {N} items`. The inspector restarts the run without a scroll. `AppServices.photoRun.items` of T2-CAP2-SVC-PHOTO-RUN gives the list, so no service is missing.
+   - Gaps 3 to 5: T2-CAP2-PAGE-RUN-FLOW states them. Screen fix 4 builds `Skip`, which saves nothing, and the run start on the room photo panel. Screen fix 6 builds the `144dp` minimum of a compare pane.
+W6. Issue #710 pins the journal mode in one driver factory for `AppComposition.kt` and `PhotoOrphanCleanupWorker.kt`. After T2-CAP2-SVC-CLEANUP-DB only `AppComposition.compose(context)` constructs the driver in the main source set, and `PhotoOrphanCleanupWiringTest` checks that the worker names none. The factory then has one caller there. These cards change both files, so the card that merges second takes master first.
+W7. T2-CAP2-ITEM-DEF-LOOKUP (issue #705) changes the definition read of `PhotoRunSave`, `InspectionRepository.setItemStatus` and `ComparePanes`. The service cards change none of those files or their tests; they only call the three. That card forbids a change to the parameters, writes or failures of the three, so the two sets merge in any order.
+W8. Open cards allow directories that hold files of these cards. T5-BACKUP-IO and T5-PROPERTY-RESTORE-INTEGRATION allow both composition packages, and T6-TEMPLATES-REST the test one. T2-GHOST-EDGE-OVERLAY allows `android/app/src/debug/`, where T2-CAP2-SVC-HISTORY-PORT changes the probe. T2-CAPTURE-UI allows `app/feature/`, where T2-CAP2-SVC-DEFAULTS adds the store. T7-SMOKE-POLISH allows `android/core/src/` and `android/app/src/main/`. T5-OPERATION-EVENT-STORE allows `android/core/build.gradle.kts`, where T2-CAP2-SVC-CLEANUP-DB adds one test input. None of these cards can start now: T2-GHOST-EDGE-OVERLAY and T5-OPERATION-EVENT-STORE are on orch hold, and each other one waits on a dependency. T2-CAP2-PUBLISH-SYNC can start. It changes `android/core/build.gradle.kts` and `PhotoOrphanCleanupWiringTest.kt`, as T2-CAP2-SVC-CLEANUP-DB does, so those two run one at a time. Their prototypes change different lines and merge with no conflict. In each pair the card that merges second takes master first.
+W9. Screen reads. Screens 2 and 3 need reads that no group gives: the inspections to resume, the rooms and items of an inspection, the saved ratings, notes and photos of a room, the save progress and the missing evidence. `DraftStart.Started` returns only the inspection id, `RoomSaver` only writes, and `PhotoRun.items` needs a room instance id. Recommendation: one read service card for each of screens 2 and 3, drafted with that screen card, each at most 120 lines, through `AppServices`.
+W10. Revert order. The owner limit says that a split fix is tested and reverted alone. Each card has its own tests and DoD. A card that a later card of its chain extends cannot be reverted alone after that card merges: T2-CAP2-SVC-DRAFT-DISCARD extends `Drafts.kt`, T2-CAP2-SVC-PHOTO-RUN extends `PhotoRun.kt`, T2-CAP2-SVC-DRAFT-CLEANUP extends `PhotoCleanup.kt` and `PhotoCleanupTest.kt`, and the serial cards add adjacent lines to `AppComposition.kt` and `AppCompositionTest.kt`. Then the later cards revert first. The owner accepted the eleven-card split and this limit on 2026-12-22 (comment on #703).
 
 ## Risks
 - The session reads "yes please" and "A B C" as stated in section 1. If the owner meant otherwise, the owner amends the cards before a run starts. Each page-contract card of wave 2a asks the owner its own questions and stops without the owner's words. T2-CAP2-PAGE-COMPARE, T2-CAP2-PAGE-DRAFT and T2-CAP2-PAGE-DEFAULTS then mark their proposed details of section 1 as confirmed in the requirements file. The stage order A, B, C and its gates stay a proposed detail.
@@ -289,6 +409,9 @@ Open items that the cards record and leave to a later card:
 - A force of the file content does not make the later rename durable. Until T2-CAP2-PUBLISH-SYNC (issue #704) merges, no directory sync follows publication before the photo row commits.
 - That card orders each photo row after the directory sync returns. What the sync guarantees after a power cut depends on the device storage (owner comment on #704).
 - T2-CAP2-PUBLISH-SYNC adds one directory sync for each new photo on the ingest thread. T2-CAP2-PUBLISH-SYNC-TIMING, registered with the wave 2b card that connects the photo-run shutter to `CameraPhotoIngestPipeline.ingest`, has the owner measure the shutter-to-next time with and without that sync on the owner's test phone.
+- The Undo window of the one `DraftDiscard` is timed on `System.nanoTime`, which does not advance while an Android phone is in deep sleep. A window that spans a deep sleep stays open longer than 6 s of wall time.
+- `AppComposition` is an object, so its kept composition is shared by all tests of one JVM. Only `AppCompositionTest` calls `forProcess`, and it passes its own compose function.
+- With T2-CAP2-SVC-CLEANUP-DB the cleanup worker composes when no screen has composed yet. Startup recovery and template bootstrap then run in the worker. The one connection stays open for the life of the process. In the main source set only `forProcess` calls `compose(context)`; a later card that calls it directly opens a second connection.
 - Stage C may fail its gate. The published accuracy on unseen rooms is low. The plan then ends at stage B, on the owner's ruling.
 - A cold Gradle run in a new checkout took 540 s and 623 s on a loaded machine, and the loop stops a DoD at 540 s. A lane compiles the worktree once before it records a RED run.
 
@@ -302,6 +425,7 @@ Open items that the cards record and leave to a later card:
 - The blocks of each card's Replacement text, read back from the card file, rebuild the sketch byte for byte. Each DoD also exits 0 on the documents after all five cards.
 - Wave 3 prototype of 2026-12-14 on 47731434, in a scratch worktree, stacked in depends_on order: each DoD exits 1 with only the card's test added and 0 on the prototype, and each named mutant fails a named test or check. Codex review round 1 of 2026-12-14 agreed with 6 cards and named changes to 7 cards and this plan; round 2 agreed with all fourteen cards and this plan, with no required change. The record is `_local/wave3-2026-12-14/` on the owner's machine.
 - A Codex design consult of 2026-12-12 on the wave 2a decisions agreed with 11, changed 12 and added 8. Codex review round 1 of 2026-12-13 named 17 changes, round 2 named 4, and rounds 3, 4 and 5 named 3 each. The cards and this revision carry all of them. The record is `_local/cap2-w2-consensus/` on the owner's machine.
+- Wave 2b service prototype of 2026-12-22 and 2026-12-23 on 5ec6c51d, in a scratch worktree, stacked in depends_on order. For each card a compile RED exits 1: its tests on its base, without its new code. For each card a behavioural RED exits 1 on named assertions: its new code stubbed to the old logic or a wrong value. Round 2 ran these at the commit of each card; round 3 ran those of the three fix-5 cards on their base with only the new API stubbed; round 4 ran those of the four fix-5 cards after the round-3 changes. Each DoD exits 0 at the commit of its card. At the head, `:core:check` and every unit test of `:app` exit 0. Each named mutant fails a named test. Codex gpt-6.3-astra reviewed the cards and this revision in five rounds. The limit is three; the owner comment of 2026-12-22 on #703 names round 4 as still to run, and the orchestrator allowed one confirm round after it. Round 1 agreed on none. Round 2 agreed on seven cards and the supersede. Round 3 agreed on seven cards and the supersede, and asked for changes to the three fix-5 cards and this plan. On f2d04314 the `android/` tree equals that of 5ec6c51d, so these runs hold there. The DoD of T2-CAP2-SVC-DRAFT-START, T2-CAP2-SVC-DRAFT-DISCARD and T2-CAP2-SVC-CLEANUP-DB ran again on f2d04314 after their text changed, and exits 0. The DoD of T2-CAP2-SVC-CLEANUP-DB also exits 0 with the prototype of T2-CAP2-PUBLISH-SYNC applied. Round 4 agreed on every card but T2-CAP2-SVC-CLEANUP-READY, and on the time of the supersede. It asked for a test that only the database of the composition can satisfy, and for gap 2 of issue #709 in W5. After that change the DoD, both REDs and three mutants of T2-CAP2-SVC-CLEANUP-READY, the DoD of T2-CAP2-SVC-CLEANUP-DB and every unit test of `:app` at the head ran again on f2d04314, with the expected results. Round 5 agreed on T2-CAP2-SVC-CLEANUP-READY and this plan, with no required change. So the eleven cards, this plan and the time of the supersede are agreed. The record is `_local/orch-2026-12-19/issue-703/` on the owner's machine.
 
 ## 10. After merge
 none this version (development-only target)
