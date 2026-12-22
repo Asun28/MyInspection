@@ -204,3 +204,129 @@ IF the card PR exceeds 120 added plus deleted lines outside the card file, THEN 
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: every test of the seven classes passes, the migration verification passes, check-secrets prints `check-secrets: PASS`, and the node step prints `[DOD-PASS]`.
+
+## Attempt evidence
+Run of 2026-12-22 by the orch lane (session 03bae268, goal g-20261222201726-494541), on base 9531625d:
+- Version review, recorded before step 3: the owner (Asun28), in Claude Code session 106f40db-33b0-4912-8dd2-c77a3f423e01, on 2026-12-22 at about 17:43Z, answered "MyInspection #705: allow a review of the frozen CheckItemDef.sq for one query, or decline" with "1. agree". It grants the one query `selectActiveByTemplateVersionAndStableId`. The Ruling line of section Frozen-path version review was on base 9531625d.
+- Target check on 9531625d: `CheckItemDef.sq` is blob b17d0116, its blob on 5ec6c51d. `scripts/_config.ps1` is blob 46501396.
+
+| Step | Result |
+| --- | --- |
+| RED (A6), the test alone on base at 7c45f1c5 | DoD exit 1 in 20 s, 87 tests, 1 failed: `GENERAL answers, then check_item_def rows read by a photo run photo, a pane, a save of all 92 answers and a GENERAL resave expected [[18, 2, 1, 92, 18]] but found [[18, 184, 92, 8464, 1656]]` |
+| Step 2, script of section Step-3 script of T2-CAP2-SCHEMA-V7 | SHA-256 c0cc41433fd6b01644d2d302f3f38a26eb525eedbb5f781a6edc8f12b845c881 |
+| Step 2, prompt of section Step-3 prompt | SHA-256 231efffa08872b5744c5f6e904b63fc3577ccd0857aa56e2011d39e89c5ba949 |
+| Step 3, command of section Step-3 invocation | exit 0; claude 2.1.355, claude-sonnet-5-6, session 1ec4297e-74a9-402d-b56d-c9d2e02e8aa7; `CheckItemDef.sq` is blob 0cbb7ba9, numstat `7 0` |
+| Restore check after step 3 | `scripts/_config.ps1` SHA-256 1159885c...d9da, no `git diff` |
+| GREEN DoD on e26ba085 | exit 0 in 26 s: `check-secrets: PASS`, `[DOD-PASS]`. Gradle restored the test results from its build cache |
+| Fresh run on e26ba085, the seven classes with `--rerun` | exit 0: 87 tests, 0 failed, 0 skipped (2, 67, 1, 3, 6, 4 and 4) |
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | DefinitionLookupCostTest `on Routine v2 a photo run photo reads 2 definition rows, a pane 1, a save of all 92 answers 92 and a GENERAL resave 18` | pass |
+| A2 | DefinitionLookupCostTest `each lookup finds only the active definition of the inspection's own template version and fails as on the base` | pass |
+| A3 | the fresh run row: InspectionRepositoryTest 67, RoomLookupCostTest 1, PhotoRunSaveTest 3, RoomSaveUseCaseTest 6, ComparePanesTest 4, ImportDraftWriterTest 4; no file of these tests changes | pass |
+| A4 | the GREEN DoD row; its Gradle call runs `:core:verifyMainMyInspectionDatabaseMigration` | pass |
+| A5 | the version review above, committed at 003a140c before step 3, and the five step-3 files below | recorded |
+| A6 | the RED row | exit 1 |
+| Size | 112 added and 5 deleted lines outside this card file, 117 of 120 | pass |
+
+Mutants and guard sweep on e26ba085, each alone with `DefinitionLookupCostTest` and `--rerun`, each restored by SHA-256. The control M0 passed.
+
+| Mutant | Failing test |
+| --- | --- |
+| M1 `setItemStatus` returns to the full read | A1 |
+| M2 `PhotoRunSave` returns to the full read | A1 |
+| M3 `ComparePanes` returns to the full read | A1 |
+| M4 `setItemStatus` takes `executeAsOne` | A2 |
+| M5 `PhotoRunSave` takes `executeAsOne` | A2 |
+| M6 `ComparePanes` takes `executeAsOne` | A2 |
+
+Q1 to Q3 loosen the three filters of the query. They ran on the drafting prototype only, and all five source and test blobs of this candidate equal the blobs of section Prototype mutants.
+
+The five step-3 files, verbatim:
+
+`config-removed.txt`:
+```text
+2026-12-22T20:19:05.1911642Z
+diff --git a/scripts/_config.ps1 b/scripts/_config.ps1
+index 46501396..2054f13e 100644
+--- a/scripts/_config.ps1
++++ b/scripts/_config.ps1
+@@ -60,7 +60,6 @@ $script:ScaffoldConfig = @{
+   FrozenPaths = @(
+     'android/core/src/main/kotlin/nz/myinspection/core/backup/format/',
+     'android/core/src/test/kotlin/nz/myinspection/core/backup/format/',
+-    'android/core/src/main/sqldelight/',
+     'android/core/src/main/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/test/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/main/kotlin/nz/myinspection/core/template/Template\.kt'
+```
+
+`stop.txt`:
+```text
+2026-12-22T20:19:26.8789045Z
+tree=27676,19896,33512,6892,29740,23744,34464,5700,26048,21848,22044,23028,30312,3716,17108,34068,32668,23604,4100,25572,28524,31136,12168,31276,10196,11372,24176,5480,35596,7192,29880,33688,5048,13316,6848,31828,31672,29260,34576,22164,7780,2256,19000,7376,24120,5400,4828,20920,6776,23520,30020,12092,30356,32300,19936,31316,9900,29204,35704,2016,35452,2408,26636,32348,2600,25648,22492,28596,32336,31152,22088,1992,34496,34944,9080,4548,3732,8088,8284,33300,27780,23248,28260
+stopped=
+kill_error=
+left=
+```
+
+`config-restored.txt`:
+```text
+2026-12-22T20:19:27.3606407Z
+sha256=1159885c67112ee84cc6c1193df430cace804ebee9351b15ca58f06271d2d9da
+```
+
+`run.json`:
+```text
+{
+  "tools": "Read,Edit",
+  "session_id": "1ec4297e-74a9-402d-b56d-c9d2e02e8aa7",
+  "timeout_sec": 900,
+  "claude": "C:\\Users\\Admin\\.local\\bin\\claude.exe",
+  "prompt": "Change one file, android/core/src/main/sqldelight/nz/myinspection/core/db/CheckItemDef.sq, and nothing else. The text below is every line between its \"=== begin\" and \"=== end\" marker lines; the marker lines are not part of it. Copy the text byte for byte, with LF line ends.\nUse the Read tool, then the Edit tool once, on android/core/src/main/sqldelight/nz/myinspection/core/db/CheckItemDef.sq. After its last line, \"ORDER BY sort ASC, id ASC;\" of selectByTemplateVersionIncludingDeleted, append these 7 lines. The first of them is an empty line, and the file then ends with one LF:\n=== begin CheckItemDef.sq\n\n-- One active definition of a template version (issue #705): a caller that needs one stable id reads one row.\n-- Soft-deleted rows are left out, as in selectByTemplateVersion. idx_check_item_def_active serves the lookup.\nselectActiveByTemplateVersionAndStableId:\nSELECT *\nFROM check_item_def\nWHERE template_version_id = :template_version_id AND stable_id = :stable_id AND deleted_at IS NULL;\n=== end CheckItemDef.sq\nWrite no other file and run no command. If a hook refuses a Write or an Edit, stop and print the refusal text.\n",
+  "cwd": "D:\\wt\\MyInspection\\T2-CAP2-ITEM-DEF-LOOKUP",
+  "targets": "android/core/src/main/sqldelight/nz/myinspection/core/db/CheckItemDef.sq=b17d011626abc137da3c145ffebcfad8e039f384:0cbb7ba952469f3d4b95127919991ad925e6cd37:7",
+  "started_utc": "2026-12-22T20:19:05.2994370Z",
+  "pid": 27676
+}
+```
+
+`evidence.txt`:
+```text
+claude_exit=0
+claude_code_version=2.1.355
+init_cwd=D:\wt\MyInspection\T2-CAP2-ITEM-DEF-LOOKUP
+init_session=1ec4297e-74a9-402d-b56d-c9d2e02e8aa7
+init_model=claude-sonnet-5-6
+init_tools=Edit,Read
+tool_use Edit id=toolu_01LeHAETo5GjVsom7fa1vdXU path=D:\wt\MyInspection\T2-CAP2-ITEM-DEF-LOOKUP\android\core\src\main\sqldelight\nz\myinspection\core\db\CheckItemDef.sq
+tool_result id=toolu_01LeHAETo5GjVsom7fa1vdXU error=
+target android/core/src/main/sqldelight/nz/myinspection/core/db/CheckItemDef.sq tool_uses=1 blob=0cbb7ba952469f3d4b95127919991ad925e6cd37 expected=0cbb7ba952469f3d4b95127919991ad925e6cd37 numstat=7 0 expected_numstat=7 0
+frozen_strays=
+hook hook_started PreToolUse:Edit id=6c09f771-bc64-4741-9d09-4d394f5afa39 exit= outcome= output= at=12/22/2026 20:19:19
+hook hook_started PreToolUse:Edit id=4adaa054-6ebf-484f-9642-67c48383f533 exit= outcome= output= at=12/22/2026 20:19:19
+hook hook_response PreToolUse:Edit id=4adaa054-6ebf-484f-9642-67c48383f533 exit=0 outcome=success output= at=12/22/2026 20:19:19
+hook hook_response PreToolUse:Edit id=6c09f771-bc64-4741-9d09-4d394f5afa39 exit=0 outcome=success output= at=12/22/2026 20:19:20
+guard_process pid=20920 name=pwsh.exe created=2026-12-22T20:19:19.4212380Z command="C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File D:/wt/MyInspection/T2-CAP2-ITEM-DEF-LOOKUP/.claude/hooks/guard-frozen.ps1
+```
+
+## PR summary
+### What
+A lookup of one item definition reads one `check_item_def` row. On Routine v2 it read 92 rows before. Issue #705.
+### Why / Intent
+Three callers read every definition of the template version to find one. A GENERAL save of 18 answers read 1,656 rows.
+### How / Behaviour
+`CheckItemDef.sq` gains `selectActiveByTemplateVersionAndStableId`. `setItemStatus`, `PhotoRunSave` and `ComparePanes` use it. Their results and exception types stay the same.
+### System impact
+One new read-only query on an existing index. No table, column, index, migration or existing statement changes.
+### Security
+Not applicable: the change adds no input from outside the app. The query binds its parameters.
+### Tests and review
+`DefinitionLookupCostTest` counts the rows and checks the failures on real SQLite. Six existing test classes pass unchanged. No test measured time on a phone.
+### Risk
+Low. The owner granted a version review for this one query in a frozen file. A separate `claude -p` session wrote it with guard-frozen active.
+### Ownership
+Card T2-CAP2-ITEM-DEF-LOOKUP, plan `plans/capture-2.md`.
+### Docs
+None.

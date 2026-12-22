@@ -48,7 +48,7 @@ class ComparePanes(private val db: MyInspectionDatabase, private val readable: P
     /** ROOM_PANORAMA is read from the template version of the current inspection. */
     private fun isPanorama(inspectionId: String, stableId: String): Boolean {
         val inspection = db.inspectionQueries.selectById(inspectionId).executeAsOne()
-        return db.checkItemDefQueries.selectByTemplateVersion(inspection.template_version_id).executeAsList()
-            .any { it.stable_id == stableId && it.photo_rule == "ROOM_PANORAMA" }
+        return db.checkItemDefQueries.selectActiveByTemplateVersionAndStableId(inspection.template_version_id, stableId)
+            .executeAsOneOrNull()?.photo_rule == "ROOM_PANORAMA"
     }
 }

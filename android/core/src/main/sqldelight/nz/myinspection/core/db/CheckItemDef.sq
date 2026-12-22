@@ -61,3 +61,10 @@ SELECT *
 FROM check_item_def
 WHERE template_version_id = :template_version_id
 ORDER BY sort ASC, id ASC;
+
+-- One active definition of a template version (issue #705): a caller that needs one stable id reads one row.
+-- Soft-deleted rows are left out, as in selectByTemplateVersion. idx_check_item_def_active serves the lookup.
+selectActiveByTemplateVersionAndStableId:
+SELECT *
+FROM check_item_def
+WHERE template_version_id = :template_version_id AND stable_id = :stable_id AND deleted_at IS NULL;
