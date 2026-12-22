@@ -933,6 +933,17 @@ function Get-SelftestPs1List {
 # $initExts：原闸 5 区内（init 会做 token 替换的扩展名清单），闸 8 冒烟也用。
 $initExts = @('.md', '.json', '.yml', '.yaml', '.toml', '.example')
 
+# RED stubs: the base predicates of gates 14a, 14b and 15s(r).
+function Get-DocCountIssue([string]$Text, [int]$Truth, [string]$Anchor, [string]$Unit) {
+  if ($Text -notmatch "\b$Truth\s*$($Unit.Split('|')[0])") { 'none' }
+}
+function Get-ResumeDocIssue([string]$Claude, [string]$Loop) {
+  if ($Claude -notmatch '\[SHIP-MANUAL-RESUME\].*fresh R3.*workflow/run-attempt/PR/jobs') { '闸15s(r)：CLAUDE 范围恢复入口未声明最终交付须按 [SHIP-MANUAL-RESUME] 进入 fresh 精确身份 ship。' }
+  elseif ($Claude -match '合并配 `gh pr merge') { '闸15s(r)：CLAUDE 仍把裸 gh pr merge 当手工恢复的最终交付。' }
+  if ($Loop -notmatch '\[SHIP-MANUAL-RESUME\].*fresh 重跑同一 ship.*workflow/run-attempt/PR/jobs') { '闸15s(r)：task-loop 未把 -NoAutoMerge 后续定义为 fresh protected ship。' }
+  elseif ($Loop -notmatch '同一次连续 ship 内只跑一次.*fresh 受保护 ship，须重新评审') { '闸15s(r)：task-loop 的 L15 指针仍会被读成禁止暂停后 fresh ship 重评审。' }
+}
+
 # T44-W6FIXTURES
 function New-InitSmokeCopy([string]$LeafName) {
   $copyRoot = Join-Path ([System.IO.Path]::GetTempPath()) $LeafName
@@ -7559,16 +7570,66 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
   }
   # TD98/TD137: $reads is the fix instruction — the offending .md is already named dynamically by $relPath, so the
   # caller only supplies which sub-gate read it and which -Only id re-checks it. Never hardcode a file list here.
-  function Test-Count($relPath, $n, $unit, $reads) {
+  function Test-Count($relPath, $n, $rule, $reads) {
     $p = Join-Path $RepoRoot $relPath
     if (-not (Test-Path $p)) { Write-Host "  $relPath 不存在，跳过。" -ForegroundColor DarkGray; return }
-    $raw = Get-Content $p -Raw
-    if ($raw -notmatch "\b$n\s*$unit") { Fail "$relPath 缺正确的计数字面量「$n $unit」（真相源 = $n；计数漂移，请同步）。$reads" }
+    $counts = Get-DocCountIssue (Get-Content $p -Raw) $n @rule
+    if ($counts) { Fail "$relPath 缺正确的计数字面量「$n $($rule[1])」或另有不同计数（真相源 = $n；在提及 $($rule[0]) 的块中读到：$counts；计数漂移，请同步）。$reads" }
   }
   $reads14a = ' [DOC-GATE-READS 14a] this gate reads the probe-count literal in the .md named above; re-check with: selftest.ps1 -Only 14'
   $reads14b = ' [DOC-GATE-READS 14b] this gate reads the gate-count literal in the .md named above; re-check with: selftest.ps1 -Only 14'
-  foreach ($k in $probeDocs.Keys) { Test-Count $k $probeDocs[$k] '探针' $reads14a }
-  foreach ($k in $gateDocs.Keys)  { Test-Count $k $gateDocs[$k] '闸' $reads14b }
+  $probeRule = 'triage', '探针'  # anchor and unit: a count is read only in a block that names the anchor
+  $gateRule = 'selftest', '闸|gates'
+  foreach ($k in $probeDocs.Keys) { Test-Count $k $probeDocs[$k] $probeRule $reads14a }
+  foreach ($k in $gateDocs.Keys)  { Test-Count $k $gateDocs[$k] $gateRule $reads14b }
+  # Issue #604 fixtures. Case = name, expected failures, text, then old/new pairs. An edit that changes nothing fails.
+  $claude14 = Get-Content (Join-Path $RepoRoot 'CLAUDE.md') -Raw
+  $loop14 = Get-Content (Join-Path $RepoRoot '.claude/skills/task-loop/SKILL.md') -Raw
+  $probe14 = Get-Content (Join-Path $RepoRoot 'docs/LOOP-ENGINEERING.md') -Raw
+  $zh = "$gateCount 闸"; $en = "$gateCount gates"; $pr = "$probeCount 探针"; $ci = 'workflow/run-attempt/PR/jobs'
+  $cases14 = @(
+    @('count: measure word', 0, $claude14, $zh, "$gateCount 个闸", $en, 'gates'),
+    @('count: wrap', 0, $claude14, $zh, "$gateCount`n  闸", $en, 'gates'),
+    @('count: wrong', 1, $claude14, $zh, "$($gateCount - 1) 闸"),
+    @('count: wrong beside a right one', 1, $claude14, $en, "$($gateCount - 1) gates"),
+    @('count: missing', 1, $claude14, $zh, '', $en, ''),
+    @('count: Chinese before the number', 0, $claude14, $zh, "共${gateCount}道闸", $en, 'gates'),
+    @('count: wrong after Chinese', 1, $claude14, $en, "$en; 共$($gateCount - 1)闸"),
+    @('probe count: Chinese before the number', 0, $probe14, $pr, "共${probeCount}个探针"),
+    @('probe count: wrong after Chinese', 1, $probe14, $pr, "$pr，共$($probeCount - 1)探针"),
+    @('resume: wrap', 0, $claude14, 'fresh R3', "fresh`n  R3"),
+    @('resume: no fresh R3', 1, $claude14, 'fresh R3', 'R3'),
+    @('resume: no CI identity', 1, $claude14, $ci, 'CI'),
+    @('resume: split block', 1, $claude14, 'fresh R3', "`n`n  fresh R3"),
+    @('resume: one wrapped list item', 0, "- [SHIP-MANUAL-RESUME]`n  fresh R3 $ci"),
+    @('resume: heading then paragraph', 1, "# [SHIP-MANUAL-RESUME]`nfresh R3 $ci"),
+    @('resume: two list items', 1, "1) [SHIP-MANUAL-RESUME]`n2) fresh R3 $ci"),
+    @('resume: wrong order', 1, $claude14, 'fresh R3', 'R3', $ci, "$ci fresh R3"),
+    @('bare merge: wrapped', 1, $claude14, '- **Scope check**', "- 合并配`n  ``gh pr merge``。`n- **Scope check**"),
+    @('loop resume: wrap', 0, $loop14, 'fresh 重跑同一 ship', "fresh 重跑`n  同一 ship"),
+    @('loop resume: missing', 1, $loop14, 'fresh 重跑同一 ship', '重跑同一 ship'),
+    @('loop L15: wrap', 0, $loop14, '受保护', "受`n  保护"),
+    @('loop L15: missing', 1, $loop14, '须重新评审', '无须评审'))
+  $failsBefore14 = $script:FailCount
+  foreach ($case in $cases14) {
+    $name, $want, $text = $case[0..2]
+    for ($i = 3; $i -lt $case.Count; $i += 2) {
+      $edited = $text.Replace($case[$i], $case[$i + 1])
+      if ($edited -ceq $text) { Fail "14b fixture '$name': the edit of '$($case[$i])' changed nothing." }
+      $text = $edited
+    }
+    $issues = @(switch -Wildcard ($name) {
+      'count:*' { Get-DocCountIssue $text $gateCount @gateRule }
+      'probe count:*' { Get-DocCountIssue $text $probeCount @probeRule }
+      'loop *' { Get-ResumeDocIssue $claude14 $text }
+      default { Get-ResumeDocIssue $text $loop14 }
+    }) | Where-Object { $_ }
+    if (@($issues).Count -ne $want) { Fail "14b fixture '$name': expected $want failure(s), got $(@($issues).Count): $($issues -join ' | ')" }
+  }
+  if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b fixtures: $($cases14.Count) cases OK" -ForegroundColor Green }
+  # Gate 15 cannot report its own deleted call, so gate 14 reads the call line.
+  $call14 = 'foreach ($issue in Get-ResumeDocIssue *CLAUDE.md*.claude/skills/task-loop/SKILL.md*) { Fail $issue }'
+  if (-not (Get-Content $PSCommandPath | Where-Object { $_.Trim() -like $call14 })) { Fail '14b: gate 15s(r) no longer calls Get-ResumeDocIssue on CLAUDE.md and the task-loop skill.' }
   if (-not $fail) { Write-Host "  计数一致：探针 $probeCount（triage.ps1）/ 闸 $gateCount（selftest.ps1），docs 字面量吻合" }
 }
 
