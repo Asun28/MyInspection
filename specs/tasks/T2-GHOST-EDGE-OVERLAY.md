@@ -27,7 +27,7 @@ acceptance:
   - "A3 边框像素永不成为描边像素（1 px 边框无完整 3x3 邻域），且尺寸不足 3x3、像素数与宽高不符、覆盖率越界的入参一律拒绝而非静默产出"
   - "A4 dash 变体始终是 solid 变体的**子集**，但**不承诺严格更小**：周期粗过整幅图时什么也切不掉，而落在保留条纹上的孤立边缘能挠过任何周期（含最细的 1）——严格性取决于边缘落点，两处退化各需一枚反例测试钉住；且条纹周期可由入参改变并被断言看见"
   - "A5 [人工设计评审] 探针同时提供五种 style（photo / solid edges / dashed edges / photo+solid / photo+dashed）并在真机上可循环对比；记录实际对比所得与由此做出的取舍决定（含「不现在选、全部保留交终用户测」这一结果）；本条明确不是自动验收"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q --rerun-tasks --no-build-cache :core:test --tests "nz.myinspection.core.ghost.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug; if ($LASTEXITCODE -ne 0) { exit 1 }
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q --rerun-tasks --no-build-cache :core:test --tests "nz.myinspection.core.ghost.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug
 dod_exit: 0
 dod_assert: ghost 包测试全绿且真实执行（--rerun-tasks --no-build-cache，非 UP-TO-DATE 假绿）；debug APK 编译通过，证明探针确实消费了 :core 的抽取器；A1–A4 各至少一枚具名单点变异被击杀；A5 的五种 style 均可在探针里循环选到，对比所得与取舍决定写进卡内「真机目检」节并标注为人工评审
 review_gate: codex {verdict:pass}

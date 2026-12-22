@@ -25,7 +25,7 @@ acceptance:
   - "A4 [R4] v1 full 与 v2 full/property 的批准矩阵往返，v1 property 恒拒绝且旧数据指纹不变。"
   - "A5 [R5] 从多物业源库经生产装配入口导出选定物业，实际 v2 包恢复后仅含目标闭包；绕过 v2 writer、错用 full 范围或断开 SAF 接线均使测试失败。"
   - "A6 [R6] 最终对象关闭重开后全验成功才生成回执；撤权、截断、错包、漏资产及内容篡改均失败；删除重开或全验即测试失败。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.backup.restore.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.backup.restore.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: app测试经生产装配执行多物业源→选定物业闭包→v2 writer→最终SAF对象关闭重开全验→回执→恢复，A5/A6故障与删除变异均拒绝；旧v1 property恒拒绝；v1 full/v2 full/property正向往返；换包/过期确认/低空间/撤权保持原数据，每个journal阶段进程死亡后DB/媒体/回执/重装配一致
 review_gate: codex {verdict:pass}

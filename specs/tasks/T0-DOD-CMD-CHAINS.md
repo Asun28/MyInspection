@@ -154,3 +154,76 @@ The budget is 60. With the run records of this card file, the whole PR is about 
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the node check prints `[DOD-CHAINS-OK] 24`, check-cards exits 0, and the command prints `[DOD-PASS]`.
+
+## PR summary
+### What
+24 todo cards get a dod_command that cmd.exe can run. Each joins its two base commands with `&&`.
+
+### Why / Intent
+GitHub issue 679, card 1 of 2. aidlc runs a dod_command through cmd.exe, which cannot run the PowerShell guard form.
+
+### How / Behaviour
+Only the dod_command line of each card changes. Each command text stays byte for byte as at ad2ad82f.
+The second command now runs only when the first exits 0. A failing chain exits with the failing command's code.
+
+### System impact
+24 card files and this card file change. No script, checker, workflow or app code changes.
+
+### Security
+No secrets, endpoints or data. The change touches card text only.
+
+### Tests and review
+The DoD compares each card with its ad2ad82f text and runs check-cards. A dry run with recording substitutes compares both forms. R3 reviews the candidate.
+
+### Risk
+Low. A wrong conversion shows when a card's own run starts its DoD.
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 679.
+
+### Docs
+None. T0-DOD-CMD-PAYLOADS converts the other 21 cards, and issue 679 stays open until it merges.
+
+## Attempt evidence
+Tools and full outputs are in the main checkout under `_local/lanes/T0-DOD-CMD-CHAINS/`, outside the tracked tree. Hashes are SHA-256.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | DoD, node check | `[DOD-CHAINS-OK] 24` |
+| A2 | DoD, node check: line compare with ad2ad82f, then `git diff --check` | 24 of 24 cards differ only in dod_command; diff check exit 0 |
+| A3 | DoD, node check: quote scan of each new dod_command | 0 cards hold `;`, `$`, `{`, `}` or `'` outside double quotes |
+| A4 | `node harness/equiv.mjs` through aidlc `dodCall`, 24 cards | `[EQUIV] cards=24 scenarios=144 differing=0` |
+| A5 | same run, chain exit check | 72 of 72 ok and fail-k scenarios: exit 0 after 2 calls, exit 7 after k calls |
+| A6 | same run, base form through cmd.exe | 23 first commands got PowerShell words; T7-REMEDIATION-PROVIDER-DECISION could not start (exit 64) |
+| A7 | `node compat.mjs` on base and candidate dods | base flagged 45 (the issue ids); candidate 21, equal to the T0-DOD-CMD-PAYLOADS allow_paths |
+| A8 | `aidlc goal list` before the edit | 141 goals; 0 hold one of the 24 cards; 24 of 24 status todo |
+| A9 | `git show ad2ad82f:<card>` and `cmp` before the edit | 24 of 24 byte equal at card base 50981ade |
+| A10 | check-cards and `aidlc cards validate --worktree`, base and candidate | check-cards PASS 303 cards on both; validate 530 cards, 165 blocking strings on both |
+| A11 | `compare-checkcards.mjs`, `compare-validate.mjs` | 0 changed lines; 0 cards with changed findings or blocking strings |
+| A12 | `git diff --check 50981ade <candidate>` | exit 0 |
+| A13 | DoD on card base 50981ade through `dodCall` | exit 1, `[DOD-FAIL] T0-POST-MERGE-LESSONS holds PowerShell syntax outside double quotes` |
+| A14 | `hash-evidence.mjs` over the files below | listed below |
+
+Mutants M1 to M6, one at a time with byte restore: 6 of 6 killed with the named `[DOD-FAIL]` line and exit 1. The unmutated tree prints `[DOD-CHAINS-OK] 24`.
+Static argv: convert.ps1 found the PowerShell AST argv equal to the C runtime split for 48 of 48 commands.
+
+Evidence files:
+- `red-full.txt` b96093740a85f83191af717d6c45cbf1a29807ab496e7fdd0b580394c1983cc3
+- `convert.txt` bf33b5913c1034a974ad4d7b7c8cf82a9db595f3fb2ed9dd6c68e12c3f7df9ad
+- `convert-report.json` 76745b29a1764a9f93403d8fd30e68b8d0e85b9ea592c8d5c22908a67f691c8a
+- `chains.diff` c516bb39d008d0654827543859a76088bf123df556cc3da9221b339a17b9c241
+- `equiv-run.log` da9f1abe4eeccf560bc79b9296b631b5acacb87a342c0801d7890415a325c8d1
+- `equiv-out/summary.txt` f2ff15e15563aba6abc6f5101029bee7824086510e0721e86af4ab818838d8df
+- `equiv-out/results.jsonl` 5246be6fb5680f706018e6f5cc6f166146069031e5b209c54933d8773b4e5036
+- `a6.txt` 190e64180eaba6b03f4f0ff15493873763cbb4cf07947a78dee3fa0f6a64f288
+- `compat-base.txt` 70293469453ddf5029cde0dc486da5e839e79c507329616c1c79dafe20bfd1d1
+- `compat-cand.txt` 6d21d60053d53e75780be3594121af9b983257ade750c37862176499be3541fb
+- `goal-list.json` 321ef22cad2ad3834287727c4390375354b3d4de8a3f0f7391e32a55de438a73
+- `check-cards-base.txt` c838889cfda16392191868e67708cae399069fc88f5c5b4f59f40a83a9a716e5
+- `check-cards-cand.txt` c838889cfda16392191868e67708cae399069fc88f5c5b4f59f40a83a9a716e5
+- `compare-checkcards.txt` 72a6482ea773f9afbd4a6aee53931e83a55053e1f56447e8489431aae8f891ec
+- `validate-base.json` a4c0990afc4066d51237dacef6a744519dfdc2a30302ff749f301bc4adff4eac
+- `validate-cand.json` cd93b94a60c672e7139dcbdb39937f0dad009ac650931f0a916f5586d493a060
+- `compare-validate.txt` 3cc308b29a7f27ebb8f9ca106bde03b767f76ea2298f2d2c451da2eb0802446e
+- `mutants.txt` 0d06213fa59d07624451d469604f6316c8c7a4f9430632885f02bab0b8ba9627
+- `a12-worktree.txt` 41cbe7a9ad5b6c043eb12017b5724f94ffacc55e3cd99bbdec3db0e9853a5e41
