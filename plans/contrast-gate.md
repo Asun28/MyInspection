@@ -15,8 +15,9 @@ It holds the contrast threshold contract at line 1313, the CI contrast gate meta
 On 2026-12-20 the owner asked for Codex's solutions on all open issues. That solution is the decision of each card.
 
 ## Files that change
-- scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS, T1-CONTRAST-TOKEN-PARITY)
-- tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS, T1-CONTRAST-TOKEN-PARITY)
+- scripts/check-contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS, T1-CONTRAST-TOKEN-PARITY, T1-CONTRAST-PAIR-COVERAGE)
+- tests/test_context_contrast.py (new; T1-CONTRAST-METADATA, T1-CONTRAST-RATIOS, T1-CONTRAST-SCALAR-DIAGNOSTICS, T1-CONTRAST-TOKEN-PARITY, T1-CONTRAST-PAIR-COVERAGE, T0-CONTRAST-CI-CONTRACT)
+- context/DESIGN.md (T0-CONTRAST-CI-CONTRACT)
 - android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED, T1-CONTRAST-NA-STATUS)
 - android/app/src/test/kotlin/nz/myinspection/app/ui/theme/FieldLedgerThemeContractTest.kt (T1-CONTRAST-DARK-PALETTE, T1-CONTRAST-DARK-DERIVED, T1-CONTRAST-NA-STATUS)
 
@@ -28,6 +29,8 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 5. T1-CONTRAST-NA-STATUS: the Compose `notApplicable` status content takes `onSurface`, the one text role DESIGN.md binds on `surface-container-high`, in both themes (issue #688).
 6. T1-CONTRAST-SCALAR-DIAGNOSTICS: the checker reports UNRESOLVED_TOKEN for a scalar continued after a blank line and INVALID_HEX for an empty double-quoted scalar (issue #680).
 7. T1-CONTRAST-TOKEN-PARITY: the checker reports a color token that differs from its Compose theme value, and a theme color that is no token value.
+8. T1-CONTRAST-PAIR-COVERAGE: the checker requires one binding for each pair that the components block or a Compose status color declares. It reports duplicate bindings and each components declaration it cannot read.
+9. T0-CONTRAST-CI-CONTRACT: DESIGN.md states the coverage that the checker measures and names each finding code it reports. Issue #602 closes with it.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -40,6 +43,8 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 | T1-CONTRAST-NA-STATUS | MUST | notApplicable status content uses the bound onSurface pair (#688) | T1-CONTRAST-DARK-DERIVED | W5 | 150 |
 | T1-CONTRAST-SCALAR-DIAGNOSTICS | SHOULD | Blank-line and empty-quote scalar diagnostics (#680) | T1-CONTRAST-RATIOS | W5 | 150 |
 | T1-CONTRAST-TOKEN-PARITY | MUST | Checker compares the Compose theme with the color tokens | T1-CONTRAST-NA-STATUS, T1-CONTRAST-SCALAR-DIAGNOSTICS | W6 | 150 |
+| T1-CONTRAST-PAIR-COVERAGE | MUST | Checker requires a binding for each declared component and status pair | T1-CONTRAST-TOKEN-PARITY | W7 | 150 |
+| T0-CONTRAST-CI-CONTRACT | MUST | DESIGN.md states the measured coverage and each finding code (closes #602) | T1-CONTRAST-PAIR-COVERAGE | W8 | 150 |
 
 ## Split of Codex card 1
 - Codex card 1, CONTRAST-METADATA, covers the resolver, the ratios and the metadata fixtures. It forecast 140 to 150 lines.
@@ -60,19 +65,27 @@ On 2026-12-20 the owner asked for Codex's solutions on all open issues. That sol
 - The check is in `scripts/check-contrast.py`, because the CI context step runs it on every pull request, docs-only ones included.
 - Neither Compose theme has a slot for `on-privacy`. The check skips it as the one known gap, and a follow-up issue adds the slot.
 
-## Not registered: Codex cards 3 and 4
-- T1-CONTRAST-PAIR-COVERAGE extracts the color pairs that the DESIGN.md components block declares and requires a binding for each, in both themes. It reports duplicate bindings and each declaration it cannot expand. Pairs from the Compose theme wait for card 2.
-- T0-CONTRAST-CI-CONTRACT rewrites DESIGN.md lines 1388 and 1501-1502 to the measured coverage. The owner approved that rewrite on 2026-12-21. The card reuses the CI context step where it is enough.
-- Issue #602 stays open until card 4 merges.
+## Codex cards 3 and 4
+- T1-CONTRAST-PAIR-COVERAGE requires a binding for each pair that a readable components color field declares, in both themes. A camera scrim ground counts as its composite over white.
+- Each non-privacy Compose status needs a binding whose foreground and background belong to its theme and hold its content and container values.
+- The privacy status of each theme needs the binding `on-privacy-container|privacy-container`, which token parity ties to it.
+- It reports duplicate bindings, and PAIR_UNEXPANDED for each components declaration it cannot read: another color form, a repeated field or a line outside a component.
+- On 2a08b36c it gives 39 component pair checks over 33 bindings and 10 status checks. Its prototype measures 100 lines.
+- `on-privacy` stays without a Compose slot (issue 695). Component `privacy-action` declares its pair, and both themes bind it.
+- T0-CONTRAST-CI-CONTRACT rewrites DESIGN.md line 1388, the `require` lines and lines 1501-1502 to the measured coverage. The owner approved that rewrite on 2026-12-21.
+- A test requires the pseudocode to name exactly the codes that the checker writes. Its prototype measures 48 lines.
+- The CI context step is enough: it runs the checker on every pull request through `test_design_metadata_passes`. No workflow changes.
+- Issue #602 stays open until T0-CONTRAST-CI-CONTRACT merges.
 
 ## Risks
 - Between the merges of T1-CONTRAST-DARK-PALETTE and T1-CONTRAST-DARK-DERIVED, the 11 derived Material roles hold old dark values. No screen applies the theme, so no user sees them.
 - The Compose `notApplicable` status color puts `on-surface-variant` on `surface-container-high` (7.91:1 dark, 6.77:1 light). DESIGN.md binds that pair in neither theme. T1-CONTRAST-NA-STATUS (issue #688) remaps the content to `onSurface` before a screen applies the theme.
 - T4-DESIGN-PAIR-USAGE-DUTIES (todo) may make the `usage` field a list. The decorative check of T1-CONTRAST-RATIOS compares a string, so that card extends the check.
 - T1-CONTRAST-TOKEN-PARITY reads FieldLedgerTheme.kt as text. A theme declaration or line in another form, such as a chained `.copy`, a getter or a comment after it, gives THEME_UNRESOLVED. The card section Slots defines the forms it reads.
+- T4-DESIGN-PAIR-USAGE-DUTIES (todo) forbids weakening the old line 1388 promise. T0-CONTRAST-CI-CONTRACT replaces that line by the owner's ruling of 2026-12-21.
 - The tests edit a copy of the tracked DESIGN.md at fixed anchors. A later DESIGN.md edit that moves an anchor fails the test that uses it, by design.
 
 ## Proof
 - Each card: a RED run first, its DoD and its R4 mutants.
-- The checker cards also run a full local selftest before merge. The two dark palette cards change no meta-layer path, so they run none.
+- The checker cards also run a full local selftest before merge. The dark palette cards and T0-CONTRAST-CI-CONTRACT change no meta-layer path, so they run none.
 - After T1-CONTRAST-METADATA merges, the CI context step runs the tests on the tracked DESIGN.md for every pull request.
