@@ -69,7 +69,7 @@ class CaptureDefaultsStoreTest {
 
     @Test
     fun `a stored key or value that does not decode reads Failed`() {
-        for (bad in listOf("photo_policy" to "SOMETIMES", "compare_layout" to 1, "retired_key" to "x")) {
+        for (bad in listOf("photo_policy" to "SOMETIMES", "rate_ok_on_photo" to true, "retired_key" to "x")) {
             assertEquals(DefaultsRead.Failed, CaptureDefaultsStore(preferences(mutableMapOf<String, Any?>(bad))).read(), "stored $bad")
         }
     }
