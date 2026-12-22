@@ -7,7 +7,7 @@ allow_paths:
   - scripts/prereview-facts.ps1
   - scripts/fixtures/prereview/slices/
   - specs/tasks/T0-PREREVIEW-FACTPACK-SLICES.md
-dod_command: pwsh -NoProfile -File scripts/prereview-facts.ps1 -SelfCheck; if ($LASTEXITCODE -ne 0) { exit 1 }; $t = (& pwsh -NoProfile -File scripts/prereview-facts.ps1 -SelfCheck -Fixture slices *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-SLICES-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-FACTPACK-SLICES.ps1
 dod_exit: 0
 dod_assert: The plain prereview-facts.ps1 -SelfCheck (T0-PREREVIEW-FACTPACK) stays green, then -SelfCheck -Fixture slices exits 0 and prints [PREREVIEW-SLICES-SELFCHECK-PASS] after slices respect both byte caps, acceptance.json reproduces a golden projection of a fixture card, a planted content secret and a planted .env.local path each yield [PRE-SECRETS] with no pack left behind, and a pack over PrereviewMaxPackBytes stops with a non-zero exit.
 review_gate: codex {verdict:pass}

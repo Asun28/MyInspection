@@ -30,7 +30,7 @@ forbid:
 non_goals:
   - 严格 reset-safe、唯一 publish-start marker、完整四态远端 T37 与远端拓扑矩阵
   - 完整源码 enum/discovery/mutation 合同
-dod_command: $gm='  15g(receipt) 水位线收据机制 OK（铸造/四谓词/失效 stable invalid/祖先两正例/no-op·-SkipRed 抑制/resume 重铸/cleanup 清据+失败告警/-Local 保真/不可写 best-effort）';$gp='(?m)^'+[regex]::Escape($gm)+'\r?$';$w=(& pwsh -NoProfile -File scripts/selftest.ps1 -Shard workflow *>&1|Out-String);$we=$LASTEXITCODE;$w;if($we-ne 0-or([regex]::Matches($w,$gp).Count-ne 1)){exit 1};$r=(& pwsh -NoProfile -File scripts/selftest.ps1 -Shard seeded-remote *>&1|Out-String);$re=$LASTEXITCODE;$r;$rp='(?m)^'+[regex]::Escape('  T37-REMOTEMX/4 receipt resume OK（真实已铸 receipt→missing 非零停止；零下游且 HEAD/ref/PR/evidence 保留；原始 receipt 恢复后 NoAutoMerge 经 normal ship 完成随机身份最终快照）')+'\r?$';if($re-ne 0-or([regex]::Matches($r,$rp).Count-ne 1)){exit 1}
+dod_command: pwsh -NoProfile -File scripts/dod/T0-RECEIPT-LOSS-FOUNDATION.ps1
 dod_exit: 0
 dod_assert: workflow 逐字输出一次 `  15g(receipt) 水位线收据机制 OK（铸造/四谓词/失效 stable invalid/祖先两正例/no-op·-SkipRed 抑制/resume 重铸/cleanup 清据+失败告警/-Local 保真/不可写 best-effort）`；seeded-remote 真实执行先铸据再 missing 的零下游负例与有效 receipt -NoAutoMerge 正例，并逐字输出一次 `  T37-REMOTEMX/4 receipt resume OK（真实已铸 receipt→missing 非零停止；零下游且 HEAD/ref/PR/evidence 保留；原始 receipt 恢复后 NoAutoMerge 经 normal ship 完成随机身份最终快照）`；旧手工恢复管线已退役；四处权威说明无授权矛盾。
 review_gate: codex {verdict:pass}

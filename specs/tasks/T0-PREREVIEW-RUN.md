@@ -7,7 +7,7 @@ allow_paths:
   - scripts/prereview.ps1
   - scripts/fixtures/prereview/run/
   - specs/tasks/T0-PREREVIEW-RUN.md
-dod_command: $t = (& pwsh -NoProfile -File scripts/prereview.ps1 -SelfCheck *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-RUN.ps1
 dod_exit: 0
 dod_assert: -SelfCheck exits 0 and prints [PREREVIEW-SELFCHECK-PASS] on a temp repo with the fake claude first on PATH, PRE_LIVE unset and CI=1 throughout: the canonical flow (RED, uncommitted implementation, run -Local, simulated ship commit) gives HEAD^{tree} equal to state.snapshot_tree and one more edited line gives a mismatch; PrereviewEnabled=false gives [PRE-RUN-DISABLED] with nothing spawned; the state validates; rendezvous markers prove two concurrent workers (sequential mutant red); lens timeout => skipped with the packet ready; discoverer timeout => incomplete; empty knobs under CI=1 => [PRE-NO-NETWORK-IN-CI] with the fake claude never invoked; a parent-planted PRE_LIVE=1 is absent in the shim's env; nothing is written into the worktree.
 review_gate: codex {verdict:pass}

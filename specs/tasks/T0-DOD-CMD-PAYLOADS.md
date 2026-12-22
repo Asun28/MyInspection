@@ -215,3 +215,80 @@ Accept only a failure that base reproduces at the same check with matching diagn
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the node check prints `[DOD-PAYLOADS-OK] 21`, check-cards exits 0, gates 1 and 7 pass, and the command prints `[DOD-PASS]`.
+
+## PR summary
+### What
+21 todo cards get a dod_command that cmd.exe can start: `pwsh -NoProfile -File scripts/dod/<ID>.ps1`.
+Each new script holds a comment line and the card's former dod_command after the scaffold DoD prefix.
+CLAUDE.md gets one naming-table row for `scripts/dod/<card id>.ps1`.
+
+### Why / Intent
+GitHub issue 679, card 2 of 2. aidlc runs a dod_command through cmd.exe, and cmd.exe cannot start these PowerShell programs.
+
+### How / Behaviour
+Each payload moves byte for byte from the card at ad2ad82f into line 2 of its script.
+Line 2 starts with the prefix that the scaffold ship path ran, so `Stop` and the native exit check act as before.
+The four payloads that run `cmd /c` sit inside `if ($IsWindows) { ... } else { throw ... }`, as selftest gate 7p asks.
+Only the dod_command line of each card changes.
+
+### System impact
+21 card files, 21 new scripts under `scripts/dod/`, one CLAUDE.md row and this card file change. No checker, workflow or app code changes.
+check-cards no longer sees the `selftest.ps1 -Shard` runs of six dod_commands, so their advisory `[CARD-DOD-SUITE]` warnings go.
+
+### Security
+No secrets, endpoints or data. The scripts run the same commands as the former dod_commands.
+
+### Tests and review
+The DoD compares each card and script with its ad2ad82f text, runs check-cards and selftest gates 1 and 7.
+A dry run with recording substitutes compares the base and new forms. R3 reviews the candidate.
+
+### Risk
+Low. A wrong move shows when a card's own run starts its DoD.
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 679.
+
+### Docs
+CLAUDE.md naming table. This card closes issue 679.
+
+## Attempt evidence
+Tools and full outputs are in the main checkout under `_local/lanes/T0-DOD-CMD-PAYLOADS/`, outside the tracked tree. Hashes are SHA-256.
+Card base: 90e6e7f5. Implementation commit: 7118fe2d.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2, A12 | DoD node check | `[DOD-PAYLOADS-OK] 21`; diff check against ad2ad82f exit 0 |
+| A3 | `node harness/equiv.mjs` through aidlc `dodCall`, 21 cards | `[EQUIV] cards=21 scenarios=135 differing=0` |
+| A4 | same run, `summarize.mjs` | ok passes in both forms for 21 of 21; 43 fail-k scenarios cover the 43 calls of the ok runs; 8 of 8 negative fixtures fail in both forms with the same diagnostics |
+| A5 | same run, base form through cmd.exe | 16 cards: cmd.exe could not start the first statement (exit 255); 5 cards: the first command got PowerShell words |
+| A6 | `node compat.mjs` on base and candidate dods | base flags 21 todo cards (the 21 ids of allow_paths); candidate 0 |
+| A7 | DoD, `selftest.ps1 -Only 1,7` | gates 1 and 7 PASS; `7p [XPLAT-SHELL] OK`; no gate line names a file under `scripts/dod/` |
+| A8, A9 | check-cards and `aidlc cards validate --worktree`, base and candidate; `compare-checkcards.mjs`, `compare-validate.mjs` | check-cards PASS 303 cards on both; validate 530 cards, 165 blocking strings on both; 0 cards with changed findings; check-cards loses only the six `[CARD-DOD-SUITE]` advisories; `[CARD-ID-REUSE]` lines 303 on both |
+| A10, A11 | `prep.mjs` before the edit, `aidlc goal list` | 21 of 21 byte equal to ad2ad82f at 90e6e7f5; 21 of 21 status todo; 0 of 142 goals hold one |
+| A13 | `git diff --check 90e6e7f5 7118fe2d` | exit 0 |
+| A14 | DoD node check on 90e6e7f5 through `dodCall` | exit 1, `[DOD-FAIL] T0-DECOMPOSE-NULL-GUARDS dod_command does not run scripts/dod/T0-DECOMPOSE-NULL-GUARDS.ps1`. Behaviour: the base dod_command of T0-DECOMPOSE-NULL-GUARDS through cmd.exe exits 255, `'$o' is not recognized` |
+| A15 | `selftest.ps1 -Parallel` on the candidate | On d543bdfa: exit 0, `[SELFTEST-PARALLEL] 5 分片退出码全 0`, `selftest: PASS`, failed=none in every shard, wall 1547.5 s; no base comparison needed |
+
+Mutants M1 to M12, one at a time with byte restore: 12 of 12 killed with the named `[DOD-FAIL]` line and exit 1. The unmutated tree prints `[DOD-PAYLOADS-OK] 21`.
+Dry-run note: the drafter's marker files are used. A copy with Chinese markers saved under code page 850 made the three receipt-loss ok runs fail in both forms.
+
+Evidence files:
+- `red-full.txt` 0f1ca4c6608148baaffa2421d6ba69372ec286aafb46c90f75ee7ee79c22d314
+- `red-behaviour-full.txt` a063fac8601d526d6cc8a29de6343e8f62e08ad8a431ea26f529074570dbbf59
+- `prep.txt` efed542adf1d09489429e2afed01c65cdba027e906880ad175983063e972f93d
+- `goal-list.json` c5ea3346c445bac739121618cae99ad1e2da06d506690ae7d5ab5e1aaf4c21df
+- `compat-base.txt` e653c1f00b46fcfd17331a198d765addc82380e7344c4524ee513e1f70e1996a
+- `compat-cand.txt` 7bfc6da99dd335da08254ce85b590957c08b5c852a34f307e9718f9a6094989f
+- `equiv-run3.log` cb1954179ee1f0e49de1c61e1a6ae1047aeed65ab990328d407815d342551b44
+- `equiv-out3/summary.txt` 53ac12d22efd62b8dea16e4d2e1fae8018bc33322bc663c388e385328e640f34
+- `equiv-out3/results.jsonl` 664cb2e93c3e85f9ec22294a9f3c5b05d7eaf58009bf68a022ee3e1579d17086
+- `equiv-summary.txt` 23fb6249b26bc988dc3cbd5b1d4e27d66609f11f9c7d533485c05bf6ffa877ad
+- `check-cards-base.txt` c838889cfda16392191868e67708cae399069fc88f5c5b4f59f40a83a9a716e5
+- `check-cards-cand.txt` b11c041d2bf266cdd0988676b2fe01daf5677a90d72a544698be1ca11789a138
+- `validate-base.json` e545bd97cc8e5c0445045eae6e797863f883acdb19b2b9ccf7e67a1703fbad9e
+- `validate-cand.json` b6fba62db34fbfbfa4db4e986097cf52eaac48a2c7f6f85331cbe6a56f60e0ce
+- `compare-checkcards.txt` 3fdc4caf4f36c2a7bf10af46d2ede409750f576782957f0eb2fbdd10cfacce2b
+- `compare-validate.txt` 62dbdb660f09f08a27164bc9f91bab2f41be0cf1c9fa752eeb6a70ab0b0dc86e
+- `mutants.txt` 733db6f5fe66a11381c11f83ef7105a42e978643030f45957200c47982f1fc3a
+- `dod-full-pre.txt` 452bbcdb6ddc5ef822e875878cb0f84e24e2108a8987e3fc800ad66a0e6146b0
+- `selftest-full.txt` d67b509830b7c6630fb940210665b4b1660427c9a41066fdc84960cbe200f617
