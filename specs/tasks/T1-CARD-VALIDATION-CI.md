@@ -190,7 +190,7 @@ Card T1-CARD-VALIDATION-CI, issue #603, card 3 of 3.
 | A2 | same self-test: 21 mutated workflow texts, each with its named error | pass |
 | A3 | `card-ratchet.ps1 -AidlcEntry D:/Projects/AIDLC/bin/aidlc.js -Base origin/master` (DoD) | `[RATCHET-PASS]`, exit 0 |
 | A4 | `selftest.ps1 -Only 1,7` (DoD) | `[SELFTEST-ONLY-PASS] gates=1,7`; gate 7 lists the five ci-docs-scope.ps1 warnings that base a6900a51 lists |
-| A5 | RED ac693dc7: self-test part only, no cards.yml | exit 1, `ci-docs-scope selftest: cards.yml missing`; a card push then runs ci.yml=False, cards.yml=False |
+| A5 | RED ac693dc7: the self-test part only, no cards.yml. Behavioural RED: lane script `behaviour-red.ps1` routes a push to master of a card citing an undeclared `[R12]` through every workflow with the candidate `Test-WorkflowRunsFor`, then runs the routed check-cards and ratchet steps under `bash -e` | self-test: exit 1, `ci-docs-scope selftest: cards.yml missing`. Behavioural on base a6900a51: exit 1, `FAIL: no workflow runs card validation on a push to master of specs/tasks/T9-CI-BAD.md`. On candidate 888df98a: exit 0, cards.yml routed, check-cards exit 0, ratchet step exit 1 `[RATCHET-BLOCK] blocking=1` |
 | A6 | ratchet step under `bash -e`, npm and pwsh as functions | npm 7: step exit 7, ratchet not started; npm 0: ratchet started |
 | A7 | both step commands under `bash -e` on scratch commits over 3ab73bc9 | clean card: 0, 0 `[RATCHET-PASS]`; undeclared R12: 0, 1 `[RATCHET-BLOCK]`; no dod_command: check-cards 1, ratchet skipped |
 | A8 | `specs/README.md:35` (R10 a-c) and `:59` (R10 d), `CLAUDE.md:118` (R11) | reviewer-verified |
