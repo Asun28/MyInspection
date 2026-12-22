@@ -119,7 +119,7 @@ Prototype of 2026-12-20 in a scratch worktree on 327977d6, Windows 11, Python 3.
 - DoD on base: exit 5 at once, `NO TESTS RAN`.
 - Mutants M1 to M10: each kills its named test or check. The unchanged tree M0 passes.
 
-Card run of 2026-12-22 on base e81f3981. RED commit 23c2df5a, GREEN commit 46c53d0e.
+Card run of 2026-12-22 on base e81f3981. RED commit 23c2df5a, GREEN commit 46c53d0e. The R3 repair ends at a15fd1f1.
 
 | Item | Proof | Result |
 |---|---|---|
@@ -127,23 +127,23 @@ Card run of 2026-12-22 on base e81f3981. RED commit 23c2df5a, GREEN commit 46c53
 | A2 | `test_conditional_external_skill` | pass in the DoD |
 | A3 | the `dod_command` | exit 0, `Ran 2 tests`, `OK`, `Ran 38 tests`, `OK`, `0 context violations`, `[DOD-PASS]` |
 | A4 | the `-k skill` run on 23c2df5a | exit 1, `FAILED (failures=3)`: each subtest of `test_agent_skill_targets` fails with `AssertionError: 0 != 1`; `test_conditional_external_skill` passes, as a control |
-| A5 | the checker of 46c53d0e on 5e24a7ae, the parent of T0-BROWSER-SKILL-ROUTES | exit 1, the two lines below |
-| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 46c53d0e, 19:53Z to 20:25Z | exit 0, `selftest: PASS`; all 5 shards exit 0 and `failed=none` in each |
+| A5 | the checker of a15fd1f1 on 5e24a7ae, the parent of T0-BROWSER-SKILL-ROUTES | exit 1, the two lines below |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on the repaired code | not run yet |
 
 A5 lines:
 - `.claude/agents/implementer.md: names a skill the checkout does not track: .claude/skills/web-guidance/SKILL.md`
 - `.claude/agents/verifier.md: names a skill the checkout does not track: .claude/skills/web-devtools/SKILL.md`
 
-A6 detail: no gate failed, so the run needed no base comparison. The commit after 46c53d0e changes only this card file.
+A6 detail: a first full run on 46c53d0e, before the repair, exits 0 with `selftest: PASS`. It does not cover the repair.
 
-Mutants M1 to M10: each kills its named test or check, with the tree clean after each. The unchanged tree M0 passes.
-Six further guard mutants also fail `test_agent_skill_targets`, except the second, which fails `test_conditional_external_skill`:
-- An agents file of any type is checked.
-- A file path may hold any character.
-- A file may have any extension.
-- A file must lie directly in the skill directory.
-- The paths are in reverse order.
-- A repeated path is listed twice.
+R3 decision 1 blocked: the checker read `SKILL.md.template` and `template.md/<file>.md` as skill references. The repair ends the pattern at the end of the path.
+- RED, commit 3a0c9237: exit 1, `FAILED (failures=7)`. Each longer path fails with `AssertionError: 1 != 0`.
+- GREEN, commit 0bf3920f. Commit a15fd1f1 also tests a path before a backtick, a full stop and a Chinese word.
+
+Mutants on a15fd1f1, one at a time, with the tree clean after each: M1 to M10 each fail their named test or check. The unchanged tree M0 passes.
+21 more guard mutants each fail one of the two tests:
+- Six on the file type of an agent definition, the characters, extension and depth of a skill path, the sort and the repeats.
+- Fifteen on the end of the path. Thirteen loosen it: the whole check, or one character class of it. Two tighten it, so that a full stop or a Chinese word after the path hides the reference.
 
 ## PR summary
 
@@ -154,7 +154,7 @@ The CI context checker rejects an agent definition that names a skill path the c
 Issue #600: two agents required skills that a clean checkout lacks, and no check saw it.
 
 ### How / Behaviour
-`check-context.py` reads each tracked agent definition for `.claude/skills/<name>/<file>.md` paths and requires each one tracked. Paths under another directory are external and left out.
+`check-context.py` reads each tracked agent definition for `.claude/skills/<name>/<file>.md` paths and requires each one tracked. It leaves out paths under another directory, placeholders and longer paths such as `SKILL.md.template`.
 
 ### System impact
 One new rule in the checker that CI already runs. The other rules and the workflow do not change.
@@ -163,7 +163,7 @@ One new rule in the checker that CI already runs. The other rules and the workfl
 No new input beyond tracked agent files. The tests write only to temporary repositories.
 
 ### Tests and review
-Two tests in `tests/test_context_gates.py` cover a tracked, an absent, an untracked and an external skill path. The full local selftest runs before merge, and R3 reviews the diff.
+Two tests in `tests/test_context_gates.py` cover tracked, absent, untracked, external, placeholder and longer paths. The full local selftest runs before merge, and R3 reviews the diff.
 
 ### Risk
 Low. The rule reads only `.claude/agents/*.md`, and the repository passes it after T0-BROWSER-SKILL-ROUTES.
