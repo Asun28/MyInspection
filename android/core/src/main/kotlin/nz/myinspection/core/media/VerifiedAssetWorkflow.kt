@@ -76,6 +76,7 @@ object VerifiedAssetWorkflow {
             try {
                 if (shouldPublishAsset) {
                     publish(staged, planned)
+                    syncPublishedParent(checkNotNull(target.parentFile))
                 }
                 val result = record(planned)
                 recordCompleted = true

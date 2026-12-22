@@ -20,6 +20,8 @@ object ImportPhotoPublishing : ImportPhotoPublisher {
         // resolve throws on a parent alias before any directory, copy or move.
         MediaFileStore.resolve(mediaRoot, relPath).parentFile?.mkdirs()
         val copy = StreamFileStager.stage(staged) { output -> staged.inputStream().use { it.copyTo(output) } }
-        StreamFileStager.useAndDiscard(copy) { MediaFileStore.publishStaged(copy, mediaRoot, relPath) }
+        val published = StreamFileStager.useAndDiscard(copy) { MediaFileStore.publishStaged(copy, mediaRoot, relPath) }
+        val durableRoot = checkNotNull(mediaRoot.canonicalFile.parentFile)
+        generateSequence(published.parentFile) { if (it == durableRoot) null else it.parentFile }.forEach(syncDirectory)
     }
 }
