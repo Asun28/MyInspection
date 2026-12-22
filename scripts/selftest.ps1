@@ -17049,7 +17049,7 @@ exit $LASTEXITCODE
         }
         if ($dlRoot) { Remove-Item -Recurse -Force $dlRoot -ErrorAction SilentlyContinue }
         if ($dlProblem) { Fail "T37-CIGATE/DEADLINE: $dlProblem" }
-        else { Write-Host "  T37-CIGATE/DEADLINE OK ($($gitSettle -join '; '), budget ${gitBudget}s)" -ForegroundColor Green }
+        else { Write-Host "  T37-CIGATE/DEADLINE OK ($($gitSettle -join '; '), deadline ${gitBudget}s)" -ForegroundColor Green }
       }
 
       if (-not $fail) {
