@@ -267,7 +267,7 @@ Card base: 90e6e7f5. Implementation commit: 7118fe2d.
 | A10, A11 | `prep.mjs` before the edit, `aidlc goal list` | 21 of 21 byte equal to ad2ad82f at 90e6e7f5; 21 of 21 status todo; 0 of 142 goals hold one |
 | A13 | `git diff --check 90e6e7f5 7118fe2d` | exit 0 |
 | A14 | DoD node check on 90e6e7f5 through `dodCall` | exit 1, `[DOD-FAIL] T0-DECOMPOSE-NULL-GUARDS dod_command does not run scripts/dod/T0-DECOMPOSE-NULL-GUARDS.ps1`. Behaviour: the base dod_command of T0-DECOMPOSE-NULL-GUARDS through cmd.exe exits 255, `'$o' is not recognized` |
-| A15 | `selftest.ps1 -Parallel` on the candidate | SELFTEST_RESULT |
+| A15 | `selftest.ps1 -Parallel` on the candidate | On d543bdfa: exit 0, `[SELFTEST-PARALLEL] 5 分片退出码全 0`, `selftest: PASS`, failed=none in every shard, wall 1547.5 s; no base comparison needed |
 
 Mutants M1 to M12, one at a time with byte restore: 12 of 12 killed with the named `[DOD-FAIL]` line and exit 1. The unmutated tree prints `[DOD-PAYLOADS-OK] 21`.
 Dry-run note: the drafter's marker files are used. A copy with Chinese markers saved under code page 850 made the three receipt-loss ok runs fail in both forms.
@@ -291,3 +291,4 @@ Evidence files:
 - `compare-validate.txt` 62dbdb660f09f08a27164bc9f91bab2f41be0cf1c9fa752eeb6a70ab0b0dc86e
 - `mutants.txt` 733db6f5fe66a11381c11f83ef7105a42e978643030f45957200c47982f1fc3a
 - `dod-full-pre.txt` 452bbcdb6ddc5ef822e875878cb0f84e24e2108a8987e3fc800ad66a0e6146b0
+- `selftest-full.txt` d67b509830b7c6630fb940210665b4b1660427c9a41066fdc84960cbe200f617
