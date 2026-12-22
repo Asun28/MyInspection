@@ -9,18 +9,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = ROOT / "scripts" / "check-contrast.py"
 DESIGN = (ROOT / "context" / "DESIGN.md").read_text(encoding="utf-8")
+THEME = (ROOT / "android/app/src/main/kotlin/nz/myinspection/app/ui/theme/FieldLedgerTheme.kt").read_text(encoding="utf-8")
 
 
 class ContrastMetadata(unittest.TestCase):
-    def check(self, *edits):
-        text = DESIGN
+    def check(self, *edits, theme=()):
+        text, kotlin = DESIGN, THEME
         for old, new in zip(edits[::2], edits[1::2]):
             self.assertEqual(DESIGN.count(old), 1, old)
             text = text.replace(old, new)
+        for old, new in zip(theme[::2], theme[1::2]):
+            self.assertEqual(THEME.count(old), 1, old)
+            kotlin = kotlin.replace(old, new)
         with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "DESIGN.md"
+            path, compose = Path(temp) / "DESIGN.md", Path(temp) / "FieldLedgerTheme.kt"
             path.write_text(text, encoding="utf-8")
-            return subprocess.run([sys.executable, "-B", str(CHECKER), str(path)], capture_output=True, encoding="utf-8")
+            compose.write_text(kotlin, encoding="utf-8")
+            paths = [str(path)] + [str(compose)] * bool(theme)  # The tracked theme unless the test edits it.
+            return subprocess.run([sys.executable, "-B", str(CHECKER), *paths], capture_output=True, encoding="utf-8")
 
     def rejects(self, line, *edits):
         result = self.check(*edits)
@@ -66,6 +72,25 @@ class ContrastMetadata(unittest.TestCase):
         self.rejects("INVALID_HEX light.on-primary|light.primary light.on-primary #FFF",
                      '  on-primary: "#FFFFFF"', '  on-primary: "#FFF"')
 
+    def on_primary_gives(self, form, *lines):
+        # The light on-primary token takes the form, and the checker reports exactly these lines.
+        result = self.check('  on-primary: "#FFFFFF"', '  on-primary:' + form)
+        self.assertEqual((result.returncode, result.stderr.splitlines()), (1, list(lines)), result)
+        self.assertRegex(result.stdout, rf"^Checked \d+ bindings, {len(lines)} contrast findings\.$")
+
+    def test_blank_line_inside_a_namespace(self):
+        # Issue 680, F2: a blank line neither ends a namespace nor hides the continuation of a scalar.
+        for form in (' FFFFFF\n\n    x', ' "#FFFFFF"\n  \n    x', ' FFFFFF\n \n    x'):
+            self.on_primary_gives(form, "UNRESOLVED_TOKEN light.on-primary|light.primary light.on-primary",
+                                  "UNRESOLVED_TOKEN light.primary|light.on-primary light.on-primary")
+        blank = self.check('  on-primary: "#FFFFFF"\n', '  on-primary: "#FFFFFF"\n\n \n  \n')
+        self.assertEqual((blank.returncode, blank.stderr), (0, ""), blank)
+
+    def test_empty_quoted_scalar_is_invalid_hex(self):
+        # Issue 680, F9 and F10: "" is a supported one-line scalar whose value is empty.
+        self.on_primary_gives(' ""', "INVALID_HEX light.on-primary|light.primary light.on-primary ",
+                              "INVALID_HEX light.primary|light.on-primary light.on-primary ")
+
     def test_ratio_under_the_minimum(self):
         passes = self.check('"usage":"text-icon","minRatio":4.5', '"usage":"text-icon","minRatio":6.68')
         self.assertEqual((passes.returncode, passes.stderr), (0, ""), passes)
@@ -88,3 +113,46 @@ class ContrastMetadata(unittest.TestCase):
         self.rejects("PURE_COLOR_USE light.on-error #FFFFFF", '"light.on-error", ', "")
         self.rejects("PURE_COLOR_USE camera.scrim #000000", '"camera.scrim", ', "")
         self.rejects("PURE_COLOR_USE dark.scrim-white #ffffff", "\ndark-colors:\n", '\ndark-colors:\n  scrim-white: "#ffffff"\n')
+
+    def theme_gives(self, lines, *edits, theme=()):
+        # The edited copies give exit 1 and exactly these finding lines.
+        result = self.check(*edits, theme=theme)
+        self.assertEqual((result.returncode, result.stderr.splitlines()), (1, lines), result)
+        self.assertRegex(result.stdout, rf"^Checked \d+ bindings, {len(lines)} contrast findings\.$")
+
+    def test_compose_theme_holds_each_color_token(self):
+        self.theme_gives(["THEME_OFF_PALETTE dark.onPrimary #003731", "THEME_MISMATCH dark.on-primary #003731 != #003730"],
+                         theme=("onPrimary = Color(0xFF003730)", "onPrimary = Color(0xFF003731)"))
+        self.theme_gives(["THEME_MISMATCH light.privacy #241047 != #60458E",
+                          "THEME_MISMATCH light.on-privacy-container #60458E != #241047"],
+                         theme=("Color(0xFF241047), Color(0xFF60458E)", "Color(0xFF60458E), Color(0xFF241047)"))
+        self.rejects("THEME_MISMATCH dark.on-error #690005 != #690006", '  on-error: "#690005"', '  on-error: "#690006"')
+
+    def test_compose_theme_uses_only_token_values(self):
+        self.theme_gives(["THEME_OFF_PALETTE light.ok #123456", "THEME_OFF_PALETTE dark.surfaceVariant #252B29"],
+                         theme=("surfaceVariant = Color(0xFF26312D)", "surfaceVariant = Color(0xFF252B29)",
+                                "Color(0xFF073B35), Color(0xFF0B5D52))", "Color(0xFF073B35), Color(0xFF123456))"))
+
+    def test_token_without_a_readable_compose_value(self):
+        # A token without a scheme slot (a status color is none) and an unread theme line fail closed; on-privacy is the known gap.
+        self.theme_gives(["THEME_UNMAPPED light.warning", "THEME_UNMAPPED light.ok"], '  on-privacy-container: "#241047"\n',
+                         '  on-privacy-container: "#241047"\n  warning: "#8B5C00"\n  ok: "#C9ECE5"\n')
+        # A chained call or accessor, another function, a second declaration or an open block comment leaves the light scheme unread.
+        start, end = "val fieldLedgerLightColorScheme = lightColorScheme(\n", "    onErrorContainer = Color(0xFF410002),\n)\n"
+        copy, other = "    .copy(primary = Color(0xFF123456))\n", "val fieldLedgerLightColorScheme = lightColorScheme(primary = Color(0xFF123456))\n"
+        for edits in ((end, end + copy), (end, end + "\n" + copy), (end, end + "// tint\n" + copy),
+                      (end, end + "get() = field.copy(primary = Color(0xFF123456))\n"), (start, start.replace("light", "tinted")),
+                      (start, "/*\n" + start, end, end + "*/\n" + other),
+                      (start, 'val note = """\n' + start, end, end + '\nval kept = 1"""\n' + other),
+                      (start, "/*\n" + start, end, end + "\nval keptForReference = true */\n")):
+            result = self.check(theme=edits)
+            self.assertEqual((result.returncode, result.stderr.splitlines()[:2]),
+                             (1, ["THEME_UNRESOLVED light fieldLedgerLightColorScheme", "THEME_UNMAPPED light.primary"]), result)
+        self.theme_gives(["THEME_UNRESOLVED light surfaceBright = Color.White.copy(alpha = 0.5f),"],
+                         theme=("surfaceBright = Color.White,", "surfaceBright = Color.White.copy(alpha = 0.5f),"))
+        self.theme_gives(["THEME_UNRESOLVED light primary = Color(0x800B5D52),", "THEME_UNMAPPED light.primary"],
+                         theme=("    primary = Color(0xFF0B5D52),", "    primary = Color(0x800B5D52),"))
+        self.theme_gives(["THEME_UNRESOLVED dark privacy = FieldLedgerStatusColor(Color(0xFF48306D), content = Color(0xFFEADDFF), "
+                          "rail = Color(0xFFD1BCFF)),", "THEME_UNMAPPED dark.privacy", "THEME_UNMAPPED dark.privacy-container",
+                          "THEME_UNMAPPED dark.on-privacy-container"],
+                         theme=("Color(0xFFEADDFF), Color(0xFFD1BCFF)", "content = Color(0xFFEADDFF), rail = Color(0xFFD1BCFF)"))

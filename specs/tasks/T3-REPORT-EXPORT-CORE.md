@@ -26,7 +26,7 @@ acceptance:
   - "A6 [R1] 受众/内容/照片集合切换后旧确认不能授权新导出；保持现有任一受众可显式纳入的合同。"
   - "A7 [R2] 双格式真实重开文件验证内容一致与排除哨兵缺失，不仅比较内存模型。"
   - "A8 导出核心只在 close/reopen、bytes/size/SHA-256/type/semantic fingerprint 与 format-aware receipt 全部核验后创建不可伪造的 typed VerifiedReportArtifact；UI、路径、File、MIME、hash 或 Boolean 均不能构造或替代它。"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q --rerun-tasks --no-build-cache :core:test --tests "nz.myinspection.core.report.exporting.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q --rerun-tasks --no-build-cache :core:test --tests "nz.myinspection.core.report.exporting.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
 dod_exit: 0
 dod_assert: real temporary-file and SQLite fixtures prove parity, atomic publication, byte verification, format identity, idempotent retry, and last-good preservation
 requirements:

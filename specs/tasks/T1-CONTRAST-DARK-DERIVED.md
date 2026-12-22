@@ -1,7 +1,7 @@
 ---
 id: T1-CONTRAST-DARK-DERIVED
 title: The 11 derived Material color roles that repeat a dark token hold its DESIGN.md dark-colors value in both Compose color schemes
-status: todo
+status: merged
 depends_on: [T1-CONTRAST-DARK-PALETTE]
 parallelizable_with: []
 allow_paths:

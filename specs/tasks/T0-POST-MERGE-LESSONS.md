@@ -23,7 +23,7 @@ acceptance:
   - "A3 Direct-merge allowlist (user ruling 2026-09-25): only docs/lessons/LEDGER.md may change, as added lines plus recurrence-value changes on meta lines of the bumped ids; anything else stops with [POST-MERGE-SCOPE] and nothing is pushed. The merge and prune path is the one T0-POST-MERGE-DOCS-PR built (its A3 and A4)"
   - "A4 post-merge.ps1 -SelfCheck gains cases for the lessons allowlist judge, and lessons.ps1's self-check for -Here; each new guard has a single-statement mutation that makes its self-check exit non-zero, recorded in the card"
   - "A5 docs/LESSONS.md documents -Here and the lessons PR; the task-loop skill's R5.5 step points at post-merge.ps1 lessons"
-dod_command: pwsh -NoProfile -File scripts/post-merge.ps1 -SelfCheck; if ($LASTEXITCODE -ne 0) { exit 1 }; pwsh -NoProfile -File scripts/lessons.ps1 check; if ($LASTEXITCODE -ne 0) { exit 1 }; exit 0
+dod_command: pwsh -NoProfile -File scripts/post-merge.ps1 -SelfCheck && pwsh -NoProfile -File scripts/lessons.ps1 check
 dod_exit: 0
 dod_assert: both self-checks pass against the production code, including the new lessons allowlist and -Here cases
 review_gate: codex {verdict:pass}

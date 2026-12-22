@@ -26,7 +26,7 @@ acceptance:
   - "A3 source SHA idempotency prevents duplicate native drafts while allowing a prior abandoned extraction with no committed receipt to restart"
   - "A4 imported items use current template and room-instance identities; only photos with an explicit reviewed privacy classification can reach commit, each retains its source digest, and missing native items remain unrated"
   - "A5 only ordinary completeness and finalize paths can place the record in history; no existing finalized previous_inspection_id or baseline_inspection_id changes"
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q --rerun-tasks --no-build-cache :core:test --tests "nz.myinspection.core.report.importing.commit.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q --rerun-tasks --no-build-cache :core:test --tests "nz.myinspection.core.report.importing.commit.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest
 dod_exit: 0
 dod_assert: real SQLite and temporary-file fixtures prove atomic visibility, crash recovery, idempotency, reviewed privacy classification, normal draft editability, and unchanged finalized links
 review_gate: codex {verdict:pass}

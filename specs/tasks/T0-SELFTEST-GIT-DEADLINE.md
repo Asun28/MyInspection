@@ -1,7 +1,7 @@
 ---
 id: T0-SELFTEST-GIT-DEADLINE
 title: The git cases of T37-CIGATE/DEADLINE get a 90 s shared deadline and a 180 s hang, with startup headroom measured under load
-status: todo
+status: merged
 depends_on: [T0-SELFTEST-API-DEADLINE]
 parallelizable_with: []
 allow_paths:
@@ -31,7 +31,7 @@ acceptance:
   - "A3 [R1] [R2] [R3] [R4] On the candidate commit, T37-CIGATE/DEADLINE prints an OK line with the times of both git cases. It prints it in region 17post, or in the harness run of Mutants when an earlier failure skipped the git cases. A base comparison never excuses a failure of these cases."
   - "A4 [R2] [R3] Each mutant of the section Mutants fails the git cases of T37-CIGATE/DEADLINE with its named message, and the unchanged copy passes. Attempt evidence records each result line."
   - "A5 The full local selftest completed on the candidate commit. Every failure of a check this card does not change meets the base-comparison conditions in Selftest before merge. Attempt evidence records the commits, commands, result lines and diagnostic comparison."
-dod_command: pwsh -NoProfile -Command "if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern 'Start-Sleep -Seconds 180   # outlasts the 90 s shared deadline')) { Write-Host '[DOD-FAIL] the git hang of T37-CIGATE/DEADLINE does not outlast a 90 s deadline'; exit 1 }; if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern 'T37-CIGATE/DEADLINE OK (')) { Write-Host '[DOD-FAIL] the T37-CIGATE/DEADLINE OK line prints no git times'; exit 1 }; exit 0" && pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7 && echo [DOD-PASS]
+dod_command: pwsh -NoProfile -Command "if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern ('Start-Sleep -Seconds 180   ' + [char]35 + ' outlasts the 90 s shared deadline'))) { Write-Host '[DOD-FAIL] the git hang of T37-CIGATE/DEADLINE does not outlast a 90 s deadline'; exit 1 }; if (-not (Select-String -LiteralPath scripts/selftest.ps1 -SimpleMatch -Quiet -Pattern 'T37-CIGATE/DEADLINE OK (')) { Write-Host '[DOD-FAIL] the T37-CIGATE/DEADLINE OK line prints no git times'; exit 1 }; exit 0" && pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7 && echo [DOD-PASS]
 dod_exit: 0
 dod_assert: Gates 1 and 7 print [SELFTEST-ONLY-PASS] gates=1,7, and the command prints [DOD-PASS]. On base it exits 1 at once with [DOD-FAIL] the git hang of T37-CIGATE/DEADLINE does not outlast a 90 s deadline.
 review_gate: codex {verdict:pass}
@@ -149,51 +149,3 @@ After an R3 repair that changes `scripts/selftest.ps1`, run the full selftest ag
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in scratch worktrees: 7a0f1f35 on card 1's prototype b04b0fde, on master 57454115. Windows 11, PowerShell 7.6.
-Records: `_local/orch-2026-12-19/issue-663/`. The records of the 60 s prototype f1d9685f carry the suffix `-v1-60s`.
-- RED: on base and on card 1 the dod_command exits 1 at once with `[DOD-FAIL] the git hang of T37-CIGATE/DEADLINE does not outlast a 90 s deadline`.
-- Loaded base: the failures of Measurements.
-- GREEN: B0 passed with `git-fetch-hang hang 70.6s, all 89.7s; git-revparse-hang hang 68.3s, all 90.1s`.
-- DoD: exit 0 in 204 s, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-- Mutants B1 to B7 each exit 1 with the named message. B0 passes. Each restored `task.ps1` matched its HEAD blob, and no process was left.
-- B1 printed `hangSec=89.1, allSec=118.6`, over the 79 s and 92.5 s bounds. B3, B4 and B7 printed `exit=0, tag=[CI-GATE-PASS]`.
-- B5 printed `hangSec=69.9, allSec=90.1, merge=True`. B6 printed `exit=0, ... completed=True, hangSec=187, allSec=208.1`.
-- B2 run 1 failed in deadline-slow first (`legs=checks|..., ciSec=12.7`). Run 2 printed `completed=False, alive=True, hangSec=63.7, allSec=89.2`.
-- Final candidate 7a0f1f35, `-Only 17post` three times in a row at 97.0%, 94.5% and 99.9% mean CPU. Five base runs recorded 90.8% to 99.5% mean CPU.
-- Runs 1 and 2 printed `git-fetch-hang hang 60.1s, all 89s; git-revparse-hang hang 59s, all 89.8s` and `hang 66.3s, all 87.8s; ... hang 64.7s, all 89.6s`.
-- Runs 1 and 2 then failed T37-CIGATE/WORKFLOW-BINDING, a check this card does not change: `nomerge-green` git fetch timeout, and `check-pending` at 72.17 s.
-- Run 3 failed the deadline-slow case first (`legs=checks|..., ciSec=13.7`), so the git cases did not run.
-- lp-base runs 1 and 2 overlapped the 60 s prototype. lp-base run 3 overlapped both prototype versions. Both lp-base2 runs overlapped the final candidate.
-- Base failed `git-fetch-hang ... started=` in four of the five runs. lp-base run 3 passed region 17post; the other four runs failed.
-- The prototype did not run the full `-Parallel` selftest. A5 runs it.
-
-## PR summary
-
-### What
-The git cases of T37-CIGATE/DEADLINE get a 90 s shared deadline and a 180 s hang, and the check prints their times.
-
-### Why / Intent
-Issue #663: under load the 25 s deadline expired before the hanging git call started, so the check failed with `started=`.
-
-### How / Behaviour
-The deadline and the delay are named. The two bounds keep their form, the hang outlasts the deadline, and the OK line reports the times.
-
-### System impact
-`scripts/selftest.ps1` only. `task.ps1` and every other check stay as they are.
-
-### Security
-Test fixture only. It writes in temporary directories and stops only the PID its own mock recorded.
-
-### Tests and review
-Gates 1 and 7 in the DoD, region 17post under load, seven `task.ps1` mutants and one unchanged control, and the full local selftest before merge. R3 reviews the diff.
-
-### Risk
-Low. Each git case waits about 65 s longer, so the check takes about 130 s more.
-
-### Ownership
-Card T0-SELFTEST-GIT-DEADLINE, issue #663, card 2 of 3.
-
-### Docs
-None.

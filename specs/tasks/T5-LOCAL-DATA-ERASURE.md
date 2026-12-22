@@ -18,7 +18,7 @@ forbid:
 non_goals:
   - 租约结束后联系方式清理（已由 merged T5-RETENTION 交付）；物业级照片归档（T5-LOCAL-MEDIA-RETENTION）
   - 账号、云端注销、外部备份删除、远程擦除、恢复忘记的备份口令
-dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.privacy.erasure.*"; if ($LASTEXITCODE -ne 0) { exit 1 }; cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.privacy.erasure.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:testDebugUnitTest :app:assembleDebug
 dod_exit: 0
 dod_assert: 清除计划完整枚举主/诊断 DB、照片、音频、PDF、草稿/设置、Keystore aliases/secret envelopes、cache/temp、restore journal/staging 与 persisted URI grants；UI 先显示类别/不可逆性/外部 `.mibk` 保留边界并提供 Back up current data，只有输入精确 `ERASE` 才写入 opaque marker 并执行且此后不可取消；诊断 DB/WAL/SHM 最后关闭删除，开始后绝不重开；任一类别未确认清除不得显示成功，post-diagnostics 失败由 marker 使下次启动在 DB 初始化前续跑；成功不写 success event、不留 DB/marker，进程重启进入 first-run 且任何旧 ID/route/secret/media/diagnostic 均不可重开；单元/边界 kill 变异与真机全量 fixture 清除记录全绿
 review_gate: codex {verdict:pass}

@@ -7,7 +7,7 @@ allow_paths:
   - scripts/prereview-facts.ps1
   - scripts/fixtures/prereview/factpack/
   - specs/tasks/T0-PREREVIEW-FACTPACK.md
-dod_command: $t = (& pwsh -NoProfile -File scripts/prereview-facts.ps1 -SelfCheck *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[PREREVIEW-FACTS-SELFCHECK-PASS]')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-FACTPACK.ps1
 dod_exit: 0
 dod_assert: -SelfCheck exits 0 and prints [PREREVIEW-FACTS-SELFCHECK-PASS] from the main checkout against a temp worktree: the pack is created under the temp root (never inside the worktree) and is absent from the next snapshot; the tree export equals git ls-tree -r content with core.autocrlf=false; a planted .env and .secrets/ appear nowhere in the pack; the exported base ref and OID equal the FACTS-LIB resolution with and without -Local; facts.json validates; no merge-base yields [PRE-NO-MERGE-BASE]; PRE_LIVE is empty after the non-SelfCheck build path.
 review_gate: codex {verdict:pass}

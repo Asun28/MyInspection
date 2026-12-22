@@ -10,7 +10,7 @@ allow_paths:
   - docs/QUALITY-RUBRIC.md
   - scripts/fixtures/prereview/runner/
   - specs/tasks/T0-PREREVIEW-RUNNER.md
-dod_command: $t = (& pwsh -NoProfile -File scripts/selftest.ps1 -Shard seeded-git -Fixture review-runner *>&1 | Out-String); if ($LASTEXITCODE -ne 0 -or -not $t.Contains('[SELFTEST-FIXTURE] review-runner PASS')) { exit 1 }
+dod_command: pwsh -NoProfile -File scripts/dod/T0-PREREVIEW-RUNNER.ps1
 dod_exit: 0
 dod_assert: The seeded-git shard runs 17gg and 17a..17y (incl. 17g, 17j, 17r, 17t(doc)) unchanged and green, then the review-runner fixture placed after 17y and before the seeded:17-git-main record early-exits with [SELFTEST-FIXTURE] review-runner PASS after proving inherit mode (a planted non-REVIEW_ sentinel reaches the reviewer shim), cleared mode (Start-BoundedWorker -Environment hides it), timeout exit 124 with tree kill, the 64 KiB no-deadlock case, absolute-path resolution, and that gate 6, 17z and 17ff literals plus every [R3-...] emission are still in review.ps1.
 review_gate: codex {verdict:pass}

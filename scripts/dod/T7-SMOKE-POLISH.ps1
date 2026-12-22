@@ -1,0 +1,2 @@
+﻿# DoD of specs/tasks/T7-SMOKE-POLISH.md (issue 679). Line 2 is the scaffold DoD prefix, then the card's former dod_command, unchanged, inside the Windows guard of selftest gate 7p.
+$ErrorActionPreference='Stop'; $PSNativeCommandUseErrorActionPreference=$true; if ($IsWindows) { cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:check; if ($LASTEXITCODE -ne 0) { exit 1 }; if (-not (Test-Path docs/SMOKE-CHECKLIST.md)) { exit 1 }; pwsh -NoProfile -File scripts\verify.ps1 } else { throw 'This DoD runs cmd, so it needs Windows.' }

@@ -1,7 +1,7 @@
 ---
 id: T1-CARD-DEBT-RATCHET
 title: A card debt ratchet blocks a candidate that adds task-card findings that its trusted base does not have
-status: todo
+status: merged
 depends_on: [T1-CARD-VALIDATOR-CENSUS]
 parallelizable_with: []
 allow_paths:
@@ -167,41 +167,3 @@ After an R3 repair that changes `scripts/card-ratchet.ps1`, run the full selftes
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[RATCHET-SELF-CHECK-PASS] 29 cases`, `[RATCHET-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in a scratch worktree on origin/master bfe3d25b with card 1's prototype applied, Windows 11, PowerShell 7.6, AIDLC 0.2.0 at 0c2e12a0.
-- RED, self-check part with one stub ratchet function: exit 1, `[RATCHET-SELF-CHECK-FAIL] 29 of 29 cases failed`.
-- GREEN: exit 0, `[RATCHET-SELF-CHECK-PASS] 29 cases`. PSScriptAnalyzer reports no error or warning for the file.
-- A draft of this card quoted a template token. The real run printed `[RATCHET-CHANGED] T1-CARD-DEBT-RATCHET: [CARD-TOKEN-LITERAL]` and exited 1.
-- Real run, card committed at 27a52c7b against origin/master (base bfe3d25b): 165 `[RATCHET-HISTORICAL]` lines and `[RATCHET-PASS] changed=1`.
-- DoD through cmd.exe: exit 0, with `[RATCHET-SELF-CHECK-PASS] 29 cases`, `[RATCHET-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-- Mutants M1 to M26 are killed by their named cases. The unchanged text (M0) passes 29 cases, and the worktree file kept its SHA-256.
-
-## PR summary
-
-### What
-A new script, `scripts/card-ratchet.ps1`, blocks a candidate that adds task-card findings that its trusted base does not have.
-
-### Why / Intent
-Issue #603: aidlc blocks 70 card ids that CI does not see. New debt must fail, while historical findings stay visible and do not block.
-
-### How / Behaviour
-Both sides run through one aidlc entry and one configuration. Lines compare as multisets, and archived, merged or superseded changed cards are read raw.
-
-### System impact
-One new script. No CI step, card or validator changes.
-
-### Security
-The ratchet reads git objects and runs aidlc and node. It writes only a temporary folder, and its self-check writes a temporary fixture.
-
-### Tests and review
-29 self-check cases with the real aidlc, gates 1 and 7, and the full local selftest before merge. R3 reviews the diff.
-
-### Risk
-Low. The script is new and nothing calls it yet.
-
-### Ownership
-Card T1-CARD-DEBT-RATCHET, issue #603, card 2 of 3.
-
-### Docs
-The script's help. T1-CARD-VALIDATION-CI adds the command to specs/README.md.

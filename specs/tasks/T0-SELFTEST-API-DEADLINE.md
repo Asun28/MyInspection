@@ -1,7 +1,7 @@
 ---
 id: T0-SELFTEST-API-DEADLINE
 title: TD134-CIAPIFAIL times the check-runs call to the end of ship and gives the hang case a 30 s deadline, with startup headroom measured under load
-status: todo
+status: merged
 depends_on: [T0-SELFTEST-WORKFLOW-DEADLINE]
 parallelizable_with: []
 allow_paths:
@@ -142,50 +142,3 @@ After an R3 repair that changes `scripts/selftest.ps1`, run the full selftest ag
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in scratch worktrees on master 57454115 (b04b0fde), Windows 11, PowerShell 7.6. Records: `_local/orch-2026-12-19/issue-663/`.
-- RED: on base the dod_command exits 1 in 0.7 s with `[DOD-FAIL] TD134-CIAPIFAIL has no bound from the check-runs call to the end of ship`.
-- Loaded base, harness run at 90% mean CPU: `TD134-CIAPIFAIL/hang: bounded failure took 60.88s (> 60s)`.
-- Base, `-Only 17post` five times at 90.8% to 99.5% mean CPU: lp-base run 3 passed TD134-CIAPIFAIL. The other four failed T37-CIGATE/DEADLINE before it.
-- GREEN: the harness passed in 149 s at 97% mean CPU. The rerun A0 printed `malformed 0.2s of 27.4s, hang 25.4s of 51.1s`.
-- DoD: exit 0 in 386 s, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
-- Mutants A1 to A7 each exit 1 with the named message. A0 passes. Each restored `task.ps1` matched its HEAD blob, and no process was left.
-- A4 printed `(completed=False, alive=True, elapsed=28.53s)`. A1 failed at the 300 s watchdog.
-- A6 printed `took 57.39s ... (> 39s, entered=True, ship=88.68s)`. A7 printed `took 40.37s ... (> 30s, entered=True, ship=74.39s)`.
-- Loaded `-Only 17post` with the 60 s card 2 prototype f1d9685f on top, 92.8% mean CPU: 17post gate PASS in 2667 s, command elapsed 2673.1 s, `malformed 0.3s of 16.6s, hang 28.5s of 44.3s`.
-- Final candidate 7a0f1f35, `-Only 17post` three times in a row at 97.0%, 94.5% and 99.9% mean CPU: all three exit 1 in checks this card does not change.
-- Run 1 failed T37-CIGATE/WORKFLOW-BINDING `nomerge-green` with `[CI-GATE-TIMEOUT] git fetch origin/master` under the default 30 s deadline.
-- Run 2 failed T37-CIGATE/WORKFLOW-BINDING `check-pending` with `sec=72.17` over its 55 s bound. Run 3 failed the deadline-slow case of T37-CIGATE/DEADLINE.
-- So TD134-CIAPIFAIL did not run in those three runs. lp-base runs 1 and 2 overlapped the 60 s prototype. lp-base run 3 overlapped both prototype versions. Both lp-base2 runs overlapped the final candidate.
-- The harness ran TD134-CIAPIFAIL on 7a0f1f35 at 100% CPU: PASS, `malformed 0.6s of 80.3s, hang 26.2s of 86.5s`. The old whole-ship bound of 60 s fails this malformed ship of 80.3 s.
-- The prototype did not run the full `-Parallel` selftest. A5 runs it.
-
-## PR summary
-
-### What
-TD134-CIAPIFAIL times the check-runs call to the end of ship, and its hang case gets a 30 s deadline.
-
-### Why / Intent
-Issue #663: under load the 3 s deadline expired before the check-runs mock ran, and the 60 s bound timed ship startup.
-
-### How / Behaviour
-The mock records its entry time and PID. The check bounds entry to end, requires a dead hang process, and waits 300 s at most.
-
-### System impact
-`scripts/selftest.ps1` only. `task.ps1` and every other check stay as they are.
-
-### Security
-Test fixture only. It writes in temporary directories and stops only the PID its own mock recorded.
-
-### Tests and review
-Gates 1 and 7 in the DoD, region 17post under load, seven `task.ps1` mutants and one unchanged control, and the full local selftest before merge. R3 reviews the diff.
-
-### Risk
-Low. The hang case takes about 27 s longer, and a failing ship now waits up to 300 s.
-
-### Ownership
-Card T0-SELFTEST-API-DEADLINE, issue #663, card 1 of 3.
-
-### Docs
-None.

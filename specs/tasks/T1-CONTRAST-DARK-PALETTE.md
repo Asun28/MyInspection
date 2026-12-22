@@ -1,7 +1,7 @@
 ---
 id: T1-CONTRAST-DARK-PALETTE
 title: The dark Compose color scheme and dark status colors hold the DESIGN.md dark-colors value of each of the 21 roles that differ today
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
