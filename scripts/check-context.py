@@ -1,4 +1,4 @@
-"""Check tracked paths and direct declarations without running Gradle."""
+"""Check tracked paths, direct declarations and agent skill references without running Gradle."""
 
 import re
 import subprocess
@@ -13,6 +13,9 @@ aidlc.config.json aidlc.ops.example.json bands.yaml init-scaffold.ps1 pyproject.
 ROOT_DIRS = set("""
 .claude .github android backend configs context data docs evals frontend intent plans prompts scripts specs tests
 """.split())
+
+# A "/" before .claude puts the skill in another directory, such as a home directory.
+SKILL_REF = re.compile(r"(?<!/)\.claude/skills/[\w-]+/[\w./-]+\.md")
 
 # Keep quoted text in one token so a literal or comment cannot supply an import.
 TOKEN = re.compile(
@@ -119,7 +122,7 @@ def references_app(path):
     return False
 
 
-def violation(path):
+def violation(path, tracked):
     top, slash, _ = path.partition("/")
     if top not in (ROOT_DIRS if slash else ROOT_FILES):
         return "unexpected root entry"
@@ -133,13 +136,18 @@ def violation(path):
         for keyword, name, dot in zip(parts, parts[1:], parts[2:]):
             if keyword == "import" and name.strip("`") in {"android", "androidx"} and dot == ".":
                 return "Android import in JVM core"
+    if path.startswith(".claude/agents/") and path.endswith(".md"):
+        named = set(SKILL_REF.findall(Path(path).read_text(encoding="utf-8-sig")))
+        if missing := sorted(named - tracked):
+            return f"names a skill the checkout does not track: {', '.join(missing)}"
 
 
 def main():
     paths = subprocess.check_output(["git", "ls-files", "-z"], encoding="utf-8").split("\0")
+    tracked = set(paths)
     errors = 0
     for path in paths[:-1]:
-        if reason := violation(path):
+        if reason := violation(path, tracked):
             print(f"{path}: {reason}", file=sys.stderr)
             errors += 1
     print(f"Checked {len(paths) - 1} tracked paths, {errors} context violations.")
