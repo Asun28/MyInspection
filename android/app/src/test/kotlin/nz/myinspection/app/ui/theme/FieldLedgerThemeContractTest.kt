@@ -175,6 +175,15 @@ class FieldLedgerThemeContractTest {
     }
 
     @Test
+    fun `privacy action text holds the on-privacy token on the privacy rail`() {
+        assertEquals(Color.White, fieldLedgerLightStatusColors.onPrivacy)
+        assertEquals(Color(0xFF35205A), fieldLedgerDarkStatusColors.onPrivacy)
+        listOf(fieldLedgerLightStatusColors, fieldLedgerDarkStatusColors).forEach { colors ->
+            assertTrue(contrastRatio(colors.privacy.rail, colors.onPrivacy) >= 4.5)
+        }
+    }
+
+    @Test
     fun `typography and shapes preserve field readability tokens`() {
         val sans = FontFamily.SansSerif
         with(fieldLedgerTypography) {
