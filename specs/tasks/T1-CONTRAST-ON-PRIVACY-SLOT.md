@@ -187,7 +187,7 @@ The parity paragraph and the build gate pseudocode of `context/DESIGN.md` name `
 | A4 | the `dod_command` on 254516ff | exit 0: `Ran 16 tests` OK, `Ran 38 tests` OK, `0 context violations`, `Checked 75 bindings, 0 contrast findings.`, `15 theme tests passed in 4 classes`, `[DOD-PASS]` |
 | A5 | the parity paragraph and the THEME_UNMAPPED pseudocode line of DESIGN.md | for R3 |
 | A6 | RED commit 76897923 (base 9531625d plus the tests) | DoD exit 1: `Ran 16 tests`, `failures=1`, no THEME_MISMATCH line for light.on-privacy. Theme tests exit 1: `Unresolved reference 'onPrivacy'` |
-| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | pending |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 4c0b72e1 (254516ff, the run records and the merge of origin/master 1852f511), 2026-12-22 23:26 to 23:56 UTC | exit 0, `selftest: PASS`, 5 shards `failed=none`; no gate failed, so no base comparison. Only this card file changed after it |
 | A8 | `## PR summary`, What | holds `Closes #695` |
 - Mutants MO1 to MO7 and MK1 to MK3 ran one at a time on 254516ff. SHA-256 was checked before each and the bytes restored after. Each failed its named test with an assertion.
 - MO7 is added to the table of the card: the slot line is read without the status colors condition. MK3 fails the new theme test on its contrast line.
