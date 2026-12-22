@@ -56,7 +56,7 @@ Cut:
 
 Deferred to revisions of this plan (no card is registered for these now):
 - Wave 2b, after wave 3 has merged: the rewrite of `T2-CAPTURE-UI` as cards of at most 150 changed lines, without `T1-SHARE-SCREEN-PRIVACY` as a dependency (U5). Each UI card depends on the wave 3 card that supplies its core operation. The service operations follow `plans/app-boundary-assembly.md`.
-- Wave 4: durable publication before the photo-row commit, including a force of the destination directory and its ancestors up to a named durable root after `MediaFileStore.publish`. One database connection shared with the cleanup worker. Storage paths through `AppStoragePolicy`. A preview file written at ingest. A forced-kill test matrix and a timing harness.
+- Wave 4: one database connection shared with the cleanup worker. Storage paths through `AppStoragePolicy`. A preview file written at ingest. A forced-kill test matrix and a timing harness.
 - Stage B, photo alignment. Entry gate: the compare panes have merged, and the owner has supplied a fixed set of real old and new photo pairs from two inspections of one property. The revision that registers stage B sets the size of the set and the pass thresholds before the trial runs. The owner rules on the trial report.
 - Stage C, automatic change marking. Entry gate: stage B has merged and its trial has passed, and the owner has labelled the same pairs as changed or unchanged. The revision sets the pass thresholds before the trial runs. A mark is a suggestion that the inspector confirms; no mark enters a report without a tap.
 
@@ -91,7 +91,7 @@ One new package: `android/core/src/main/kotlin/nz/myinspection/core/history/`, w
 - `:core` `capture/Completeness.kt` holds the pure completeness functions. `computeMissingPhotos` has two callers: `InspectionRepository.missingPhotos` and `finalize/CompletenessPort.kt`.
 - `:core` `media/StreamFileStager.kt` writes one producer pass into a temporary file, closes it, reads it back and verifies it. Its callers are `VerifiedAssetWorkflow` (camera and photo import) and `ImportMediaStaging` (report import).
 - `:core` `db/Inspection.sq` holds the inspection table and its queries. Since wave 1 it provides `selectFinalizedByProperty`.
-- `:app` `media/MediaFileStore.kt` publishes a staged file with `Files.move` and forces no directory. Wave 4 covers it.
+- `:app` `media/MediaFileStore.kt` publishes a staged file with `Files.move` and forces no directory. T2-CAP2-PUBLISH-SYNC (issue #704) adds a sync of the photo directory at each publish site, after the move and before the photo row.
 - `context/DESIGN.md` is the page and component contract. On d61fc9bb no existing automated check reads it. Wave 2a adds document-contract DoDs: each page-contract card holds its exact replacement text, and its DoD finds the new rule texts and the removed texts, compares one main section with its registered text by SHA-256, and finds each dated owner-confirmation statement of the requirements file once, in its section, outside an HTML comment, with one answer date.
 - Wave 1 adds no caller in `:app`. Wave 2b connects the report list. The existing staging callers inherit the force. The new photo policy stays unused until wave 3 connects storage, capture completeness and finalize.
 - Wave 3 places each operation beside the code it extends. `capture/` gains the stored policy and the run items. `media/` gains the item target and the retake. `history/` gains compare. `application/` gains the run save and draft discard. A new package `defaults/` holds the typed defaults.
@@ -112,6 +112,8 @@ Each frozen card runs steps 1 to 5 of T2-CAP2-REPORT-LIST with the step-3 script
 A trial in a clone at 47731434 ran step 3 of the three cards in order. Each `claude -p` session wrote every target as its expected blob, and the script restored the baseline.
 A third query-only version review adds `hasActiveReferenceToRelPath` to `Photo.sq` for issue #621 (T2-PHOTO-COMPENSATION-REFERENCES-SQL), by the same steps. T2-PHOTO-COMPENSATION-REFERENCES then reads it in the recorder compensation.
 The owner delegated the exception choice to Codex's advice in the session of 2026-12-20, and Codex advised granting it query-only (advise-owner-4-1).
+A fourth query-only version review adds `selectActiveByTemplateVersionAndStableId` to `CheckItemDef.sq` for issue #705 (T2-CAP2-ITEM-DEF-LOOKUP), by the same steps. The same card reads it in `setItemStatus`, `PhotoRunSave` and `ComparePanes`.
+The owner recommended option A of the issue on 2026-12-22. The owner's ruling is recorded in the card before registration.
 
 Draft discard state: an active DRAFT has `deleted_at` NULL. Discard sets `deleted_at` and opens a 5 s Undo window in memory. Restore inside the window clears `deleted_at`. The window ends after 5 s, at a later discard, when a new draft of its property is saved, or when the process ends. One window is open at a time: the `undo-snackbar` component commits the first action at the second. `DraftDiscard.create` refuses a second draft of a property. After the window ends, the cleanup soft-deletes the photos of the draft, and `OrphanedAssetCleanup` removes their files.
 
@@ -281,7 +283,9 @@ Open items that the cards record and leave to a later card:
 - The page contracts differ from prototype v3 in named points: no Reports tab, seven default settings where the prototype shows twelve, an Undo window of 5 s where it shows 6 s, and the status buttons `OK` and `Needs attention`. A filled photo tile opens the preview where the prototype retakes. The shutter rates an item only in a photo run. Compare is offered for an Ingoing inspection when core lists an earlier inspection. Each card asks the owner about its own points.
 - The five page-contract cards change `context/DESIGN.md` one after the other. A card of another plan that changes the same lines merges first or waits; `T4-DESIGN-PAIR-USAGE-DUTIES` is the one open card that lists the file.
 - The force adds one synchronous device write for each staged photo. It runs on the caller's thread. Wave 2b must place ingest off the main thread, and wave 4 measures the shutter-to-next time against the 1 s target.
-- A force of the file content does not make the later rename durable. Until wave 4 makes publication durable, a power cut can leave a photo row whose file is absent.
+- A force of the file content does not make the later rename durable. Until T2-CAP2-PUBLISH-SYNC (issue #704) merges, no directory sync follows publication before the photo row commits.
+- That card orders each photo row after the directory sync returns. What the sync guarantees after a power cut depends on the device storage (owner comment on #704).
+- T2-CAP2-PUBLISH-SYNC adds one directory sync for each new photo on the ingest thread. T2-CAP2-PUBLISH-SYNC-TIMING, registered with the wave 2b card that connects the photo-run shutter to `CameraPhotoIngestPipeline.ingest`, has the owner measure the shutter-to-next time with and without that sync on the owner's test phone.
 - Stage C may fail its gate. The published accuracy on unseen rooms is low. The plan then ends at stage B, on the owner's ruling.
 - A cold Gradle run in a new checkout took 540 s and 623 s on a loaded machine, and the loop stops a DoD at 540 s. A lane compiles the worktree once before it records a RED run.
 
