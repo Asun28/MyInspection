@@ -134,3 +134,59 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   It runs the checks script, then writes a parse, lint and AST harness to a new directory under the system temporary directory, and deletes it. It needs PSScriptAnalyzer, which this host has (1.25.0).
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+Base 23430162. RED commit 1d226079, run commit C 1d2adf77, Sync commit 23a6cc43.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | DoD: 28 case lines in order, each PASS, last line `[UI-CHECKS-PASS] 28 cases` | exit 0, `[DOD-PASS]` |
+| A2 | DoD harness: `HELPER 1, CALLS Find 1, CALLS FindAll 1, CONCAT XPathLiteral` | pass |
+| A3 | DoD: three dumps and AST load line present; `PARSE 0, PARSE 0, LINT 0, MOCKS Dump,Dev,NoSleep` | pass |
+| A4 | DoD: Drive holds both sentences; Sync commit 1d2adf77 is an ancestor; no covered file changed after it | pass |
+| A5 | Skeleton run on C, below | exit 0, all rows Met, `job: 0 left` |
+| A6 | Device run facts, below; `git ls-files` lists no png, mp4 or apk | pass |
+| A7 | Full local selftest on the candidate, below | `selftest: PASS` on 53eb46a4 |
+| A8 | DoD with only the new checks script on base 23430162 | exit 1, line below |
+
+A8 RED: `[DOD-FAIL] line 22 is QUOTE has single quote | has:Owner's | exit 1 | FAIL, expected exit 0: ui-verify-android.ps1: Exception calling "SelectSingleNode" with "1" argument(s): "'//node[starts-with(@text,'Owner's')]' has an invalid token."`, exit 1.
+
+Device run (A5, A6): serial emulator-5580, headless Pixel_6, API 35, ro.kernel.qemu 1. Capture directory `D:\k\ui-verify\T0-UI-VERIFY-XPATH-LITERAL\skeleton`. APK sha256 0f2a5e1b9b665814fa846b16629f36696ef24983fa7d405b71b58a83e9798e25, installed bytes equal.
+- adb server before: nothing listened on 5037, 5580 or 5581 at 23:01:05Z, and no adb, emulator or qemu process ran. After: the same at 23:04:06Z.
+- The driver exited 0 after 179 s. Rows base, visible, step-1, negative, step-2, step-3 and video Met; video 64.4 s, to the step-3 tap at 54.1 s. One System UI dialog was answered with Wait.
+- The driver ended adb 15760, emulator 13604, conhost 25672 and 42588, qemu-system-x86_64-headless 35196, crashpad_handler 44096 and netsimd 14424; last line `job: 0 left`.
+- Screenshots: base and visible (same file) show the title, the Address field and Start inspection clear of both bars. step-1 and negative (same file) show the address, the Started button, Item, the three conditions and Export PDF disabled. step-2 shows Sample wall with Export PDF disabled. step-3 shows the first condition chosen and Export PDF enabled.
+- An earlier run on C exited 1 at settle because the lane had not created the `-Out` directory. It ended all seven of its processes and left `job: 0 left`.
+
+Guard sweep: 18 hygiene mutants, one at a time, restored by SHA-256. The unchanged files passed the DoD first. All 18 parsed and made the DoD exit 1 with their own `[DOD-FAIL]` line.
+
+Selftest run (A7): `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 040bf82e, 23:12Z to 23:38Z. Result lines:
+- `[SELFTEST-ONLY-PASS]` for gates 1 to 14, 16, 15, 17pre and 17t,17ac. `[GATE-RESULT] 17post FAIL 1016.5s`, then `selftest: FAIL`, exit 1.
+- The 17post failure is the timing check `T37-CIGATE/DEADLINE` of the CI gate of scripts/task.ps1: the root wait missed deadline plus one grace (5.02 s).
+- `-Only 17post` in scratch checkouts, beside another lane's full selftest: candidate 040bf82e exit 1, base 23430162 exit 1. Both fail `T37-CIGATE/DEADLINE` on leg git-fetch-hang (hangSec=999).
+- The failing check runs scripts/task.ps1, which this card does not change. The card stopped here for an owner decision.
+- T0-SELFTEST-GIT-DEADLINE (PR 702) then repaired that check. The branch merged origin/master 5ec6c51d as 53eb46a4; the DoD passed again.
+
+Selftest rerun (A7): the same command on 53eb46a4, under D:\k\selftest.lock, 11:34Z to 11:54Z. Result lines:
+- `[SELFTEST-ONLY-PASS]` for gates 1 to 14, 16, 15, 17pre, 17post and 17t,17ac. Then `selftest: PASS`, exit 0.
+- `T37-CIGATE/DEADLINE OK (git-fetch-hang hang 73.3s, all 89.7s; git-revparse-hang hang 72.7s, all 89.7s, deadline 90s)`.
+
+## PR summary
+### What
+Find and FindAll of the Android verify driver write their text through one function, XPathLiteral. A check or tap text may now hold quotes.
+### Why / Intent
+GitHub issue 678. Find put its text into the XPath query raw, so a text such as `Owner's` made the step fail with an XPath error.
+### How / Behaviour
+XPathLiteral is the literal rule of the old FindAll, moved: single quotes, else double quotes, else concat. Find keeps prefix matching and the first match.
+### System impact
+Only the verify driver, its checks script and the verify-main-screen skill change. The app does not change.
+### Security
+No secret, network call or permission changes. Not applicable.
+### Tests and review
+The checks script gains six quote cases and a Tap case with the device calls mocked: 28 cases. A skeleton run on the emulator passed, and R3 reviews the candidate.
+### Risk
+Low. The skeleton run shows that texts without quotes still match as before.
+### Ownership
+The verify skills of this repository own the driver.
+### Docs
+verify-main-screen states the literal rule and the new checks. Its Sync commit moves to the run commit.
