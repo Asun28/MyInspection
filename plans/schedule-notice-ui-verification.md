@@ -40,6 +40,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 
 ## Risks
 - The release APK must hold no class of the package nz.myinspection.app.verification, so every fixture stays in that package under src/debug.
+- T5-CLEAR-CONTACT-FIXTURE (issue 708) also adds a scenario to UiVerificationActivity.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers that file.
 - Each check boots emulator-5580 and refuses a running adb server, so one check runs at a time.
 
 ## Proof

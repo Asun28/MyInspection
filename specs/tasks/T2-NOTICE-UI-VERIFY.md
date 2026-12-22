@@ -51,7 +51,7 @@ budget: 150
 tdd: true
 hygiene: R4 mutants in the card worktree, one at a time. Restore each file by SHA-256 before the next mutant. The unchanged files must pass. Each mutant must make the DoD exit 1 with its [DOD-FAIL] line. The mutants - drop a row, an above check, the once check of Notice two reasons or its no suggestion check; change the entered time; drop a hidden-field check of Notice valid or Notice recorded; drop the delivery line check of Notice recorded, the swipe of flow 1 or its recorded-copy row; drop the swipe of flow 2, its no check or its seen check; drop the Negative or the Mark of either flow; add a lint finding to a flow; drop -Ready or a flow command from Drive; drop the 120 s limit; drop NoticeVerification.kt, NoticeScrollVerification.kt or NoticeReasonText.kt from Coverage; keep a placeholder Sync commit; change a covered file after the Sync commit; drop verify-notice from the skill row; change the skill name.
 sweep: "git grep on the drafting base for verify-notice, ui-verify-notice and T2-NOTICE-UI-VERIFY: the plan names card 6 and scripts/ui-verify-notice*.ps1. Cards 2, 4, 5 and T0-UI-VERIFY-ORDER-COUNT name card 6, and so does the drafted T2-NOTICE-SCROLL-FIXTURE. aidlc cards impact: T4-SCHEDULE-UI-VERIFY, a prerequisite, and the retired T0-RECEIPT-LOSS-FAIL-CLOSED and T0-RECEIPT-LOSS-FOUNDATION list docs/DELIVERY-CHAINS.md. T2-CAPTURE-UI (todo) lists feature/ and res/, which hold covered files; see Later cards."
-doc_sync: None after merge. The aidlc loop does not run post-merge.ps1 r5 or update docs/TASK-BOARD.md.
+doc_sync: At CLOSE, the closing commit on master sets the Sync commit of verify-notice to the squash merge commit. First run git diff --quiet from the old Sync commit to the merge commit over the covered paths of the DoD. IF it does not exit 0, THEN leave the Sync commit and report it. The aidlc loop does not run post-merge.ps1 r5 or update docs/TASK-BOARD.md.
 ---
 
 # T2-NOTICE-UI-VERIFY
@@ -125,7 +125,7 @@ Flow 2 ends on Notice scroll after the tap. Its `negative` asserts Review inspec
 1. Before each run, check with `Get-NetTCPConnection` that nothing listens on 5037, 5580 or 5581. Do not run `adb devices`: it starts a server. If an adb server runs, stop and ask its owner.
 2. Build once from the card worktree with the Launch build command. Both runs install this APK.
 3. Commit the skill, the flows and the index row as the run commit C. Run both Drive commands from C, each with a new `$out`.
-4. In a later commit, set the Sync commit to C, with C in the commit subject. No covered file changes after C.
+4. In a later commit, set the Sync commit to C, with C in the commit subject. No covered file changes after C. C is on the branch only. At CLOSE, follow doc_sync.
 5. Look at each screenshot. scroll-before.png shows the reasons and no correction button; scroll-after.png shows the button.
 6. IF the dump of scroll-before holds Review inspection time, THEN A4 fails. The lane stops and asks the owner; it never replaces `no` with `off`.
 7. After `aidlc card attempt` records the success, keep the captures with `aidlc evidence retain`, as ui-verify says.

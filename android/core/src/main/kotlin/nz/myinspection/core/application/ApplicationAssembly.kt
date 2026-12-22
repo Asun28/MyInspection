@@ -34,6 +34,9 @@ class ApplicationAssembly private constructor(
 ) {
     private var retired = false
 
+    /** The one DraftDiscard of the process; a second instance would hold a second lock and Undo window. The window runs on the monotonic nanoTime. */
+    internal val draftDiscard = DraftDiscard(database, clock, ClockMs { System.nanoTime() / 1_000_000 })
+
     /** Runs [block] unless the assembly is retired; a retired assembly returns [GatedWrite.Closed]. */
     internal fun <T> gatedWrite(block: () -> T): GatedWrite<T> =
         if (synchronized(this) { retired }) GatedWrite.Closed else GatedWrite.Done(block())

@@ -21,6 +21,14 @@ class PhotoOrphanCleanupWiringTest {
         assertLeaseIsWired(camera, "camera")
         assertLeaseIsWired(imported, "import")
         assertTrue(
+            Files.readString(media.resolve("ImportPhotoPublishing.kt")).contains("publish(staged, mediaRoot, relPath, PhotoDirectoryDurability::sync)"),
+            "issue 704: the report import publisher must sync the photo directory by default",
+        )
+        assertTrue(
+            lease.contains("private var disposition = PendingPhotoLeaseDisposition.RETAIN") && lease.contains("if (!closeAction(disposition))"),
+            "issue 704: a lease closed without finish passes RETAIN, so cleanup can delete the unrecorded JPEG",
+        )
+        assertTrue(
             lease.contains("is PhotoIngestOutcome.Recorded -> PendingPhotoLeaseDisposition.RECORDED"),
             "only a recorded association may clear its sidecar",
         )
@@ -165,6 +173,7 @@ class PhotoOrphanCleanupWiringTest {
             "publicationLease =",
             "PhotoIngestPendingLease.acquire",
             "publish =",
+            "syncPublishedParent = PhotoDirectoryDurability::sync,",
             "record =",
         )
         assertTrue(source.contains("PhotoIngestPlan.WriteNewAsset"), "$pipeline must skip sidecars for reused assets")

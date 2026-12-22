@@ -82,8 +82,8 @@ No page opens these screens yet (#656), so no user is affected today.
 ## Order
 - T2-NOTICE-SCROLL-FIXTURE (todo) pins the whole host index in `NoticeScrollVerificationTest`. This card adds two names to that list, so it runs after that card.
 - T2-NOTICE-UI-VERIFY (todo) covers `NoticeScreens.kt` and `NoticeVerification.kt` with a Sync commit. The three cards of issue #707 merge before it. IF it merged first, THEN the lane stops before ship and asks the owner.
-- The drafted card T5-CLEAR-CONTACT-FIXTURE of issue #708 adds `Retention clear` to the same list, before `Notice scroll`. Either order merges, and the later card keeps the entries of the earlier one.
-- The A1 of that draft names the full index without the two scenarios of this card. The orchestrator corrects it before that card is registered.
+- T5-CLEAR-CONTACT-FIXTURE (todo, issue #708) adds `Retention clear` to the same list, before `Notice scroll`. Either order merges, and the later card keeps the entries of the earlier one.
+- The A1 of that card pins only the place of `Retention clear`, so it holds in either order.
 - T2-CAPTURE-UI (todo) lists the whole `feature/` directory. The two cards do not run in parallel.
 
 ## Size estimate

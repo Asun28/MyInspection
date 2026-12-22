@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-DEFAULTS
 title: CaptureDefaultsStore keeps the seven settings of the Defaults registry in the preferences of the app, so a new process reads them back equal
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-SVC-DRAFT-START, T2-CAP2-SVC-DRAFT-DISCARD, T2-CAP2-SVC-HISTORY, T2-CAP2-SVC-HISTORY-PORT, T2-CAP2-SVC-RETAKE, T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-PHOTO-CLEANUP, T2-CAP2-SVC-CLEANUP-READY, T2-CAP2-SVC-CLEANUP-DB, T2-CAP2-SVC-DRAFT-CLEANUP]
 allow_paths:

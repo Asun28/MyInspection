@@ -2,7 +2,7 @@
 id: T4-SCHEDULE-UI-VERIFY
 title: The verify-schedule skill drives the Schedule scenarios of the debug host on the emulator in two short flows
 status: todo
-depends_on: [T0-UI-VERIFY-ORDER-COUNT, T4-SCHEDULE-VERIFY-FIXTURES, T0-UI-VERIFY-XPATH-LITERAL]
+depends_on: [T0-UI-VERIFY-ORDER-COUNT, T4-SCHEDULE-VERIFY-FIXTURES, T0-UI-VERIFY-XPATH-LITERAL, T5-CLEAR-CONTACT-FIXTURE]
 parallelizable_with: []
 allow_paths:
   - .claude/skills/verify-schedule/SKILL.md
@@ -48,7 +48,7 @@ budget: 150
 tdd: true
 hygiene: R4 mutants in the card worktree, one at a time. Restore each file by SHA-256 before the next mutant. The unchanged files must pass. Each mutant must make the DoD exit 1 with its [DOD-FAIL] line. The mutants - drop a row, drop an above check or change a route report in either flow; drop the Negative or the Mark of either flow; add a lint finding to a flow; drop -Ready or a flow command from Drive; drop the 120 s limit; drop ScheduleVerification.kt from Coverage; keep a placeholder Sync commit; change a covered file after the Sync commit; drop verify-schedule from the skill row; change the skill name.
 sweep: "git grep on the drafting base for verify-schedule, ui-verify-schedule and verify-main-screen: the plan and the fixture cards name card 5; docs/DELIVERY-CHAINS.md holds the skill row that gate 9j reads. aidlc cards impact: only T0-RECEIPT-LOSS-FAIL-CLOSED and T0-RECEIPT-LOSS-FOUNDATION list docs/DELIVERY-CHAINS.md, and both are retired. T4-SCHEDULE-UI-SYMBOL-CHROME (todo) changes covered files; see Later cards."
-doc_sync: None after merge. The aidlc loop does not run post-merge.ps1 r5 or update docs/TASK-BOARD.md.
+doc_sync: At CLOSE, the closing commit on master sets the Sync commit of verify-schedule to the squash merge commit. First run git diff --quiet from the old Sync commit to the merge commit over the covered paths of the DoD. IF it does not exit 0, THEN leave the Sync commit and report it. The aidlc loop does not run post-merge.ps1 r5 or update docs/TASK-BOARD.md.
 ---
 
 # T4-SCHEDULE-UI-VERIFY
@@ -108,7 +108,7 @@ Flow 2 ends on Schedule retry with no failure banner after the third registratio
 1. Before each run, check with `Get-NetTCPConnection` that nothing listens on 5037, 5580 or 5581. Do not run `adb devices`: it starts a server. If an adb server runs, stop and ask its owner.
 2. Build once from the card worktree with the Launch build command. Both runs install this APK.
 3. Commit the skill, the flows and the index row as the run commit C. Run both Drive commands from C, each with a new `$out`.
-4. In a later commit, set the Sync commit to C, with C in the commit subject. No covered file changes after C.
+4. In a later commit, set the Sync commit to C, with C in the commit subject. No covered file changes after C. C is on the branch only. At CLOSE, follow doc_sync.
 5. Look at each screenshot. After `aidlc card attempt` records the success, keep the captures with `aidlc evidence retain`, as ui-verify says.
 6. IF a video row is Unverified or a video lasts more than 120 s, THEN the lane stops and asks the owner. A further split changes allow_paths.
 The Schedule screen has no before run: the app had no way to open it.

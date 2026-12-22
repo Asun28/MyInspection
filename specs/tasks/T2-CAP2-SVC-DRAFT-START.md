@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-DRAFT-START
 title: Drafts.start saves a draft with the given photo policy through the one DraftDiscard of the assembly, refuses a second draft of a property, and writes nothing once the assembly is retired
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-SVC-DEFAULTS]
 allow_paths:

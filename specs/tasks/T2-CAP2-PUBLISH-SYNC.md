@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PUBLISH-SYNC
 title: Photo ingest syncs the photo directory after each publish and before the photo row, at all three publish sites
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:

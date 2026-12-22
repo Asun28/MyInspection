@@ -3,8 +3,9 @@
 .SYNOPSIS
   Read-only report of the work other sessions hold (T0-LIVE-WORK-GUARD, L218): worktrees with uncommitted or unmerged
   changes, branches named after a card, and handoff files. Its own git commands write, fetch and push nothing. Each
-  one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. Git can
-  still run a filter driver that only a submodule's own configuration defines. Each git call sets GIT_NO_LAZY_FETCH=1,
+  one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. For git
+  status, the filter drivers of each populated submodule, nested ones included, are off too. A change in a submodule
+  still counts as uncommitted. Each git call sets GIT_NO_LAZY_FETCH=1,
   so git fetches no object that a partial clone lacks, and a call that needs one fails. A file whose time changed, and
   that only its clean filter turns into the committed content, counts as uncommitted. Its git log call passes
   --no-show-signature, so log.showSignature runs no gpg.program.
@@ -136,9 +137,11 @@ function Get-LiveWorkTrees([string]$Dir) {
 
 function Get-LiveWorkMissingReason($Tree) { return "registered worktree $($Tree.Path) has no directory, so what it holds is unknown; git worktree prune drops the entry once it is gone for good" }
 
-# Uncommitted paths of one worktree, untracked files included.
+# Uncommitted paths of one worktree, untracked files included. git status starts a child git status in each populated
+# submodule, which inherits its options, so git status also gets the filter-driver options of each submodule repository.
 function Get-LiveWorkUncommitted([string]$Path) {
-  return @(Invoke-LiveWorkGit $Path @('status', '--porcelain=v1', '--untracked-files=all') | Where-Object { $_.Length -gt 3 } | ForEach-Object {
+  $sub = @(@(if ($script:LiveWorkNoFilter) { foreach ($s in @(Get-LiveWorkSubmodules $Path)) { Get-LiveWorkNoFilterArgs $s } }) -clike '--config-env=*' | Select-Object -Unique)
+  return @(Invoke-LiveWorkGit $Path ($sub + @('status', '--porcelain=v1', '--untracked-files=all')) | Where-Object { $_.Length -gt 3 } | ForEach-Object {
       $p = $_.Substring(3); if ($p -match ' -> (.+)$') { $p = $Matches[1] }; $p.Trim('"') })
 }
 
@@ -459,6 +462,7 @@ function Invoke-LiveWorkSelfCheck {
     # that is no submodule took the file's place. Its core.fsmonitor is mark.sh.
     $sup = Join-Path $root 'sp'; $m1 = Join-Path $sup 'm1'; $m2 = Join-Path $m1 'm 2'; & $g $root clone -q $origin $m2; New-Item -ItemType Directory (Join-Path $m2 'empty') | Out-Null; & $g $root init -q (Join-Path $m2 'plain')
     foreach ($e in @('160000', 'empty'), @('160000', 'gone'), @('100644', 'plain')) { & $g $m2 update-index --add --cacheinfo "$($e[0]),$(@(& git -C $m2 rev-parse HEAD)[0]),$($e[1])" }
+    New-Item -ItemType Directory -Force (Join-Path $sup 'specs/tasks') | Out-Null; Set-Content (Join-Path $sup 'specs/tasks/T9-SUB.md') (& $card 'T9-SUB' 'm1') -Encoding utf8
     Set-Content (Join-Path $m1 'a.txt') 'a' -Encoding utf8; foreach ($d in $m1, $sup) { & $g $d init -q -b master; & $g $d add -A; & $g $d commit -q -m (Split-Path $d -Leaf) }
     & $g $m2 config core.fsmonitor (Join-Path $root 'mark.sh').Replace('\', '/'); Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
     # A 60 s deadline bounds the call. Inside empty, git ls-files lists that gitlink as ./, so discovery without the
@@ -470,6 +474,17 @@ function Invoke-LiveWorkSelfCheck {
     $ix = Join-Path $m1 '.git/index'; $ib = [IO.File]::ReadAllBytes($ix); [IO.File]::WriteAllText($ix, 'not an index')
     $se = try { @(Get-LiveWorkSubmodules $sup) + 'listed' } catch { $_.Exception.Message } finally { [IO.File]::WriteAllBytes($ix, $ib) }
     Check 'library: a git error in submodule discovery throws, so no partial list is returned' { "$se".StartsWith("[LIVE-WORK-PROBE-FAIL] git ls-files -z --stage exited 128 in $m1") }
+    # 'm 2' gets the programs of $marked in its own configuration. Its staged gitlinks are a change, so sp holds m1.
+    & $g $m2 config extensions.worktreeConfig true; & $marked $m2 $true; $ss = & $run @('-RepoPath', $sup, '-BudgetSec', '60'); $ssRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $so = & $run @('-RepoPath', $sup, '-TaskId', 'T9-SUB'); $soRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $sk = & $evt "git -C '$sup' reset --hard" $main; $skRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    Check 'summary: no filter driver that only a nested submodule configures runs, and the superproject still lists the submodule as uncommitted' { -not $ssRan -and (& $has $ss '[LIVE-WORK] ' 'branch=master uncommitted=1 unmerged=0 ') -eq 1 }
+    Check 'overlap: no filter driver that only a nested submodule configures runs, and the changed submodule still overlaps' { -not $soRan -and $so.Code -eq 3 -and (& $has $so '[LIVE-WORK-OVERLAP] worktree=' 'paths=m1') -eq 1 }
+    Check 'hook: no filter driver that only a nested submodule configures runs (the superproject still asks)' { -not $skRan -and (& $asksAbout $sk 'sp (branch master): 1 uncommitted path(s)') }
+    # In-process: the deadline passes while discovery reads m1, so git status in sp must not run.
+    $sd = & { function Get-LiveWorkNoFilterArgs([string]$Dir) { if ($Dir -ceq $m1) { $script:LiveWorkDeadline = [DateTime]::UtcNow }; '-c'; 'core.fsmonitor=' }
+      $script:LiveWorkNoFilter = $true; try { @(Get-LiveWorkUncommitted $sup) + 'ran' } catch { $_.Exception.Message } finally { $script:LiveWorkNoFilter = $false; $script:LiveWorkDeadline = [DateTime]::MaxValue } }
+    Check 'library: a deadline that passes during submodule discovery fails git status before it runs' { "$sd".StartsWith("[LIVE-WORK-PROBE-FAIL] the time budget ran out before git rev-parse --show-prefix in $m1") }
     # wtS's src/app.txt keeps its size but not its time, so git status reads the attributes file of $slowAttr and waits
     # past the hook's 10 s deadline.
     $wtS = Join-Path $root 'wtS'; & $g $main worktree add -q --detach $wtS origin/master; & $slowAttr $wtS; Set-Content (Join-Path $wtS 'src/app.txt') 'ppa' -Encoding utf8
