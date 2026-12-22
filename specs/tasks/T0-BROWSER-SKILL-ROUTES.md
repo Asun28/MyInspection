@@ -176,6 +176,25 @@ Card run of 2026-12-20 in the card worktree on origin/master 2c7b3571, Python 3.
 - Run 2, 17post: `T37-CIGATE/DEADLINE: git-fetch-hang 未被统一 deadline 收口（exit=1, tag=[CI-GATE-TIMEOUT], started=, completed=False, alive=False, hangSec=999, allSec=22.1, merge=False）`. The 8 later 17post checks did not run.
 - T37-CIGATE/DEADLINE passed in run 1 and in both `-Only 17post` runs. A8 is not met: neither failure reproduces on base, so the card stops for an owner ruling.
 
+Resume of 2026-12-22, by the owner's ruling to run one more full selftest. Base sync: merge 25ac67a1 of origin/master 5ec6c51d (PR #702) into 7982045f, no conflict.
+- One isolated run started at 04:41:35Z and was stopped by the orchestrator at 04:54Z before a result, because more lanes were started. It counts as no result.
+- Lock wait from 08:18:25Z to 09:58:49Z, behind other lanes' runs on D:/k/selftest.lock.
+- DoD on 25ac67a1: exit 0 in 66 s, `Ran 5 tests`, `OK`, `Ran 34 tests`, `OK`, `0 context violations`, `[SELFTEST-ONLY-PASS] gates=9,16`, `[DOD-PASS]`.
+- Full selftest run 3, `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 25ac67a1, from 10:00:56Z to 10:44:51Z: exit 0, `selftest: PASS`. Every shard lists `failed=none`.
+- Run 3: both git cases of T37-CIGATE/DEADLINE print OK (git-fetch-hang 60.9 s, git-revparse-hang 68.9 s, deadline 90 s), and TD134-CIAPIFAIL prints OK.
+- Other lanes ran at the same time, so run 3 was not isolated.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `test_implementer_reads_the_shipped_design_skill` in the DoD | pass |
+| A2 | `test_verifier_drives_pages_through_the_shipped_browser_skill` in the DoD | pass |
+| A3 | `test_browser_skill_names_an_installed_playwright_library`, `test_browser_skill_reports_a_missing_tool_as_inconclusive` | pass |
+| A4 | `test_no_route_names_a_skill_the_checkout_lacks` | pass |
+| A5 | `check-context.py` and `selftest.ps1 -Only 9,16` in the DoD | pass |
+| A6 | RED at 4e16230e, `FAILED (failures=22)` | fail as required |
+| A7 | Playwright 1.61.1 drive of the fixture page | pass |
+| A8 | Full selftest run 3 on 25ac67a1, `selftest: PASS` | pass |
+
 ## PR summary
 
 ### What
