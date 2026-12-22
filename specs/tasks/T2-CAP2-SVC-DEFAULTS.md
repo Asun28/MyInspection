@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-DEFAULTS
 title: CaptureDefaultsStore keeps the seven settings of the Defaults registry in the preferences of the app, so a new process reads them back equal
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-SVC-DRAFT-START, T2-CAP2-SVC-DRAFT-DISCARD, T2-CAP2-SVC-HISTORY, T2-CAP2-SVC-HISTORY-PORT, T2-CAP2-SVC-RETAKE, T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-PHOTO-CLEANUP, T2-CAP2-SVC-CLEANUP-READY, T2-CAP2-SVC-CLEANUP-DB, T2-CAP2-SVC-DRAFT-CLEANUP]
 allow_paths:
@@ -59,63 +59,3 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
-
-## Attempt evidence
-Run of 2026-12-23 (local date) by the orch lane (session 03bae268, goal g-20261222220855-0717b4), on base 408f972d. Each step is one run of the `dod_command`.
-
-| Step | Result |
-| --- | --- |
-| RED 1 (A5) at 8d9118b7: the new test class, no CaptureDefaultsStore | DoD exit 1 in 56 s, the test compile fails |
-| RED 2 (A5) at 715eebec: read stubbed to the first values, write returns true after its commit | DoD exit 1 in 35 s, 4 tests, 3 failed on assertions |
-| GREEN at a02bad3d | DoD exit 0 in 30 s, 4 tests, 0 failed, 0 skipped |
-
-RED 1 output: `CaptureDefaultsStoreTest.kt:51:62 Unresolved reference 'CaptureDefaultsStore'`, and the same error at each other use.
-
-The RED 2 failures (the values are cut at `...`):
-- A1: `expected [Loaded(defaults=CaptureDefaults(inspectionType=ANNUAL, ...))] but found [Loaded(defaults=CaptureDefaults(inspectionType=ROUTINE, ...))]`.
-- A2: `stored (photo_policy, SOMETIMES) expected [Failed] but found [Loaded(...)]`.
-- A4: `Expected value to be false.`
-
-An earlier RED 2 run at bc365822 failed the same three tests. After it, 715eebec changed the value that is not a string from an Int to a Boolean for a Boolean setting, because the Int could not detect mutant M5.
-
-| Item | Proof (CaptureDefaultsStoreTest) | Result |
-| --- | --- | --- |
-| A1 | `the seven settings are equal after a new store reads the same file` | pass |
-| A2 | `a stored key or value that does not decode reads Failed` | pass |
-| A3 | `a write removes an unknown key, so the file reads Loaded again` | pass |
-| A4 | One commit: the commit log of the A1 and A4 tests. Failed commit: `a write whose commit fails returns false, and the stored settings stay` | pass |
-| A5 | The rows RED 1 and RED 2 | exit 1 twice |
-| Size | 111 added lines outside this card file, of 120 | pass |
-
-Mutants and guard sweep on a02bad3d, each alone, then the file restored and compared by SHA-256. No mutant had a compile error.
-
-| Mutant | Failing item |
-| --- | --- |
-| M1 read ignores the stored file | A1, A2 |
-| M2 write keeps the old keys | A3 |
-| M3 write returns true without commit | A1, A3, A4 |
-| M4 write returns true after a failed commit | A4 |
-| M5 read converts a value with toString in place of the String cast | A2 |
-| M6 write commits twice | A1, A4 |
-
-M5 and M6 are additions of this run. M5 loosens the one guard that the change adds, the cast to String.
-
-## PR summary
-### What
-A new `CaptureDefaultsStore` keeps the seven capture defaults in the app preferences. Issue #703.
-### Why / Intent
-No app code could read the default photo policy that a draft start needs.
-### How / Behaviour
-A write replaces all stored settings in one commit and returns its result. A read returns the first value of a setting never stored. A read returns `Failed` when a stored key or value does not decode.
-### System impact
-The app gets one preferences file, `capture_defaults`. No screen uses the store yet. No schema or dependency changes.
-### Security
-The file is private to the app and holds only settings. The change adds no permission or network access.
-### Tests and review
-Four tests use a map in place of the preferences file. Six mutants each fail a named test. No test ran on a device. The Defaults page card checks a real restart.
-### Risk
-Low. A write blocks, so a caller must run it off the main thread.
-### Ownership
-Card T2-CAP2-SVC-DEFAULTS, plan `plans/capture-2.md`.
-### Docs
-None. The registration commit updated the plan.
