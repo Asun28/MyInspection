@@ -19,12 +19,18 @@ interface Drafts {
               photoPolicy: ItemPhotoPolicy): DraftStart
 }
 
-internal class DraftsCommand(assembly: ApplicationAssembly) : Drafts {
+internal class DraftsCommand(private val assembly: ApplicationAssembly) : Drafts {
     private val repository = InspectionRepository(assembly.database, assembly.ids, assembly.clock)
 
     override fun start(type: String, propertyId: String, tenancyId: String?, templateVersionId: String, scheduledAt: Long,
-                       photoPolicy: ItemPhotoPolicy): DraftStart =
-        DraftStart.Started(repository.createInspection(type, propertyId, tenancyId, templateVersionId, scheduledAt).inspectionId)
+                       photoPolicy: ItemPhotoPolicy): DraftStart = when (val write = assembly.gatedWrite {
+        assembly.draftDiscard.create(propertyId) {
+            repository.createInspection(type, propertyId, tenancyId, templateVersionId, scheduledAt, photoPolicy = photoPolicy).inspectionId
+        }
+    }) {
+        is GatedWrite.Done -> write.value?.let { DraftStart.Started(it) } ?: DraftStart.Exists
+        GatedWrite.Closed -> DraftStart.Unavailable
+    }
 }
 
 /** The draft commands of this assembly. Every instance uses the one DraftDiscard that the assembly holds. */
