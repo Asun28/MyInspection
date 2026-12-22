@@ -92,3 +92,66 @@ Accept only a failure that base reproduces at the same check with matching diagn
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `ci-docs-scope: PASS`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+
+## Attempt evidence
+Card run of 2026-12-22. Base e81f3981, probe commit fc29bd9e. The harness runs of section Mutants ran before the first DoD run.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ci-docs-scope.ps1 -SelfTest`, ten sample events | `ci-docs-scope: PASS`, exit 0 (harness M0; the DoD reruns it) |
+| A2 | the same self-test, 22 mutated workflow texts | `ci-docs-scope: PASS`, exit 0 (harness M0; the DoD reruns it) |
+| A3 | harness, X1 to X3 on base and on the candidate | base: each exit 0, `ci-docs-scope: PASS`. Candidate: each exit 1, lines below |
+| A4 | the `dod_command`; gate 7 on base | gates 1 and 7 PASS in the A6 run; aidlc records the DoD receipt. Gate 7 lists the same five warnings on both: base lines 69, 251 (2), 252 (2), candidate lines 69, 253 (2), 254 (2) |
+| A5 | harness on the candidate, table below | `declared=17 ran=17 not-as-expected=0 worktree-files-unchanged=True` |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on fc29bd9e | exit 0 in 2116 s, 17:48Z to 18:24Z: `selftest: PASS`, 5 shards exit 0. No gate failed, so no base comparison |
+
+Candidate mutant lines, first error of each (M0, X4 to X6 print the same on base; M1 to M10 have the same first error on base):
+
+| Mutant | Exit | First line after `ci-docs-scope selftest: ` |
+|---|---|---|
+| M0 | 0 | `ci-docs-scope: PASS` |
+| X1 | 1 | `cards.yml contract missed: route: push to master of specs/tasks/T9-X.md runs ci.yml=True` |
+| X2 | 1 | `route: push to master of DOCS/guide.txt runs ci.yml=False` |
+| X3 | 1 | `route: push to Master of specs/tasks/T9-X.md runs cards.yml=True` |
+| X4 | 0 | `ci-docs-scope: PASS`, equivalent |
+| X5 | 0 | `ci-docs-scope: PASS`, equivalent |
+| X6 | 0 | `ci-docs-scope: PASS`, equivalent |
+| M1 | 1 | `cards.yml contract missed: route: push to master of docs/guide.txt specs/README.md README.md runs cards.yml=True` |
+| M2 | 1 | `route: push to master of specs/tasks/T9-X.md runs ci.yml=True` |
+| M3 | 1 | `route: push to main of specs/archive/tasks/T9-X.md specs/archive/cards-index.md runs cards.yml=False` |
+| M4 | 1 | `route: push to master of specs/tasks/T9-X.md runs ci.yml=True` |
+| M5 | 1 | `cards.yml contract missed: route: push to master of specs/tasks/T9-X.md runs cards.yml=False` |
+| M6 | 1 | `route: push to dev of specs/tasks/T9-X.md runs cards.yml=True` |
+| M7 | 1 | `cards.yml contract missed: cards.yml differs from the contract text`, on the added `concurrency: cards` |
+| M8 | 1 | the same error, on `actions/checkout@<sha>` |
+| M9 | 1 | the same error, on `actions/setup-node@v7` |
+| M10 | 1 | the same error, on `ref: main` |
+
+## PR summary
+
+### What
+The ci-docs-scope self-test now fails when its route model loses one of three guards.
+
+### Why / Intent
+Issue #701: three loosened guards of `Test-WorkflowRunsFor` still passed the self-test.
+
+### How / Behaviour
+Two new sample events cover path case and branch case. One mutated `ci.yml` covers a single star that crosses a slash.
+
+### System impact
+Only the self-test in `scripts/ci-docs-scope.ps1` changes. Neither workflow nor the CI classification changes.
+
+### Security
+No effect on secrets or permissions.
+
+### Tests and review
+Each loosened guard fails the self-test with its named error. The full local selftest ran before merge, and R3 reviews the diff.
+
+### Risk
+Low. The change adds test data only.
+
+### Ownership
+Card T0-CI-ROUTE-GUARD-PROBES, issue #701.
+
+### Docs
+No document changes.
