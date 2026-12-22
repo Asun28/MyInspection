@@ -936,21 +936,17 @@ $initExts = @('.md', '.json', '.yml', '.yaml', '.toml', '.example')
 
 # Issue #604: gates 14a, 14b and 15s(r) judge a document fact within one Markdown block, so a line wrap keeps
 # the verdict. A block is one heading line, list item, table row or paragraph.
+# Each source line is a block, and so is each paragraph that the bundled Markdown parser confirms. $cuts drops a paragraph whose
+# span is stale after a table or link definition. $marks keeps text with a line like a list item, row, fence or underline line-bound.
 function Get-DocBlock([string]$Text) {
-  $lines = "$Text`n" -split '\r?\n'
-  $blocks = @(''); $table = $quoted = $false
-  for ($i = 0; $i -lt $lines.Count - 1; $i++) {
-    $wasQuoted = $quoted; $quoted = $lines[$i] -match '^\s*>'
-    $line, $next = $lines[$i, ($i + 1)] -replace '^\s*(>\s?)+'
-    $starts = $line -match '^\s*$|^\s*([-*+]|\d+[.)]|#{1,6})(\s|$)' -or ($quoted -and -not $wasQuoted)
-    # A delimiter line makes the line above it and the lines below it table rows, with or without outer pipes.
-    $table = "$line`n$next" -match '(?m)^[ \t:-]*\|[ \t|:-]*$' -or ($table -and -not $starts)
-    $oneLine = $table -or $line -match '^\s*(#{1,6}(\s|$)|\||(=+|-+|([*_]\s*){3,})$|`{3}|~{3})'
-    if ($oneLine -or $starts) { $blocks += '' }
-    $blocks[-1] += "$line`n"
-    if ($oneLine) { $blocks += '' }
+  $Text -split '[\r\n]+'
+  $nodes = @([Markdig.Syntax.MarkdownObjectExtensions]::Descendants((ConvertFrom-Markdown -InputObject "$Text`n" -ErrorAction Stop).Tokens))
+  $cuts = @($nodes | Where-Object { ($_ -is [Markdig.Extensions.Tables.Table] -or $_ -is [Markdig.Syntax.LinkReferenceDefinition]) -and $_.Span.Length -gt 0 } | ForEach-Object { $_.Span.Start })
+  $marks = '(?m)^[ \t|:-]*[|:][ \t|:-]*\r?$|^\s*(\||~{3}|=+\s*$|([-+*]|\d+[.)])(\s|$))'
+  foreach ($span in @($nodes | Where-Object { $_ -is [Markdig.Syntax.ParagraphBlock] } | ForEach-Object { $_.Span })) {
+    $block = $Text.Substring($span.Start, $span.Length) -replace '(?m)^\s*(>\s?)+'
+    if ($block -notmatch $marks -and -not @($cuts -ge $span.Start -le $span.End).Count) { $block }
   }
-  $blocks
 }
 # True when one block holds every phrase in order. Whitespace counts neither in the block nor in a phrase.
 function Test-DocClause([string]$Text, [string[]]$Phrases) {
@@ -7661,7 +7657,7 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
     if (Test-DocClause "[SHIP-MANUAL-RESUME]${gap}fresh R3 | $ci" $clause14) { Fail "14b: a clause split by '$($gap.Replace("`n", '\n'))' passed as one block." }
   }
   foreach ($split in "> [SHIP-MANUAL-RESUME]`n>`n> fresh R3 $ci", "a | b`n- | -`n[SHIP-MANUAL-RESUME] | c`nfresh R3 | $ci", "[SHIP-MANUAL-RESUME]`nfresh R3 | $ci`n--- | ---",
-    "> $h`n>> $t", "- > $h`n  >> $t", ">> $h`n2. $t", "    $h`n    $t", "- # $h`n  $t", "$h | n`n--- | ---`n$t", "${h}: http://x`n$t", "1. $h`n    ~~~`n$t", "1. $h`n    ===`n$t") {
+    "> $h`n>> $t", "- > $h`n  >> $t", ">> $h`n2. $t", "    $h`n    $t", "- # $h`n  $t", "$h | n`n--- | ---`n$t", "${h}: http://x`n$t", "1. $h`n    ~~~`n$t", "1. $h`n    ===`n$t", ">> $h`n2) $t", "$h`n:--`n$t", "$h | n`r`n--- | ---`r`n$t", "`n[a]: x`n+- `r`nT") {
     if (Test-DocClause $split $clause14) { Fail "14b: a clause split across blocks passed: $($split.Replace("`n", '\n'))" }
   }
   foreach ($whole in "- [SHIP-MANUAL-RESUME] a|b`n  fresh R3 $ci", "a | b`n--- | ---`n# c`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci", "> [SHIP-MANUAL-RESUME]`n> fresh`n> R3 $ci", "a`n---`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci",
