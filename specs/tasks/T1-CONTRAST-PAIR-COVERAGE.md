@@ -221,7 +221,8 @@ None. T0-CONTRAST-CI-CONTRACT describes this coverage in context/DESIGN.md.
 | A6, A7 | `test_component_color_it_cannot_expand` | pass; MC6 to MC10, MC15, MC17 to MC19, MC17a, MC17b and MC21 to MC24 fail it |
 | A8 | DoD: `Ran 14 tests` OK, `test_context*.py` `Ran 31 tests` OK, `0 context violations`, `Checked 75 bindings, 0 contrast findings.`, `[DOD-PASS]`; MC4, MC14 and MC16 fail `test_design_metadata_passes` | pass |
 | A9 | RED on b97fbed9 + tests (bfbda33a): DoD exit 1, `Ran 14 tests`, only the two new tests failed, each on `(0, []) != (1, [...])` | met |
-| A10 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on a03810b1, 2026-12-22 06:18 to 06:36 UTC | exit 0, `selftest: PASS`, 5 shards `failed=none`; no failure to compare with base |
+| A10 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 8f9f4c98 (merge of origin/master 5ec6c51d), 2026-12-22 11:10 to 11:33 UTC; first `-Only 17post` 10:45 to 11:10 UTC | exit 0, `selftest: PASS`, 5 shards `failed=none`; `-Only 17post` PASS |
+- A10 history: run 1 on a03810b1 PASS. Run 2 on 0f2d87ec FAIL 17post `T37-CIGATE/DEADLINE` (root wait grace). `-Only 17post` FAIL on 0f2d87ec (git-fetch-hang) and base b97fbed9 (git-revparse-hang). PR 702 repaired both git cases.
 - Mutants MC1 to MC25, MC17a and MC17b, one at a time on c9da07bc, checker SHA-256 f00317e8 checked before each and restored by bytes: each killed with an assertion; unchanged tree OK.
 - Guard sweep: each guard the change adds has a mutant above; none survived.
 - R3 decision 1 (P2): the components block ended only at a lowercase key. Now any column-0 line that is no comment and holds a colon ends it (c9da07bc; RED dac40e60). MC17a and MC17b cover it.
