@@ -10,7 +10,9 @@ import nz.myinspection.core.db.Uuid7Generator
 
 /** The narrow commands and catalog that screens get; no database, driver, context, asset manager, file or path. */
 class AppServices internal constructor(
-    val roomSaver: RoomSaver, val finalizer: InspectionFinalizer, val templates: TemplateCatalog)
+    val roomSaver: RoomSaver, val finalizer: InspectionFinalizer, val templates: TemplateCatalog,
+    val drafts: Drafts,
+)
 
 sealed interface CompositionResult {
     class Ready internal constructor(val services: AppServices) : CompositionResult
@@ -29,12 +31,18 @@ object AppComposition {
         return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets))
     }
 
+    fun forProcess(context: Context): CompositionResult = forProcess { compose(context) }
+
+    internal fun forProcess(compose: () -> CompositionResult): CompositionResult = compose()
+
     internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
                          assets: TemplateAssetSource): CompositionResult =
         when (val result = ApplicationAssembly.assemble(recovery, openDatabase, SystemClockMs, Uuid7Generator())) {
             is AssemblyResult.Maintenance -> CompositionResult.Maintenance(result.task)
             is AssemblyResult.Ready -> with(result.assembly) {
-                CompositionResult.Ready(AppServices(roomSaver(), finalizer(), templates(assets)))
+                CompositionResult.Ready(AppServices(roomSaver(), finalizer(), templates(assets),
+                    drafts(),
+                ))
             }
         }
 }
