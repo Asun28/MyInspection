@@ -204,3 +204,12 @@ IF the card PR exceeds 120 added plus deleted lines outside the card file, THEN 
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: every test of the seven classes passes, the migration verification passes, check-secrets prints `check-secrets: PASS`, and the node step prints `[DOD-PASS]`.
+
+## Attempt evidence
+Run of 2026-12-22 by the orch lane (session 03bae268, goal g-20261222201726-494541), on base 9531625d:
+- Version review, recorded before step 3: the owner (Asun28), in Claude Code session 106f40db-33b0-4912-8dd2-c77a3f423e01, on 2026-12-22 at about 17:43Z, answered "MyInspection #705: allow a review of the frozen CheckItemDef.sq for one query, or decline" with "1. agree". It grants the one query `selectActiveByTemplateVersionAndStableId`. The Ruling line of section Frozen-path version review was on base 9531625d.
+- Target check on 9531625d: `CheckItemDef.sq` is blob b17d0116, its blob on 5ec6c51d. `scripts/_config.ps1` is blob 46501396.
+
+| Step | Result |
+| --- | --- |
+| RED (A6), the test alone on base at 7c45f1c5 | DoD exit 1 in 20 s, 87 tests, 1 failed: `GENERAL answers, then check_item_def rows read by a photo run photo, a pane, a save of all 92 answers and a GENERAL resave expected [[18, 2, 1, 92, 18]] but found [[18, 184, 92, 8464, 1656]]` |
