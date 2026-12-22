@@ -86,13 +86,17 @@ class ContextGates(unittest.TestCase):
         self.check("docs/notes.md", absent)
         self.check(".claude/agents/notes.txt", absent)
         self.check(".claude/agents/any.md", f"Read `{tracked}`, then run `.claude/skills/absent/run.py`.")
-        for path in ("a.md.template", "a.md/b.txt", "a.md-old", "a.md_old", "a.md5", "a.mdx", "a.mdX"):
+        for path in ("a.md.template", "a.md/b.txt", "a.md-old", "a.md_old", "a.md5", "a.mdx", "a.mdX",
+                     "a.md~", "a.md..template", "a.md,v", "a.md;1", "a.md(1)", "a.md|b", "a.md*", "a.md@b", "a.md\\b"):
             with self.subTest(path=path):
                 self.check(".claude/agents/any.md", f"Read .claude/skills/absent/{path}")
+        self.check(".claude/agents/any.md", absent, rejected=True)
         (self.root / local).parent.mkdir()
         (self.root / local).touch()
         for missing in ([absent], [local], [absent, local]):
-            for form in ("Read `{}`.\n", "Read {}.\n", "读{}文件\n"):
+            for form in ("Read `{}`.\n", "Read {}.\n", "读{}文件\n", "读{}和a.md\n", "({})\n", "[x]({}#top),\n",
+                         "[{}](x)\n", "**{}**\n", "<{}>\n", "{}:12\n", "'{}'\n", '"{}"\n', "{{{}}};\n",
+                         "[{}]!\n", "{}?\n", "|{}|\n", "{},"):
                 with self.subTest(missing=missing, form=form):
                     text = "".join(form.format(path) for path in [tracked, *reversed(missing), *missing])
                     self.assertEqual(
@@ -104,7 +108,9 @@ class ContextGates(unittest.TestCase):
                      "C:/Users/me/.claude/skills/absent/SKILL.md", ".claude/skills/verify-<surface>/SKILL.md",
                      ".claude/skills/absent/<file>.md", ".claude/skills/absent/a.md/<file>.md",
                      ".claude/skills/absent/a.md<suffix>", ".claude/skills/absent/a.md.<suffix>",
-                     ".claude/skills/absent/a.md{suffix}", ".claude/skills/absent/a.md.{suffix}"):
+                     ".claude/skills/absent/a.md{suffix}", ".claude/skills/absent/a.md.{suffix}",
+                     "C:\\Users\\me\\.claude/skills/absent/SKILL.md", ".claude/skills/absent/a.md${suffix}",
+                     ".claude/skills/absent/a.md,${suffix}"):
             with self.subTest(path=path):
                 self.check(".claude/agents/any.md", f"If it is installed, read `{path}`.")
 
