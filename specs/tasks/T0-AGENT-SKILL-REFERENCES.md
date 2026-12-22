@@ -119,6 +119,32 @@ Prototype of 2026-12-20 in a scratch worktree on 327977d6, Windows 11, Python 3.
 - DoD on base: exit 5 at once, `NO TESTS RAN`.
 - Mutants M1 to M10: each kills its named test or check. The unchanged tree M0 passes.
 
+Card run of 2026-12-22 on base e81f3981. RED commit 23c2df5a, GREEN commit 46c53d0e.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `test_agent_skill_targets` | pass in the DoD |
+| A2 | `test_conditional_external_skill` | pass in the DoD |
+| A3 | the `dod_command` | exit 0, `Ran 2 tests`, `OK`, `Ran 38 tests`, `OK`, `0 context violations`, `[DOD-PASS]` |
+| A4 | the `-k skill` run on 23c2df5a | exit 1, `FAILED (failures=3)`: each subtest of `test_agent_skill_targets` fails with `AssertionError: 0 != 1`; `test_conditional_external_skill` passes, as a control |
+| A5 | the checker of 46c53d0e on 5e24a7ae, the parent of T0-BROWSER-SKILL-ROUTES | exit 1, the two lines below |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 46c53d0e, 19:53Z to 20:25Z | exit 0, `selftest: PASS`; all 5 shards exit 0 and `failed=none` in each |
+
+A5 lines:
+- `.claude/agents/implementer.md: names a skill the checkout does not track: .claude/skills/web-guidance/SKILL.md`
+- `.claude/agents/verifier.md: names a skill the checkout does not track: .claude/skills/web-devtools/SKILL.md`
+
+A6 detail: no gate failed, so the run needed no base comparison. The commit after 46c53d0e changes only this card file.
+
+Mutants M1 to M10: each kills its named test or check, with the tree clean after each. The unchanged tree M0 passes.
+Six further guard mutants also fail `test_agent_skill_targets`, except the second, which fails `test_conditional_external_skill`:
+- An agents file of any type is checked.
+- A file path may hold any character.
+- A file may have any extension.
+- A file must lie directly in the skill directory.
+- The paths are in reverse order.
+- A repeated path is listed twice.
+
 ## PR summary
 
 ### What
