@@ -76,6 +76,7 @@ object CameraPhotoIngestPipeline {
                     PhotoIngestPendingLease.acquire(targetFile, photoId, mediaRoot)
                 },
                 publish = { staged, plan -> MediaFileStore.publishStaged(staged, mediaRoot, plan.relPath) },
+                syncPublishedParent = PhotoDirectoryDurability::sync,
                 record = { plan ->
                     recorder.recordLanded(plan, photoId, target, PhotoSource.CAMERA, capturedAtMs, mediaRoot)
                 },

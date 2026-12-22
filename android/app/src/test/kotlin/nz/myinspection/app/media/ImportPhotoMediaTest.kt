@@ -1,11 +1,13 @@
 package nz.myinspection.app.media
 
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import nz.myinspection.app.importing.ReportImportCommits
 import nz.myinspection.app.platform.StorageLocation
 import nz.myinspection.app.platform.StorageRoot
@@ -24,14 +26,30 @@ class ImportPhotoMediaTest {
     @Test
     fun `publishes a staged photo into a new directory, discards its copy and never replaces other bytes`() = MediaTestDirs.use { dirs ->
         val target = File(dirs.root, photo)
+        val synced = mutableListOf<File>()
 
-        ImportPhotoPublishing.publish(dirs.staged("first"), dirs.root, photo)
+        ImportPhotoPublishing.publish(dirs.staged("first"), dirs.root, photo) { synced += it.also { assertTrue(target.isFile) } }
+        assertEquals(
+            listOf("media/photos/own/new-inspection", "media/photos/own", "media/photos", "media", ""),
+            synced.map { it.relativeTo(dirs.container.canonicalFile).invariantSeparatorsPath },
+            "issue 704: after the move, each directory from the photo's parent up to the media root's parent is synced once",
+        )
         assertEquals(listOf("p.jpg"), target.parentFile.list()?.toList())
         assertEquals("first", target.readText())
         assertEquals(listOf("p.jpg-1.tmp"), dirs.parts())
 
         assertFailsWith<IllegalStateException> { ImportPhotoPublishing.publish(dirs.staged("second"), dirs.root, photo) }
         assertEquals("first", target.readText())
+        assertEquals(listOf("p.jpg-1.tmp"), dirs.parts())
+    }
+
+    @Test
+    fun `issue 704 - a directory sync failure is thrown after the move and the copy is discarded`() = MediaTestDirs.use { dirs ->
+        val failure = IOException("directory fsync failed")
+
+        val thrown = assertFailsWith<IOException> { ImportPhotoPublishing.publish(dirs.staged("first"), dirs.root, photo) { throw failure } }
+        assertSame(failure, thrown)
+        assertEquals("first", File(dirs.root, photo).readText())
         assertEquals(listOf("p.jpg-1.tmp"), dirs.parts())
     }
 

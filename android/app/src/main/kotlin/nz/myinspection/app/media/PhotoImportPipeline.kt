@@ -111,6 +111,7 @@ object PhotoImportPipeline {
                             publish = { staged, planned ->
                                 MediaFileStore.publishStaged(staged, mediaRoot, planned.relPath)
                             },
+                            syncPublishedParent = PhotoDirectoryDurability::sync,
                             record = { planned ->
                                 recorder.recordLanded(
                                     planned,
