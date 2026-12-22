@@ -130,6 +130,7 @@ data class FieldLedgerStatusColors(
     val critical: FieldLedgerStatusColor,
     val notApplicable: FieldLedgerStatusColor,
     val privacy: FieldLedgerStatusColor,
+    val onPrivacy: Color,
 )
 
 val fieldLedgerLightStatusColors = FieldLedgerStatusColors(
@@ -138,6 +139,7 @@ val fieldLedgerLightStatusColors = FieldLedgerStatusColors(
     critical = FieldLedgerStatusColor(Color(0xFFFFDAD5), Color(0xFF410002), Color(0xFFB3261E)),
     notApplicable = FieldLedgerStatusColor(Color(0xFFE2E8E4), Color(0xFF17201D), Color(0xFF6F7C76)),
     privacy = FieldLedgerStatusColor(Color(0xFFEADDFF), Color(0xFF241047), Color(0xFF60458E)),
+    onPrivacy = Color.White,
 )
 
 val fieldLedgerDarkStatusColors = FieldLedgerStatusColors(
@@ -146,6 +148,7 @@ val fieldLedgerDarkStatusColors = FieldLedgerStatusColors(
     critical = FieldLedgerStatusColor(Color(0xFF93000A), Color(0xFFFFDAD5), Color(0xFFFFB4AB)),
     notApplicable = FieldLedgerStatusColor(Color(0xFF26312D), Color(0xFFE0E8E4), Color(0xFF89968F)),
     privacy = FieldLedgerStatusColor(Color(0xFF48306D), Color(0xFFEADDFF), Color(0xFFD1BCFF)),
+    onPrivacy = Color(0xFF35205A),
 )
 
 val fieldLedgerTypography = Typography(

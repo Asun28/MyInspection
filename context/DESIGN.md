@@ -1389,7 +1389,7 @@ The state colors are `primary`, `tertiary`, `error`, `outline` and `privacy`: th
 
 The gate requires exactly one binding for each component pair. In a component, each color field is a foreground, except the grounds `backgroundColor` and `boundaryAdjacentColor`. The ground of `boundaryColor` is `boundaryAdjacentColor`; the ground of every other foreground is `backgroundColor`. A `{colors.<role>}` reference stands for the role in both themes, so its pair needs a light and a dark binding. A pair on `camera.scrim` needs its binding on the composite `camera.scrim-over-white`. A readable color field is one line `<name>Color: "{<block>.<key>}"`, indented four spaces, whose reference `namespaceResolution` maps. Any other `components` line that holds a `Color:` field, a hex color, or a reference that `namespaceResolution` maps fails as `PAIR_UNEXPANDED`. So does a color field that is repeated or outside a component, and a foreground without its ground.
 
-Each Compose status color puts its content on its container, and a binding of the same theme must hold both values. The privacy status needs the binding of `on-privacy-container` on `privacy-container` by name, in each theme. Each hex token of `colors` and `dark-colors` must equal its value in the Compose theme, except `on-privacy`, which has no Compose slot. Each color of the Compose theme must be a token value of `colors` or `dark-colors`.
+Each Compose status color puts its content on its container, and a binding of the same theme must hold both values. The privacy status needs the binding of `on-privacy-container` on `privacy-container` by name, in each theme. Each six-digit hex token of `colors` and `dark-colors`, `on-privacy` included, must equal its value in the Compose theme. Each color of the Compose theme must be a token value of `colors` or `dark-colors`.
 
 The gate cannot see colors that screen code sets, Material 3 default colors, colors that a component inherits, or rendered pixels. A component that declares only a ground, such as `divider` or `focus-indicator`, declares no pair. The gate does not report a missing binding for a pair that no component field or status color declares.
 
@@ -1518,7 +1518,7 @@ for theme in [light, dark]:
   if a Compose color declaration or line is not readable: BUILD_FAIL(THEME_UNRESOLVED)
   for color in composeColors(theme):
     if color is no token value of colors or dark-colors: BUILD_FAIL(THEME_OFF_PALETTE)
-  for token in hexTokens(theme) except on-privacy:
+  for token in hexTokens(theme):  # each six-digit hex token, on-privacy included
     if token has no Compose value: BUILD_FAIL(THEME_UNMAPPED)
     else if token.value != composeValue(token): BUILD_FAIL(THEME_MISMATCH)
   for status in composeStatusColors(theme):  # privacy by token name, the others by value
