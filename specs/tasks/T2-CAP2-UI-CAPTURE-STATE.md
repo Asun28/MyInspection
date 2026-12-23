@@ -72,7 +72,8 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Assertion: the Gradle run ends with exit code 0, and every test of `CaptureStateTest` passes.
 
 ## Attempt evidence
-RED commit `ca16d69a` holds the test and the stub of A6. The code commit is `2ad88aac`. Later commits change only this card file.
+RED commit `ca16d69a` holds the test and the stub of A6. The code commit is `2ad88aac`. Later commits of this card change only this card file.
+Merge `ce461af9` brings in the base with PR #778, which changes no file of this card.
 
 | Item | Proof | Result |
 |---|---|---|
