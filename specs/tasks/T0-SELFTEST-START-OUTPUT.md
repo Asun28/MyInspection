@@ -137,7 +137,7 @@ An R3 repair that changes `scripts/selftest.ps1` needs a new full run. A repair 
 | A5 | `scripts/selftest.ps1 -Only 1,7` in `dod_command` | see Full selftest and the DoD receipt |
 | A6 | RED commit 4e566724, only the DoD script added to base 80915621 | exit 1, 21 start calls named; see RED |
 | A7 | Diff of `scripts/selftest.ps1`, 21 calls and two setup messages | reviewer-verified |
-| A8 | Full parallel selftest on the candidate | not run yet |
+| A8 | Full parallel selftest on the candidate | pass, exit 0 on 56d5da0c, every listed check ran and neither warning is in the log; see Full selftest |
 
 ### RED (A6)
 DoD script on 4e566724, exit 1:
@@ -159,7 +159,54 @@ The guards of the change are the exit-code check (M2), the worktree check (M3), 
 The six `else` lines are covered by M9, M10, M13 and M14.
 
 ### Full selftest (A5, A8)
-Not run yet on this commit.
+Commit 56d5da0c, base 80915621. Later commits change only this card file.
+Command: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` from the card worktree, under the shared selftest lock.
+The lane has no PowerShell tool. A wrapper script started the run with the Windows PATH of the machine and the user, without the Git Bash entries.
+Exit 0, 2026-12-23T02:37:06Z to 03:07:38Z. All five shards exited 0. Final lines: `[SELFTEST-PARALLEL] 5` shards with exit code 0, and `selftest: PASS`.
+Gates 1 and 7 ran in the first shard, which printed `failed=none ran=15`.
+The log holds no `[FIXTURE-START]` line and no `[CHECKS-SKIPPED]` line.
+17aa(8) did not run: `[SELFTEST-POSTINIT-R3-FIXTURE-SKIP] T11-R3-BASELINE is absent`.
+Result line of each check in the list of Selftest before merge (log line number, then the text up to OK):
+- `1201 动态 E2E OK`
+- `1202 动态 E2E OK`
+- `1203 15b' local required review backend absent -> SHIP-NO-REVIEWER before merge OK`
+- `1204 15c verify 总闸种子缺陷 OK`
+- `1205 15d 范围闸种子缺陷 OK`
+- `1206 15g4 RED 检查点 OK`
+- `1207 15g(T68) RED 闸拆除契约 OK`
+- `1208 15w1 ship 侧预算闸种子缺陷 OK`
+- `1209 15w2 base-card binding OK`
+- `1210 15w3 抬预算出路 OK`
+- `1211 15w4 缺省即关 OK`
+- `1212 15g9(-Command) RED 相前置 check-cards OK`
+- `1213 15g9(--Command) RED 相前置 check-cards OK`
+- `1214 15h1 cleanup 脏树守卫 OK`
+- `1215 15h2 cleanup -Force 覆盖 OK`
+- `1216 15h3 cleanup 正路径 OK`
+- `1218 15h4(a) 凭据正路径 OK`
+- `1219 15h4(b) tip 前移保留 OK`
+- `1220 15h4(c) -Force 优先于凭据 OK`
+- `1221 15h4(d) 在线补验匹配删除 OK`
+- `1222 15h4(e) 在线补验不匹配保留 OK`
+- `1223 15h4(f) 补验不可解析保留 OK`
+- `1225 15h5(a) 分支残留态 OK`
+- `1226 15h5(b) 无卡 cleanup OK`
+- `1228 15h5(c) 缺卡守卫 OK`
+- `1229 15m L86 双守卫 OK`
+- `1230 15lw start vs live work OK`
+- `1235 15r(e) hermetic 失败路径 OK`
+- `12`
+- `1245 15d2 范围闸段级匹配 OK`
+- `1246 15d3 范围闸抗改名绕过 OK`
+- `1247 15d4(a) OK`
+- `1248 15d4(b) OK`
+- `1249 15d4(c) OK`
+- `1250 15d4 [SHIP-SCOPE-CARD-BINDING] OK`
+- `1252 15o 许可闸扫工作树 OK`
+- `1253 15j TD45 正文行屏蔽 OK`
+- `1254 15k TD45 大小写一致 OK`
+- `1444 17y detached HEAD（master-only、无 main、无 origin）下默认基线正确探测为 master、worktree 建出 OK`
+- `14`
 
 ## PR summary
 
