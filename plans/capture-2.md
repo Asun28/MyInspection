@@ -437,7 +437,7 @@ One card beside the sets, of 2026-12-24:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
 |---|---|---|---|---|
-| T2-CAP2-UI-SETTINGS | - | Settings with its first row, `Photo and PDF quality`, and the page behind it | T2-CAP2-UI-BAR | 120 (39) |
+| T2-CAP2-UI-SETTINGS | - | Settings with its first row, `Photo quality`, and the page behind it. The row and the page say `Photo and PDF quality` when a PDF choice exists (ruling of the owner, 2026-12-24) | T2-CAP2-UI-BAR | 120 (39) |
 
 It can start at once. It changes `AppHost.kt` and `AppNavigation.kt`, so it runs beside no card of the sets that changes one of them. The Defaults page (fix 7) and the Backup page each add their own row to Settings.
 The Schedule page is in `plans/schedule-notice-ui-verification.md` (T4-SCHEDULE-PAGE).

@@ -1,6 +1,6 @@
 ---
 id: T2-CAP2-UI-SETTINGS
-title: Settings shows the row Photo and PDF quality, which opens the page where the user chooses the quality of new photos
+title: Settings shows the row Photo quality, which opens the page where the user chooses the quality of new photos
 status: todo
 depends_on: [T2-CAP2-UI-BAR]
 parallelizable_with: []
@@ -14,8 +14,8 @@ allow_paths:
 plan_ref: plans/capture-2.md
 sweep: "git grep on 059d8eae under android/app/src (2026-12-24): PhotoQualitySettingsSection and PhotoQualityPreferenceStore.from have no caller. AppNavigation.kt declares SETTINGS_ROOT, and AppHost.kt alone draws it. The text Not available in this version stands in AppHost.kt and in the rows schedule and settings of the flow."
 requirements:
-  - R1. WHILE Settings is on top, AppHost shall show one row with the label Photo and PDF quality in place of the text Not available in this version.
-  - R2. WHEN the user taps the row, AppHost shall push the page QUALITY_SETTINGS with the title Photo and PDF quality and without the navigation bar.
+  - R1. WHILE Settings is on top, AppHost shall show one row with the label Photo quality in place of the text Not available in this version.
+  - R2. WHEN the user taps the row, AppHost shall push the page QUALITY_SETTINGS with the title Photo quality and without the navigation bar.
   - R3. The page shall show PhotoQualitySettingsSection on the stored choice, 16dp from both edges, and scroll when it does not fit.
   - R4. WHEN the user goes Back on the page, AppHost shall show Settings again.
   - R5. WHEN the user opens the page again after a choice, the page shall show that choice.
@@ -26,16 +26,16 @@ forbid:
   - Any use of the physical phone, adb kill-server, an adb device call without -s, or a capture or an APK written inside a worktree (the ignored Gradle output is allowed)
 non_goals:
   - "The rows Backup, Defaults, Theme and each other row of the route table: the card of each page adds its own row"
-  - "The choice of the PDF quality: the card that gives it a stored value adds it to this page"
+  - "The choice of the PDF quality: the card that gives it a stored value adds it to this page and renames the row and the page to Photo and PDF quality"
   - "A shared row component FieldLedgerSettingsRow, and the icon and the trailing sign of a row: the card that adds a second row. The app has no asset for either, and each asset needs its row in docs/LICENSE-POLICY.md"
   - "The segmented control that context/DESIGN.md asks for when all labels fit. The merged section has the radio rows of the large text size. This rule and the icon stay open until the design sign-off of the page"
   - "The effect of the choice on a photo: no screen takes a photo through the photo pipeline yet"
   - "The top bar with Back, the page transition and the focus: the one later card for all pages that T2-CAP2-UI-HOST names"
 acceptance:
-  - "A1 [R2] FieldLedgerNavigationBarTest - the page has the title Photo and PDF quality and shows no navigation bar (dod)."
+  - "A1 [R2] FieldLedgerNavigationBarTest - the page has the title Photo quality and shows no navigation bar (dod)."
   - "A2 [R1][R2] The root of Settings is one ListItem whose whole area takes the tap with the role button. Its label is the title of the page, and the tap pushes that page (reviewer-verified against the diff)."
   - "A3 [R3] The page hosts PhotoQualitySettingsSection on PhotoQualityPreferenceStore.from, in a vertical scroll with 16dp at both sides (reviewer-verified against the diff)."
-  - "A4 [R1][R2][R4][R5] Attempt evidence holds the run of section Device check on the candidate APK: exit 0, with the row settings and, for each of two choices, the rows quality and left Met. Each choice is an option that was not chosen before it. After each one the flow opens the page again and stops with an error unless that option alone is checked among the four and the title is exactly Photo and PDF quality (reviewer-verified against the diff)."
+  - "A4 [R1][R2][R4][R5] Attempt evidence holds the run of section Device check on the candidate APK: exit 0, with the row settings and, for each of two choices, the rows quality and left Met. Each choice is an option that was not chosen before it. After each one the flow opens the page again and stops with an error unless that option alone is checked among the four and the title is exactly Photo quality (reviewer-verified against the diff)."
   - "A5 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the new test and the page QUALITY_SETTINGS with an empty title, the navigation bar and an empty branch in AppHost. A1 fails on its assertion."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.navigation.*"
 dod_exit: 0
@@ -61,7 +61,7 @@ Replaced: the text `Not available in this version` on Settings. This card does n
 ## Rules of context/DESIGN.md
 | Rule | This card |
 |---|---|
-| Route table: `Photo and PDF quality` pushes `QUALITY_SETTINGS`, and Back pops | R1, R2, R4 |
+| Route table: the quality row pushes `QUALITY_SETTINGS`, and Back pops. The table calls it `Photo and PDF quality`. The owner ruled on 2026-12-24 that it says `Photo quality` until a PDF choice exists | R1, R2, R4 |
 | Page inventory: `QUALITY_SETTINGS` hides the navigation bar | R2 |
 | `settings-row`: a `ListItem` of at least 56dp, one merged node that opens one route | A2. A Material `ListItem` with one line is 56dp high |
 | `settings-row`: icon and trailing sign | Not in this card, see `non_goals` |
@@ -84,7 +84,7 @@ The flow, between the rows `schedule` and `demo`:
 - Tap the row. The emulator keeps its data, so the flow reads the choice first. It then takes two of `Low`, `High` and `Medium` that are not chosen, one after the other. So a page that always opens on one option fails.
 - `quality-<choice>`: the title stands above `New photo quality`, and the bar is gone.
 - System Back. `left-<choice>`: Settings shows its one row and the bar again.
-- Open the page again. The tapped option is the only checked one of the four, and one text is exactly `Photo and PDF quality`. If not, the flow stops with an error.
+- Open the page again. The tapped option is the only checked one of the four, and one text is exactly `Photo quality`. If not, the flow stops with an error.
 - The function `Chosen` of the flow finds the options by their exact text and by `checkable`. Compose reports a chosen radio row as not clickable, so `Control` of the driver does not find it.
 
 The meta-layer changes of this card are the skill and the flow script only. So the exemption in `CLAUDE.md` applies: the lane runs selftest gates 1 and 7 and not the full selftest.
