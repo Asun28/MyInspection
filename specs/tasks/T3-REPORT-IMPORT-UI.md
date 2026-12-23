@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-IMPORT-UI
 title: Field Ledger DOCX import flow that creates a reviewed editable draft
-depends_on: [T3-IMPORT-COMMIT-ANDROID-WIRING, T2-CAPTURE-UI]
+depends_on: [T3-IMPORT-COMMIT-ANDROID-WIRING, T3-IMPORT-PANORAMA-ROOM-PHOTO, T2-CAPTURE-UI]
 parallelizable_with: []
 status: todo
 branch: T3-REPORT-IMPORT-UI
@@ -17,7 +17,7 @@ forbid:
   - Decorative redesign outside Field Ledger tokens, gesture-only controls, colour-only state, or an in-app DOCX/report viewer
 non_goals:
   - OCR, PDF import, template editing, import history viewer, export rendering, or automatic issue resolution
-plan_ref: context/DESIGN.md#primary-inspection-journey
+plan_ref: plans/report-import-ui.md
 acceptance:
   - "A1 a selected property with no active draft exposes Import existing report and the declared Details, Choose file, Scan, Match, Review, Create draft task route; Details confirms tenancy/report date and shows the locked current Routine template"
   - "A2 persistent step progress shows exact rows, photos, mappings, exclusions, and blockers; each error is adjacent, announced, and first-blocker focus is deterministic"

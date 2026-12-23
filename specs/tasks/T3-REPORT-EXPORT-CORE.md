@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-EXPORT-CORE
 title: Verified dual-format export workflow with semantic parity receipts
-depends_on: [T3-REPORT-INTERCHANGE-SCHEMA, T3-REPORT-HTML-RENDERER, T3-REPORT-HTML-PRESENTATION, T3-PDF-DEVICE-ACCEPTANCE, T5-MEDIA-ARCHIVE-CONTRACT]
+depends_on: [T3-REPORT-INTERCHANGE-SCHEMA, T3-REPORT-HTML-RENDERER, T3-REPORT-HTML-PRESENTATION, T3-PDF-DEVICE-ACCEPTANCE, T5-MEDIA-ARCHIVE-CONTRACT, T3-REPORT-TIME-NZ]
 parallelizable_with: []
 status: todo
 branch: T3-REPORT-EXPORT-CORE
@@ -16,7 +16,7 @@ forbid:
   - HTML quality masquerading as PDF quality or HTML receipts unlocking PDF-only media archive eligibility
 non_goals:
   - Compose, navigation, system chooser presentation, DOCX import, cloud upload, or in-app viewing
-plan_ref: docs/adr/0007-report-interchange.md
+plan_ref: plans/report-export-core.md
 acceptance:
   - "A1 one audience and privacy projection is reused for PDF and HTML, and both verified artifacts carry the same semantic fingerprint and native integrity labels"
   - "A2 each artifact writes to private temporary storage, closes, reopens, verifies exact bytes, size, SHA-256, and fingerprint, then atomically publishes and writes its format-aware receipt"
@@ -30,8 +30,8 @@ dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q --re
 dod_exit: 0
 dod_assert: real temporary-file and SQLite fixtures prove parity, atomic publication, byte verification, format identity, idempotent retry, and last-good preservation
 requirements:
-  - "R1 当用户显式纳入私密照片时，系统应把确认绑定受众、内容版本及明确照片集合；任何绑定变化应要求重新确认。"
-  - "R2 当生成 PDF 和 HTML 时，系统应向两种 renderer 传入同一次受众/隐私投影生成的 ReportContent。"
+  - R1. WHEN the user explicitly includes private photos, the system shall bind confirmation to the audience, content version and exact photo set and require fresh confirmation when any binding changes.
+  - R2. WHEN generating PDF and HTML, the system shall pass both renderers the same ReportContent from one audience and privacy projection.
   - "R3 当本机下游需要分享已验证报告时，导出核心应只交付由自身关闭、重开、字节/size/SHA-256/type/fingerprint 核验及格式回执后创建的 typed VerifiedReportArtifact；调用方不得用 raw File/path/MIME/hash/Boolean 伪造。"
 review_gate: codex {verdict:pass}
 hygiene: close, reopen, hash, receipt, retry, and preservation branches each kill a named mutation

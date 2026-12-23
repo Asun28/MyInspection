@@ -66,8 +66,9 @@ Commit attempt states, decided by evidence:
 ## Files that change
 - plans/report-import-commit.md (new)
 - specs/tasks/T3-IMPORT-COMMIT-PLAN.md, T3-IMPORT-COMMIT-LIVE-CHECK.md, T3-IMPORT-COMMIT-DRAFT-TX.md, T3-IMPORT-COMMIT-STAGING.md, T3-IMPORT-COMMIT-RECOVERY.md, T3-IMPORT-COMMIT-HISTORY.md, T3-IMPORT-COMMIT-COMMITTER.md, T3-IMPORT-COMMIT-LOCK.md, T3-IMPORT-COMMIT-ANDROID-ENCODER.md, T3-IMPORT-COMMIT-ANDROID-WIRING.md
+- specs/tasks/T3-IMPORT-PANORAMA-ROOM-PHOTO.md (new, issue #757)
 - specs/tasks/T3-REPORT-IMPORT-COMMIT.md (registration commit: superseded_by T3-IMPORT-COMMIT-ANDROID-WIRING)
-- specs/tasks/T3-REPORT-IMPORT-UI.md (registration commit: depends_on moves from T3-REPORT-IMPORT-COMMIT to T3-IMPORT-COMMIT-ANDROID-WIRING)
+- specs/tasks/T3-REPORT-IMPORT-UI.md (registration commit: depends_on moves from T3-REPORT-IMPORT-COMMIT to T3-IMPORT-COMMIT-ANDROID-WIRING; the registration of T3-IMPORT-PANORAMA-ROOM-PHOTO adds that card and moves plan_ref to plans/report-import-ui.md)
 - T4-COMPLIANCE-OVERRIDE-IMPORT does not depend on the old card and does not change.
 
 ## Order of work
@@ -78,6 +79,7 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 4. T3-IMPORT-COMMIT-RECOVERY, T3-IMPORT-COMMIT-HISTORY and T3-IMPORT-COMMIT-ANDROID-ENCODER, in parallel.
 5. T3-IMPORT-COMMIT-COMMITTER, then T3-IMPORT-COMMIT-LOCK.
 6. T3-IMPORT-COMMIT-ANDROID-WIRING, after T2-MEDIA-STORE-SURFACE has merged.
+7. T3-IMPORT-PANORAMA-ROOM-PHOTO, before T3-REPORT-IMPORT-UI.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -93,6 +95,7 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T3-IMPORT-COMMIT-COMMITTER | MUST | ordered commit, cleanup, idempotency, restart | RECOVERY | W5 | 180 (134) |
 | T3-IMPORT-COMMIT-LOCK | MUST | exclusive lock for commit and recovery | COMMITTER | W6 | 178 (142) |
 | T3-IMPORT-COMMIT-ANDROID-WIRING | MUST | no-follow publisher, committer factory | LOCK, ANDROID-ENCODER, HISTORY, T2-MEDIA-STORE-SURFACE | W7 | 133 (106) |
+| T3-IMPORT-PANORAMA-ROOM-PHOTO | MUST | a photo on a `ROOM_PANORAMA` item is the room photo (issue #757) | - | before T3-REPORT-IMPORT-UI | 120 (36) |
 
 The depends_on column drops the `T3-IMPORT-COMMIT-` prefix of this split's own cards.
 Each budget counts production and test lines; the card's PR summary and evidence sections do not count.
