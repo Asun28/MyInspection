@@ -25,20 +25,20 @@ Format v1 and its full package do not change. The cards for one property (format
 - `File.deleteRecursively` of Kotlin deleted a photo outside the folder, through a junction inside it.
 
 ## Order of work
-| Card | Result | depends_on | State on 2026-12-24 |
+| Card | Result | depends_on | State |
 |---|---|---|---|
-| T5-STAGING-FOLDER | A private folder for one run. It is empty after a failure, or the caller learns that a file stays | - | Registered with this plan |
-| T5-RESTORE-UNPACK | A checked archive beside the live data | T5-STAGING-FOLDER | Registered with this plan |
-| T5-BACKUP-ASSET-PATHS-SQL | The query that lists each file of an active photo or audio row | - | Draft. Frozen path: the owner approves its text before any lane starts, including RED |
-| T5-BACKUP-SNAPSHOT | The database and its files at one moment | T5-BACKUP-ASSET-PATHS-SQL, T2-CAP2-DB-JOURNAL-MODE | Draft, waits for that approval |
-| T5-BACKUP-DATABASE-CHECK | A database that lacks a table, a column or a file is refused, in a backup and in a restore, and its numbers are known | T5-BACKUP-SNAPSHOT | Draft, waits |
-| T5-BACKUP-SNAPSHOT-CHECK | A copy gives no snapshot if its schema or its active asset paths differ, or if it holds another number of properties, tenancies, inspections or templates than the live database. A copy with other rows in equal numbers passes | T5-BACKUP-DATABASE-CHECK | Draft, waits |
-| T5-BACKUP-FULL-RUN | One verified full archive with its receipt | T5-BACKUP-SNAPSHOT, T5-STAGING-FOLDER | Draft, waits |
+| T5-STAGING-FOLDER | A private folder for one run. It is empty after a failure, or the caller learns that a file stays | - | Registered |
+| T5-RESTORE-UNPACK | A checked archive beside the live data | T5-STAGING-FOLDER | Registered |
+| T5-BACKUP-ASSET-PATHS-SQL | The query that lists each file of an active photo or audio row | - | Registered. Frozen path: the owner approved its text on 2026-12-24 |
+| T5-BACKUP-SNAPSHOT | The database and its files at one moment | T5-BACKUP-ASSET-PATHS-SQL, T2-CAP2-DB-JOURNAL-MODE | Registered |
+| T5-BACKUP-DATABASE-CHECK | A database that lacks a table, a column or a file is refused, in a backup and in a restore, and its numbers are known | T5-BACKUP-SNAPSHOT | Registered |
+| T5-BACKUP-SNAPSHOT-CHECK | A copy gives no snapshot if its schema or its active asset paths differ, or if it holds another number of properties, tenancies, inspections or templates than the live database. A copy with other rows in equal numbers passes | T5-BACKUP-DATABASE-CHECK | Registered |
+| T5-BACKUP-FULL-RUN | One verified full archive with its receipt | T5-BACKUP-SNAPSHOT, T5-STAGING-FOLDER | Registered |
 | T5-BACKUP-DOCUMENT-ERRORS | Each exception of a document provider has a reason, by its system error before its text | - | Registered |
 | T5-BACKUP-DOCUMENT-STORE | An archive in one empty document, on the way in and out. The first failure has the reason | T5-BACKUP-DOCUMENT-ERRORS | Registered |
-| T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if the run tried to write and has no verified backup | T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE | Draft, waits |
+| T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if the run tried to write and has no verified backup | T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE | Registered |
 
-A draft is not a file under `specs/tasks/` before its registration.
+T5-BACKUP-IO names these cards as its first part.
 
 ## Cards that follow, not drafted yet
 - **T5-RESTORE-SWAP**: a `StartupRecoveryTask` that puts the unpacked data in place of the live data before the app opens its database.
@@ -57,17 +57,22 @@ A draft is not a file under `specs/tasks/` before its registration.
 - **Restore page**: `ACTION_OPEN_DOCUMENT`, the password, the date and the numbers of the backup beside the numbers of the live data, the advice to make a backup first, and the typed word `RESTORE`.
   For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup.
   It then restarts the app and shows the result of the swap.
+- **Archived photos**: a new backup leaves out each photo that T5-LOCAL-MEDIA-RETENTION archived. The snapshot leaves its path out, and the check of the database in a backup and in a restore accepts exactly those paths as absent.
+  The Backup page names the older backup that holds these photos. This work merges before T5-LOCAL-MEDIA-RETENTION starts.
 - **T5-BACKUP-SNAPSHOT-REFERENCE**: the private snapshot reference that T5-PROPERTY-SNAPSHOT-CLOSURE expects from T5-BACKUP-IO. T5-BACKUP-IO closes only after it.
 - **T5-BACKUP-IO** keeps the automatic backup into a folder with the saved password.
 
 ## Decisions
+The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zealand time), in the orchestrating session.
 - The database copy runs inside one transaction that changes nothing. ADR-0006 allows a file copy only behind a write barrier. The online backup of SQLite has no Android API, and `VACUUM INTO` needs Android 11.
 - A restore swaps at the next start and not beside an open database. So no writer, worker or connection is open, and `AppComposition` keeps its one composition per process.
 - The check of T5-BACKUP-DATABASE-CHECK runs twice in a restore: before the user confirms, and in the swap after the renames.
 - A backup compares the numbers of its copy with the live database (T5-BACKUP-SNAPSHOT-CHECK). A restore has nothing to compare, so the Restore page shows the numbers and the user confirms them.
-- One missing photo file refuses the backup, as ADR-0006 requires. The result names each file.
+- One missing photo file refuses the backup, as ADR-0006 requires. The result names each file. Ruling: yes, for now.
+- Ruling: a photo that T5-LOCAL-MEDIA-RETENTION archived stays out of a new backup, and the Backup page names the older backup that holds it.
 - Settings are not in a backup of this version: the photo quality, the capture defaults and the record of the reminders shown. They stay as they are on the phone that restores, so a new phone has their first values.
-- The app never deletes the document of a manual backup. The picker cannot prove that this run created it or that no other program holds it. ADR-0006, section 4, asks the app to try the delete first, so the owner rules on this difference. Until then the page names the unfinished file.
+- Ruling: settings and report PDFs stay out of a backup, and the Backup page says so.
+- The app never deletes the document of a manual backup. The picker cannot prove that this run created it or that no other program holds it. Ruling: the page names the unfinished file, and the user deletes it. This differs from ADR-0006, section 4, which asks the app to try the delete first.
 - The app writes only into a document that gives no byte when it looks, so it does not destroy an older backup that the user picked. It cannot stop another program that writes at the same time, and it cannot see content that the provider hides.
 - The code lies in `core.application`, because it needs the one database of `ApplicationAssembly`.
 
@@ -108,10 +113,10 @@ A draft is not a file under `specs/tasks/` before its registration.
 
 ## Risks
 - An app version without T2-CAP2-DB-KEEP-DAMAGED-FILE deletes a damaged database file (issue #773), and a later open creates an empty one. No check can see that loss afterwards: an empty database is also the state of a new user. A backup of it goes into another document than an older backup, within the two limits of the empty check above.
-- The owner has not approved the text of T5-BACKUP-ASSET-PATHS-SQL. The two restore cards do not need it.
+- T5-BACKUP-ASSET-PATHS-SQL changes a frozen path. The owner approved one exact text. If another text is necessary, the card stops until the owner rules again, and so do T5-BACKUP-SNAPSHOT, T5-BACKUP-DATABASE-CHECK, T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN and T5-BACKUP-DOCUMENT.
 - No card of this plan has run on Android. The two pages take that evidence.
 - `BackupWriter` accepts two paths that differ only in case, and a restore refuses them on a file system that ignores case. The ids of the app are lower case. The card that connects the camera to `CameraPhotoIngestPipeline` (wave 2b of `plans/capture-2.md`) must take the photo id from `Uuid7Generator` too.
-- After T5-LOCAL-MEDIA-RETENTION archives a photo, its row stays active without a file. Then T5-BACKUP-SNAPSHOT refuses every later backup. The owner decides on this first, and that card carries the answer.
+- After T5-LOCAL-MEDIA-RETENTION archives a photo, its row stays active without a file. Then T5-BACKUP-SNAPSHOT refuses every later backup. So the item Archived photos above merges before that card starts.
 - Report PDFs are not in a v1 package. A restored app makes a report again from its data.
 
 ## Proof
