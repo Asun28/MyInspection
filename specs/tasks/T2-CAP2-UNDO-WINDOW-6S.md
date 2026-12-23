@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UNDO-WINDOW-6S
 title: The Undo window after a draft discard lasts 6 s in DraftDiscard, for restore and for the photo cleanup
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -66,54 +66,3 @@ The prototype on 7201747d changes 26 lines by `git diff --numstat`: `DraftDiscar
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
-
-## Attempt evidence
-Attempt 1, base 82097f39. RED commit aaaa67aa changes the three test files only.
-Each run below is the `dod_command` with `--rerun` after `:core:test`, so no result came from the Gradle build cache.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `DraftDiscardTest` on the changed `DraftDiscard.kt`: restore at 5999 ms and at 6000 ms | pass |
-| A2 | `DraftCleanupTest` on the changed `DraftDiscard.kt`: cleanup at 5999 ms and at 6000 ms | pass |
-| A3 | `git diff` against section Text | reviewer check |
-| A4 | the three classes in one Gradle run | exit 0, 10 tests, 0 failures, 0 skipped |
-| A5 | aaaa67aa, with `DraftDiscard.kt` of the base | exit 1, 10 tests, 2 failures. `DraftDiscardTest` at 5999 ms: `expected [RESTORED] but found [WINDOW_ENDED]`. `DraftCleanupTest` at 5999 ms: `expected [0] but found [1]` |
-
-The base moved the lines of `plans/capture-2.md`: open item W5 of section Text is now line 395. The section 6 sentence that this card leaves is line 176.
-
-Guard sweep, one mutant for each run:
-
-| Mutant | Result |
-|---|---|
-| restore ends the window at 5000 ms | exit 1, `DraftDiscardTest`: `expected [RESTORED] but found [WINDOW_ENDED]` |
-| restore keeps the window open at 6000 ms (`>` for `>=`) | exit 1, `DraftDiscardTest`: `expected [WINDOW_ENDED] but found [RESTORED]` |
-| the cleanup ends the window at 5000 ms | exit 1, `DraftCleanupTest`: `expected [0] but found [1]` |
-| the cleanup keeps the window open at 6000 ms (`<=` for `<`) | exit 1, `DraftCleanupTest`: `expected [1] but found [0]` |
-
-## PR summary
-### What
-A discarded draft can be restored for 6 s. The photos of that draft stay for the same 6 s.
-
-### Why / Intent
-The owner chose 6 s on issue #709, in place of 5 s. The page contract already states 6 s.
-
-### How / Behaviour
-`DraftDiscard` compares the elapsed time with 6000 ms in `restore` and in `removeEndedDiscardPhotos`. At 5999 ms the window is open. At 6000 ms the window is closed.
-
-### System impact
-No screen offers Undo yet, so the user sees no change. No signature and no database schema changes.
-
-### Security
-This change adds no input, permission or network access. The cleanup selects photos by the same rule as before, 1 s later.
-
-### Tests and review
-The new tests failed on the old code with exit code 1. The 10 tests of the three classes pass on the new code. Four changed comparisons each made a named test fail.
-
-### Risk
-The risk is low, because the change moves one time limit in two comparisons. A revert of this change restores 5 s.
-
-### Ownership
-The capture plan `plans/capture-2.md` owns this rule. Issue #709 records the decision.
-
-### Docs
-Section 5 and open item W5 of `plans/capture-2.md` now state 6 s. One sentence in section 6 stays, because another card checks that block by SHA-256.
