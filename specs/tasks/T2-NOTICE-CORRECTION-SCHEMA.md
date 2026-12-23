@@ -82,7 +82,11 @@ Issue #746. The owner ruled on 2026-12-23 that a user can correct the recorded d
 ## Frozen-path version review
 This card is the version review of schema v8. It needs an owner ruling before the run, recorded here with who, where, when and the owner's words.
 
-Ruling: NOT GIVEN YET. The orchestrator asks the owner and writes the ruling here at registration. The lane does not start without it.
+Ruling: granted.
+- Who and where: the owner (asun28), in orchestrator session 03bae268-e81e-4635-8fd2-4a265db758c9.
+- When: 2026-12-23, 06:12Z.
+- The question: "Do you approve the exact database text for correcting notice records (`T2-NOTICE-CORRECTION-SCHEMA`, section "Frozen text")?"
+- The owner's words: "yes to all", in answer to that question and two others.
 - What it grants: the version review this section states, for this run only. The frozen path is unfrozen through steps 1 to 5 of T2-CAP2-REPORT-LIST and restored after it.
 - It grants the two new files of section Frozen text and the snapshot `databases/7.db`, and nothing else. No existing statement changes.
 - The run follows steps 1 to 5 of section "Frozen-path version review" of T2-CAP2-REPORT-LIST. Step 2 saves the script of section Step-3 script of T2-CAP2-SCHEMA-V7.
