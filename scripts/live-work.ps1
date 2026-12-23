@@ -278,7 +278,11 @@ function Invoke-LiveWorkSelfCheck {
     if ($IsWindows) { $p = "//./pipe/live-work-slow-$PID-$leaf"; $pipes.Add([IO.Pipes.NamedPipeServerStream]::new("live-work-slow-$PID-$leaf", 'Out')) }
     else { $p = Join-Path $root "slow-$leaf.fifo"; & mkfifo $p }
     & $g $wt config --worktree core.attributesFile $p.Replace('\', '/') }
-  function Check([string]$Name, [scriptblock]$Body) { $script:lwCount++; try { if (-not (& $Body)) { $fails.Add($Name) } } catch { $fails.Add("$Name (threw: $($_.Exception.Message))") } }
+  # $Detail, when given, is printed on a time line and appended to the case's failure line.
+  function Check([string]$Name, [scriptblock]$Body, [string]$Detail) {
+    $script:lwCount++; $suffix = ''; if ($Detail) { Write-Host "[LIVE-WORK-SELF-CHECK-TIME] $Detail"; $suffix = " ($Detail)" }
+    try { if (-not (& $Body)) { $fails.Add("$Name$suffix") } } catch { $fails.Add("$Name (threw: $($_.Exception.Message))$suffix") }
+  }
   $script:lwCount = 0
   try {
     New-Item -ItemType Directory -Force (Join-Path $main 'specs/tasks'), (Join-Path $main 'src'), (Join-Path $main 'docs') | Out-Null
@@ -300,11 +304,11 @@ function Invoke-LiveWorkSelfCheck {
     Check 'overlap: a registered worktree whose directory is missing exits 2' { $mt.Code -eq 2 -and (& $has $mt '[LIVE-WORK-PROBE-FAIL]' 'wtD has no directory') -eq 1 }
     & $g $main worktree prune
     # The attributes file of $slowAttr holds only wtB's git status, the way a slow disk would: wtB's src/app.txt keeps
-    # its content but not its time. The 6 s budget leaves the calls before that status room on a loaded machine.
+    # its content but not its time. The 30 s budget leaves the calls before that status room on a loaded machine (issue 661).
     & $g $main config extensions.worktreeConfig true; & $slowAttr $wtB; [IO.File]::SetLastWriteTimeUtc((Join-Path $wtB 'src/app.txt'), [DateTime]::UtcNow.AddMinutes(-5))
-    $clock = [Diagnostics.Stopwatch]::StartNew(); $sl = & $run @('-RepoPath', $main, '-BudgetSec', '6'); $slowSec = $clock.Elapsed.TotalSeconds
+    $slowBudget = 30; $began = [DateTime]::UtcNow.ToString('o'); $clock = [Diagnostics.Stopwatch]::StartNew(); $sl = & $run @('-RepoPath', $main, '-BudgetSec', "$slowBudget"); $slowSec = $clock.Elapsed.TotalSeconds
     & $g $wtB config --worktree --unset core.attributesFile
-    Check 'summary: a git status a slow attributes file holds past -BudgetSec is killed at the deadline and reported [LIVE-WORK-UNKNOWN], no [LIVE-WORK-NONE] follows, and the run ends within the budget plus 10 s' { $sl.Code -eq 0 -and @($sl.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-UNKNOWN] path=') -and $_.Contains('wtB') -and $_.Contains('status') -and $_.Contains('was still running at the deadline and was killed') }).Count -eq 1 -and -not (& $has $sl '[LIVE-WORK-NONE]' '') -and $slowSec -lt 16 }
+    Check 'summary: a git status a slow attributes file holds past -BudgetSec is killed at the deadline and reported [LIVE-WORK-UNKNOWN], no [LIVE-WORK-NONE] follows, and the run ends within the budget plus 10 s' { $sl.Code -eq 0 -and @($sl.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-UNKNOWN] path=') -and $_.Contains('wtB') -and $_.Contains('status') -and $_.Contains('was still running at the deadline and was killed') }).Count -eq 1 -and -not (& $has $sl '[LIVE-WORK-NONE]' '') -and $slowSec -lt $slowBudget + 10 } "kill case, budget $slowBudget s, took $([Math]::Round($slowSec, 1)) s, started $began"
 
     Set-Content (Join-Path $wtA 'src/app.txt') 'changed by another session' -Encoding utf8
     & $g $main worktree add -q --detach $wtC origin/master; Set-Content (Join-Path $wtC 'docs/c.md') 'c' -Encoding utf8; & $g $wtC add -A; & $g $wtC commit -q -m c
@@ -318,8 +322,9 @@ function Invoke-LiveWorkSelfCheck {
     Check 'summary: a commit not on the base in a detached worktree' { (& $has $s '[LIVE-WORK] ' 'branch=detached uncommitted=0 unmerged=1 newest=20') -eq 1 }
     Check 'summary: the main checkout' { (& $has $s '[LIVE-WORK] ' 'branch=master uncommitted=1 unmerged=0 newest=20') -eq 1 }
     Check 'summary: a handoff line for progress.md and for _local/handoff-*.md' { @($s.Lines | Where-Object { $_ -ceq '[LIVE-WORK-HANDOFF] file=progress.md task=T9-DEMO updated=2026-09-25' -or $_ -ceq '[LIVE-WORK-HANDOFF] file=_local/handoff-T9-NAME.md task=T9-NAME updated=2026-09-24' }).Count -eq 2 }
-    $st = & $run @('-RepoPath', $main, '-SinceHours', '0')
-    Check 'summary: work older than -SinceHours collapses into one [LIVE-WORK-STALE] line' { -not (& $has $st '[LIVE-WORK] ' '') -and (& $has $st '[LIVE-WORK-STALE] count=3 ' '') -eq 1 }
+    # Four worktree probes can outlast the 10 s default on a loaded machine, so this run gets the 120 s of -TaskId (issue 661).
+    $began = [DateTime]::UtcNow.ToString('o'); $clock.Restart(); $st = & $run @('-RepoPath', $main, '-SinceHours', '0', '-BudgetSec', '120'); $staleSec = $clock.Elapsed.TotalSeconds
+    Check 'summary: work older than -SinceHours collapses into one [LIVE-WORK-STALE] line' { -not (& $has $st '[LIVE-WORK] ' '') -and (& $has $st '[LIVE-WORK-STALE] count=3 ' '') -eq 1 } "STALE case, budget 120 s, took $([Math]::Round($staleSec, 1)) s, started $began"
     & $marked $wtA $true; $sf = & $run @('-RepoPath', $main); $sfRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
     $of = & $run @('-RepoPath', $main, '-TaskId', 'T9-DEMO'); $ofRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue; & $marked $wtA $false
     Check 'summary: no filter driver or core.fsmonitor program the repository configures runs (wtA is still listed)' { -not $sfRan -and (& $has $sf '[LIVE-WORK] ' 'branch=T9-OTHER uncommitted=1 ') -eq 1 }
