@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-TOUCH-SIZE
 title: The primary actions of the Notice screens and the rows of both radio groups are full width and at least 56dp high, and a whole row takes the tap
-status: todo
+status: merged
 depends_on: [T2-NOTICE-MISSING-INPUT]
 parallelizable_with: []
 allow_paths:
@@ -109,36 +109,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root. Its `node -e` payload holds no `"`, `%`, `$`, backtick or backslash.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the node check prints `[DOD-PASS]`.
-
-## Attempt evidence
-Base: 10550c7b. Code of this card: 4d2fcfad, 108 changed lines by `git diff --numstat` (68 added, 40 deleted). A later commit changes only this card file.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `dod_command` on 4d2fcfad with `--rerun` on the test task | exit 0, `[DOD-PASS]`; NoticeBlockerTest 2, NoticeVerificationTest 6, NoticeScrollVerificationTest 2, 0 failed, 0 skipped |
-| A2 | Driver run on the candidate APK, table below | exit 0; the three actions are 379.4 x 56 dp |
-| A3 | Same run, rows `size` and `edge-tap` | the three rows are 379.4 x 56 dp; the tap 8dp inside the right edge reports `Delivery method EMAIL` |
-| A4 | `NoticeScreens.kt` DeliveryForm, `PhotoQualitySettings.kt` row, `FieldLedgerControls.kt`: one `onClick` for each row, and `RadioButton(selected, onClick = null)` | reviewer-verified; mutant M6 fails the DoD |
-| A5 | `NoticeScreens.kt` DeliveryForm: `enabled = !state.isRecordingDelivery`, passed to `selectable` | reviewer-verified; no device run covers a delivery in progress |
-| A6 | DoD with `--rerun` and the driver run, both on base 10550c7b | DoD exit 1, `[DOD-FAIL] feature/notice/NoticeScreens.kt holds 1 of 0 import androidx.compose.material3.Button`; driver exit 2, each of the six sizes Not Met |
-
-Device: headless AVD Pixel_6, serial emulator-5580, API 35, 2.625 px per dp. The flow is the one in section Device check, unchanged (sha256 `c43c4335e58c1ef6215a7ea75f4df7d954615a2d4b7747e709c8737c62a038aa`). Two runs in all, one for each APK. After each run the driver printed `job: 0 left`.
-
-| Row | Base APK | Candidate APK |
-|---|---|---|
-| apk sha256 | `4c1356d84a0a3638efd5a0a2d3971f62bbb098b21b00bd8205f73954a288e6ad` | `20499e83d180e8d7c6f554d5e36b3e1aaf943ba3130a4059dc4a09d4900a674c` |
-| size New notice | 118.1 x 48 dp, Not Met | 379.4 x 56 dp, Met |
-| size Copy notice | 121.9 x 48 dp, Not Met | 379.4 x 56 dp, Met |
-| size Review inspection time | 192 x 48 dp, Not Met | 379.4 x 56 dp, Met |
-| copied | Met, copied.png `a33c4c34c3f36004d86cdf86b3dadba91eaa9acf766c9b9154bae064b378860c` | Met, copied.png `9f78cccda23eef4727b3f4131fd79f36c747aa650d2ee3e4aceae252f4826bec` |
-| size Text message (SMS) | 379.4 x 44.6 dp, Not Met | 379.4 x 56 dp, Met |
-| size Email | 379.4 x 44.6 dp, Not Met | 379.4 x 56 dp, Met |
-| size Letter | 379.4 x 48 dp, Not Met | 379.4 x 56 dp, Met |
-| edge-tap | Met, edge-tap.png `c87d3d16ff58c88bfdef04516f10ca33a2efb1f26aa1c2499c88fc12bfc9871e` | Met, edge-tap.png `76c3fa2dba49a816669a7fedba2784954ea6acab74efd5bb7613a3b75a0cc6f2` |
-| video | Met, 52.7 s, `cdb66b446a2954a202d971e718047ccfb1bf2c8feeca9f11452aa86926189ed6` | Met, 53.4 s, `5515842c7a8b2fb2a53638a9b9a49a57634c2c1e8545b4dfc61bf295d3a4d130` |
-| exit code | 2 | 0 |
-
-- The last dump of the candidate run (sha256 `b5ad18af5182cd922f8ac36f550df5992db5678542b820f199da36b03bab466d`) shows 21 px, 8dp, between the delivery rows, and each row is checkable. The disabled Record delivery is 996 x 147 px, 379.4 x 56 dp, and reports `enabled=false`.
-- Mutants on 4d2fcfad, each with the whole `dod_command`, each restored by SHA-256. The unchanged file, rewritten, passed. Each of the nine exits 1 with its `[DOD-FAIL]` line: M1 Copy notice as Material Button, M2 the retention row action as Material Button, M3 the dialog button in place of the row action, M4 no least height on the button, M5 a radio row of 48dp, M6 the circle takes the tap, M7 no group on the method rows, M8 no group on the photo rows, M9 no gap. The first form of M3 did not compile, because the primary button takes no `colors`, and does not count. The form that counts drops `colors`. These runs had no `--rerun`, so Gradle could take a test result from its cache; the node check read the files each time.
-- Guard sweep: least height of the button (M4), least height of the row (M5). The change adds no other bound, filter or early return.
-- Not measured on a device: Check and generate, an enabled Record delivery, the retention row action and the photo quality rows. They use the same two controls.
