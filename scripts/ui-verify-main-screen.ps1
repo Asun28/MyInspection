@@ -17,7 +17,14 @@ if ($Ready -eq 'Add property') { # Part 2, the property pages. The number falls 
 }
 Row 'root' 'has:Properties', 'has:Open the skeleton demo', 'seen:Add property', 'seen:Schedule', 'seen:Settings', 'no:Walking skeleton'; Tap 'Schedule'
 Row 'schedule' 'seen:Not available in this version', 'once:Properties', 'once:Settings', 'no:Open the skeleton demo'; Tap 'Settings'
-Row 'settings' 'seen:Not available in this version', 'once:Properties', 'once:Schedule', 'no:Open the skeleton demo'; Tap 'Properties'; Tap 'Open the skeleton demo'
+Row 'settings' 'seen:Photo quality', 'once:Photo quality', 'once:Properties', 'once:Schedule', 'no:Not available in this version', 'no:Open the skeleton demo', 'no:New photo quality'; Tap 'Photo quality'
+function Chosen { "$('Low', 'Medium', 'High', 'Extra High' | Where-Object { $script:ui.SelectSingleNode("//node[@text='$_']/ancestor-or-self::node[@checkable='true' and @checked='true']") })" } # each checked option by its exact text; a chosen row is not clickable
+Dump; foreach ($pick in @('Low', 'High', 'Medium' | Where-Object { $_ -cne (Chosen) })[0, 1]) {
+  Tap $pick; Row "quality-$pick" 'above:Photo quality|New photo quality', "seen:$pick", 'no:Schedule', 'no:Settings'; Dev shell input keyevent 4; Start-Sleep 2
+  Row "left-$pick" 'once:Photo quality', 'once:Properties', 'once:Schedule', 'no:New photo quality'; Tap 'Photo quality'; Dump
+  if ((Chosen) -cne $pick -or -not $script:ui.SelectSingleNode("//node[@text='Photo quality']")) { throw "after $pick the page shows: $(Chosen)" }
+}
+Dev shell input keyevent 4; Start-Sleep 2; Tap 'Properties'; Tap 'Open the skeleton demo'
 Row 'demo' 'has:Skeleton demo', 'has:Walking skeleton', 'no:Open the skeleton demo', 'no:Schedule', 'no:Settings'; Dev shell input keyevent 4; Start-Sleep 2
 Row 'back' 'has:Properties', 'has:Open the skeleton demo', 'no:Walking skeleton'; Tap 'Open the skeleton demo'
 Row 'base' 'has:Walking skeleton', 'has:Address', 'has:Start inspection', 'no:Export PDF'
