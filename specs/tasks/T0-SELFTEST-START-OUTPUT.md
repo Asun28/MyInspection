@@ -125,3 +125,67 @@ An R3 repair that changes `scripts/selftest.ps1` needs a new full run. A repair 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[DOD-START-OUTPUT-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | DoD script, syntax tree of `scripts/selftest.ps1` | pass, `calls=21 discarded=0`; M8 and M11 fail it |
+| A2 | DoD script, stub starts T0-REFUSED (with and without `-TakeOver`), T0-NOTREE and T0-LATE | pass; M1, M2, M3, M5, M6 and M12 fail it |
+| A3 | DoD script, stub starts T0-BUILT (default path) and T0-NOTREE (given path) | pass; M4 and M7 fail it |
+| A4 | DoD script, six skip lines compared in both directions with the results their blocks print | pass, `skips=6`; M9, M10, M13 and M14 fail it |
+| A5 | `scripts/selftest.ps1 -Only 1,7` in `dod_command` | see Full selftest and the DoD receipt |
+| A6 | RED commit 4e566724, only the DoD script added to base 80915621 | exit 1, 21 start calls named; see RED |
+| A7 | Diff of `scripts/selftest.ps1`, 21 calls and two setup messages | reviewer-verified |
+| A8 | Full parallel selftest on the candidate | not run yet |
+
+### RED (A6)
+DoD script on 4e566724, exit 1:
+- `[DOD-FAIL] discarded: 21 start calls send output to $null, lines 964, 9029, 9061, 9178, 9213, 9237, 9280, 9299, 9314, 9360, 9373, 9445, 9515, 9548, 10636, 10725, 11242, 11309, 14806, 16033, 16583`
+- `[DOD-FAIL] calls: 0 calls of Invoke-FixtureStart, expected at least 21`
+- `[DOD-FAIL] skips: 0 blocks name the checks they skip, expected 6`
+- `[DOD-FAIL] helper: scripts/selftest.ps1 has no Invoke-FixtureStart`
+
+### Behavioural RED and GREEN (issue #723)
+The e2e region of gate 15 ran verbatim outside the selftest with the real `task.ps1`. The fault is an uncommitted `README.md` edit in the T0-SMOKE worktree before the 15b' start.
+- RED, commit 4e566724: the run printed only `15b' setup: required-review worktree was not created (exit 1).` It gave no reason and no skipped check.
+- GREEN, commit 8fdcef54: the run printed that same line. Before it came `[FIXTURE-START] task.ps1 -Phase start of T0-LOCALREVIEW exited 1, worktree built=False` with the `[START-LIVE-WORK]` refusal and its `[LIVE-WORK-OVERLAP]` line.
+- GREEN also printed two `[CHECKS-SKIPPED]` lines, for the 15c to 15m block and for 15lw. Both runs ended with `fail=True FailCount=1`.
+
+### Mutants (guard sweep)
+Each mutant of the section Mutants ran alone in its own scratch copy of the candidate.
+The unchanged copy exited 0. M1 to M14 each exited 1 with the message the section names.
+The guards of the change are the exit-code check (M2), the worktree check (M3), their absence (M4), and the `-TakeOver` condition (M6).
+The six `else` lines are covered by M9, M10, M13 and M14.
+
+### Full selftest (A5, A8)
+Not run yet on this commit.
+
+## PR summary
+
+### What
+`scripts/selftest.ps1` runs 21 fixture starts through one new function, `Invoke-FixtureStart`. A failed start prints the output of `task.ps1` and its exit code. Gate 15 names the checks that an earlier failure skips.
+
+### Why / Intent
+Each of these starts sent its output to `$null`. A failed start therefore gave no reason (issue #723).
+
+### How / Behaviour
+The function keeps the output. It prints one `[FIXTURE-START]` warning when the exit code is not zero or the worktree is missing. Six blocks of gate 15 print a `[CHECKS-SKIPPED]` warning when they do not run.
+
+### System impact
+Only the selftest changes. Its conditions, `Fail` calls and exit codes stay the same. A passing run prints no more than before.
+
+### Security
+The change adds no secret, network call or permission. The warning shows output of fixture repositories in the temporary folder.
+
+### Tests and review
+A new DoD script checks the calls, the skip lines and the function against a stub `task.ps1`. RED, 14 mutants and the full selftest are in Attempt evidence. Codex R3 reviews the candidate.
+
+### Risk
+Low. A start that exits non-zero but leaves a worktree now prints a warning. The verdict of its check stays the same.
+
+### Ownership
+The selftest of the scaffold layer owns this change.
+
+### Docs
+No document changes. Issue #723 stays open for the guards of 17aa and 17post.
