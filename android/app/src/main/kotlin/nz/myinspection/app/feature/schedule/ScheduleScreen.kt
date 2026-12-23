@@ -1,14 +1,18 @@
 package nz.myinspection.app.feature.schedule
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
 
@@ -31,11 +35,10 @@ import java.time.ZoneId
  * not fail anything. A4 puts the Compose runtime outside the test surface, so that this composable
  * draws what the projection returns is manual design review, not an automated claim.
  *
- * Chrome still carries visible text here, and this file applies no spacing, type, shape or colour
- * values. Both are T4-SCHEDULE-UI-SYMBOL-CHROME's: it replaces these labels with glyphs and turns
- * the same ScheduleActionName into an accessible name, and it owns the token vocabularies outright,
- * declaring them and binding them together. This card declares no token of its own, so there is no
- * seam where one card names a token another is supposed to draw.
+ * Chrome still carries visible text here. T4-SCHEDULE-UI-SYMBOL-CHROME replaces these labels with
+ * glyphs, turns the same ScheduleActionName into an accessible name, and binds the dp values of this
+ * file to its typed tokens. The gutter, the list row and the gap between two rows follow
+ * context/DESIGN.md. The other distances are those of the Notice and retention screens.
  */
 @Composable
 fun ScheduleScreen(
@@ -47,17 +50,20 @@ fun ScheduleScreen(
     onOpenSettings: () -> Unit,
     onNext: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         listOfNotNull(SchedulePresentation.failureBannerOf(state), SchedulePresentation.feedbackBannerOf(state))
             .forEach { banner -> FeedbackBanner(banner, onEvent, onRetry, onNext, onOpenSettings) }
         when (val screen = state.screen) {
             is ScheduleScreenState.Content -> {
-                ContentText(SchedulePresentation.countPhrase(screen.rows.size))
+                ContentText(SchedulePresentation.countPhrase(screen.rows.size), screenGutter)
                 ScheduleRows(rows = screen.rows, now = now, zone = zone, onEvent = onEvent)
             }
 
             else -> SchedulePresentation.contentOf(screen, now, zone).forEach { value ->
-                ContentText(value)
+                ContentText(value, screenGutter)
             }
         }
         when (val action = SchedulePresentation.actionOf(state.screen)) {
@@ -69,6 +75,9 @@ fun ScheduleScreen(
     }
 }
 
+/** The screen gutter. A row has none of its own, because ListItem insets its content by the same 16dp. */
+private val screenGutter = Modifier.padding(horizontal = 16.dp)
+
 /**
  * One content value. A due line draws both of its fields: the absolute date is the value's own
  * text, and the relative phrase follows it rather than replacing it. That the DueLine value carries
@@ -76,10 +85,10 @@ fun ScheduleScreen(
  * like everything else in this file.
  */
 @Composable
-private fun ContentText(value: ScheduleContentValue) {
-    Text(text = value.text)
+private fun ContentText(value: ScheduleContentValue, modifier: Modifier = Modifier) {
+    Text(text = value.text, modifier = modifier)
     if (value is ScheduleContentValue.DueLine) {
-        Text(text = value.relative)
+        Text(text = value.relative, modifier = modifier)
     }
 }
 
@@ -95,7 +104,7 @@ private fun FeedbackBanner(
     onNext: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = screenGutter.fillMaxWidth()) {
         banner.content.forEach { value -> ContentText(value) }
         Button(
             onClick = { perform(banner.recovery.slot, onEvent, onRetry, onNext, onOpenSettings) },
@@ -129,7 +138,7 @@ private fun ActionButton(
     onNext: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    Button(onClick = { perform(action.slot, onEvent, onRetry, onNext, onOpenSettings) }) {
+    Button(onClick = { perform(action.slot, onEvent, onRetry, onNext, onOpenSettings) }, modifier = screenGutter) {
         Text(text = action.actionName.phrase)
     }
 }
@@ -141,19 +150,20 @@ private fun ScheduleRows(
     zone: ZoneId,
     onEvent: (ScheduleEvent) -> Unit,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+    LazyColumn(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(items = rows, key = { row -> row.propertyId + row.inspectionType.name }) { row ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onEvent(ScheduleEvent.RowActivated(row.propertyId, row.inspectionType))
-                    },
-            ) {
-                SchedulePresentation.rowContentOf(row, now, zone).forEach { value ->
-                    ContentText(value)
-                }
-            }
+            val content = SchedulePresentation.rowContentOf(row, now, zone)
+            ListItem(
+                headlineContent = { ContentText(content.first()) },
+                modifier = Modifier.clickable {
+                    onEvent(ScheduleEvent.RowActivated(row.propertyId, row.inspectionType))
+                },
+                supportingContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        content.drop(1).forEach { value -> ContentText(value) }
+                    }
+                },
+            )
         }
     }
 }
