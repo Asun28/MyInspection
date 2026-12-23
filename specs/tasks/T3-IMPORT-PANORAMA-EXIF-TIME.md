@@ -1,7 +1,7 @@
 ---
 id: T3-IMPORT-PANORAMA-EXIF-TIME
 title: The report import stores a photo on a ROOM_PANORAMA item as the room photo, and the photo recorder stores an EXIF time of 0 or less as no capture time
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
