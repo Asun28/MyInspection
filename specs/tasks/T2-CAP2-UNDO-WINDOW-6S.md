@@ -66,3 +66,26 @@ The prototype on 7201747d changes 26 lines by `git diff --numstat`: `DraftDiscar
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
+
+## Attempt evidence
+Attempt 1, base 82097f39. RED commit aaaa67aa changes the three test files only.
+Each run below is the `dod_command` with `--rerun` after `:core:test`, so no result came from the Gradle build cache.
+
+| Item | Proof | Result |
+|---|---|---|
+| A5 | aaaa67aa, `DraftDiscard.kt` of the base | exit 1, 10 tests, 2 failures |
+| A5 | `DraftDiscardTest`, restore at 5999 ms | `expected [RESTORED] but found [WINDOW_ENDED]` |
+| A5 | `DraftCleanupTest`, cleanup at 5999 ms | `expected [0] but found [1]` |
+| A1, A2, A4 | the changed `DraftDiscard.kt` | exit 0, 10 tests, 0 failures, 0 skipped |
+| A3 | `git diff` against section Text | reviewer check |
+
+The base moved the lines of `plans/capture-2.md`: open item W5 of section Text is now line 395. The section 6 sentence that this card leaves is line 176.
+
+Guard sweep, one mutant for each run:
+
+| Mutant | Result |
+|---|---|
+| restore ends the window at 5000 ms | exit 1, `DraftDiscardTest`: `expected [RESTORED] but found [WINDOW_ENDED]` |
+| restore keeps the window open at 6000 ms (`>` for `>=`) | exit 1, `DraftDiscardTest`: `expected [WINDOW_ENDED] but found [RESTORED]` |
+| the cleanup ends the window at 5000 ms | exit 1, `DraftCleanupTest`: `expected [0] but found [1]` |
+| the cleanup keeps the window open at 6000 ms (`<=` for `<`) | exit 1, `DraftCleanupTest`: `expected [1] but found [0]` |
