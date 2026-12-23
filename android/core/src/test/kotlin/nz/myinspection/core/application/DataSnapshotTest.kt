@@ -18,12 +18,10 @@ internal class DataFixture {
     val assembly = assertIs<AssemblyResult.Ready>(ApplicationAssembly.assemble(emptyList(), { MyInspectionDatabase(driver) }, ClockMs { NOW }, uuid)).assembly
     val db = assembly.database
     val writes = mutableListOf<Int?>()
-
     /** Each time a reader looks for the database file, another connection tries to write a property. [writes] gets the SQLite error, or null. */
     val files = AppDataFiles(object : File(live.path) {
         override fun exists() = super.exists().also { writes += (runCatching { writeBeside() }.exceptionOrNull() as SQLException?)?.errorCode }
     }, File(root, "media"), File(root, "staging"))
-
     private fun writeBeside() = DriverManager.getConnection("jdbc:sqlite:${live.path}?busy_timeout=0")
         .use { it.createStatement().execute("INSERT INTO property VALUES ('beside', 'x', 'RENTAL', 0, 1, 1, NULL)") }
 
@@ -65,7 +63,9 @@ class DataSnapshotTest {
         assertEquals(DataSnapshot.Failed, data.assembly.takeSnapshot(data.files))
         data.execute("PRAGMA journal_mode = TRUNCATE")
         assertFailsWith<IllegalStateException> { data.db.transaction { data.assembly.takeSnapshot(data.files) } }
-        data.files.staging.apply { deleteRecursively() }.writeText("a file in the place of the folder")
-        assertEquals(DataSnapshot.Failed, data.assembly.takeSnapshot(data.files))
+        data.execute("UPDATE photo SET rel_path = '../live.db'")
+        assertEquals(DataSnapshot.MissingFiles(listOf("../live.db")), data.assembly.takeSnapshot(data.files), "a file outside the media folder")
+        val blocked = File(data.root, "blocked").apply { writeText("a file in the place of the folder") }
+        assertEquals(DataSnapshot.Failed, data.assembly.takeSnapshot(data.files, blocked))
     }
 }
