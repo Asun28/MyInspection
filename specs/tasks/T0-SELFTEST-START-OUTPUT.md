@@ -2,7 +2,7 @@
 id: T0-SELFTEST-START-OUTPUT
 title: A failed fixture start in the selftest prints the output of task.ps1 with its exit code, and gate 15 names the checks an earlier failure skips
 status: todo
-depends_on: [T1-SELFTEST-DOC-SEMANTICS]
+depends_on: []
 parallelizable_with: []
 allow_paths:
   - scripts/selftest.ps1
@@ -77,7 +77,7 @@ On 408f972d, the 21 calls of the issue are at the lines it lists.
 - Without the fault, base and prototype printed the same lines up to and including 15b'.
 
 ## Overlap with other cards
-- T1-SELFTEST-DOC-SEMANTICS (running) merges first. T0-SELFTEST-ARTIFACT-DIAGNOSIS comes after this card, so that its full selftest explains a failed start.
+- T1-SELFTEST-DOC-SEMANTICS stopped on 2026-12-23 without a merge and waits for the owner. This card needs no part of it, so it starts first. If that branch continues, it takes master with this card in it. T0-SELFTEST-ARTIFACT-DIAGNOSIS comes after this card, so that its full selftest explains a failed start.
 - The prototype merges without a conflict with both. The DoD script passes on that merged tree, with the same self counts as base.
 - The three cards change different lines. Find each place by its text, because line numbers move after each merge.
 - T1-SELFTEST-REVIEW-CONSUMERS, T0-DECOMPOSE-NULL-GUARDS and T0-R3-DIFF-BUDGET-R3-CLOSURE (todo) also list `scripts/selftest.ps1`. None can run at the same time as this card.
