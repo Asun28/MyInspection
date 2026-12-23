@@ -4,6 +4,8 @@ import kotlin.test.*
 import nz.myinspection.core.application.CaptureDraft
 import nz.myinspection.core.application.CaptureItem
 import nz.myinspection.core.application.CaptureRoom
+import nz.myinspection.core.application.ItemAnswer
+import nz.myinspection.core.application.RoomSave
 import nz.myinspection.core.capture.EvidenceGap
 import nz.myinspection.core.capture.EvidenceGap.*
 import nz.myinspection.core.capture.ItemPhotoPolicy
@@ -45,6 +47,18 @@ class CaptureStateTest {
         assertEquals(listOf("Kitchen-dining", "Bedroom 2"), listOf("KITCHEN-DINING", "BEDROOM 2").map { room(it).name })
         assertEquals(listOf("OK", "Fair", "Not applicable"), listOf("GOOD", "FAIR", "NOT_APPLICABLE").map { statusWord("ROUTINE", it) })
         assertEquals("OK", statusWord("ANNUAL", "NO_ISSUE"))
+    }
+
+    @Test
+    fun `a rated item reads its status and its gaps`() {
+        val item = room("A", listOf(PHOTO, NOTE)).items.single().copy(status = "FAIR")
+        assertEquals(listOf("Fair · Photo needed · Note needed", "OK"), listOf(item, item.copy(status = "GOOD", gaps = emptyList())).map { it.summary("ROUTINE") })
+    }
+
+    @Test
+    fun `a failed save names its status, its item and its room`() {
+        val draft = draft(room("A", emptyList()), room("B", emptyList(), emptyList()))
+        assertEquals(listOf("Couldn’t save Fair for Item 1 in B.", "Couldn’t save Fair."), listOf("B-1", "gone").map { draft.failure(RoomSave("i", "room-B", listOf(ItemAnswer(it, "FAIR", null)))) })
     }
 
     @Test

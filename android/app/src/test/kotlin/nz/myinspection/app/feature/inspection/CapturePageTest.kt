@@ -14,6 +14,8 @@ class CapturePageTest {
     private val before = draft("A crack", "A stain")
     private val after = draft("A crack", "A dry stain")
 
+    private data class Step(val name: String) : CaptureStep
+
     private inner class Run {
         val saved = mutableListOf<RoomSave>()
         val answers = List(3) { CompletableDeferred<Boolean>() }
@@ -52,9 +54,38 @@ class CapturePageTest {
     }
 
     @Test
+    fun `a step goes when a save starts and comes back after it, and any screen can then do it`() = with(Run()) {
+        page.ask(Step("room")); assertEquals<CaptureStep?>(Step("room"), page.step)
+        page.rate("r0", "wall", "FAIR"); assertNull(page.step)
+        page.stepDone(); reading = CompletableDeferred(); answers[0].complete(true); assertNull(page.step)
+        reading.complete(Unit); assertEquals<CaptureStep?>(Step("room"), page.step)
+        page.stepDone(); page.reread(); assertNull(page.step)
+        page.rate("r1", "wall", "FAIR"); page.ask(Step("room")); page.ask(Step("leave")); answers[1].complete(true)
+        assertEquals<CaptureStep?>(Step("leave"), page.step)
+    }
+
+    @Test
+    fun `a failed save holds the step until a second try is stored or the user gives the save up`() = with(Run()) {
+        page.rate("r0", "wall", "FAIR"); page.ask(Step("leave")); stored = null; answers[0].complete(false)
+        page.ask(Step("room"))
+        assertEquals(listOf(null, null, before), listOf(page.step, page.draft, page.lastDraft))
+        stored = before; page.retry(); answers[1].complete(true)
+        assertEquals<CaptureStep?>(Step("leave"), page.step)
+        page.stepDone(); page.rate("r0", "wall", "FAIR"); page.ask(Step("leave")); stored = after; answers[2].complete(false)
+        assertEquals(listOf(null, after, before), listOf(page.step, page.draft, page.lastDraft))
+        page.keepRecorded(); assertEquals(listOf(Step("leave"), after), listOf(page.step, page.lastDraft))
+    }
+
+    @Test
+    fun `a read that throws in core ends without a draft, so the page is not busy for ever`() {
+        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { readCapture({ throw IllegalStateException("disk") }, "i") }) { false }
+        assertEquals(listOf(null, false), listOf(page.draft, page.isBusy))
+    }
+
+    @Test
     fun `a read without a draft can run again`() = with(Run()) {
         stored = null; page.reread()
-        assertEquals(listOf(null, false), listOf(page.draft, page.isBusy))
+        assertEquals(listOf(null, false, before), listOf(page.draft, page.isBusy, page.lastDraft))
         stored = after; page.reread()
         assertEquals(after, page.draft)
     }

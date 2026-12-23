@@ -4,6 +4,7 @@ import nz.myinspection.core.application.CaptureDraft
 import nz.myinspection.core.application.CaptureItem
 import nz.myinspection.core.application.CaptureReads
 import nz.myinspection.core.application.CaptureRoom
+import nz.myinspection.core.application.RoomSave
 import nz.myinspection.core.application.okStatus
 import nz.myinspection.core.capture.EvidenceGap
 
@@ -36,6 +37,10 @@ val CaptureItem.missing: String? get() = gaps.joinToString(" · ") {
         EvidenceGap.NOTE -> "Note needed"
     }
 }.ifEmpty { null }
+
+fun CaptureItem.summary(type: String): String = missing.orEmpty()
+
+fun CaptureDraft.failure(command: RoomSave): String = "$type ${command.roomInstanceId} ${command.answers.single()}"
 
 /** The exact missing evidence of the inspection, or null when core reports none. A room photo counts once for its room. */
 val CaptureDraft.missing: String? get() {
