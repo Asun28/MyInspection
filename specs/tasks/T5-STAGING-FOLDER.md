@@ -1,7 +1,7 @@
 ---
 id: T5-STAGING-FOLDER
 title: StagingFolder gives one run a private folder, deletes it after a failure without following a link, and reports a file that stays
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -93,34 +93,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
-
-## Attempt evidence
-Runs of 2026-12-23 (UTC) on Windows 11 with JDK 17 and junctions. No test was skipped. The mutants of the last column are in the list below the table.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `work starts in an empty folder and only its success keeps the files` | Passed. W1, C1, C2, C3, R6 and F1 fail it |
-| A2 | `a link is deleted and what it points to stays` | Passed with a junction, not skipped. L1 and L2 fail it |
-| A3 | `a file that cannot be deleted is reported and stops the next work` | Passed. W2, C4, C5, D1, D2 and D3 fail it |
-| A4 | `one run holds the folder until it closes` | Passed. K1, K2, K3, K8, E1 to E3 and R1 to R5 fail it |
-| A5 | `a link in the parents leads to the same claim, also to a folder that does not exist yet` | Passed with a junction, not skipped. K4 to K7 fail it |
-| A6 | The JUnit report of the class | tests=5, skipped=0 |
-| A7 | The `dod_command` on 997fd996 and on 60911735 (the stub with the final tests) | Exit code 1 on both. 5 of 5 tests failed on their assertions |
-
-RED assertions: A1 `expected [[]] but found [[a]]`; A2 `Expected value to be false`; A3 no suppressed `java.io.IOException`; A4 `x/../staging expected [null]`; A5 `staging expected [null]`.
-
-Assertions added to the draft of the tests, all in 60911735:
-- A4: a claim on `STAGING` gets null while `staging` is held. It runs only where the file system gives both names to one folder. It ran on Windows.
-- A4: a `clear` from another thread waits, like a `close`.
-- A5: a parent that is a link to nothing gives an IOException.
-
-Mutants on 92d8f328: 30 of 30 failed the named test in one Gradle run, and the unchanged copy passed 5 of 5.
-- Links: L1 `isOther` not checked, L2 attributes read through the link.
-- Start of the work: W1 earlier files stay, W2 the work runs beside a file that stays, F1 the folder is not made.
-- Failure: C1 no cleanup, C2 cleanup only after an IOException, C3 not after an Error, C4 a file that stays is not reported, C5 the report hides the first failure.
-- Deletion: D1 the first undeleted file stops it, D2 a failure counts as done, D3 an absent folder counts as a failure.
-- Claim: K1 two runs, K2 no `normalize`, K3 a dot at the end, K4 parents not resolved, K5 `canonicalFile`, K6 parents resolved only if they exist, K7 a link to nothing counts as a new folder, K8 upper case is another name.
-- End: E1 the claim stays after close, E2 a second close frees the claim of another run, E3 a closed folder still deletes.
-- Calls during the work: R1 the work clears or fills, R2 the work closes, R3 close does not wait, R4 clear does not wait, R5 fill holds no lock, R6 a failure leaves the folder in work.
-
-Size by `git diff --numstat`: 120 added lines, `StagingFolder.kt` 54 and `StagingFolderTest.kt` 66.
