@@ -61,28 +61,6 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of PdfReportWriterTest passes.
 
-## PR summary
-### What
-New class `PdfReportWriter` in `:app` file `export/pdf/PdfReportWriter.kt`, with `PdfReportWriterTest`.
-### Why / Intent
-The composer, the program builder, the text measurer and the Android document exist and are tested one by one. No product code joined them.
-### How / Behaviour
-`write(content, quality, photoPath, out)` composes the content, builds the print program at the quality and runs it into the stream. The stream stays open.
-The document asks for a photo by id. The writer opens it through the path that `photoPath` gives.
-A photo that does not open fails the write. The document is closed and the stream gets no byte.
-### System impact
-One new source file and one new test file. No existing class changes. Nothing calls the writer yet; later card 2 of `plans/report-export-core.md` does.
-### Security
-The writer decides nothing about audience or privacy. It prints what `ReportContent` holds, and it opens no photo that the content leaves out.
-### Tests and review
-Two JVM tests run the real projector, composer, program builder and executor. The four card mutants each fail a named test. R3 review is by Codex.
-### Risk
-Low. The Android document does not run on the JVM, so the test reads the drawn operations. No device run is part of this card.
-### Ownership
-The repository owner owns the change. The aidlc loop delivers it as card T3-REPORT-PDF-WRITE.
-### Docs
-No document changes.
-
 ## Attempt evidence
 T1 is `the file holds the projected content, and what the projection leaves out is neither opened nor drawn`.
 T2 is `a photo that does not open fails the report before a byte is written`.
