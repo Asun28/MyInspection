@@ -10,7 +10,7 @@ description: >-
 Under `android/app/src/main/kotlin/nz/myinspection/app/`: `MainActivity.kt`, `AppRoot.kt`, `navigation/AppHost.kt`, `navigation/AppNavigation.kt`, `navigation/FieldLedgerNavigationBar.kt`, `skeleton/SkeletonScreen.kt` and `skeleton/SkeletonState.kt`. Under `android/app/src/main/`: `AndroidManifest.xml` and `res/values/themes.xml`, whose NoActionBar theme and the root inset padding in `MainActivity.kt` keep the screen clear of the bars on API 35; a new root screen keeps both.
 Under `scripts/`: `ui-verify-android.ps1`, the driver, and `ui-verify-main-screen.ps1`, the flow.
 
-Sync commit: `32a9bad6711837608dab319b072460080012f5cf`
+Sync commit: `305bc4654fcebf7da29fc4a95b670ecc640ce9b9`
 
 ## Launch
 PowerShell 7 on Windows, from the checkout root. Pick `$out`, a new capture directory outside every worktree. Build: `cmd /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q "-Pkotlin.compiler.execution.strategy=in-process" :app:assembleDebug`, exit 0. It leaves no daemon, and does not list the host's drives, which can hang. The driver boots the emulator itself.
