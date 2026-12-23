@@ -38,9 +38,16 @@ val CaptureItem.missing: String? get() = gaps.joinToString(" · ") {
     }
 }.ifEmpty { null }
 
-fun CaptureItem.summary(type: String): String = missing.orEmpty()
+/** The status of the item in words and what it still needs. */
+fun CaptureItem.summary(type: String): String = listOfNotNull(status?.let { statusWord(type, it) }, missing).joinToString(" · ")
 
-fun CaptureDraft.failure(command: RoomSave): String = "$type ${command.roomInstanceId} ${command.answers.single()}"
+/** Names the status, the item and the room of the failed save [command]. An item that is not in this draft has no name here. */
+fun CaptureDraft.failure(command: RoomSave): String {
+    val (id, status) = command.answers.single()
+    val room = rooms.find { it.progress.roomInstanceId == command.roomInstanceId }
+    val place = room?.items?.find { it.stableId == id }?.let { " for ${it.text} in ${room.name}" }.orEmpty()
+    return "Couldn’t save ${statusWord(type, status)}$place."
+}
 
 /** The exact missing evidence of the inspection, or null when core reports none. A room photo counts once for its room. */
 val CaptureDraft.missing: String? get() {

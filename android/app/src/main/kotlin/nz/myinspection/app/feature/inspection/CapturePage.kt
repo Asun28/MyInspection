@@ -13,14 +13,19 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** The draft as core last gave it. Null while [isBusy] is false means that the read failed. */
     var draft by mutableStateOf<CaptureDraft?>(null)
         private set
-    val lastDraft: CaptureDraft? get() = null
     /** True while a read or a save runs. */
     var isBusy by mutableStateOf(false)
         private set
     /** The save that core did not confirm. */
     var failed by mutableStateOf<RoomSave?>(null)
         private set
-    val step: CaptureStep? get() = null
+    private var lastRead: CaptureDraft? = null
+    private var draftOfSave: CaptureDraft? = null
+    /** The last draft that could be read, and during a failed save the draft of that save. It names the item and the room of [failed]. */
+    val lastDraft: CaptureDraft? get() = if (failed == null) lastRead else draftOfSave
+    private var asked by mutableStateOf<CaptureStep?>(null)
+    /** The step that the screen can do now. It goes when a save starts and comes back after it, so the screen reads it at the moment that it does the step. */
+    val step: CaptureStep? get() = asked.takeIf { canLeave }
     /** Changing the room and leaving wait for a running save and for the answer to a failed one. */
     val canLeave: Boolean get() = !isBusy && failed == null
 
@@ -33,24 +38,28 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     fun rate(roomId: String, stableId: String, status: String) {
         val shown = draft ?: return
         val item = shown.rooms.find { it.progress.roomInstanceId == roomId }?.items?.find { it.stableId == stableId } ?: return
-        if (failed == null && status != item.status) store(RoomSave(shown.inspectionId, roomId, listOf(ItemAnswer(stableId, status, item.note))))
+        if (failed == null && status != item.status) store(RoomSave(shown.inspectionId, roomId, listOf(ItemAnswer(stableId, status, item.note))), shown)
     }
 
-    fun ask(next: CaptureStep) {}
+    /** Gives [next] to the screen, at once or after the running save. While a failed save has no answer, no new step is taken. */
+    fun ask(next: CaptureStep) { if (failed == null) asked = next }
 
-    fun stepDone() {}
+    /** The screen has done [step]. A step that still waits stays. */
+    fun stepDone() { if (step != null) asked = null }
 
-    fun retry() { failed?.let(::store) }
-    /** Gives up the failed save. */
+    /** Stores the failed save again. A step that waits for it stays. */
+    fun retry() { failed?.let { store(it, draftOfSave) } }
+
+    /** Gives up the failed save. A step that waits for it can then be done. */
     fun keepRecorded() { failed = null }
 
-    private fun store(command: RoomSave) = update { failed = command.takeUnless { save(it) } }
+    private fun store(command: RoomSave, shown: CaptureDraft?) = update { draftOfSave = shown; failed = command.takeUnless { save(it) } }
 
     /** Runs [write] and then reads the draft, also after a failed save: core decides the status and the gaps on the page. */
     private fun update(write: suspend () -> Unit) {
         if (isBusy) return
         isBusy = true
-        scope.launch { write(); draft = read(); isBusy = false }
+        scope.launch { write(); draft = read(); lastRead = draft ?: lastRead; isBusy = false }
     }
 }
 

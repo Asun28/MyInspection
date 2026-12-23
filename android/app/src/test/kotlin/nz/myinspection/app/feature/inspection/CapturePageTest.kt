@@ -18,7 +18,7 @@ class CapturePageTest {
 
     private inner class Run {
         val saved = mutableListOf<RoomSave>()
-        val answers = List(3) { CompletableDeferred<Boolean>() }
+        val answers = List(4) { CompletableDeferred<Boolean>() }
         var stored: CaptureDraft? = before
         var reading = CompletableDeferred(Unit)
         val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }) { saved += it; answers[saved.size - 1].await() }
@@ -72,6 +72,7 @@ class CapturePageTest {
         stored = before; page.retry(); answers[1].complete(true)
         assertEquals<CaptureStep?>(Step("leave"), page.step)
         page.stepDone(); page.rate("r0", "wall", "FAIR"); page.ask(Step("leave")); stored = after; answers[2].complete(false)
+        page.retry(); answers[3].complete(false)
         assertEquals(listOf(null, after, before), listOf(page.step, page.draft, page.lastDraft))
         page.keepRecorded(); assertEquals(listOf(Step("leave"), after), listOf(page.step, page.lastDraft))
     }
