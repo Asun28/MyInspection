@@ -50,6 +50,14 @@ class NoticeVerificationTest {
     }
 
     @Test
+    fun `Notice copied shows the delivery form with no method and no time`() {
+        val copied = noticeStates.getValue("Notice copied")
+        assertEquals(NoticeUiStatus.COPIED to true, copied.status to copied.shareBoundaryAcknowledged)
+        assertNull(copied.deliveryMethod)
+        assertEquals("", copied.deliveryTime)
+    }
+
+    @Test
     fun `each action only reports its name and Copy returns no notice`() {
         val reports = mutableListOf<String>()
         val actions = noticeActions { reports += it }

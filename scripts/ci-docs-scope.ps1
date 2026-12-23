@@ -204,7 +204,9 @@ function Get-CardWorkflowContractError {
         @{ Trigger = 'push'; Branch = 'master'; Paths = @('specs/tasks/T9-X.md', 'android/app/Main.kt'); ci = $true; cards = $true },
         @{ Trigger = 'push'; Branch = 'dev'; Paths = @('specs/tasks/T9-X.md'); ci = $false; cards = $false },
         @{ Trigger = 'pull_request'; Branch = 'master'; Paths = @('docs/guide.txt'); ci = $true; cards = $true },
-        @{ Trigger = 'pull_request'; Branch = 'dev'; Paths = @('specs/tasks/T9-X.md'); ci = $false; cards = $false })) {
+        @{ Trigger = 'pull_request'; Branch = 'dev'; Paths = @('specs/tasks/T9-X.md'); ci = $false; cards = $false },
+        @{ Trigger = 'push'; Branch = 'master'; Paths = @('DOCS/guide.txt'); ci = $true; cards = $false },
+        @{ Trigger = 'push'; Branch = 'Master'; Paths = @('specs/tasks/T9-X.md'); ci = $false; cards = $false })) {
         foreach ($wf in @{ Name = 'ci'; Text = $CiText }, @{ Name = 'cards'; Text = $CardsText }) {
             $runs = Test-WorkflowRunsFor -WorkflowText $wf.Text -Trigger $route.Trigger -Branch $route.Branch -Paths $route.Paths
             if ($runs -ne $route[$wf.Name]) { $errors.Add("route: $($route.Trigger) to $($route.Branch) of $($route.Paths -join ' ') runs $($wf.Name).yml=$runs") }
@@ -353,6 +355,7 @@ function Invoke-SelfTest {
         @{ File = 'cards'; From = "  pull_request:`n    branches: [main, master]"; To = '  pull_request:'; Error = 'route: pull_request to dev of specs/tasks/T9-X.md runs cards.yml=True' },
         @{ File = 'cards'; From = "  pull_request:`n"; To = "  pull_request:`n    paths: ['specs/**']`n"; Error = 'route: pull_request to master of docs/guide.txt runs cards.yml=False' },
         @{ File = 'ci'; From = ", 'docs/**'"; To = ''; Error = 'route: push to master of docs/guide.txt specs/README.md README.md runs ci.yml=True' },
+        @{ File = 'ci'; From = "['**.md',"; To = "['*.md',"; Error = 'route: push to master of specs/tasks/T9-X.md runs ci.yml=True' },
         @{ File = 'cards'; From = "`njobs:"; To = "`nconcurrency: cards`njobs:"; Error = $canon },
         @{ File = 'cards'; From = "`njobs:"; To = "`nconcurrency : cards`njobs:"; Error = $canon },
         @{ File = 'cards'; From = "actions/setup-node@$node"; To = 'actions/setup-node@v7'; Error = $canon },

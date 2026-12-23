@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-SUBMODULE-DISCOVERY
 title: The live-work probe lists the populated submodule repositories under a directory, nested ones included
-status: todo
+status: merged
 depends_on: [T0-LIVE-WORK-NO-LAZY-FETCH]
 parallelizable_with: []
 allow_paths:
@@ -117,40 +117,3 @@ After an R3 repair that changes `scripts/live-work.ps1`, run the full selftest a
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in a scratch worktree on origin/master 9178c5e0 plus the prototypes of T0-LIVE-WORK-CARD-FALLBACK and T0-LIVE-WORK-NO-LAZY-FETCH. Windows 11, git 2.56.1, PowerShell 7.6.
-- RED, self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 3 of 190 cases failed`. Only the A1, A2 and A3 cases fail: `Get-LiveWorkSubmodules` does not exist there.
-- GREEN: exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 190 cases`.
-- DoD: exit 0 in 844 s, `[LIVE-WORK-SELF-CHECK-PASS] 190 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-- DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for submodule discovery`.
-- Mutants: each of M1 to M6 exits 1, and exactly the cases the table names fail. The unchanged copy M0 passes 190 cases.
-
-## PR summary
-
-### What
-The live-work probe can list the populated submodule repositories under a directory, nested ones included.
-
-### Why / Intent
-Issue #571: git status runs a filter driver that only a submodule configures. The probe needs the submodule list to turn it off.
-
-### How / Behaviour
-`git ls-files -z --stage` gives the gitlinks. A gitlink whose directory is the top of its own repository is listed, then searched.
-
-### System impact
-`scripts/live-work.ps1` only. No probe mode calls the new function yet.
-
-### Security
-The discovery runs no `core.fsmonitor` program and fetches nothing.
-
-### Tests and review
-Three new self-check cases on a nested-submodule fixture. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. A new function that nothing calls yet.
-
-### Ownership
-Card T0-LIVE-WORK-SUBMODULE-DISCOVERY, issue #571.
-
-### Docs
-None. Card T0-LIVE-WORK-SUBMODULE-FILTERS updates the probe's help and the hook's header.

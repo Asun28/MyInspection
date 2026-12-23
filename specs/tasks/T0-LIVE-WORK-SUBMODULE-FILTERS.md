@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-SUBMODULE-FILTERS
 title: The live-work probe and the dirty-worktree hook keep a submodule's own filter drivers from running in git status
-status: todo
+status: merged
 depends_on: [T0-LIVE-WORK-SUBMODULE-DISCOVERY]
 parallelizable_with: []
 allow_paths:
@@ -122,42 +122,3 @@ After an R3 repair that changes `scripts/live-work.ps1` or the hook, run the ful
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in a scratch worktree on origin/master 9178c5e0 plus the prototypes of T0-LIVE-WORK-CARD-FALLBACK, T0-LIVE-WORK-NO-LAZY-FETCH and T0-LIVE-WORK-SUBMODULE-DISCOVERY. Windows 11, git 2.56.1, PowerShell 7.6.
-- RED, self-check part only: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 4 of 194 cases failed`. Only the A1, A2, A3 and A4 cases fail.
-- A drafter fixture of the same shape showed the cause. On base, the drivers of `m 2` ran in the summary, `-TaskId` and the hook.
-- There, the required process filter also made `git status` exit 128: the summary printed `[LIVE-WORK-UNKNOWN]`, `-TaskId` exited 2 and the hook did not ask.
-- GREEN: exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases`.
-- DoD: exit 0 in 652 s, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-- DoD on base: exit 1 at once, `[DOD-FAIL] no self-check case for the summary and a nested submodule`.
-- Mutants: each of M1 to M3 exits 1, and exactly the cases the table names fail. The unchanged copy M0 passes 194 cases.
-
-## PR summary
-
-### What
-The live-work probe and the dirty-worktree hook keep a submodule's own filter drivers from running in `git status`.
-
-### Why / Intent
-Issue #571: the child `git status` of a submodule ran a filter driver that only that submodule configures.
-
-### How / Behaviour
-`git status` gets the driver options of each populated submodule, nested ones included. A submodule's change still counts.
-
-### System impact
-`scripts/live-work.ps1` and the hook's header. Each worktree probe runs one more git call, and three more per populated submodule.
-
-### Security
-The probe and the hook no longer run a filter program that a submodule's configuration defines.
-
-### Tests and review
-Four new self-check cases on a nested-submodule fixture. The full local selftest runs before merge, and R3 reviews the diff.
-
-### Risk
-Low. One more option list on one git call.
-
-### Ownership
-Card T0-LIVE-WORK-SUBMODULE-FILTERS, issue #571.
-
-### Docs
-The probe's `.SYNOPSIS` and the hook's header state the change.

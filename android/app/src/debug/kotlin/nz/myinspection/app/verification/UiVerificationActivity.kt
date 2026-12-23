@@ -33,8 +33,8 @@ private val hostCheck = UiVerificationScenario("Host check") { report ->
     }
 }
 
-/** Cards 3 and 4 of plans/schedule-notice-ui-verification.md append their scenarios here. */
-internal val scenarios = listOf(hostCheck) + scheduleScenarios + noticeScenarios
+/** Cards 3 and 4 of plans/schedule-notice-ui-verification.md append their scenarios here, with Notice scroll between. */
+internal val scenarios = listOf(hostCheck) + scheduleScenarios + noticeScrollScenario + noticeScenarios
 
 /** The one fixed instant and zone of every fixture. An object, so that no fixture file has an initialisation cycle with this one. */
 internal object FixtureClock {

@@ -12,6 +12,7 @@ created: 2026-12-20T12:00:00Z
 This plan holds the six cards of issue 656: no device check covers the Schedule and Notice screens, because the app cannot open them.
 The owner delegated the design to Codex on 2026-12-20. That design, issue comment 7882380834, is the decision of each card.
 On 2026-12-20 the owner also asked Codex for solutions to all open issues. That answer adds T0-UI-VERIFY-ORDER-COUNT between cards 4 and 5.
+A later answer to that request adds T2-NOTICE-SCROLL-FIXTURE before card 5, so that card 6 can check a scroll.
 Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedule and Notice screens when it is prepared.
 
 ## Files that change
@@ -19,6 +20,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - Card 2: android/app/src/debug/kotlin/nz/myinspection/app/verification/UiVerificationActivity.kt, android/app/src/debug/AndroidManifest.xml, this plan
 - Cards 3 and 4: ScheduleVerification.kt and NoticeVerification.kt beside UiVerificationActivity.kt, and its `scenarios` line
 - T0-UI-VERIFY-ORDER-COUNT: scripts/ui-verify-android.ps1, scripts/ui-verify-android-checks.ps1, .claude/skills/verify-main-screen/SKILL.md, this plan
+- T2-NOTICE-SCROLL-FIXTURE: NoticeScrollVerification.kt beside UiVerificationActivity.kt, its `scenarios` line, NoticeScrollVerificationTest.kt, this plan
 - Cards 5 and 6: .claude/skills/verify-schedule/SKILL.md, scripts/ui-verify-schedule*.ps1, .claude/skills/verify-notice/SKILL.md, scripts/ui-verify-notice*.ps1, and the skill row of docs/DELIVERY-CHAINS.md
 
 ## Order of work
@@ -27,6 +29,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 3. T4-SCHEDULE-VERIFY-FIXTURES: Schedule scenarios run ScheduleScreen through the real presenter with fake ports.
 4. T2-NOTICE-VERIFY-FIXTURES: Notice scenarios run NoticeComposeScreen with copy from the real formatting helpers.
    Then T0-UI-VERIFY-ORDER-COUNT: the driver checks once and above count matching nodes and order two nodes. It needs cards 1 and 2 only.
+   Then T2-NOTICE-SCROLL-FIXTURE: Notice scroll, taller than the Pixel_6 screen, sits between the Schedule and Notice scenarios.
 5. T4-SCHEDULE-UI-VERIFY: the verify-schedule skill and flow drive the Schedule scenarios on the emulator.
 6. T2-NOTICE-UI-VERIFY: the verify-notice skill and flow drive the Notice scenarios on the emulator.
 
@@ -40,10 +43,12 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 
 ## Risks
 - The release APK must hold no class of the package nz.myinspection.app.verification, so every fixture stays in that package under src/debug.
+- T5-CLEAR-CONTACT-FIXTURE (issue 708) also adds a scenario to UiVerificationActivity.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers that file.
 - Each check boots emulator-5580 and refuses a running adb server, so one check runs at a time.
 
 ## Proof
 - Card 1: the skeleton check gives equal rows before and after the move.
 - Card 2: the DoD reads the debug and release APKs, and a host flow runs on emulator-5580.
 - T0-UI-VERIFY-ORDER-COUNT: its checks script passes, a Host check flow uses both checks, and the skeleton check stays green.
+- T2-NOTICE-SCROLL-FIXTURE: its test pins the state and the index, and one driver run on emulator-5580 shows the scroll.
 - Cards 3 to 6: the checks that each card names, with the release APK check of card 2 kept green.

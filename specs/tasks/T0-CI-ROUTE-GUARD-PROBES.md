@@ -1,7 +1,7 @@
 ---
 id: T0-CI-ROUTE-GUARD-PROBES
 title: The ci-docs-scope self-test catches a single star that crosses a slash, a case-blind path match and a case-blind branch match
-status: todo
+status: merged
 depends_on: [T1-CARD-VALIDATION-CI]
 parallelizable_with: []
 allow_paths:

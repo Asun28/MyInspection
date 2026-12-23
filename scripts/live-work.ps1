@@ -3,8 +3,9 @@
 .SYNOPSIS
   Read-only report of the work other sessions hold (T0-LIVE-WORK-GUARD, L218): worktrees with uncommitted or unmerged
   changes, branches named after a card, and handoff files. Its own git commands write, fetch and push nothing. Each
-  one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. Git can
-  still run a filter driver that only a submodule's own configuration defines. Each git call sets GIT_NO_LAZY_FETCH=1,
+  one passes --no-optional-locks, and none runs core.fsmonitor or a filter driver the repository configures. For git
+  status, the filter drivers of each populated submodule, nested ones included, are off too. A change in a submodule
+  still counts as uncommitted. Each git call sets GIT_NO_LAZY_FETCH=1,
   so git fetches no object that a partial clone lacks, and a call that needs one fails. A file whose time changed, and
   that only its clean filter turns into the committed content, counts as uncommitted. Its git log call passes
   --no-show-signature, so log.showSignature runs no gpg.program.
@@ -70,7 +71,7 @@ function Invoke-LiveWorkGitRaw([string]$Dir, [string[]]$GitArgs, [switch]$Plain)
     }
     $p.WaitForExit()
     $text = $out.Result.TrimEnd("`r", "`n")
-    return [pscustomobject]@{ Code = $p.ExitCode; Lines = @(if ($text) { $text -split "`r?`n" }) }
+    return [pscustomobject]@{ Code = $p.ExitCode; Text = $text; Lines = @(if ($text) { $text -split "`r?`n" }) }
   } finally { $p.Dispose() }
 }
 
@@ -92,6 +93,20 @@ function Get-LiveWorkNoFilterArgs([string]$Dir) {
     $script:LiveWorkNoFilterArgs[$Dir] = @('-c', 'core.fsmonitor=') + @(foreach ($n in $names) { foreach ($k in 'clean', 'smudge', 'process', 'required') { "--config-env=filter.$n.$k=LIVE_WORK_NO_FILTER" } })
   }
   return $script:LiveWorkNoFilterArgs[$Dir]
+}
+
+# The populated submodule repositories under $Dir, nested ones included: each gitlink (mode 160000) that git ls-files -z
+# --stage lists whose directory is the top of its own repository, followed by the ones inside it. A missing directory is
+# skipped, and so is an uninitialized one: it resolves to the enclosing repository, so --show-prefix prints its path.
+# A git error throws. The ls-files call reads the index, so it needs the options that keep core.fsmonitor off.
+function Get-LiveWorkSubmodules([string]$Dir) {
+  $r = Invoke-LiveWorkGitRaw $Dir @('ls-files', '-z', '--stage')
+  if ($r.Code -ne 0) { throw "[LIVE-WORK-PROBE-FAIL] git ls-files -z --stage exited $($r.Code) in $Dir" }
+  foreach ($e in @($r.Text.Split([char]0) | Where-Object { $_.StartsWith('160000 ') } | ForEach-Object { $_.Substring($_.IndexOf([char]9) + 1) })) {
+    $p = Join-Path $Dir $e
+    if (-not (Test-Path -LiteralPath $p -PathType Container) -or @(Invoke-LiveWorkGit $p @('rev-parse', '--show-prefix')).Count) { continue }
+    $p; Get-LiveWorkSubmodules $p
+  }
 }
 
 # The tip of a ref, or $null when it does not exist (rev-parse --verify --quiet exits 1); any other exit is a git error.
@@ -122,9 +137,11 @@ function Get-LiveWorkTrees([string]$Dir) {
 
 function Get-LiveWorkMissingReason($Tree) { return "registered worktree $($Tree.Path) has no directory, so what it holds is unknown; git worktree prune drops the entry once it is gone for good" }
 
-# Uncommitted paths of one worktree, untracked files included.
+# Uncommitted paths of one worktree, untracked files included. git status starts a child git status in each populated
+# submodule, which inherits its options, so git status also gets the filter-driver options of each submodule repository.
 function Get-LiveWorkUncommitted([string]$Path) {
-  return @(Invoke-LiveWorkGit $Path @('status', '--porcelain=v1', '--untracked-files=all') | Where-Object { $_.Length -gt 3 } | ForEach-Object {
+  $sub = @(@(if ($script:LiveWorkNoFilter) { foreach ($s in @(Get-LiveWorkSubmodules $Path)) { Get-LiveWorkNoFilterArgs $s } }) -clike '--config-env=*' | Select-Object -Unique)
+  return @(Invoke-LiveWorkGit $Path ($sub + @('status', '--porcelain=v1', '--untracked-files=all')) | Where-Object { $_.Length -gt 3 } | ForEach-Object {
       $p = $_.Substring(3); if ($p -match ' -> (.+)$') { $p = $Matches[1] }; $p.Trim('"') })
 }
 
@@ -261,7 +278,11 @@ function Invoke-LiveWorkSelfCheck {
     if ($IsWindows) { $p = "//./pipe/live-work-slow-$PID-$leaf"; $pipes.Add([IO.Pipes.NamedPipeServerStream]::new("live-work-slow-$PID-$leaf", 'Out')) }
     else { $p = Join-Path $root "slow-$leaf.fifo"; & mkfifo $p }
     & $g $wt config --worktree core.attributesFile $p.Replace('\', '/') }
-  function Check([string]$Name, [scriptblock]$Body) { $script:lwCount++; try { if (-not (& $Body)) { $fails.Add($Name) } } catch { $fails.Add("$Name (threw: $($_.Exception.Message))") } }
+  # $Detail, when given, is printed on a time line and appended to the case's failure line.
+  function Check([string]$Name, [scriptblock]$Body, [string]$Detail) {
+    $script:lwCount++; $suffix = ''; if ($Detail) { Write-Host "[LIVE-WORK-SELF-CHECK-TIME] $Detail"; $suffix = " ($Detail)" }
+    try { if (-not (& $Body)) { $fails.Add("$Name$suffix") } } catch { $fails.Add("$Name (threw: $($_.Exception.Message))$suffix") }
+  }
   $script:lwCount = 0
   try {
     New-Item -ItemType Directory -Force (Join-Path $main 'specs/tasks'), (Join-Path $main 'src'), (Join-Path $main 'docs') | Out-Null
@@ -283,11 +304,11 @@ function Invoke-LiveWorkSelfCheck {
     Check 'overlap: a registered worktree whose directory is missing exits 2' { $mt.Code -eq 2 -and (& $has $mt '[LIVE-WORK-PROBE-FAIL]' 'wtD has no directory') -eq 1 }
     & $g $main worktree prune
     # The attributes file of $slowAttr holds only wtB's git status, the way a slow disk would: wtB's src/app.txt keeps
-    # its content but not its time. The 6 s budget leaves the calls before that status room on a loaded machine.
+    # its content but not its time. The 30 s budget leaves the calls before that status room on a loaded machine (issue 661).
     & $g $main config extensions.worktreeConfig true; & $slowAttr $wtB; [IO.File]::SetLastWriteTimeUtc((Join-Path $wtB 'src/app.txt'), [DateTime]::UtcNow.AddMinutes(-5))
-    $clock = [Diagnostics.Stopwatch]::StartNew(); $sl = & $run @('-RepoPath', $main, '-BudgetSec', '6'); $slowSec = $clock.Elapsed.TotalSeconds
+    $slowBudget = 30; $began = [DateTime]::UtcNow.ToString('o'); $clock = [Diagnostics.Stopwatch]::StartNew(); $sl = & $run @('-RepoPath', $main, '-BudgetSec', "$slowBudget"); $slowSec = $clock.Elapsed.TotalSeconds
     & $g $wtB config --worktree --unset core.attributesFile
-    Check 'summary: a git status a slow attributes file holds past -BudgetSec is killed at the deadline and reported [LIVE-WORK-UNKNOWN], no [LIVE-WORK-NONE] follows, and the run ends within the budget plus 10 s' { $sl.Code -eq 0 -and @($sl.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-UNKNOWN] path=') -and $_.Contains('wtB') -and $_.Contains('status') -and $_.Contains('was still running at the deadline and was killed') }).Count -eq 1 -and -not (& $has $sl '[LIVE-WORK-NONE]' '') -and $slowSec -lt 16 }
+    Check 'summary: a git status a slow attributes file holds past -BudgetSec is killed at the deadline and reported [LIVE-WORK-UNKNOWN], no [LIVE-WORK-NONE] follows, and the run ends within the budget plus 10 s' { $sl.Code -eq 0 -and @($sl.Lines | Where-Object { $_.StartsWith('[LIVE-WORK-UNKNOWN] path=') -and $_.Contains('wtB') -and $_.Contains('status') -and $_.Contains('was still running at the deadline and was killed') }).Count -eq 1 -and -not (& $has $sl '[LIVE-WORK-NONE]' '') -and $slowSec -lt $slowBudget + 10 } "kill case, budget $slowBudget s, took $([Math]::Round($slowSec, 1)) s, started $began"
 
     Set-Content (Join-Path $wtA 'src/app.txt') 'changed by another session' -Encoding utf8
     & $g $main worktree add -q --detach $wtC origin/master; Set-Content (Join-Path $wtC 'docs/c.md') 'c' -Encoding utf8; & $g $wtC add -A; & $g $wtC commit -q -m c
@@ -301,8 +322,9 @@ function Invoke-LiveWorkSelfCheck {
     Check 'summary: a commit not on the base in a detached worktree' { (& $has $s '[LIVE-WORK] ' 'branch=detached uncommitted=0 unmerged=1 newest=20') -eq 1 }
     Check 'summary: the main checkout' { (& $has $s '[LIVE-WORK] ' 'branch=master uncommitted=1 unmerged=0 newest=20') -eq 1 }
     Check 'summary: a handoff line for progress.md and for _local/handoff-*.md' { @($s.Lines | Where-Object { $_ -ceq '[LIVE-WORK-HANDOFF] file=progress.md task=T9-DEMO updated=2026-09-25' -or $_ -ceq '[LIVE-WORK-HANDOFF] file=_local/handoff-T9-NAME.md task=T9-NAME updated=2026-09-24' }).Count -eq 2 }
-    $st = & $run @('-RepoPath', $main, '-SinceHours', '0')
-    Check 'summary: work older than -SinceHours collapses into one [LIVE-WORK-STALE] line' { -not (& $has $st '[LIVE-WORK] ' '') -and (& $has $st '[LIVE-WORK-STALE] count=3 ' '') -eq 1 }
+    # Four worktree probes can outlast the 10 s default on a loaded machine, so this run gets the 120 s of -TaskId (issue 661).
+    $began = [DateTime]::UtcNow.ToString('o'); $clock.Restart(); $st = & $run @('-RepoPath', $main, '-SinceHours', '0', '-BudgetSec', '120'); $staleSec = $clock.Elapsed.TotalSeconds
+    Check 'summary: work older than -SinceHours collapses into one [LIVE-WORK-STALE] line' { -not (& $has $st '[LIVE-WORK] ' '') -and (& $has $st '[LIVE-WORK-STALE] count=3 ' '') -eq 1 } "STALE case, budget 120 s, took $([Math]::Round($staleSec, 1)) s, started $began"
     & $marked $wtA $true; $sf = & $run @('-RepoPath', $main); $sfRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
     $of = & $run @('-RepoPath', $main, '-TaskId', 'T9-DEMO'); $ofRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue; & $marked $wtA $false
     Check 'summary: no filter driver or core.fsmonitor program the repository configures runs (wtA is still listed)' { -not $sfRan -and (& $has $sf '[LIVE-WORK] ' 'branch=T9-OTHER uncommitted=1 ') -eq 1 }
@@ -440,6 +462,34 @@ function Invoke-LiveWorkSelfCheck {
       try { $null = Invoke-LiveWorkGitRaw $main @('rev-parse', 'HEAD'); 'ran' } catch { "$($_.Exception.Message)" } finally { $script:LiveWorkNoFilter = $false; $script:LiveWorkDeadline = [DateTime]::MaxValue } }
     Check 'library: the time a filter-driver lookup takes counts against the deadline of its git call' { "$late".Contains('the time budget ran out before git rev-parse') }
     Check 'library: the filter-driver cache keeps two paths that differ only in case apart' { $t = $script:LiveWorkNoFilterArgs; $t['lw-Case'] = @(); try { -not $t.ContainsKey('lw-case') } finally { $t.Remove('lw-Case') } }
+    # Superproject sp holds gitlink m1, whose index holds a.txt and gitlink 'm 2', a clone of origin. The index of 'm 2'
+    # adds gitlink empty, an uninitialized directory, gitlink gone, with no directory, and file plain, where a repository
+    # that is no submodule took the file's place. Its core.fsmonitor is mark.sh.
+    $sup = Join-Path $root 'sp'; $m1 = Join-Path $sup 'm1'; $m2 = Join-Path $m1 'm 2'; & $g $root clone -q $origin $m2; New-Item -ItemType Directory (Join-Path $m2 'empty') | Out-Null; & $g $root init -q (Join-Path $m2 'plain')
+    foreach ($e in @('160000', 'empty'), @('160000', 'gone'), @('100644', 'plain')) { & $g $m2 update-index --add --cacheinfo "$($e[0]),$(@(& git -C $m2 rev-parse HEAD)[0]),$($e[1])" }
+    New-Item -ItemType Directory -Force (Join-Path $sup 'specs/tasks') | Out-Null; Set-Content (Join-Path $sup 'specs/tasks/T9-SUB.md') (& $card 'T9-SUB' 'm1') -Encoding utf8
+    Set-Content (Join-Path $m1 'a.txt') 'a' -Encoding utf8; foreach ($d in $m1, $sup) { & $g $d init -q -b master; & $g $d add -A; & $g $d commit -q -m (Split-Path $d -Leaf) }
+    & $g $m2 config core.fsmonitor (Join-Path $root 'mark.sh').Replace('\', '/'); Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    # A 60 s deadline bounds the call. Inside empty, git ls-files lists that gitlink as ./, so discovery without the
+    # prefix check would never end.
+    $script:LiveWorkNoFilter = $true; $script:LiveWorkDeadline = [DateTime]::UtcNow.AddSeconds(60)
+    $sm = try { @(Get-LiveWorkSubmodules $sup) } catch { "threw: $($_.Exception.Message)" } finally { $script:LiveWorkNoFilter = $false; $script:LiveWorkDeadline = [DateTime]::MaxValue }; $smRan = Test-Path -LiteralPath $ran
+    Check 'library: submodule discovery lists each populated submodule repository, a nested one included, and runs no core.fsmonitor program' { $sm -ccontains $m1 -and $sm -ccontains $m2 -and -not $smRan }
+    Check 'library: submodule discovery skips a gitlink whose directory is uninitialized or missing' { ($sm -join '|') -ceq "$m1|$m2" }
+    $ix = Join-Path $m1 '.git/index'; $ib = [IO.File]::ReadAllBytes($ix); [IO.File]::WriteAllText($ix, 'not an index')
+    $se = try { @(Get-LiveWorkSubmodules $sup) + 'listed' } catch { $_.Exception.Message } finally { [IO.File]::WriteAllBytes($ix, $ib) }
+    Check 'library: a git error in submodule discovery throws, so no partial list is returned' { "$se".StartsWith("[LIVE-WORK-PROBE-FAIL] git ls-files -z --stage exited 128 in $m1") }
+    # 'm 2' gets the programs of $marked in its own configuration. Its staged gitlinks are a change, so sp holds m1.
+    & $g $m2 config extensions.worktreeConfig true; & $marked $m2 $true; $ss = & $run @('-RepoPath', $sup, '-BudgetSec', '60'); $ssRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $so = & $run @('-RepoPath', $sup, '-TaskId', 'T9-SUB'); $soRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    $sk = & $evt "git -C '$sup' reset --hard" $main; $skRan = Test-Path -LiteralPath $ran; Remove-Item -LiteralPath $ran -ErrorAction SilentlyContinue
+    Check 'summary: no filter driver that only a nested submodule configures runs, and the superproject still lists the submodule as uncommitted' { -not $ssRan -and (& $has $ss '[LIVE-WORK] ' 'branch=master uncommitted=1 unmerged=0 ') -eq 1 }
+    Check 'overlap: no filter driver that only a nested submodule configures runs, and the changed submodule still overlaps' { -not $soRan -and $so.Code -eq 3 -and (& $has $so '[LIVE-WORK-OVERLAP] worktree=' 'paths=m1') -eq 1 }
+    Check 'hook: no filter driver that only a nested submodule configures runs (the superproject still asks)' { -not $skRan -and (& $asksAbout $sk 'sp (branch master): 1 uncommitted path(s)') }
+    # In-process: the deadline passes while discovery reads m1, so git status in sp must not run.
+    $sd = & { function Get-LiveWorkNoFilterArgs([string]$Dir) { if ($Dir -ceq $m1) { $script:LiveWorkDeadline = [DateTime]::UtcNow }; '-c'; 'core.fsmonitor=' }
+      $script:LiveWorkNoFilter = $true; try { @(Get-LiveWorkUncommitted $sup) + 'ran' } catch { $_.Exception.Message } finally { $script:LiveWorkNoFilter = $false; $script:LiveWorkDeadline = [DateTime]::MaxValue } }
+    Check 'library: a deadline that passes during submodule discovery fails git status before it runs' { "$sd".StartsWith("[LIVE-WORK-PROBE-FAIL] the time budget ran out before git rev-parse --show-prefix in $m1") }
     # wtS's src/app.txt keeps its size but not its time, so git status reads the attributes file of $slowAttr and waits
     # past the hook's 10 s deadline.
     $wtS = Join-Path $root 'wtS'; & $g $main worktree add -q --detach $wtS origin/master; & $slowAttr $wtS; Set-Content (Join-Path $wtS 'src/app.txt') 'ppa' -Encoding utf8

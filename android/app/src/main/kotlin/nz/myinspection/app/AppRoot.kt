@@ -1,0 +1,63 @@
+package nz.myinspection.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import nz.myinspection.app.platform.composition.AppServices
+import nz.myinspection.app.platform.composition.CompositionResult
+
+/** What the root of the app shows. */
+sealed interface RootState {
+    data object Opening : RootState
+    /** A recovery task did not complete, so the records stay closed. */
+    data object Maintenance : RootState
+    data class Host(val services: AppServices) : RootState
+}
+
+internal fun rootStateOf(result: CompositionResult): RootState = when (result) {
+    is CompositionResult.Maintenance -> RootState.Maintenance
+    is CompositionResult.Ready -> RootState.Host(result.services)
+}
+
+/** Composes the app off the main thread, and shows [host] with its services, or the maintenance state with `Try again`. */
+@Composable
+fun AppRoot(compose: () -> CompositionResult, host: @Composable (AppServices) -> Unit) {
+    var attempt by remember { mutableIntStateOf(0) }
+    val state by produceState<RootState>(RootState.Opening, attempt) {
+        value = RootState.Opening
+        value = withContext(Dispatchers.IO) { rootStateOf(compose()) }
+    }
+    when (val shown = state) {
+        RootState.Opening -> Unit
+        RootState.Maintenance -> MaintenanceScreen(onTryAgain = { attempt++ })
+        is RootState.Host -> host(shown.services)
+    }
+}
+
+@Composable
+private fun MaintenanceScreen(onTryAgain: () -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Records are closed", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Text("A recovery step has not finished. Your inspection records stay closed until it does.", style = MaterialTheme.typography.bodyLarge)
+        Button(onTryAgain, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try again") }
+    }
+}

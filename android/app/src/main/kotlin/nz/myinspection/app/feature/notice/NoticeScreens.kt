@@ -4,27 +4,23 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.os.PersistableBundle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -32,6 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
+import nz.myinspection.app.ui.theme.FieldLedgerRadioRow
 import nz.myinspection.core.compliance.ComplianceReasonKey
 import nz.myinspection.core.notice.NoticeCopy
 import nz.myinspection.core.notice.NoticeDeliveryMethod
@@ -112,7 +110,7 @@ fun NoticeCenterScreen(
             "MyInspection prepares notices for you to copy. It never sends a text, email or letter.",
             style = MaterialTheme.typography.bodyMedium,
         )
-        Button(
+        FieldLedgerPrimaryButton(
             onClick = onNewNotice,
             modifier = Modifier.focusRequester(newNoticeFocus),
         ) {
@@ -181,10 +179,9 @@ fun NoticeComposeScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(
-                onClick = actions.onGenerate,
-                enabled = state.recipientName.isNotBlank() && state.senderName.isNotBlank(),
-            ) {
+            val blocker = generateBlocker(state)
+            blocker?.let { Text(it) }
+            FieldLedgerPrimaryButton(onClick = actions.onGenerate, enabled = blocker == null) {
                 Text("Check and generate")
             }
         }
@@ -231,7 +228,7 @@ fun NoticeComposeScreen(
                     }
                 }
             }
-            Button(
+            FieldLedgerPrimaryButton(
                 onClick = {
                     actions.onCopy()?.let { copy ->
                         clipboard.copyNotice(copy)
@@ -335,7 +332,7 @@ private fun ComplianceResult(
     }
     if (showCorrection) {
         Text("The record remains unchanged. Review the inspection time before relying on this notice.")
-        Button(
+        FieldLedgerPrimaryButton(
             onClick = onCorrectSchedule,
             modifier = Modifier.focusRequester(correctionFocus),
         ) {
@@ -352,20 +349,14 @@ private fun DeliveryForm(
 ) {
     Text("Record delivery", style = MaterialTheme.typography.titleMedium)
     Text("Do this only after you have sent the notice yourself.")
-    NoticeDeliveryMethod.entries.forEachIndexed { index, method ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (index == 0) Modifier.focusRequester(methodFocus) else Modifier)
-                .clickable(enabled = !state.isRecordingDelivery) { actions.onDeliveryMethodChange(method) }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(
+    Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+        NoticeDeliveryMethod.entries.forEachIndexed { index, method ->
+            FieldLedgerRadioRow(
                 selected = state.deliveryMethod == method,
-                onClick = null,
-            )
-            Text(method.label())
+                onClick = { actions.onDeliveryMethodChange(method) },
+                modifier = if (index == 0) Modifier.focusRequester(methodFocus) else Modifier,
+                enabled = !state.isRecordingDelivery,
+            ) { Text(method.label()) }
         }
     }
     OutlinedTextField(
@@ -378,15 +369,29 @@ private fun DeliveryForm(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
-    Button(
+    val blocker = recordDeliveryBlocker(state)
+    blocker?.let { Text(it) }
+    FieldLedgerPrimaryButton(
         onClick = { actions.onRecordDelivery(checkNotNull(state.deliveryMethod), state.deliveryTime) },
-        enabled = !state.isRecordingDelivery &&
-            state.deliveryMethod != null &&
-            state.deliveryTime.isNotBlank() &&
-            state.deliveryTimeError == null,
+        enabled = !state.isRecordingDelivery && blocker == null,
     ) {
         Text(if (state.isRecordingDelivery) "Recording…" else "Record delivery")
     }
+}
+
+/** The input that Check and generate needs next, or null when it can run. */
+internal fun generateBlocker(state: NoticeComposeUi): String? = when {
+    state.recipientName.isBlank() -> "Enter the recipient name."
+    state.senderName.isBlank() -> "Enter the sender name."
+    else -> null
+}
+
+/** The input that Record delivery needs next, or null when it needs none. */
+internal fun recordDeliveryBlocker(state: NoticeComposeUi): String? = when {
+    state.deliveryMethod == null -> "Choose the delivery method."
+    state.deliveryTime.isBlank() -> "Add the delivery time."
+    state.deliveryTimeError != null -> "Correct the delivery time."
+    else -> null
 }
 
 private fun NoticeDeliveryMethod.label(): String = when (this) {
