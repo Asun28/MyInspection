@@ -21,9 +21,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nz.myinspection.app.feature.property.PropertiesScreen
+import nz.myinspection.app.feature.property.PropertyCreateScreen
 import nz.myinspection.app.feature.property.readProperties
 import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.skeleton.SkeletonScreen
+import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
 
 private val navigationSaver = listSaver<AppNavigation, String>(save = { it.save() }, restore = { AppNavigation.restore(it) })
 
@@ -49,9 +51,11 @@ fun AppHost(services: AppServices) {
                 Text(page.title, Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 when (page) {
                     AppPage.PROPERTIES_ROOT -> {
+                        FieldLedgerPrimaryButton({ go(navigation.push(RouteEntry(AppPage.PROPERTY_CREATE))) }, Modifier.padding(horizontal = 16.dp)) { Text("Add property") }
                         TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
                         PropertiesScreen { withContext(Dispatchers.IO) { readProperties(services.properties) } }
                     }
+                    AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
                     AppPage.SKELETON -> SkeletonScreen()
                 }

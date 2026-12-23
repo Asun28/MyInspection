@@ -46,6 +46,14 @@ class PropertyFormTest {
     }
 
     @Test
+    fun `the first missing answer follows the order of the form`() {
+        val forms = listOf(PropertyForm("\u200B -"), PropertyForm("\uD840\uDC0B"), PropertyForm("1", PropertyKind.RENTAL), complete)
+        assertEquals(listOf(0, 1, 2, null), forms.map { it.firstMissing })
+        val invisible = complete.copy(address = "\u200B -", areErrorsShown = true)
+        assertEquals(false to "Enter the address of the property.", invisible.isComplete to invisible.addressError)
+    }
+
+    @Test
     fun `a save passes its own three answers once and reports whether the property was stored`() {
         val store = Store { PropertyCreation.Created("0190-a") }
         assertTrue(complete.saveTo(store))

@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-PDF-WRITE
 title: PdfReportWriter composes a projected report, builds the print program and writes the PDF to a stream
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:

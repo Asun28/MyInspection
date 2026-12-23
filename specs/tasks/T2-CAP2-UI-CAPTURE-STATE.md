@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-CAPTURE-STATE
 title: The capture page has its words for rooms, statuses and missing evidence, and a resumed draft opens at the first room with a gap
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CAPTURE-READ]
 parallelizable_with: []
 allow_paths:

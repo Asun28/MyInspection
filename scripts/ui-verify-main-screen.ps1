@@ -1,5 +1,16 @@
 # Flow of .claude/skills/verify-main-screen; scripts/ui-verify-android.ps1 dot-sources it once MainActivity shows Properties.
-Row 'root' 'has:Properties', 'has:Open the skeleton demo', 'seen:No properties yet', 'seen:An inspection needs a property.', 'seen:Schedule', 'seen:Settings', 'no:Walking skeleton'; Tap 'Schedule'
+if ($Ready -eq 'Add property') { # Part 2, the property pages. The number falls with the time, so the list puts the property of this run before those of earlier runs.
+  $road = "1 Rimu Road $([int]::MaxValue - [int][DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
+  Tap 'Add property'; Row 'form' 'above:Add property|Cancel', 'above:Address|Occupancy', 'above:Occupancy|Boarding house status', 'seen:Save property', 'no:Schedule', 'no:Enter the address'
+  Tap 'Save property'; Row 'invalid' 'seen:Enter the address of the property.', 'seen:Choose who lives in the property.', 'seen:Choose whether the property is a boarding house.'
+  Tap 'Address'; Enter 'Wrong'; Tap 'Cancel'; Row 'ask' 'seen:Discard your answers?', 'seen:This property is not saved.', 'seen:Cancel'
+  Tap 'Discard answers'; Tap 'Add property'; Row 'again' 'seen:Address', 'no:Wrong', 'no:Enter the address'
+  Tap 'Address'; Enter $road; Tap 'Cancel'; Dev shell settings put system font_scale 2.0; Start-Sleep 4 # a new font scale creates the activity again
+  try { Row 'dialog' 'seen:Discard your answers?', 'seen:Cancel', 'seen:Discard answers'; Tap 'Cancel'; Row 'large' "seen:$road", 'seen:Cancel', 'seen:Save property' } finally { Dev shell settings put system font_scale 1.0; Start-Sleep 4 }
+  Tap 'Rental'; Tap 'Not a boarding house'; Mark 'saved'; Tap 'Save property'
+  Row 'saved' "once:$road", 'seen:Rental', 'seen:Add property', 'no:Save property'; return
+}
+Row 'root' 'has:Properties', 'has:Open the skeleton demo', 'seen:Add property', 'seen:Schedule', 'seen:Settings', 'no:Walking skeleton'; Tap 'Schedule'
 Row 'schedule' 'seen:Not available in this version', 'once:Properties', 'once:Settings', 'no:Open the skeleton demo'; Tap 'Settings'
 Row 'settings' 'seen:Not available in this version', 'once:Properties', 'once:Schedule', 'no:Open the skeleton demo'; Tap 'Properties'; Tap 'Open the skeleton demo'
 Row 'demo' 'has:Skeleton demo', 'has:Walking skeleton', 'no:Open the skeleton demo', 'no:Schedule', 'no:Settings'; Dev shell input keyevent 4; Start-Sleep 2

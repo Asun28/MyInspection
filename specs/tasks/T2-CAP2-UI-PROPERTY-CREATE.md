@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-PROPERTY-CREATE
 title: Add property opens one form that stores a property once, survives a recreated activity and asks before it discards answers
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-PROPERTIES, T2-CAP2-UI-PROPERTY-CONTROLS]
 parallelizable_with: []
 allow_paths:
