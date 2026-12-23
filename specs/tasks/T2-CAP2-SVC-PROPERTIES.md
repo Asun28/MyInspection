@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-PROPERTIES
 title: AppServices holds Properties, which creates a property and lists the active ones by address
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-UI-ROOT, T2-CAP2-UI-NAV, T2-CAP2-UI-HOST, T2-CAP2-UI-BAR]
 allow_paths:
@@ -70,42 +70,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
-
-## Attempt evidence
-Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223055205-ec7847), on base cfa6f19e. Each step is one run of the `dod_command`. Every step except RED 1 adds `--rerun` to both test tasks, so no test result comes from the build cache.
-
-| Step | Result |
-| --- | --- |
-| RED 1 (A5) at f0cef4ab: the new tests without `Properties` | DoD exit 1 in 63 s, both test compiles fail: `Unresolved reference 'Properties'` |
-| RED 2 (A5) at 77a7f12b: `create` returns `Created` without a write | DoD exit 1 in 32 s, 10 tests, 3 failed on their assertions: A1 and A2 miss the created property in the list, A3 got `Created` instead of `BlankAddress` |
-| GREEN at b7e49e31 | DoD exit 0 in 27 s, 10 tests, 0 failed, 0 skipped |
-
-A first RED 2 at 4d9d58cc and the code at a002b2f3 do not count. TestNG runs all tests of a class on one instance, and the first test class opened its database once for each instance, so two tests ran on a closed database. 77a7f12b opens the database before each test. No assertion changed.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | PropertiesCommandTest `a rental boarding house and an owner-occupied home read back, stored at the time of the clock` | pass |
-| A2 | PropertiesCommandTest `the list ignores case, orders equal addresses by id, and leaves out a deleted property` | pass |
-| A3 | PropertiesCommandTest `a blank address and a retired assembly write nothing` | pass |
-| A4 | CommandSurfaceTest `the assembly and command surface names no database, driver, transacter, query, file or path`; AppCompositionTest `compose builds Drafts, History, PhotoRun and Properties without SQL, and the process keeps one Ready composition` and the surface walk of `AppServices` | pass |
-| A5 | The rows RED 1 and RED 2 | exit 1 each time |
-| Size | 108 added and 4 deleted lines outside this card file, of 120 | pass |
-
-Mutants on b7e49e31, each alone with `--rerun` on the two `:core` classes of the DoD, then the file restored and compared with the commit. The unchanged file passed the same runner first. No mutant had a compile error.
-
-| Mutant | Failing item |
-| --- | --- |
-| M1 the address is not trimmed | A1 |
-| M2 the boarding house status is always 0 | A1 |
-| M3 the list order follows the case | A2 |
-| M4 equal addresses keep the insertion order | A2 |
-| M5 the blank check goes | A3 |
-| M6 the blank check accepts an address of white space (`isEmpty`) | A3 |
-| M7 `create` writes outside the gate | A3 |
-| M8 `Properties` gives the database | A4 |
-| M9 the kind is always `RENTAL` | A1 |
-| M10 the row takes the time of the system clock | A1 |
-
-M6, M9 and M10 are additions of this run. The guards of the change are the blank check (M5, M6), the write gate (M7) and the sort (M3, M4).
-
-The sweep of this card names only tests as callers of `propertyQueries.insert`. The debug probe `TemplateAssetProbeActivity` also calls it, and calls `AppComposition.compose`. Neither signature changes, so the probe needs no change. `:app:compileDebugKotlin --rerun`, which compiles the probe, exits 0 at b7e49e31.
