@@ -42,6 +42,7 @@ Measured on 2026-12-23 on a Samsung SM-A346E (API 33). One save rates one item a
 - Backup handles `myinspection.db` only, as one consistent snapshot. A package holds no side file. ADR 0006 and the backup cards decide how the snapshot is made.
 - Restore moves all four files of the old database away together before the new `myinspection.db` takes the name and before a connection opens it.
 - Erasure deletes all four files, after every connection is closed.
+- Damage: a corruption report deletes no file (`JournalModeCallback.onCorruption`, issue #773). An open that keeps failing, or a failed query, throws to its caller.
 
 ## 3. Table lifecycle and ownership
 
