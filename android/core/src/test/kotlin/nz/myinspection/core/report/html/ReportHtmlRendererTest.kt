@@ -8,6 +8,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import nz.myinspection.core.report.Audience
+import nz.myinspection.core.report.ReportTestFixtures
+import nz.myinspection.core.report.content.ReportContentProjector
 
 /**
  * A1-A4 for the self-contained report document. Every assertion reads the produced string: the
@@ -81,16 +83,20 @@ class ReportHtmlRendererTest {
     @Test
     fun `identity timestamps are spelled as the composer spells them`() {
         val html = renderer.render(ReportHtmlFixtures.content())
-        assertContains(html, "2025-08-16T00:00:00Z")
-        assertContains(html, "2025-08-16T02:00:00Z")
-        assertContains(html, "2025-08-16T00:10:00Z")
+        assertContains(html, "2025-08-16T12:00:00+12")
+        assertContains(html, "2025-08-16T14:00:00+12")
+        assertContains(html, "2025-08-16T12:10:00+12")
         assertContains(html, "12 Aroha Ave &amp; Lane")
         // Exact: an identity value and a figure caption are both element text, escaped without quotes.
         assertContains(html, "<dd>TENANCY-42 &amp; &lt;b&gt;</dd>")
         assertContains(
             html,
-            "<figcaption class=\"evidence-caption\">1.R.1 &amp; &lt;a&gt; · camera · 2025-08-16T00:16:40Z</figcaption>",
+            "<figcaption class=\"evidence-caption\">1.R.1 &amp; &lt;a&gt; · camera · 2025-08-16T12:16:40+12</figcaption>",
         )
+        // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
+        val summer = ReportTestFixtures.report().let { it.copy(canonical = it.canonical.copy(scheduledAt = 1_797_883_200_000L)) }
+        val visit = ReportHtmlRenderer(ReportHtmlFixtures.noImages).render(ReportContentProjector().project(summer, Audience.LANDLORD))
+        assertContains(visit, "<dd>2026-12-22T09:00:00+13</dd>")
     }
 
     @Test

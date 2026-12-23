@@ -107,15 +107,15 @@ class ReportComposerLayoutContractTest {
 
         // exifTimeMs 1_755_303_000_000 == 2025-08-16T00:10:00Z; the capture time wins over the import time.
         val thumbnail = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.INLINE }
-        assertEquals("1.2.1 · camera · 2025-08-16T00:10:00Z", thumbnail.caption())
+        assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", thumbnail.caption())
         assertEquals(1_755_303_000_000L, thumbnail.capturedAt)
 
         // The room panorama has no EXIF, so its caption falls back to capturedAt 1_755_303_200_000.
         val panorama = plan.slots().single { it.photoId == "photo-room" && it.purpose == ImagePurpose.INLINE }
-        assertEquals("1.R.1 · imported · 2025-08-16T00:13:20Z", panorama.caption())
+        assertEquals("1.R.1 · imported · 2025-08-16T12:13:20+12", panorama.caption())
 
         val appendix = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.APPENDIX }
-        assertEquals("1.2.1 · camera · 2025-08-16T00:10:00Z", appendix.caption())
+        assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", appendix.caption())
 
         val expected = mapOf(
             "photo-item" to Triple("1.2.1", "camera", 1_755_303_000_000L),
@@ -285,8 +285,8 @@ class ReportComposerLayoutContractTest {
 
     private data class MeasureRequest(val text: String, val language: TextLanguage, val style: TextStyle, val widthMm: Int)
 
-    private val longCaption = "R".repeat(300) + " · camera · 2025-08-16T00:10:00Z"
-    private val roomCaption = "1.R.1 · imported · 2025-08-16T00:13:20Z"
+    private val longCaption = "R".repeat(300) + " · camera · 2025-08-16T12:10:00+12"
+    private val roomCaption = "1.R.1 · imported · 2025-08-16T12:13:20+12"
     private val requestReport get() = reportWithItemReference("R".repeat(300))
 
     private val entryCases get() = mapOf(

@@ -148,9 +148,13 @@ class ReportComposerGoldenTest {
 
         assertTrue(drawn.contains("Adverse items: 1|不利项：1"), "cover does not draw the adverse total: $drawn")
         assertTrue(drawn.contains("Pending remediation: 1|待处理：1"), "cover does not draw the pending total: $drawn")
-        // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, fixed and locale-independent.
-        assertTrue(drawn.contains("ROUTINE · 2025-08-16T00:00:00Z"), "cover draws a raw epoch value: $drawn")
+        // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, drawn in New Zealand time and locale-independent.
+        assertTrue(drawn.contains("ROUTINE · 2025-08-16T12:00:00+12"), "cover draws a raw epoch value: $drawn")
         assertTrue(!drawn.contains("1755302400000"), "epoch milliseconds reached the rendered cover")
+        // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
+        val summer = report.copy(canonical = report.canonical.copy(scheduledAt = 1_797_883_200_000L))
+        val visit = composer.compose(summer, Audience.LANDLORD).contents().filterIsInstance<CoverBlock>().single().textRuns.map { it.text }
+        assertTrue("ROUTINE · 2026-12-22T09:00:00+13" in visit, "the cover does not state the day of the visit: $visit")
         assertTrue(drawn.contains("Kitchen / Lounge / 厨房 / 客厅 · GOOD · 1"), "the room breakdown is not drawn: $drawn")
 
         val rawEpochs = buildSet {
