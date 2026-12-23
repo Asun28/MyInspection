@@ -1,5 +1,6 @@
 package nz.myinspection.app.verification
 
+import java.time.Clock
 import java.time.Duration
 import nz.myinspection.app.feature.notice.NoticeCenterScreen
 import nz.myinspection.app.feature.notice.NoticeComposeActions
@@ -57,7 +58,7 @@ internal fun noticeActions(report: (String) -> Unit) = NoticeComposeActions(
     onCopy = { report("Copy notice"); null },
     onCopied = { report("Copied") },
     onDeliveryMethodChange = { report("Delivery method $it") },
-    onDeliveryTimeChange = { report("Delivery time") },
+    onDeliveryTimeChange = { report("Delivery time $it") },
     onRecordDelivery = { _, _ -> report("Record delivery") },
     onCorrectSchedule = { report("Review inspection time") },
 )
@@ -67,5 +68,5 @@ private val noticeCenter = UiVerificationScenario("Notice center") { report ->
 }
 
 internal val noticeScenarios = listOf(noticeCenter) + noticeStates.map { (name, state) ->
-    UiVerificationScenario(name) { report -> NoticeComposeScreen(state, noticeActions(report)) }
+    UiVerificationScenario(name) { NoticeComposeScreen(state, noticeActions(it), Clock.fixed(FixtureClock.now, FixtureClock.zone)) }
 }
