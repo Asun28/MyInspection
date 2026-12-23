@@ -11,10 +11,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -42,9 +44,12 @@ internal fun rootStateOf(result: CompositionResult): RootState = when (result) {
 @Composable
 fun AppRoot(compose: () -> CompositionResult, host: @Composable (AppServices) -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
-    val state by produceState<RootState>(RootState.Opening, attempt) {
-        value = RootState.Opening
-        value = withContext(Dispatchers.IO) { rootStateOf(compose()) }
+    // Compose drops a retained value that no content takes in the first frame of a new activity. So the host must be in that frame.
+    var state by retain { mutableStateOf<RootState>(RootState.Opening) }
+    LaunchedEffect(attempt) {
+        if (state is RootState.Host) return@LaunchedEffect
+        state = RootState.Opening
+        state = withContext(Dispatchers.IO) { rootStateOf(compose()) }
     }
     when (val shown = state) {
         RootState.Opening -> Unit
