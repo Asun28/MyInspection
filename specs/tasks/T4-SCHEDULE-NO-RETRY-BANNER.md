@@ -53,7 +53,7 @@ review_gate: codex {verdict:pass}
 budget: 120
 hygiene: Mutants, each must fail a named test - a permanent failure offers Retry (A1); a Retry call submits after it (A5); it keeps the old text (A1); it drops the pending reminder of another occurrence (A3, A4); it shows no banner (A1); no resume registers under the message without Retry (A4); a resume registers under the Retry (A3); a retryable failure offers no Retry (A3); an admission leaves the banner (A3, A4); a skipped settlement clears the banner (A5); the scenario fails with a retryable cause (A7); the scheduler reopens a quarantined occurrence (A6); the scheduler answers RECEIPT_WRITE_UNCERTAIN for an occurrence without a receipt after a failed write (A6)
 sweep: "git grep on 13cfa45d with the prototype of T4-SCHEDULE-RETRYABLE-RETRY for reminderFailed, failureBannerOf, `.recovery` and the scenario names under android/app/src. Open cards on the same files: T4-SCHEDULE-UI-SYMBOL-CHROME (ScheduleModels.kt, ScheduleScreen.kt, ScheduleUiTest.kt), T2-NOTICE-CORRECTED-RESULT, T2-NOTICE-CORRECTION-FORM and T5-CLEAR-CONTACT-FIXTURE (NoticeScrollVerificationTest.kt), T4-DESIGN-PAIR-USAGE-DUTIES (context/DESIGN.md)."
-doc_sync: None after merge. The registration commit updates both plans and the depends_on of T4-SCHEDULE-UI-VERIFY.
+doc_sync: None after merge. IF T4-SCHEDULE-PAGE has merged, THEN the lane runs both parts of verify-main-screen on the candidate, and the closing commit sets the Sync commit of that skill. The registration commit updates both plans and the depends_on of T4-SCHEDULE-UI-VERIFY.
 ---
 
 # T4-SCHEDULE-NO-RETRY-BANNER

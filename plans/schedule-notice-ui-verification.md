@@ -15,7 +15,7 @@ On 2026-12-20 the owner also asked Codex for solutions to all open issues. That 
 A later answer to that request adds T2-NOTICE-SCROLL-FIXTURE before card 5, so that card 6 can check a scroll.
 The review of 2026-12-23 adds T0-UI-VERIFY-HOST-THEME before card 5, so that each check sees the theme of the app.
 Its device check adds T4-SCHEDULE-LAYOUT-HOST-EDGE (plans/schedule-retry-visibility.md) before card 5, so that the status bar of each picture is readable.
-Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedule and Notice screens when it is prepared.
+The app opens the Schedule screen with T4-SCHEDULE-PAGE (section The Schedule page in the app). No card opens the Notice screens in the app yet.
 
 ## Files that change
 - Card 1: scripts/ui-verify-android.ps1, scripts/ui-verify-main-screen.ps1, .claude/skills/verify-main-screen/SKILL.md
@@ -26,6 +26,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - T0-UI-VERIFY-HOST-THEME: UiVerificationActivity.kt
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: UiVerificationActivity.kt and ScheduleScreen.kt
 - T4-SCHEDULE-READ: feature/schedule/ScheduleRead.kt and ScheduleReadTest.kt
+- T4-SCHEDULE-PAGE: feature/schedule/SchedulePage.kt, navigation/AppHost.kt, navigation/AppNavigation.kt, AppNavigationTest.kt, scripts/ui-verify-main-screen.ps1, .claude/skills/verify-main-screen/SKILL.md
 - Cards 5 and 6: .claude/skills/verify-schedule/SKILL.md, scripts/ui-verify-schedule*.ps1, .claude/skills/verify-notice/SKILL.md, scripts/ui-verify-notice*.ps1, and the skill row of docs/DELIVERY-CHAINS.md
 
 ## Order of work
@@ -51,15 +52,23 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - Fixtures use made-up data, one fixed instant and the zone Pacific/Auckland. They open no production database.
 
 ## The Schedule page in the app
-T2-CAPTURE-UI was to connect it. The cards of issue #706 replace that card for the capture pages, and none of them holds Schedule. So cards of this plan do it:
+T2-CAPTURE-UI was to connect it. The cards of issue #706 replace that card for the capture pages, and none of them holds Schedule. So these cards do it:
 
 | Card | Output | depends_on | Budget (prototype) |
 |---|---|---|---|
 | T4-SCHEDULE-READ | The next recurring inspection of each property, the earliest due date first | - | 120 (96) |
+| T4-SCHEDULE-PAGE | The Schedule tab shows that list, and a row opens the page of its property | T4-SCHEDULE-READ, T2-CAP2-UI-PROPERTY-HUB | 120 (77) |
 
-The page that shows this list awaits its registration.
+T4-SCHEDULE-READ can start at once. T4-SCHEDULE-RETRYABLE-RETRY gives a row its button role and its click label, which is a part of issue #775.
+Not registered yet, in this order:
+1. A row goes on from the page of the property to its draft or to `New inspection`, as the route table of `context/DESIGN.md` says. It needs T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS, and for an Annual row the template of T6-TEMPLATES-REST. No release shows the Schedule page before this card.
+2. The control that asks for a reminder. `context/DESIGN.md` does not say where it stands, and a row holds no second button. The owner decides this first.
+3. The reminders behind that control, with the requirements of the next section.
+4. The tap on a reminder notification opens Schedule. It takes the emulator check of that tap from the next section.
 
-## Requirements for the card that connects the Schedule page
+From T4-SCHEDULE-PAGE on, the skill verify-main-screen covers `ScheduleScreen.kt`. Each later card that changes this file runs both parts of that flow on its candidate and sets the Sync commit of the skill in its closing commit.
+
+## Requirements for the card that connects the reminders
 No card connects the Schedule page to the real `ReminderScheduler` yet. The card that does it takes these requirements:
 - The implementation of `ScheduleRegistrationPort` runs `ReminderScheduler.register` on a background executor. The WorkManager query in it can wait 30 s, and a direct call from a tap would block the main thread for that time.
 - Every answer of the scheduler, a synchronous one and one of the watchdog included, reaches `SchedulePresenter` on the main thread, one at a time. The presenter holds its state in a plain `var`.
@@ -72,7 +81,7 @@ No card connects the Schedule page to the real `ReminderScheduler` yet. The card
 ## Risks
 - The release APK must hold no class of the package nz.myinspection.app.verification, so every fixture stays in that package under src/debug.
 - T5-CLEAR-CONTACT-FIXTURE (issue 708) also adds a scenario to UiVerificationActivity.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers that file.
-- T4-SCHEDULE-RETRYABLE-RETRY (plans/schedule-retry-visibility.md) changes ScheduleModels.kt and ScheduleVerification.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers both files.
+- T4-SCHEDULE-RETRYABLE-RETRY (plans/schedule-retry-visibility.md) changes ScheduleModels.kt, a row in ScheduleScreen.kt, and ScheduleVerification.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers the three files.
 - T4-SCHEDULE-NO-RETRY-BANNER (plans/schedule-retry-visibility.md) also changes ScheduleScreen.kt and adds the scenario Schedule no retry. It merges after T5-CLEAR-CONTACT-FIXTURE and before T4-SCHEDULE-UI-VERIFY.
 - T4-SCHEDULE-LAYOUT-HOST-EDGE also changes the layout in ScheduleScreen.kt. It merges before T4-SCHEDULE-UI-VERIFY.
 - Each check boots emulator-5580 and refuses a running adb server, so one check runs at a time.
@@ -83,5 +92,5 @@ No card connects the Schedule page to the real `ReminderScheduler` yet. The card
 - T0-UI-VERIFY-ORDER-COUNT: its checks script passes, a Host check flow uses both checks, and the skeleton check stays green.
 - T2-NOTICE-SCROLL-FIXTURE: its test pins the state and the index, and one driver run on emulator-5580 shows the scroll.
 - T0-UI-VERIFY-HOST-THEME: one screen of each scenario passes in light and in dark mode on emulator-5580.
-- T4-SCHEDULE-READ: its JVM test.
+- T4-SCHEDULE-READ: its JVM test. T4-SCHEDULE-PAGE: its navigation test and both parts of the main screen flow on emulator-5580.
 - Cards 3 to 6: the checks that each card names, with the release APK check of card 2 kept green.

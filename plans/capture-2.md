@@ -250,6 +250,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - android/app/src/main/kotlin/nz/myinspection/app/MainActivity.kt, AppRoot.kt (new), navigation/AppNavigation.kt (new), navigation/AppHost.kt (new), navigation/FieldLedgerNavigationBar.kt (new), and in feature/property/ PropertiesScreen.kt, PropertiesState.kt, PropertyForm.kt (new), with one new test class for each file that holds no composable
 - The second screen set adds PropertySave.kt, PropertyExit.kt, PropertyCreateScreen.kt and PropertyHubScreen.kt in feature/property/, ui/theme/FieldLedgerAlertDialog.kt, PropertySaveTest.kt and PropertyExitTest.kt. It changes AppRoot.kt, ui/theme/FieldLedgerControls.kt and files of the first set.
 - specs/tasks/T2-CAP2-SVC-CAPTURE-READ.md, T2-CAP2-UI-SETUP-FORM.md, T2-CAP2-UI-SETUP.md, T2-CAP2-UI-CAPTURE-STATE.md, T2-CAP2-UI-STATUS-SAVE.md, T2-CAP2-UI-CAPTURE-ROOMS.md (new, third screen set of issue #706)
+- specs/tasks/T2-CAP2-UI-SETTINGS.md (new). It changes AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt and the flow and skill verify-main-screen.
 - The third screen set adds CaptureReads.kt and CaptureReadsTest.kt in `:core`, and in feature/inspection/ InspectionSetup.kt, InspectionSetupScreen.kt, CaptureState.kt, CapturePage.kt and CaptureScreen.kt, with one new test class for each file that holds no composable. It changes InspectionRepository.kt, the two AppComposition files, CommandSurfaceTest.kt and files of the first two sets.
 - specs/tasks/T2-CAP2-UI-PLACE-RULES.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-REVIEW-RULES.md and T2-CAP2-UI-FINISH-RULES.md (new, first cards of issue #771)
@@ -415,6 +416,14 @@ The order after this set, not registered:
 4. Review with `Finish inspection` (fix 8, issue #771). Core needs a room photo for each room with a panorama item, under both photo choices, and each room of the present template has one. So nothing can be finished before step 3. T2-CAP2-UI-REVIEW-RULES and T2-CAP2-UI-FINISH-RULES hold the rules of the page.
    A draft without a gap can still be refused. Finalize also checks for a room without its record and for a status that the type or the item does not allow, and it does not count a photo that names only the id of its item. Finalize stays the authority, and the page shows its refusal after the confirmation. A follow-up card in `:core`, not registered, adds one read that gives the same answer as finalize (`CompletenessPort`). The page then takes its missing items from that read.
 5. The photo run (fix 4), `Past inspections` and `Discard draft` (fix 5), and compare (fix 6). The Defaults page (fix 7) can come at any time.
+One card beside the sets, of 2026-12-24:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-SETTINGS | - | Settings with its first row, `Photo and PDF quality`, and the page behind it | T2-CAP2-UI-BAR | 120 (39) |
+
+It can start at once. It changes `AppHost.kt` and `AppNavigation.kt`, so it runs beside no card of the sets that changes one of them. The Defaults page (fix 7) and the Backup page each add their own row to Settings.
+The Schedule page is in `plans/schedule-notice-ui-verification.md` (T4-SCHEDULE-PAGE).
 Screen fixes 4 to 7 and the page of fix 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the four sets replace neither in full.
 
 Each screen card is at most 120 changed lines; a fix that does not fit is split by state or by control.

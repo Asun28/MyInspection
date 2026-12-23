@@ -28,7 +28,7 @@ forbid:
   - Committing a capture or an APK, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
 non_goals:
   - "The Notice skill and flows: T2-NOTICE-UI-VERIFY"
-  - "Production navigation to the Schedule screen, which stays with T2-CAPTURE-UI"
+  - "Production navigation to the Schedule screen: T4-SCHEDULE-PAGE"
   - "The filter, loading and filtered-empty states, which no fixture of T4-SCHEDULE-VERIFY-FIXTURES provides"
   - "The glyphs of T4-SCHEDULE-UI-SYMBOL-CHROME and a driver lookup by content-desc; section Later cards states the order"
   - "A device run on a mutant APK; each flow's Negative shows that its order checks can fail"
