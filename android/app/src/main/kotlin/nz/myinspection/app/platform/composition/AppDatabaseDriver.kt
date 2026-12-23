@@ -11,7 +11,15 @@ fun appDatabaseDriver(context: Context, name: String): AndroidSqliteDriver =
     AndroidSqliteDriver(MyInspectionDatabase.Schema, context, name, callback = JournalModeCallback())
 
 /** Runs [use] with [open]. When [use] throws, closes the driver that it opened, so a later attempt leaves no second one open. */
-internal fun <T> closingOnFailure(open: () -> SqlDriver, use: (() -> SqlDriver) -> T): T = use(open)
+internal fun <T> closingOnFailure(open: () -> SqlDriver, use: (() -> SqlDriver) -> T): T {
+    var driver: SqlDriver? = null
+    try {
+        return use { open().also { driver = it } }
+    } catch (failure: Throwable) {
+        try { driver?.close() } catch (second: Throwable) { failure.addSuppressed(second) }
+        throw failure
+    }
+}
 
 /** Sets the rollback journal and the synchronous level before the schema is created or migrated, and keeps a damaged file. */
 internal class JournalModeCallback : AndroidSqliteDriver.Callback(MyInspectionDatabase.Schema) {

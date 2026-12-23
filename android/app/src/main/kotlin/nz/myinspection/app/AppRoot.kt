@@ -1,5 +1,6 @@
 package nz.myinspection.app
 
+import android.database.sqlite.SQLiteException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +45,7 @@ internal fun rootStateOf(result: CompositionResult): RootState = when (result) {
 
 /** One attempt to open the app. Only an SQLite error gives [RootState.NotOpened]; every other error ends the app. */
 internal fun openRoot(compose: () -> CompositionResult): RootState =
-    RootState.Opening
+    try { rootStateOf(compose()) } catch (_: SQLiteException) { RootState.NotOpened }
 
 /** Composes the app off the main thread, and shows [host] with its services, or why the records are closed with `Try again`. */
 @Composable
