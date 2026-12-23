@@ -13,6 +13,7 @@ This plan holds the six cards of issue 656: no device check covers the Schedule 
 The owner delegated the design to Codex on 2026-12-20. That design, issue comment 7882380834, is the decision of each card.
 On 2026-12-20 the owner also asked Codex for solutions to all open issues. That answer adds T0-UI-VERIFY-ORDER-COUNT between cards 4 and 5.
 A later answer to that request adds T2-NOTICE-SCROLL-FIXTURE before card 5, so that card 6 can check a scroll.
+The review of 2026-12-23 adds T0-UI-VERIFY-HOST-THEME before card 5, so that each check sees the theme of the app.
 Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedule and Notice screens when it is prepared.
 
 ## Files that change
@@ -21,6 +22,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - Cards 3 and 4: ScheduleVerification.kt and NoticeVerification.kt beside UiVerificationActivity.kt, and its `scenarios` line
 - T0-UI-VERIFY-ORDER-COUNT: scripts/ui-verify-android.ps1, scripts/ui-verify-android-checks.ps1, .claude/skills/verify-main-screen/SKILL.md, this plan
 - T2-NOTICE-SCROLL-FIXTURE: NoticeScrollVerification.kt beside UiVerificationActivity.kt, its `scenarios` line, NoticeScrollVerificationTest.kt, this plan
+- T0-UI-VERIFY-HOST-THEME: UiVerificationActivity.kt
 - Cards 5 and 6: .claude/skills/verify-schedule/SKILL.md, scripts/ui-verify-schedule*.ps1, .claude/skills/verify-notice/SKILL.md, scripts/ui-verify-notice*.ps1, and the skill row of docs/DELIVERY-CHAINS.md
 
 ## Order of work
@@ -30,6 +32,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 4. T2-NOTICE-VERIFY-FIXTURES: Notice scenarios run NoticeComposeScreen with copy from the real formatting helpers.
    Then T0-UI-VERIFY-ORDER-COUNT: the driver checks once and above count matching nodes and order two nodes. It needs cards 1 and 2 only.
    Then T2-NOTICE-SCROLL-FIXTURE: Notice scroll, taller than the Pixel_6 screen, sits between the Schedule and Notice scenarios.
+   Then T0-UI-VERIFY-HOST-THEME: the host draws in FieldLedgerTheme, before T5-CLEAR-CONTACT-FIXTURE edits the same file.
 5. T4-SCHEDULE-UI-VERIFY: the verify-schedule skill and flow drive the Schedule scenarios on the emulator.
 6. T2-NOTICE-UI-VERIFY: the verify-notice skill and flow drive the Notice scenarios on the emulator.
 
@@ -39,6 +42,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - The line `Last event: <text>` shows the last report, `Opened <name>` or `Back from <name>`.
 - The Back button and system Back close a scenario. System Back on the index closes the activity.
 - The host pads by the safe drawing insets and gives the scenario a box of bounded height.
+- The host draws in `FieldLedgerTheme`, as `MainActivity` does, in the light or dark mode of the device (T0-UI-VERIFY-HOST-THEME).
 - Fixtures use made-up data, one fixed instant and the zone Pacific/Auckland. They open no production database.
 
 ## Risks
@@ -51,4 +55,5 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - Card 2: the DoD reads the debug and release APKs, and a host flow runs on emulator-5580.
 - T0-UI-VERIFY-ORDER-COUNT: its checks script passes, a Host check flow uses both checks, and the skeleton check stays green.
 - T2-NOTICE-SCROLL-FIXTURE: its test pins the state and the index, and one driver run on emulator-5580 shows the scroll.
+- T0-UI-VERIFY-HOST-THEME: one screen of each scenario passes in light and in dark mode on emulator-5580.
 - Cards 3 to 6: the checks that each card names, with the release APK check of card 2 kept green.

@@ -2,7 +2,7 @@
 id: T5-CLEAR-CONTACT-FIXTURE
 title: One debug-only scenario opens the retention screen with a clear that succeeds and a clear that core rejects, and the release APK holds none of it
 status: todo
-depends_on: [T5-CLEAR-CONTACT-RESULT, T2-NOTICE-SCROLL-FIXTURE]
+depends_on: [T5-CLEAR-CONTACT-RESULT, T2-NOTICE-SCROLL-FIXTURE, T0-UI-VERIFY-HOST-THEME]
 parallelizable_with: []
 allow_paths:
   - android/app/src/debug/kotlin/nz/myinspection/app/verification/RetentionVerification.kt
@@ -70,6 +70,7 @@ Cards 1 and 2 leave their Compose lines to the reviewer: the error colors, the t
 - `RetentionPeriodNotElapsed` stands for the four rejections. PurgeUiStateTest checks the text of each.
 
 ## Order
+- T0-UI-VERIFY-HOST-THEME (todo) runs first. It changes the theme line and the imports of `UiVerificationActivity.kt`.
 - T2-NOTICE-SCROLL-FIXTURE (todo) runs first. Its A1 requires the exact index without `Retention clear`, so this card updates that test after it.
 - T2-NOTICE-MISSING-INPUT (todo, issue #707) adds `Notice center` and `Notice copied` to the same index and test, after `Notice scroll`. Either order works, one after the other. The later card keeps the entries of the earlier one.
 - The two prototypes conflict only in the expected index of `NoticeScrollVerificationTest`. Both orders end in the same files, and the DoD of this card passed on them.
