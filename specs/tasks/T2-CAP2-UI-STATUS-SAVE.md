@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-STATUS-SAVE
 title: CapturePage stores one status at a time with the stored note, shows what core holds after each save, and holds the page after a failed save
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CAPTURE-READ]
 parallelizable_with: []
 allow_paths:
@@ -71,41 +71,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `CapturePageTest` passes.
-
-## Attempt evidence
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | CapturePageTest `a status is stored once with the note of its own item, and the page then waits for the draft that core gives` | pass |
-| A2 | CapturePageTest `a failed save shows what core holds and keeps the page until the save is confirmed or given up` | pass |
-| A3 | CapturePageTest `a read without a draft can run again` | pass |
-| A4 | CapturePageTest `only an answer that core confirms counts as stored` | pass |
-| A5 | The `dod_command` on the test commit 89cd4d0a: 4 tests completed, 2 failed. A1 failed with `expected status=FAIR but found status=GOOD`. A2 failed because the page still held the draft from before the save | exit 1 |
-| Size | 116 added lines outside this card file, of 120 | pass |
-
-After the RED run, commit c24adafc changed only the condition in `rate`. A later test commit added the unknown item `roof` to the test of A1, and no assertion changed.
-
-Mutants on the implementation, in two Gradle runs, each on its own copy of `CapturePage.kt` and of the test. The unchanged copy passed in both runs. Each mutant failed at an assertion of the test of the named item.
-
-| Mutant | Failing test |
-| --- | --- |
-| M01 the note is lost | A1 |
-| M02 the first item with this id in any room gives the note | A1 |
-| M03 as M02, but only for a known room | A1 |
-| M04 the stored status is saved again | A1 |
-| M05 two saves run at once | A1 and A2 |
-| M06 a save starts during the read | A1 |
-| M07 a confirmed retry keeps the failure | A2 |
-| M08 a rejected save counts as stored | A4 |
-| M09 no read follows a failed save | A2 |
-| M10 a failed save lets the user leave | A2 |
-| M11 a failed save is dropped | A2 |
-| M12 an unavailable core counts as stored | A4 |
-| M13 another status is stored while a failed save is open | A2 |
-| M14 the page can be left during the read | A1 |
-| M15 an exception counts as stored | A4 |
-| M16 `keepRecorded` does nothing | A2 |
-| M17 the first item of the room is stored for an unknown item | A1 |
-
-Guard sweep. `rate`: the room lookup M02 and M03, the item lookup M17, the open failure M13, the stored status M04. `update`: the running work M05. `canLeave`: M10 and M14. `stores`: M08, M12 and M15.
-Without a mutant: the early return of `rate` without a draft and the null check of `retry`. The types need both, because there is no draft or save to use.
