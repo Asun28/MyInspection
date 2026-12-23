@@ -1,0 +1,16 @@
+-- v7 -> v8: expand only. No notice row changes, and a notice with no row here was never corrected.
+CREATE TABLE notice_delivery_correction (
+    id TEXT NOT NULL PRIMARY KEY,
+    notice_id TEXT NOT NULL,
+    correction_no INTEGER NOT NULL,
+    sent_via TEXT NOT NULL,
+    sent_at INTEGER NOT NULL,
+    lead_hours INTEGER NOT NULL,
+    validation_snapshot TEXT NOT NULL,
+    corrected_at INTEGER NOT NULL,
+    CHECK (correction_no >= 1),
+    CHECK (sent_via IN ('SMS', 'EMAIL', 'LETTER'))
+);
+
+CREATE UNIQUE INDEX idx_notice_delivery_correction_order
+ON notice_delivery_correction (notice_id, correction_no);

@@ -36,7 +36,7 @@ class SchemaV7Test {
     }
 
     @Test fun `fresh v7 stores an item stable id and the policy contract`() {
-        assertEquals(7L, MyInspectionDatabase.Schema.version)
+        assertEquals(8L, MyInspectionDatabase.Schema.version)
         MyInspectionDatabase.Schema.create(driver)
         sql("INSERT INTO inspection VALUES ('old','ROUTINE','p',NULL,'t',10,NULL,NULL,'DRAFT',NULL,NULL,1,2,NULL)")
         sql("INSERT INTO photo (id,room_instance_id,item_stable_id,rel_path,content_hash,source,privacy_flag,created_at,updated_at) VALUES ('ph','room','KIT-OVEN-01','photos/ph.jpg','c','CAMERA',0,1,1)")
