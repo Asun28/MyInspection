@@ -22,8 +22,7 @@ private const val BLOCK_BYTES = 4096L
 /** Checks a full backup and unpacks all its files into [staging], which the caller holds as long as it uses them. It never touches the live data.
  *  [usableBytes] reads the free space of the volume. [syncDirectory] throws an IOException if it fails. Blocking: call it off the main thread. */
 fun unpackFullBackup(archive: InputStream, passphrase: CharArray, staging: StagingFolder, usableBytes: () -> Long, syncDirectory: (File) -> Unit, maxFiles: Int = MAX_RESTORE_FILES): Unpacked {
-    val database = File(staging.folder, "myinspection.db")
-    val media = File(staging.folder, "media")
+    val database = File(staging.folder, "myinspection.db"); val media = File(staging.folder, "media")
     var stop = RestoreRefusal.WRITE_FAILED
     fun refuseIf(refused: Boolean, reason: RestoreRefusal) { if (refused) { stop = reason; throw IOException("the archive is refused") } }
     fun room() = usableBytes().let { it - maxOf(SPARE_BYTES, it / 10) }
@@ -41,7 +40,8 @@ fun unpackFullBackup(archive: InputStream, passphrase: CharArray, staging: Stagi
         }
     }
     return try { staging.fill { folder ->
-        val manifest = BackupReader.read(archive, passphrase, sink)
+        // The reader wraps each failure of the sink. One that is no IOException goes to the caller, except a name of the archive that this system cannot write.
+        val manifest = try { BackupReader.read(archive, passphrase, sink) } catch (failure: BackupSinkException) { throw failure.cause?.takeIf { it !is InvalidPathException } ?: failure }
         Files.createDirectories(media.toPath())
         // The old data is deleted after the restore, so the new bytes are forced to the disk: each file, then its folder.
         folder.walkBottomUp().onFail { _, failure -> throw failure }.forEach { if (it.isDirectory) syncDirectory(it) else FileOutputStream(it, true).use { file -> file.fd.sync() } }
