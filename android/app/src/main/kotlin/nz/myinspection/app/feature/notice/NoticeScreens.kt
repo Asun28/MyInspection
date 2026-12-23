@@ -4,30 +4,52 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.os.PersistableBundle
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.getSelectedDate
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
 import nz.myinspection.app.ui.theme.FieldLedgerRadioRow
 import nz.myinspection.core.compliance.ComplianceReasonKey
@@ -35,6 +57,8 @@ import nz.myinspection.core.notice.NoticeCopy
 import nz.myinspection.core.notice.NoticeDeliveryMethod
 import nz.myinspection.core.notice.NoticeReasonText
 import nz.myinspection.core.notice.NoticeStatusText
+import nz.myinspection.core.notice.deliveryInstant
+import nz.myinspection.core.notice.deliveryTimeText
 import nz.myinspection.core.notice.noticeReasonText
 import nz.myinspection.core.notice.recordedNoticeStatus
 
@@ -68,7 +92,7 @@ data class NoticeComposeUi(
     val validationPassed: Boolean? = null,
     val shareBoundaryAcknowledged: Boolean = false,
     val deliveryMethod: NoticeDeliveryMethod? = null,
-    val deliveryTime: String = "",
+    val deliveryTime: Instant? = null,
     val deliveryTimeError: String? = null,
     val isRecordingDelivery: Boolean = false,
 )
@@ -81,8 +105,8 @@ data class NoticeComposeActions(
     val onCopy: () -> NoticeCopy?,
     val onCopied: () -> Unit,
     val onDeliveryMethodChange: (NoticeDeliveryMethod) -> Unit,
-    val onDeliveryTimeChange: (String) -> Unit,
-    val onRecordDelivery: (NoticeDeliveryMethod, String) -> Unit,
+    val onDeliveryTimeChange: (Instant) -> Unit,
+    val onRecordDelivery: (NoticeDeliveryMethod, Instant) -> Unit,
     val onCorrectSchedule: () -> Unit,
 )
 
@@ -129,6 +153,7 @@ fun NoticeCenterScreen(
 fun NoticeComposeScreen(
     state: NoticeComposeUi,
     actions: NoticeComposeActions,
+    clock: Clock = Clock.system(ZoneId.of("Pacific/Auckland")),
 ) {
     val context = LocalContext.current
     val clipboard = remember(context) {
@@ -243,7 +268,7 @@ fun NoticeComposeScreen(
 
             if (state.status == NoticeUiStatus.COPIED) {
                 Text("Copied. MyInspection has not sent the notice.")
-                DeliveryForm(state = state, actions = actions, methodFocus = methodFocus)
+                DeliveryForm(state = state, actions = actions, clock = clock, methodFocus = methodFocus)
             }
         }
     }
@@ -345,6 +370,7 @@ private fun ComplianceResult(
 private fun DeliveryForm(
     state: NoticeComposeUi,
     actions: NoticeComposeActions,
+    clock: Clock,
     methodFocus: FocusRequester,
 ) {
     Text("Record delivery", style = MaterialTheme.typography.titleMedium)
@@ -359,23 +385,63 @@ private fun DeliveryForm(
             ) { Text(method.label()) }
         }
     }
-    OutlinedTextField(
-        value = state.deliveryTime,
-        onValueChange = actions.onDeliveryTimeChange,
-        label = { Text("Delivery time") },
-        supportingText = { Text(state.deliveryTimeError ?: "Use local date and time") },
-        isError = state.deliveryTimeError != null,
-        enabled = !state.isRecordingDelivery,
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    DeliveryTimeField(state = state, clock = clock, onPick = actions.onDeliveryTimeChange)
     val blocker = recordDeliveryBlocker(state)
     blocker?.let { Text(it) }
     FieldLedgerPrimaryButton(
-        onClick = { actions.onRecordDelivery(checkNotNull(state.deliveryMethod), state.deliveryTime) },
+        onClick = { actions.onRecordDelivery(checkNotNull(state.deliveryMethod), checkNotNull(state.deliveryTime)) },
         enabled = !state.isRecordingDelivery && blocker == null,
     ) {
         Text(if (state.isRecordingDelivery) "Recording…" else "Record delivery")
+    }
+}
+
+/** A read-only field under one button that takes the tap, the Enter key and the screen reader action. */
+@Composable
+private fun DeliveryTimeField(state: NoticeComposeUi, clock: Clock, onPick: (Instant) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val value = state.deliveryTime?.let { deliveryTimeText(it, clock.zone) }.orEmpty()
+    val helper = state.deliveryTimeError ?: "Choose when you sent it"
+    Box {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Delivery time") },
+            supportingText = { Text(helper) },
+            isError = state.deliveryTimeError != null,
+            enabled = !state.isRecordingDelivery,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().focusProperties { canFocus = false }.clearAndSetSemantics {},
+        )
+        Box(
+            Modifier.matchParentSize().clickable(!state.isRecordingDelivery, role = Role.Button) { picking = true }.semantics {
+                text = AnnotatedString(listOf("Delivery time", value, helper).filter { it.isNotEmpty() }.joinToString(". "))
+                state.deliveryTimeError?.let { error(it) }
+            },
+        )
+    }
+    if (picking) DeliveryTimePicker(clock, onPick = { picking = false; onPick(it) }, onDismiss = { picking = false })
+}
+
+/** The date, then the time. Both start at now, and neither offers a typed input mode, so no keyboard opens. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DeliveryTimePicker(clock: Clock, onPick: (Instant) -> Unit, onDismiss: () -> Unit) {
+    val now = remember { clock.instant().atZone(clock.zone) }
+    val date = rememberDatePickerState(now.toLocalDate())
+    val time = rememberTimePickerState(now.hour, now.minute)
+    var dateChosen by rememberSaveable { mutableStateOf(false) }
+    val day = date.getSelectedDate()
+    val cancel = @Composable { TextButton(onDismiss) { Text("Cancel") } }
+    if (!dateChosen || day == null) {
+        val next = @Composable { TextButton({ dateChosen = true }, enabled = day != null) { Text("Next") } }
+        val scroll = Modifier.verticalScroll(rememberScrollState())
+        DatePickerDialog(onDismiss, next, dismissButton = cancel) { DatePicker(date, scroll, showModeToggle = false) }
+    } else {
+        val pick = { onPick(deliveryInstant(day, time.hour, time.minute, clock.zone)) }
+        val set = @Composable { TextButton(pick) { Text("Set delivery time") } }
+        TimePickerDialog(onDismiss, set, { Text("Delivery time") }, dismissButton = cancel) { TimePicker(time) }
     }
 }
 
@@ -389,7 +455,7 @@ internal fun generateBlocker(state: NoticeComposeUi): String? = when {
 /** The input that Record delivery needs next, or null when it needs none. */
 internal fun recordDeliveryBlocker(state: NoticeComposeUi): String? = when {
     state.deliveryMethod == null -> "Choose the delivery method."
-    state.deliveryTime.isBlank() -> "Add the delivery time."
+    state.deliveryTime == null -> "Add the delivery time."
     state.deliveryTimeError != null -> "Correct the delivery time."
     else -> null
 }

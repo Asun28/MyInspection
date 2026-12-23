@@ -111,3 +111,50 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the four classes passes.
+
+## Attempt evidence
+Base: 637da3fd. Tests: 1f5ae471. Code: 61f41983. Size: 120 changed lines by `git diff --numstat` (95 added, 25 deleted). A later commit changes only this card file. The `date-time-field` row of `context/DESIGN.md` is now line 1783.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2 | `dod_command` on the code of 61f41983, with `--rerun` on both test tasks | exit 0; NoticeBlockerTest 2, NoticeVerificationTest 6, NoticeScrollVerificationTest 2, NoticeDeliveryTimeTest 2, 0 failed, 0 skipped |
+| A3 | Same run; `DeliveryTimePicker` calls `deliveryInstant(day, time.hour, time.minute, clock.zone)` | NoticeDeliveryTimeTest unchanged and passed |
+| A4 | Driver run on the candidate APK, table below | exit 0, every row Met |
+| A5 | `DeliveryTimeField`: `readOnly = true`; `DeliveryTimePicker`: `showModeToggle = false` and `TimePicker` with no mode button | reviewer-verified; `mInputShown=false` in both pickers |
+| A6 | `DeliveryTimeField`: one `clickable` with `Role.Button` over the field; the field has `canFocus = false` and `clearAndSetSemantics {}` | reviewer-verified; rows `refused`, `recording` and `recording-tap` below |
+| A7 | `DeliveryTimePicker`: `pick` calls `onPick` once; both Cancel buttons and both dismiss requests get `onDismiss` | reviewer-verified; Back, Escape and Cancel in the date picker, and Cancel in the time picker, left `Last event` unchanged |
+| A8 | `dod_command` on 1f5ae471, the test changes on the base | exit 1 at `:app:compileDebugUnitTestKotlin`; `NoticeBlockerTest.kt:22:97 Argument type mismatch: actual type is 'Instant!', but 'String' was expected.` |
+
+Device: headless AVD Pixel_6, serial emulator-5580, API 35. The flow is the one in section Device check, unchanged (sha256 `4b610f8c6b9d3e29605bcbbcae1574f8d81ece33cf1f368dee7fa74ea7d9022c`).
+The base APK comes from 4d2fcfad. Its Notice files are equal to those of the base 637da3fd. After each run no process of the driver was left.
+
+| Row | Base APK | Candidate APK |
+|---|---|---|
+| apk sha256 | `20499e83d180e8d7c6f554d5e36b3e1aaf943ba3130a4059dc4a09d4900a674c` | `ef8cf2afccda75059e7a6eef91712de38e8a7888f44d6e7ae22697888cce59d4` |
+| copied | Not Met | Met, copied.png `ea088684c2151f3513fd980b285da9d3275550a01c3966517036f2eba5b88805` |
+| date | Not Met, no picker opens | Met, date.png `dacf94fef106fa8717b82ea451ed0aa10f1275cd8b8ce48739910d88693c8053` |
+| date-keyboard | Not Met, `mInputShown=true` | Met, `mInputShown=false` |
+| cancelled | not reached: no text Cancel | Met, cancelled.png `a20f2482f1466dff11112eef73fac8839ed3b9f6e12b813e1ca10d33bf93d852` |
+| time | not reached | Met, time.png `8cd2271b10ba043fd62cdfae7a3194422bf45dc1de468d9077f0db3a360b2579` |
+| time-keyboard | not reached | Met, `mInputShown=false` |
+| time-cancelled | not reached | Met, time-cancelled.png `611d9fd3d42b8eb2f6d2692f0963bc447309fbaee851668bce5d0ce5ef43c1c5` |
+| picked | not reached | Met, `Last event: Delivery time 2026-12-21T21:00:00Z`, picked.png `74ad20a4a8d8aac40afdeacf1b2288e97f65b10a8291f62ba577b2cf5b10584b` |
+| video | not checked | Met, 80.1 s, `9f349d296d13a0602545b035588638e8c55406440d81b18c8c5aee8750e3fc8a` |
+| exit code | 1 | 0 |
+
+Extra device runs, not asked for by A4:
+- Keyboard, candidate APK, exit 0: Tab reaches the field as one stop, and Enter opens the date picker. After Back and after Escape the focus is on the field again.
+- Rotation, candidate APK, exit 0: the date picker stays open in landscape, and the time picker stays open from landscape to portrait. The date picker scrolls, because a landscape phone is lower than a month.
+- Probe APK `6212db9516c6aa3cbeee9214d3acda161a717c50e36254e97e99c6fbf33a67ba`, the candidate with two changed fixture states, exit 0. Refused time: the button text is `Delivery time. 22 Dec 2026, 10:00. Sent before the notice`. Recording: the button is disabled, and a tap opens no picker.
+- Not run on a device: TalkBack itself, and the dismiss request of the time picker.
+
+Mutants on the code of 61f41983, each with the whole `dod_command` and `--rerun`, each restored by SHA-256, each exit 1:
+- M1, a missing time does not block: `NoticeBlockerTest.Record delivery asks for the method, then the time, then a corrected time`.
+- M2, the fixture reports the time without its value: `NoticeVerificationTest.each action only reports its name, the delivery time adds its value, and Copy returns no notice`.
+- M3, Notice copied starts with a time: `NoticeVerificationTest.Notice copied shows the delivery form with no method and no time`.
+
+Guard sweep:
+- `deliveryTime == null` in `recordDeliveryBlocker`: M1.
+- `clickable(!state.isRecordingDelivery)`: a second probe APK with `clickable(true)`, sha256 `1b50c9802f7d60d9ea805243b6ed9d03936e5db52d8fdea3bbd435d26e0cf915`. The driver exits 2: row `recording-tap` is Not Met, because the date picker opens.
+- `day != null` on Next, and `day == null` in `DeliveryTimePicker`: equivalent. The picker starts with a date, and a tap on a day only replaces it.
+- The filter of empty parts in the button text: read from the code, not run. Without it the empty field would read `Delivery time. . Choose when you sent it`, and row `copied` would be Not Met.
