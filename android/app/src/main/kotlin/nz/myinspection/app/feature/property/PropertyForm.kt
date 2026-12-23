@@ -13,8 +13,10 @@ data class PropertyForm(
     /** True after the first save attempt. */
     val areErrorsShown: Boolean = false,
 ) : Serializable {
-    val isComplete: Boolean get() = address.isNotBlank() && kind != null && isBoardingHouse != null
-    val addressError: String? get() = error("Enter the address of the property.", address.isBlank())
+    val isComplete: Boolean get() = firstMissing == null
+    /** The first missing answer in the order of the form: 0 an address with a letter or a digit, 1 the kind, 2 the boarding house status. */
+    val firstMissing: Int? get() = listOf(address.codePoints().noneMatch(Character::isLetterOrDigit), kind == null, isBoardingHouse == null).indexOf(true).takeIf { it >= 0 }
+    val addressError: String? get() = error("Enter the address of the property.", firstMissing == 0)
     val kindError: String? get() = error("Choose who lives in the property.", kind == null)
     val boardingHouseError: String? get() = error("Choose whether the property is a boarding house.", isBoardingHouse == null)
 
