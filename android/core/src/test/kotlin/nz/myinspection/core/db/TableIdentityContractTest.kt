@@ -25,8 +25,8 @@ class TableIdentityContractTest {
             violations(driver, rows)
         }
         assertEquals(emptyList(), found)
-        assertEquals(mapOf("generated" to 17, "inherited" to 2, "path" to 1, "composite" to 1), rows.groupingBy { it.second.key }.eachCount())
-        assertEquals(listOf("report_export_receipt", "verified_backup_receipt", "inspection_photo_policy", "report_import_receipt",
+        assertEquals(mapOf("generated" to 18, "inherited" to 2, "path" to 1, "composite" to 1), rows.groupingBy { it.second.key }.eachCount())
+        assertEquals(listOf("notice_delivery_correction", "report_export_receipt", "verified_backup_receipt", "inspection_photo_policy", "report_import_receipt",
             "local_asset_state", "verified_backup_receipt_entry"), rows.filter { !it.second.lifecycle }.map { it.first })
     }
 
