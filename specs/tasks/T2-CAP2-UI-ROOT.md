@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-ROOT
 title: MainActivity composes the app once for the process, off the main thread, and shows the host or the maintenance state with Try again
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T2-CAP2-UI-NAV, T2-CAP2-SVC-PROPERTIES, T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-PHOTO-CLEANUP]
 allow_paths:
@@ -81,70 +81,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `AppRootTest` passes.
-
-## PR summary
-### What
-The app opens its services once for the process. It then shows the main screen, or a maintenance screen with `Try again`.
-
-### Why / Intent
-Issue #706 needs screens that use the real services. Before this change, no screen called `AppComposition.forProcess`.
-
-### How / Behaviour
-`AppRoot` composes the app on `Dispatchers.IO`. The screen stays blank until the result arrives. `Try again` composes again.
-
-### System impact
-The main screen now uses the Field Ledger theme. The host still shows the walking skeleton. No schema, service or dependency changes.
-
-### Security
-This change adds no permission, network access or user input. The maintenance text names no recovery task.
-
-### Tests and review
-Two unit tests cover the two results, and both failed on a stub first. The emulator flow passed on API 35. The full local selftest passed. No test or device run shows the maintenance screen.
-
-### Risk
-The app now opens its services at each first launch. An exception there ends the app, as one in `onCreate` does.
-
-### Ownership
-The plan `plans/capture-2.md` owns this screen work. Issue #706 stays open for the next screen cards.
-
-### Docs
-The Coverage list of the `verify-main-screen` skill now names `AppRoot.kt`.
-
-## Attempt evidence
-Each Gradle run below used the DoD command with `--rerun` on the test task, so no test result came from the cache.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `a pending recovery shows the maintenance state` on 1c357010 | pass |
-| A2 | `a ready composition shows the host with the services of that composition` on 1c357010 | pass |
-| A3 | Diff of `AppRoot.kt`: the `when` over the three states, `onTryAgain = { attempt++ }`, `verticalScroll` | for the reviewer to read; no run shows the maintenance screen |
-| A4 | Diff of `MainActivity.kt` and of `produceState` keyed on `attempt` with `withContext(Dispatchers.IO)` | for the reviewer to read |
-| A5 | Driver run below on the APK of 1c357010 | exit 0, every row Met |
-| A6 | RED runs below | both exit 1 |
-
-RED 1, base 16a21de6 with the new test: exit 1 in 42 s, `Unresolved reference 'RootState'` and `Unresolved reference 'rootStateOf'`.
-RED 2, eede351b with `rootStateOf` stubbed to `Opening`: exit 1, `2 tests completed, 2 failed`. A1: `expected [Maintenance] but found [Opening]`. A2: expected type `RootState$Host`, actual `RootState$Opening`.
-GREEN, 1c357010: exit 0 in 38 s, tests 2, failures 0, errors 0, skipped 0.
-
-Guard sweep (R4 mutants on 1c357010, each restored after its run):
-| Mutant | Exit | Test that failed |
-|---|---|---|
-| Maintenance maps to `Opening` | 1 | A1 |
-| Ready maps to `Maintenance` | 1 | A2 |
-
-Device run of 2026-12-23, 02:58Z to 03:00Z: serial `emulator-5580`, headless Pixel_6, API 35. APK sha256 `6dd3c2c46ff245b57c11631e9afc9b033dd07c25e70fef9733a58caf41ea4c39`, built from 1c357010 with a clean tree. The one run, exit 0:
-| Row | Observed | Capture sha256 | Verdict |
-|---|---|---|---|
-| base | title, Address and Start inspection shown, no Export PDF | `cc4c84b6c1429899332775c3858d45b8019b9a0b01f765ce12d912d126d96a9b` | Met |
-| visible | title and Address clear of the bars | `585ad08f3bc0bed96c80a1152b851db90d705398d53cfc598c2bb3ad93f5bd0c` | Met |
-| step-1 | address, Started, Item and Take photo shown, Export PDF off | `5e9c6defcb3f71d5325c01e26ee9bb6d8bd26820fc254d005e54d517ab67ea78` | Met |
-| negative | `on:Export PDF` exits 1 | `5e9c6defcb3f71d5325c01e26ee9bb6d8bd26820fc254d005e54d517ab67ea78` | Met |
-| step-2 | Sample wall shown, Export PDF off | `2123152b4ddb0dba38ddbdbd78c794c0d214b69f4a1fd4b45f7d05436b992c88` | Met |
-| step-3 | Sample wall shown, Export PDF on | `1727d4b1066c81fe7c16dc4d253477e4895a12035937d97e27b59caae81f644b` | Met |
-| video | 61.6 s, past the step-3 tap at 53.7 s | `386a6867e50bfd7706aa964440be2441dcea779ff8a0599778d9dc2507f045e2` | Met |
-
-The pictures show the Field Ledger colours, and no bar covers the content. `job: 0 left`; no adb, emulator or qemu process and no listener on 5037, 5580 or 5581 stayed.
-
-Full local selftest, which `CLAUDE.md` asks for because this card edits a file under `.claude/`: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on ec7542c9, clean before and after, 2026-12-23 03:11:59Z to 03:38:30Z.
-Result: exit 0, `[GATE-TIME-TOTAL] 1585.7s (parallel wall)`, `selftest: PASS`. Each of the five shards prints `failed=none`.
-The commits after ec7542c9 change only this card file. The device run used 1c357010, and no file that it covers changed after it.
