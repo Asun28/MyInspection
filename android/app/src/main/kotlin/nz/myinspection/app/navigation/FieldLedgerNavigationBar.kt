@@ -27,7 +27,7 @@ fun FieldLedgerNavigationBar(selected: TopLevelDestination, onSelect: (TopLevelD
 internal fun TopLevelDestination.symbol(isFilled: Boolean): ImageVector {
     val ink = SolidColor(Color.Black)
     return ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
-        .addPath(addPathNodes(symbolPath), fill = ink, strokeLineWidth = 1.5f)
+        .addPath(addPathNodes(symbolPath), fill = ink.takeIf { isFilled }, stroke = ink.takeUnless { isFilled }, strokeLineWidth = 1.5f)
         .build()
 }
 
