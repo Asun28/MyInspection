@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-RETAKE
 title: PhotoRun.replace retakes a photo on the target of the old one through the gate, and a retired assembly keeps the old photo
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-HISTORY-PORT]
 parallelizable_with: [T2-CAP2-SVC-DEFAULTS]
 allow_paths:
@@ -60,70 +60,3 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
-
-## Attempt evidence
-Run of 2026-12-23 (local date) by the orch lane (session 03bae268, goal g-20261223013155-bb0a58), on base 82097f39. Each step is one run of the `dod_command`.
-
-| Step | Result |
-| --- | --- |
-| RED 1 (A5) at fcecfbbd: the new tests, no `PhotoRun.kt` | DoD exit 1 in 80 s, the test compile fails |
-| RED 2 (A5) at b678d521: `replace` returns `OldPhotoNotActive` and writes nothing | DoD exit 1 in 112 s, 9 tests, the 3 of PhotoRunCommandTest failed on their assertions |
-| First GREEN try at 57d5c0fd, with `--rerun` on the test task | DoD exit 1 in 51 s, 9 tests, 1 failed: a defect of the new test, see below |
-| RED 2 again at 447dabc5: the corrected test and the same stub | DoD exit 1 in 33 s, 9 tests, the same 3 failed on their assertions |
-| GREEN at 32eca088, with `--rerun` on the test task | DoD exit 0 in 31 s, 9 tests, 0 failed, 0 skipped |
-
-RED 1 output, among others: `PhotoRunCommandTest.kt:48:37 Unresolved reference 'photoRun'` and `CommandSurfaceTest.kt:94:35 Unresolved reference 'PhotoWrite'`.
-
-The RED 2 failures, the same in both runs:
-- A1: `expected [Done(result=Replaced(photoId=new))] but found [Done(result=OldPhotoNotActive)]`.
-- A2: `expected [Unavailable] but found [Done(result=OldPhotoNotActive)]`.
-- The refused retake: `Expected value to be of type <PhotoReplaceResult$Refused>, actual <PhotoReplaceResult$OldPhotoNotActive>` (package names left out).
-
-The test defect: TestNG runs all tests of a class on one instance, so the discard list of the refused retake was still filled when the retired test read it. `setUp` now clears the list. No assertion changed.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | PhotoRunCommandTest `a retake records the new photo as the one active photo of the room` | pass |
-| A2 | PhotoRunCommandTest `a retired assembly keeps the old photo and discards nothing` | pass |
-| A3 | CommandSurfaceTest `the assembly and command surface names no database, driver, transacter, query, file or path` | pass |
-| A4 | PhotoReplaceTest, 4 tests, in the same Gradle run; the file has no change | pass |
-| A5 | The rows RED 1 and RED 2 | exit 1 each time |
-| Size | 116 added and 3 deleted lines outside this card file, of 120 | pass |
-
-PhotoRunCommandTest also holds `a refused retake keeps the old photo and discards the new file`: the refusal of a finalized inspection comes back through the gate as `Done(Refused)` (R1).
-
-Mutants on 32eca088, each alone with `--rerun`, then the file restored and compared with the commit. The unchanged file passed the same runner first. No mutant had a compile error.
-
-| Mutant | Failing item |
-| --- | --- |
-| M1 `replace` skips `gatedWrite` (this is the one guard of the change) | A2 |
-| M2 `replace` returns `OldPhotoNotActive` without PhotoReplacer | A1, A2, the refused retake |
-| M3 `replace` returns `Replaced` with the old photo id and writes nothing | A1, A2, the refused retake |
-| M4 `replace` does not pass the given discard on | the refused retake |
-| M5 `replace` drops the EXIF time | A1 |
-| M6 `replace` writes the source CAMERA for every photo | A1 |
-| M7 `PhotoRun` names the database type | A3 |
-
-M4 to M7 are additions of this run.
-
-The change of T2-CAP2-PUBLISH-SYNC (PR 722) keeps the order that this card relies on: `VerifiedAssetWorkflow` syncs the directory after the publish and runs `record` only after that sync returns.
-
-## PR summary
-### What
-`ApplicationAssembly.photoRun()` now lets a screen retake a photo. Issue #703.
-### Why / Intent
-No screen could reach `PhotoReplacer`, because it takes the database.
-### How / Behaviour
-`PhotoRun.replace` runs `PhotoReplacer` inside the write gate of the assembly. The new photo takes the place of the old one in one transaction. A refused retake or a retired assembly keeps the old photo.
-### System impact
-No screen calls `photoRun()` yet. No schema or dependency changes.
-### Security
-The public types name no database, driver, query, file or path type. A test checks this.
-### Tests and review
-Three new tests use real SQLite in memory. Seven mutants each fail a named test. No test ran on a device.
-### Risk
-Low. The gate checks for a retired assembly only when a write starts. A retake with the same content as the old photo removes the old photo, as the owner ruled on 2026-12-20.
-### Ownership
-Card T2-CAP2-SVC-RETAKE, plan `plans/capture-2.md`.
-### Docs
-None. The plan already describes the members.
