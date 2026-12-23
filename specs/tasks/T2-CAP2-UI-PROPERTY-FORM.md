@@ -3,7 +3,7 @@ id: T2-CAP2-UI-PROPERTY-FORM
 title: PropertyForm holds the three answers of Add property, their inline errors and the save through Properties
 status: todo
 depends_on: [T2-CAP2-SVC-PROPERTIES]
-parallelizable_with: [T2-CAP2-UI-BAR, T2-CAP2-UI-PROPERTIES]
+parallelizable_with: []
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/feature/property/PropertyForm.kt
   - android/app/src/test/kotlin/nz/myinspection/app/feature/property/PropertyFormTest.kt
