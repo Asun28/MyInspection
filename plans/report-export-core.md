@@ -24,13 +24,16 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | Card | Result | Needs | Prototype lines |
 |---|---|---|---|
 | T3-REPORT-WORDING | room names and status glossary | none | 86 |
-| T3-REPORT-ROOMS-READ | rooms, items and photos from the database | T3-REPORT-WORDING | 107 |
+| T3-REPORT-PHOTOS-READ | the photos of one room from the database | none | 79 |
+| T3-REPORT-ROOMS-READ | rooms and items from the database | T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ | 97 |
 | T3-REPORT-FINALIZED-READ | the complete report input, checked against the stored data hash | T3-REPORT-ROOMS-READ | 114 |
-| T3-REPORT-FILE-PUBLISH | a verified report file, moved into place atomically | none | 117 |
-| T3-REPORT-RECEIPT-PUBLISH | the receipt and the typed VerifiedReportArtifact | T3-REPORT-FILE-PUBLISH | 115 |
+| T3-REPORT-FILE-VERIFY | the check of a stored report file against its digest | none | 72 |
+| T3-REPORT-FILE-PUBLISH | a verified report file, moved into place atomically | T3-REPORT-FILE-VERIFY | 70 |
+| T3-REPORT-RECEIPT-PUBLISH | the receipt and the typed VerifiedReportArtifact | T3-REPORT-FILE-PUBLISH | 106 |
+| T3-REPORT-RECEIPT-REPEAT | the stored report for an exact repeat, and one report for each audience and quality | T3-REPORT-RECEIPT-PUBLISH | 50 |
 | T3-REPORT-PDF-WRITE | PDF bytes from a projected report | none | 98 |
 
-T3-REPORT-WORDING, T3-REPORT-FILE-PUBLISH and T3-REPORT-PDF-WRITE share no file and can run at the same time.
+T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 
 ## Later cards, not registered in this form
 
@@ -39,7 +42,7 @@ T3-REPORT-WORDING, T3-REPORT-FILE-PUBLISH and T3-REPORT-PDF-WRITE share no file 
 3. The share staging of a VerifiedReportArtifact (the first cut that T1-SHARE-SCREEN-PRIVACY names). It belongs in `:core`, because the path of the artifact is internal there.
 4. The FileProvider and the temporary read grant (the rest of the share half of T1-SHARE-SCREEN-PRIVACY). It needs a check on a phone or an emulator.
 5. The report actions on the property page (T3-REPORT-EXPORT-UI, split by screen part). It needs a finalize screen first.
-6. The HTML export, and the export with private photos after a bound confirmation.
+6. The HTML export, and the export with private photos after a bound confirmation. Before HTML receipts exist, the check for a path that a receipt names must read both formats; T3-REPORT-RECEIPT-PUBLISH reads PDF receipts only.
 
 ## Where each requirement of T3-REPORT-EXPORT-CORE goes
 
@@ -47,14 +50,14 @@ T3-REPORT-WORDING, T3-REPORT-FILE-PUBLISH and T3-REPORT-PDF-WRITE share no file 
 |---|---|---|
 | R1, A6 either audience may include private photos after an explicit confirmation; it is bound to audience, content version and photo set, and each change needs a new one; the UI cannot make the value itself | later card 6 | moved whole; until then every export leaves private photos out |
 | R2 both renderers get the same ReportContent of one projection | later card 1 projects once and gives that value to T3-REPORT-PDF-WRITE; later card 6 gives the same value to the HTML renderer | split by format |
-| R3, A8 only the core makes a VerifiedReportArtifact, after it verified the reopened file (bytes, size, SHA-256, type), the fingerprint and the format-aware receipt; a raw File, path, MIME type, hash or Boolean cannot replace it | T3-REPORT-FILE-PUBLISH R1, R2 for the file; T3-REPORT-RECEIPT-PUBLISH R1, R2, R5 for the receipt and the type; later card 1: the export service verifies the format-aware receipt and the fingerprint before it gives out the artifact, and refuses a raw substitute | kept |
+| R3, A8 only the core makes a VerifiedReportArtifact, after it verified the reopened file (bytes, size, SHA-256, type), the fingerprint and the format-aware receipt; a raw File, path, MIME type, hash or Boolean cannot replace it | T3-REPORT-FILE-VERIFY R1 and T3-REPORT-FILE-PUBLISH R1, R2 for the file; T3-REPORT-RECEIPT-PUBLISH R1, R2, R4 for the receipt and the type; later card 1: the export service verifies the format-aware receipt and the fingerprint before it gives out the artifact, and refuses a raw substitute | kept |
 | A1 one projection, same fingerprint and integrity labels | T3-REPORT-FINALIZED-READ A1 for the data hash, T3-REPORT-RECEIPT-PUBLISH R1 for the fingerprint, later card 6 for the comparison of both formats | split by format |
 | A2 temporary file, close, reopen, verify, atomic publish, receipt | T3-REPORT-FILE-PUBLISH R1, T3-REPORT-RECEIPT-PUBLISH R1; later card 6 uses both for HTML | changed in one point: the fingerprint is part of the file name and of the artifact, and is not read back from the PDF bytes, which do not hold it |
-| A3 four PDF qualities, HTML with NONE, both formats and audiences side by side | T3-REPORT-RECEIPT-PUBLISH A2 for audience and quality (the test uses two of the four), later card 6 for HTML | split by format |
-| A4 idempotent retry, stale temporary files, earlier artifacts survive a failure | T3-REPORT-FILE-PUBLISH A2, A3 and T3-REPORT-RECEIPT-PUBLISH A1, A2, A3 | kept |
+| A3 four PDF qualities, HTML with NONE, both formats and audiences side by side | T3-REPORT-RECEIPT-REPEAT A1 for audience and quality (the test uses two of the four), later card 6 for HTML | split by format |
+| A4 idempotent retry, stale temporary files, earlier artifacts survive a failure | T3-REPORT-RECEIPT-REPEAT A1, A2 for the retry; T3-REPORT-FILE-PUBLISH A2, A3, A4 for the temporary files and the earlier file; T3-REPORT-RECEIPT-PUBLISH A2, A3 and T3-REPORT-RECEIPT-REPEAT A1 for the earlier artifact | kept |
 | A5 excluded content is absent from the files; no claim of delivery or backup | T3-REPORT-PDF-WRITE A1, T3-REPORT-RECEIPT-PUBLISH forbid; later card 6 for the HTML file | changed for the PDF: the test reads the drawn operations, because the Android document does not run on the JVM; later card 2 checks the reopened file on a device |
 | A7 real reopened files of both formats hold the same content and none of the excluded text | later card 2 for the PDF, later card 6 for HTML | moved; the PDF half needs a phone or an emulator |
-| forbid: receipt before verification, own projection in a renderer, delivery claims, deletion of the last verified file | forbid lists of the three publish and write cards | kept |
+| forbid: receipt before verification, own projection in a renderer, delivery claims, deletion of the last verified file | forbid lists of T3-REPORT-FILE-PUBLISH, T3-REPORT-RECEIPT-PUBLISH, T3-REPORT-RECEIPT-REPEAT and T3-REPORT-PDF-WRITE | kept |
 | forbid: network and cloud accounts | later cards 1 and 2 keep it; no card of this plan adds a network call | kept |
 | forbid: an HTML quality, or an HTML receipt that opens the photo archive | later card 6 | moved |
 | doc_sync DATABASE-DESIGN, SECURITY, ADR-0007 | a docs card after later card 2 | moved |
@@ -63,6 +66,7 @@ T3-REPORT-WORDING, T3-REPORT-FILE-PUBLISH and T3-REPORT-PDF-WRITE share no file 
 
 - The content fingerprint is part of the file name. The receipt table has no column for it, and its schema file is frozen.
 - One receipt stands for each inspection, audience, format and quality. When the content changes after an export, for example through a supplement, the same audience and quality give `ReceiptTaken` and nothing is overwritten.
+- The table does not check the path of a receipt. A report whose path another PDF receipt names gives `ReceiptTaken` before a file is written.
 - The PDF comes first, because ADR-0007 makes it the default and HTML optional.
 - Report files stay in the private files folder of the app, under `reports/`.
 
