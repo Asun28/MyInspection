@@ -257,6 +257,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
 - specs/tasks/T2-CAP2-DB-JOURNAL-MODE.md (new, issue #710), android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriver.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriverTest.kt (new). The card also changes AppComposition.kt, the debug template probe, the wiring test, android/core/build.gradle.kts and docs/DATABASE-DESIGN.md.
 - specs/tasks/T2-CAP2-DB-KEEP-DAMAGED-FILE.md (new, issue #773). The card changes AppDatabaseDriver.kt, AppDatabaseDriverTest.kt and docs/DATABASE-DESIGN.md.
+- specs/tasks/T2-CAP2-UI-OPEN-FAILED.md (new, follow-up of issue #773). The card changes AppRoot.kt, AppRootTest.kt, AppComposition.kt, AppDatabaseDriver.kt and AppDatabaseDriverTest.kt.
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -469,8 +470,9 @@ T2-CAP2-SVC-PROPERTIES also changes `AppComposition.kt`. The two cards do not ru
 | Card | Output | depends_on | Budget (prototype) |
 |---|---|---|---|
 | T2-CAP2-DB-KEEP-DAMAGED-FILE | A corruption report deletes no file: `JournalModeCallback` overrides the inherited handler with an empty one | T2-CAP2-DB-JOURNAL-MODE | 50 (37) |
+| T2-CAP2-UI-OPEN-FAILED | `AppRoot` shows that the records could not be opened, with `Try again`, when SQLite fails at the start | T2-CAP2-DB-KEEP-DAMAGED-FILE | 120 (94) |
 
-After this card the app crashes at a start whose first transaction cannot open the database. The file stays. An error state for that start needs its own card, not registered.
+After the first card the app crashes at a start whose first transaction cannot open the database. The file stays. The second card replaces that crash by a message.
 
 ### Wave 2b open items
 W1. Photo ingest. `CameraPhotoIngestPipeline` and `PhotoImportPipeline` take a `PhotoAssociationRecorder`, which needs the database, and an `activeAssetLookup` that reads it. `PhotoRun` covers the record step of a run photo and of a retake. It does not cover the path context, the reuse lookup, a room photo, or an item photo outside a run. Recommendation: one service card for that port, drafted with screen fix 3. It runs after T2-CAP2-PUBLISH-SYNC (#704), which changes the same pipelines. The third set takes no photo, so the card is registered with the room photo.
