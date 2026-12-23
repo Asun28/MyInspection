@@ -78,6 +78,7 @@ In RECORDED the same screen shows, from top to bottom:
 7. `Copy notice`, tonal. It copies the text and does not call `onCopied`.
 
 There is no snackbar, no Edit and no Undo, and the delivery form does not return.
+On 2026-12-23 the owner ruled that a recorded delivery can be corrected. T2-NOTICE-CORRECTED-RESULT and T2-NOTICE-CORRECTION-FORM add that after this card. This card still adds no such action.
 
 ## Design notes
 - The state has no second pair of fields. `deliveryMethod` and `deliveryTime` hold the form entry until core answers, then the values of the NoticeRecord. Their KDoc states this for the state holder of issue #656.
