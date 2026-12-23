@@ -21,6 +21,20 @@ class PropertiesStateTest {
     }
 
     @Test
+    fun `a route reads its own property, and an unknown id or a failed read is a failure`() {
+        val records = listOf("a", "b").map { PropertySummary(it, "$it Street", PropertyKind.OWNER_OCCUPIED, boardingHouse = true) }
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1])), readProperty(store { records }, "b"))
+        assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { records }, "c"))
+        assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { throw IllegalStateException("disk") }, "b"))
+    }
+
+    @Test
+    fun `each kind has its own word`() {
+        val kinds = listOf(PropertyKind.RENTAL, PropertyKind.OWNER_OCCUPIED).map { PropertySummary("a", "a Street", it, boardingHouse = false) }
+        assertEquals(listOf("Rental", "Owner-occupied"), kinds.map { it.kindLabel })
+    }
+
+    @Test
     fun `a failed read is not an empty list`() {
         assertEquals<PropertiesState>(PropertiesState.Failed, readProperties(store { throw IllegalStateException("disk") }))
     }

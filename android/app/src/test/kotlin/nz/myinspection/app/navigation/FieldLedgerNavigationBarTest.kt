@@ -13,9 +13,9 @@ class FieldLedgerNavigationBarTest {
     private fun shape(symbol: ImageVector) = symbol.root.single() as VectorPath
 
     @Test
-    fun `the root pages of Properties, Schedule and Settings show the bar, and Add property and the skeleton page do not`() {
+    fun `the root pages and the page of a property show the bar, and Add property and the skeleton page do not`() {
         assertEquals(listOf("Properties", "Schedule", "Settings"), TopLevelDestination.entries.map { it.root.title })
-        assertEquals(TopLevelDestination.entries.map { it.root }, AppPage.entries.filter { it.isBottomBarVisible })
+        assertEquals(TopLevelDestination.entries.map { it.root } + AppPage.PROPERTY_HUB, AppPage.entries.filter { it.isBottomBarVisible })
         assertFalse(AppPage.PROPERTY_CREATE.isBottomBarVisible)
     }
 
