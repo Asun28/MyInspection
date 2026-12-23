@@ -61,8 +61,8 @@ T2-CAPTURE-UI was to connect it. The cards of issue #706 replace that card for t
 
 T4-SCHEDULE-READ can start at once. T4-SCHEDULE-RETRYABLE-RETRY gives a row its button role and its click label, which is a part of issue #775.
 Not registered yet, in this order:
-1. A row goes on from the page of the property to its draft or to `New inspection`, as the route table of `context/DESIGN.md` says. It needs T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS, and for an Annual row the template of T6-TEMPLATES-REST. No release shows the Schedule page before this card.
-2. The control that asks for a reminder. `context/DESIGN.md` does not say where it stands, and a row holds no second button. The owner decides this first.
+1. A row goes on from the page of the property to its draft or to `New inspection`, as the route table of `context/DESIGN.md` says. It needs T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS, and for an Annual row the template of T6-TEMPLATES-REST. No release shows the Schedule page before this card (ruling of the owner, 2026-12-24).
+2. The control that asks for a reminder. It stands on the page of the property (ruling of the owner, 2026-12-24). `context/DESIGN.md` does not say this yet, and a row holds no second button.
 3. The reminders behind that control, with the requirements of the next section.
 4. The tap on a reminder notification opens Schedule. It takes the emulator check of that tap from the next section.
 
