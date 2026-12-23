@@ -38,6 +38,8 @@ class PhotoCleanupTest {
         db = assembly.database
         template = CaptureTestFixtures.insertRoutineTemplate(db, uuid)
         root = createTempDirectory("photo-cleanup-").toFile()
+        deleted.clear()
+        synced.clear()
     }
 
     @AfterTest fun tearDown() {
