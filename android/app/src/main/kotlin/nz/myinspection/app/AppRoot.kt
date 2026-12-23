@@ -32,6 +32,8 @@ sealed interface RootState {
     data object Opening : RootState
     /** A recovery task did not complete, so the records stay closed. */
     data object Maintenance : RootState
+    /** SQLite could not open or read the database, so the app shows no record. */
+    data object NotOpened : RootState
     data class Host(val services: AppServices) : RootState
 }
 
@@ -40,7 +42,11 @@ internal fun rootStateOf(result: CompositionResult): RootState = when (result) {
     is CompositionResult.Ready -> RootState.Host(result.services)
 }
 
-/** Composes the app off the main thread, and shows [host] with its services, or the maintenance state with `Try again`. */
+/** One attempt to open the app. Only an SQLite error gives [RootState.NotOpened]; every other error ends the app. */
+internal fun openRoot(compose: () -> CompositionResult): RootState =
+    RootState.Opening
+
+/** Composes the app off the main thread, and shows [host] with its services, or why the records are closed with `Try again`. */
 @Composable
 fun AppRoot(compose: () -> CompositionResult, host: @Composable (AppServices) -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
@@ -49,20 +55,24 @@ fun AppRoot(compose: () -> CompositionResult, host: @Composable (AppServices) ->
     LaunchedEffect(attempt) {
         if (state is RootState.Host) return@LaunchedEffect
         state = RootState.Opening
-        state = withContext(Dispatchers.IO) { rootStateOf(compose()) }
+        state = withContext(Dispatchers.IO) { openRoot(compose) }
     }
     when (val shown = state) {
         RootState.Opening -> Unit
-        RootState.Maintenance -> MaintenanceScreen(onTryAgain = { attempt++ })
+        RootState.Maintenance -> ClosedScreen("Records are closed",
+            "A recovery step has not finished. Your inspection records stay closed until it does.", onTryAgain = { attempt++ })
+        RootState.NotOpened -> ClosedScreen("Couldn’t open your records",
+            "This error did not delete any records. Don’t clear the app’s data or uninstall the app: that deletes the records on this device.",
+            onTryAgain = { attempt++ })
         is RootState.Host -> host(shown.services)
     }
 }
 
 @Composable
-private fun MaintenanceScreen(onTryAgain: () -> Unit) {
+private fun ClosedScreen(title: String, text: String, onTryAgain: () -> Unit) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Records are closed", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-        Text("A recovery step has not finished. Your inspection records stay closed until it does.", style = MaterialTheme.typography.bodyLarge)
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Text(text, style = MaterialTheme.typography.bodyLarge)
         Button(onTryAgain, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try again") }
     }
 }
