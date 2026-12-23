@@ -31,7 +31,11 @@ internal fun TopLevelDestination.symbol(isFilled: Boolean): ImageVector {
         .build()
 }
 
-/** A house, a calendar and a gear, in the style of Material Symbols. */
+/**
+ * Material icons by Google: `home`, `calendar_today` changed to square corners and a slot, and `settings` in a shorter notation.
+ * Source: https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/src/action
+ * License: Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0
+ */
 private val TopLevelDestination.symbolPath: String get() = when (this) {
     TopLevelDestination.PROPERTIES -> "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
     TopLevelDestination.SCHEDULE -> "M20 3h-1V1h-2v2H7V1H5v2H3v18h18V3zM7 8h10v2H7z"
