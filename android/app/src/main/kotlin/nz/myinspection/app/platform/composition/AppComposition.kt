@@ -31,7 +31,7 @@ object AppComposition {
         val app = context.applicationContext
         val driver = { AndroidSqliteDriver(MyInspectionDatabase.Schema, app, PhotoRuntimeStorage.DATABASE_NAME) }
         return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
-            { nz.myinspection.app.media.MediaFileStore.photoAssetExists(PhotoRuntimeStorage.from(app).mediaRoot, it) })
+            PhotoRuntimeStorage.from(app).photoReadable())
     }
 
     private var kept: CompositionResult.Ready? = null

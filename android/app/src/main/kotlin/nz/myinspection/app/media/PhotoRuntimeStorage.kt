@@ -10,7 +10,7 @@ data class PhotoRuntimeStorage(
     val databaseName: String,
 ) {
     /** The photo port of the history reads: whether the asset file of a rel path is readable under [mediaRoot]. */
-    fun photoReadable(): PhotoReadable = PhotoReadable { relPath -> false }
+    fun photoReadable(): PhotoReadable = PhotoReadable { relPath -> MediaFileStore.photoAssetExists(mediaRoot, relPath) }
 
     companion object {
         const val DATABASE_NAME = "myinspection.db"
