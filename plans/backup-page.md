@@ -20,7 +20,7 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 
 ## Files that change
 - T5-BACKUP-STATUS: core/application/BackupStatus.kt and BackupStatusTest.kt
-- T5-BACKUP-PASSWORD: feature/backup/BackupPassword.kt and BackupPasswordTest.kt
+- T5-BACKUP-PASSWORD adds feature/backup/BackupPassword.kt and BackupPasswordTest.kt
 
 ## Order of work
 | Card | Result | depends_on | Budget (prototype) |
