@@ -4,6 +4,7 @@ import nz.myinspection.core.application.CaptureDraft
 import nz.myinspection.core.application.CaptureItem
 import nz.myinspection.core.application.CaptureReads
 import nz.myinspection.core.application.CaptureRoom
+import nz.myinspection.core.application.RoomSave
 import nz.myinspection.core.application.okStatus
 import nz.myinspection.core.capture.EvidenceGap
 
@@ -36,6 +37,17 @@ val CaptureItem.missing: String? get() = gaps.joinToString(" · ") {
         EvidenceGap.NOTE -> "Note needed"
     }
 }.ifEmpty { null }
+
+/** The status of the item in words and what it still needs. */
+fun CaptureItem.summary(type: String): String = listOfNotNull(status?.let { statusWord(type, it) }, missing).joinToString(" · ")
+
+/** Names the status, the item and the room of the failed save [command]. An item that is not in this draft has no name here. */
+fun CaptureDraft.failure(command: RoomSave): String {
+    val (id, status) = command.answers.single()
+    val room = rooms.find { it.progress.roomInstanceId == command.roomInstanceId }
+    val place = room?.items?.find { it.stableId == id }?.let { " for ${it.text} in ${room.name}" }.orEmpty()
+    return "Couldn’t save ${statusWord(type, status)}$place."
+}
 
 /** The exact missing evidence of the inspection, or null when core reports none. A room photo counts once for its room. */
 val CaptureDraft.missing: String? get() {
