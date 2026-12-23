@@ -28,7 +28,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     fun rate(roomId: String, stableId: String, status: String) {
         val shown = draft ?: return
         val item = shown.rooms.find { it.progress.roomInstanceId == roomId }?.items?.find { it.stableId == stableId } ?: return
-        if (status == item.status) store(RoomSave(shown.inspectionId, roomId, listOf(ItemAnswer(stableId, status, item.note))))
+        if (failed == null && status != item.status) store(RoomSave(shown.inspectionId, roomId, listOf(ItemAnswer(stableId, status, item.note))))
     }
 
     fun retry() { failed?.let(::store) }
