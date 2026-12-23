@@ -254,6 +254,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
 - specs/tasks/T2-CAP2-DB-JOURNAL-MODE.md (new, issue #710), android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriver.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriverTest.kt (new). The card also changes AppComposition.kt, the debug template probe, the wiring test, android/core/build.gradle.kts and docs/DATABASE-DESIGN.md.
+- specs/tasks/T2-CAP2-DB-KEEP-DAMAGED-FILE.md (new, issue #773). The card changes AppDatabaseDriver.kt, AppDatabaseDriverTest.kt and docs/DATABASE-DESIGN.md.
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -453,6 +454,13 @@ The owner chose option A on 2026-12-22: measure both modes on the phone, then pi
 At the same level FULL, write-ahead logging gives no useful gain. With NORMAL it saves 1 to 3 ms of a target of 1 s, and a power cut can then remove the last saves.
 Issue #710 stays open after the merge until the debug probe of the app has printed the values on the owner's phone. That install needs the agreement of the owner.
 T2-CAP2-SVC-PROPERTIES also changes `AppComposition.kt`. The two cards do not run in parallel, and either order works.
+
+### Damaged app database (issue #773)
+| Card | Output | depends_on | Budget (prototype) |
+|---|---|---|---|
+| T2-CAP2-DB-KEEP-DAMAGED-FILE | A corruption report deletes no file: `JournalModeCallback` overrides the inherited handler with an empty one | T2-CAP2-DB-JOURNAL-MODE | 50 (37) |
+
+After this card the app crashes at a start whose first transaction cannot open the database. The file stays. An error state for that start needs its own card, not registered.
 
 ### Wave 2b open items
 W1. Photo ingest. `CameraPhotoIngestPipeline` and `PhotoImportPipeline` take a `PhotoAssociationRecorder`, which needs the database, and an `activeAssetLookup` that reads it. `PhotoRun` covers the record step of a run photo and of a retake. It does not cover the path context, the reuse lookup, a room photo, or an item photo outside a run. Recommendation: one service card for that port, drafted with screen fix 3. It runs after T2-CAP2-PUBLISH-SYNC (#704), which changes the same pipelines. The third set takes no photo, so the card is registered with the room photo.
