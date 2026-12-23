@@ -1,10 +1,10 @@
 package nz.myinspection.app.navigation
 
 /** The pages that the host can open. context/DESIGN.md, Page inventory, declares each one except SKELETON. */
-enum class AppPage(val title: String) {
-    PROPERTIES_ROOT("Properties"),
-    SCHEDULE_ROOT("Schedule"),
-    SETTINGS_ROOT("Settings"),
+enum class AppPage(val title: String, val isBottomBarVisible: Boolean = false) {
+    PROPERTIES_ROOT("Properties", isBottomBarVisible = true),
+    SCHEDULE_ROOT("Schedule", isBottomBarVisible = true),
+    SETTINGS_ROOT("Settings", isBottomBarVisible = true),
     /** The walking skeleton, until the item card of issue #706 replaces it. */
     SKELETON("Skeleton demo"),
 }

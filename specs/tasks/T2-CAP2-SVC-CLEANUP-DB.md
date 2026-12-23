@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-CLEANUP-DB
 title: The photo cleanup worker runs the photo cleanup of the process composition on its one database, and with a pending recovery it opens no database and retries
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CLEANUP-READY]
 parallelizable_with: []
 allow_paths:

@@ -38,14 +38,17 @@ fun AppHost() {
 
     BackHandler(enabled = navigation.canPop) { go(navigation.pop()) }
     val page = navigation.top.page
-    pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
-        Column {
-            Text(page.title, Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-            when (page) {
-                AppPage.PROPERTIES_ROOT -> TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
-                AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Unit // No control opens them yet (T2-CAP2-UI-BAR).
-                AppPage.SKELETON -> SkeletonScreen()
+    Column {
+        pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
+            Column(Modifier.weight(1f)) {
+                Text(page.title, Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                when (page) {
+                    AppPage.PROPERTIES_ROOT -> TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
+                    AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
+                    AppPage.SKELETON -> SkeletonScreen()
+                }
             }
         }
+        if (page.isBottomBarVisible) FieldLedgerNavigationBar(navigation.selected) { go(navigation.select(it)) }
     }
 }

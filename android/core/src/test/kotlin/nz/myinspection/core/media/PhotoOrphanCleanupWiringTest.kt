@@ -81,11 +81,12 @@ class PhotoOrphanCleanupWiringTest {
     }
 
     @Test
-    fun `worker uses internal runtime storage closes its driver and scheduler keeps one constrained daily job`() {
+    fun `worker uses internal runtime storage and the process database, and scheduler keeps one constrained daily job`() {
         val app = androidRoot().resolve("app/src/main/kotlin/nz/myinspection/app")
         val media = app.resolve("media")
         val runtimeStorage = Files.readString(media.resolve("PhotoRuntimeStorage.kt"))
         val worker = Files.readString(media.resolve("PhotoOrphanCleanupWorker.kt"))
+        val composition = Files.readString(app.resolve("platform/composition/AppComposition.kt"))
         val directoryDurability = Files.readString(media.resolve("PhotoDirectoryDurability.kt"))
         val cleanupExecutor = Files.readString(media.resolve("PhotoAssetCleanupExecutor.kt"))
         val noFollowDeletion = Files.readString(
@@ -97,19 +98,22 @@ class PhotoOrphanCleanupWiringTest {
         assertTrue(runtimeStorage.contains("File(context.filesDir, \"media\")"), "cleanup storage must stay internal")
         assertTrue(runtimeStorage.contains("const val DATABASE_NAME = \"myinspection.db\""))
         assertTrue(
-            worker.contains("AndroidSqliteDriver(MyInspectionDatabase.Schema, applicationContext, storage.databaseName)"),
-            "the worker must use the single runtime storage database name",
+            composition.contains("AndroidSqliteDriver(MyInspectionDatabase.Schema, app, PhotoRuntimeStorage.DATABASE_NAME)"),
+            "the process database must use the single runtime storage database name",
         )
+        assertFalse(worker.contains("AndroidSqliteDriver"), "the worker must open no driver of its own")
+        assertFalse(worker.contains("MyInspectionDatabase"), "the worker gets the photo cleanup use case, not the database")
         assertInOrder(
             worker,
-            "PhotoOrphanCleanupExecution.run(",
+            "AppComposition.forProcess(applicationContext)",
             "PhotoRuntimeStorage.from(applicationContext)",
-            "AndroidSqliteDriver(MyInspectionDatabase.Schema",
-            "MyInspectionDatabase(resources.driver)",
-            "PhotoAssetCleanupExecutor(resources.storage.mediaRoot)",
-            "PhotoOrphanCleanupRunner",
+            "PhotoAssetCleanupExecutor(storage.mediaRoot)",
+            "ready.photoCleanup.run(",
             "syncAssetParentDirectory = PhotoDirectoryDurability::sync",
+            "PhotoOrphanCleanupExecution.run(",
         )
+        val call = worker.lines().map { it.trim() }.dropWhile { it != "ready.photoCleanup.run(" }.take(3)
+        assertTrue(call == listOf("ready.photoCleanup.run(", "storage.mediaRoot,", "deleter,"), "the cleanup must run on the runtime media root: $call")
         assertInOrder(
             directoryDurability,
             "Os.open(directory.path, OsConstants.O_RDONLY, 0)",
@@ -158,7 +162,7 @@ class PhotoOrphanCleanupWiringTest {
             "runAttemptCount,",
             "return when (execution.decision)",
         )
-        assertInOrder(worker, "private data class CleanupResources", "override fun close()", "driver.close()")
+        assertInOrder(worker, "private data class CleanupResources", "override fun close() = Unit")
         assertTrue(scheduler.contains("PeriodicWorkRequestBuilder<PhotoOrphanCleanupWorker>(24, TimeUnit.HOURS)"))
         assertTrue(scheduler.contains("setRequiresStorageNotLow(true)"))
         assertTrue(scheduler.contains("ExistingPeriodicWorkPolicy.KEEP"))
