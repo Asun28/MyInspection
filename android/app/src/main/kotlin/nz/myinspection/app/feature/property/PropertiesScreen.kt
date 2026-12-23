@@ -14,15 +14,27 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import nz.myinspection.core.application.PropertyKind
+import nz.myinspection.app.ui.theme.FieldLedgerSecondaryButton
 import nz.myinspection.core.application.PropertySummary
 
-/** The list of `PROPERTIES_ROOT`. [read] runs each time the page opens, and once for each `Try again`. */
+/** The list of `PROPERTIES_ROOT`. [onOpen] gets the id of the property to open. */
 @Composable
-fun PropertiesScreen(read: suspend () -> PropertiesState) {
+fun PropertiesScreen(read: suspend () -> PropertiesState, onOpen: (String) -> Unit) = PropertyRead(read) { properties ->
+    if (properties.isEmpty()) {
+        Text("No properties yet", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Text("An inspection needs a property.")
+    } else LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(properties, key = { it.id }) { PropertySummaryCard(it) { onOpen(it.id) } }
+    }
+}
+
+/** Shows what [read] gives. [read] runs each time the page opens, and once for each `Try again`. */
+@Composable
+internal fun PropertyRead(read: suspend () -> PropertiesState, loaded: @Composable (List<PropertySummary>) -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     val state by produceState<PropertiesState>(PropertiesState.Loading, attempt) { value = read() }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -32,22 +44,18 @@ fun PropertiesScreen(read: suspend () -> PropertiesState) {
                 Text("Couldn’t read the properties on this device.")
                 Button({ attempt++ }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try again") }
             }
-            is PropertiesState.Loaded -> if (shown.properties.isEmpty()) {
-                Text("No properties yet", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                Text("An inspection needs a property.")
-            } else LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(shown.properties, key = { it.id }) { PropertySummaryCard(it) }
-            }
+            is PropertiesState.Loaded -> loaded(shown.properties)
         }
     }
 }
 
 @Composable
-private fun PropertySummaryCard(property: PropertySummary) {
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
+private fun PropertySummaryCard(property: PropertySummary, onOpen: () -> Unit) {
+    Surface(Modifier.fillMaxWidth().semantics { contentDescription = property.address }, MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp)) {
             Text(property.address, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Text(if (property.kind == PropertyKind.RENTAL) "Rental" else "Owner-occupied")
+            Text(property.kindLabel)
+            FieldLedgerSecondaryButton(onOpen, Modifier.padding(top = 8.dp)) { Text("Open property") }
         }
     }
 }
