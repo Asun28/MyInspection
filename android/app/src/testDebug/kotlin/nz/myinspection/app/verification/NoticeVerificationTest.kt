@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import nz.myinspection.app.feature.notice.NoticeUiStatus
+import nz.myinspection.app.feature.notice.recordedDeliveryText
 import nz.myinspection.core.compliance.ComplianceReasonKey.NOTICE_TOO_SHORT
 import nz.myinspection.core.compliance.ComplianceReasonKey.OUTSIDE_VISIT_WINDOW
 import nz.myinspection.core.notice.NoticeDeliveryMethod
@@ -43,6 +44,8 @@ class NoticeVerificationTest {
         val recorded = noticeStates.getValue("Notice recorded")
         assertEquals(NoticeUiStatus.VALID to true, valid.status to valid.validationPassed)
         assertEquals(NoticeUiStatus.RECORDED to false, recorded.status to recorded.validationPassed)
+        assertEquals(NoticeDeliveryMethod.EMAIL to FixtureClock.now, recorded.deliveryMethod to recorded.deliveryTime)
+        assertEquals("Delivery: Email, 22 Dec 2026, 10:00", recordedDeliveryText(recorded, FixtureClock.zone))
         listOf(valid, recorded).forEach {
             assertEquals(entered, it.enteredTime?.english)
             assertEquals(suggestion, it.suggestion?.english)
@@ -65,7 +68,8 @@ class NoticeVerificationTest {
         assertNull(actions.onCopy())
         actions.onDeliveryTimeChange(FixtureClock.now)
         actions.onRecordDelivery(NoticeDeliveryMethod.EMAIL, FixtureClock.now)
+        actions.onDone()
         val time = "Delivery time 2026-12-21T21:00:00Z"
-        assertEquals(listOf("Review inspection time", "Copy notice", time, "Record delivery"), reports)
+        assertEquals(listOf("Review inspection time", "Copy notice", time, "Record delivery", "Done"), reports)
     }
 }
