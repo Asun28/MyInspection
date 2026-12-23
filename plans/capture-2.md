@@ -174,7 +174,10 @@ Page contract of the photo run, setup and Undo, changed by issue #709 (owner dec
 - The dock also offers `Photograph {N} items` while core lists run items for the room, so a run restarts without a scroll.
 - The setup form shows `Photo for` as an editable value that starts on the default. The draft creation takes the chosen policy.
 - The Undo window is 6 s. `DraftDiscard` and section 5 keep 5 s until the code card T2-CAP2-UNDO-WINDOW-6S changes both. That card merges before a screen offers Undo.
-- The screen cards of issue #706 are drafted after T2-CAP2-PAGE-RUN-STATUS has merged.
+- `Skip` in a photo run moves to the next run item. It saves nothing, changes no rating, note or photo, and leaves the item a run item (T2-CAP2-PAGE-RUN-FLOW).
+- Outside a run, while core lists run items for the room, the room photo panel offers `Photograph {N} items`, which starts the run in the same camera.
+- No compare pane is narrower than `144dp`. Where `SIDE_BY_SIDE` would make one narrower, the panes render as `STACKED` and the stored choice stays.
+- The screen cards of issue #706 are drafted after T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW have merged.
 
 Wave 3 operations, one line each; each card holds the exact signature:
 - `InspectionRepository.createInspection(..., photoPolicy = ADVERSE_ONLY)` stores the policy; `storedPhotoPolicy(db, id)` reads it for capture and finalize.
