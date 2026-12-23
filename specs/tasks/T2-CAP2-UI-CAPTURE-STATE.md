@@ -74,6 +74,7 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 ## Attempt evidence
 RED commit `ca16d69a` holds the test and the stub of A6. The code commit is `2ad88aac`. Later commits of this card change only this card file.
 Merge `ce461af9` brings in the base with PR #778, which changes no file of this card.
+The CI run 51339299473 of `79ef103d` reached the 20 minute job limit in the Gradle build, with no compile or test failure. Merge `0db28afb` brings in the base with PR #779, which changes no file of this card. The code is unchanged.
 
 | Item | Proof | Result |
 |---|---|---|
