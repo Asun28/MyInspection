@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-EXPORT-CORE
 title: Verified dual-format export workflow with semantic parity receipts
-depends_on: [T3-REPORT-INTERCHANGE-SCHEMA, T3-REPORT-HTML-RENDERER, T3-REPORT-HTML-PRESENTATION, T3-PDF-DEVICE-ACCEPTANCE, T5-MEDIA-ARCHIVE-CONTRACT, T3-REPORT-TIME-NZ]
+depends_on: [T3-REPORT-INTERCHANGE-SCHEMA, T3-REPORT-HTML-RENDERER, T3-REPORT-HTML-PRESENTATION, T3-PDF-DEVICE-ACCEPTANCE, T5-MEDIA-ARCHIVE-CONTRACT, T3-REPORT-TIME-NZ, T3-REPORT-WORDING, T3-REPORT-PDF-WRITE]
 parallelizable_with: []
 status: todo
 branch: T3-REPORT-EXPORT-CORE
@@ -39,6 +39,11 @@ doc_sync: DATABASE-DESIGN + SECURITY + ADR-0007 + TASK-BOARD
 ---
 
 # T3-REPORT-EXPORT-CORE
+
+## 2026-12-24 split into the cards of the plan
+
+Do not start this card in this form: it needs several times the owner limit of 120 changed lines. `plans/report-export-core.md` splits it, and shows where each requirement goes.
+After the six cards of the plan are merged, this file is rewritten as the export service (later card 1 of the plan). A lane claims it only after that.
 
 ## Deliverable
 
