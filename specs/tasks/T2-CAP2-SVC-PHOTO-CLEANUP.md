@@ -59,3 +59,39 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two classes passes.
+
+## Attempt evidence
+Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223032101-530a2d), on base ec507f52. Each step is one run of the `dod_command`. Every step except RED 1 adds `--rerun`, so no test result comes from the build cache.
+
+| Step | Result |
+| --- | --- |
+| RED 1 (A4) at 235a7bcd: the new test without PhotoCleanup.kt | DoD exit 1 in 63 s, the test compile fails: `Unresolved reference 'photoCleanup'` |
+| RED 2 (A4) at 09ba29b6: `photoCleanup()` returns an empty report | DoD exit 1 in 35 s, 19 tests, 2 failed: A1 and A2, each on the JPEGs that remain, because no file was deleted |
+| GREEN at e7e0dcec | DoD exit 0 in 22 s, 19 tests, 0 failed, 0 skipped |
+
+The first RED 2 (c8c78874) also failed A1 and A2 on their assertions. The first GREEN (6760cbc0) then failed A1, because of the test: TestNG uses one instance of the class for both tests, so the record of deleted paths held the path of the other test. `setUp` now clears both records. No assertion changed, and RED 2 and GREEN ran again on the corrected test. The production code is the same in 6760cbc0 and e7e0dcec.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | PhotoCleanupTest `a run on the database of the assembly deletes the file of a soft-deleted photo and keeps the file of an active one` | pass |
+| A2 | PhotoCleanupTest `a run deletes a pending JPEG that no photo row names, and syncs its directory through the given function` | pass |
+| A3 | PhotoOrphanCleanupRunnerTest (17 tests), unchanged, in the same Gradle run | pass |
+| A4 | The rows RED 1 and RED 2 | exit 1 each time |
+| Size | 112 added lines outside this card file, of 120 | pass |
+
+A1 and A2 read the path and the content of each JPEG under the media root after the run. Before the run A1 checks that both JPEGs exist. Each test has a new media root under the temp folder and removes it.
+
+R2: the photo rows exist only in the in-memory database of the assembly, so a run on another database deletes no file for A1. `photoCleanup()` builds one lambda and receives no way to open a database. No test counts opened files.
+
+Mutants on e7e0dcec, each alone with `--rerun` on the classes of the DoD, then the file restored and compared with the commit. The unchanged file passed the same runner first. No mutant had a compile error.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 `photoCleanup` runs no orphan cleanup | A1, A2 |
+| M2 `photoCleanup` drops the given directory sync | A2 |
+| M3 `photoCleanup` drops the given deleter and reports success | A1, A2, on the files |
+| M4 `photoCleanup` uses another media root | A2 |
+| M5 `photoCleanup` returns an empty report after the run | A1 |
+| M6 `photoCleanup` also deletes every JPEG without the given deleter | A1, on the files: the active JPEG is gone |
+
+M3 to M6 are additions of this run. The change adds no guard, so there is no guard to sweep.
