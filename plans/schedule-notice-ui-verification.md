@@ -59,6 +59,7 @@ No card connects the Schedule page to the real `ReminderScheduler` yet. The card
 - The release APK must hold no class of the package nz.myinspection.app.verification, so every fixture stays in that package under src/debug.
 - T5-CLEAR-CONTACT-FIXTURE (issue 708) also adds a scenario to UiVerificationActivity.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers that file.
 - T4-SCHEDULE-RETRYABLE-RETRY (plans/schedule-retry-visibility.md) changes ScheduleModels.kt and ScheduleVerification.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers both files.
+- T4-SCHEDULE-NO-RETRY-BANNER (plans/schedule-retry-visibility.md) also changes ScheduleScreen.kt and adds the scenario Schedule no retry. It merges after T5-CLEAR-CONTACT-FIXTURE and before T4-SCHEDULE-UI-VERIFY.
 - Each check boots emulator-5580 and refuses a running adb server, so one check runs at a time.
 
 ## Proof

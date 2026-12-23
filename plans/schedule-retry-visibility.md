@@ -13,16 +13,19 @@ This plan holds the card T4-SCHEDULE-LIST-WITH-RETRY (#623), a follow-up of T4-S
 The `feedback-banner` row of `context/DESIGN.md` is the design source: an Error banner persists and has exactly one recovery.
 On 2026-12-20 the owner asked for Codex advice on #623. That advice is the decision of the card.
 The review of 2026-12-23 adds T4-SCHEDULE-RETRYABLE-RETRY: the banner also shows after a failure that a retry can end.
+On 2026-12-23 the owner ruled on the open question of #753: when a reminder can never be set, the message says so and shows no Retry. T4-SCHEDULE-NO-RETRY-BANNER does that.
 
 ## Files that change
 - android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ScheduleModels.kt
 - android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ScheduleScreen.kt
 - android/app/src/test/kotlin/nz/myinspection/app/feature/schedule/ScheduleUiTest.kt
 - T4-SCHEDULE-RETRYABLE-RETRY: also android/app/src/debug/kotlin/nz/myinspection/app/verification/ScheduleVerification.kt, and not ScheduleScreen.kt
+- T4-SCHEDULE-NO-RETRY-BANNER: also ScheduleVerification.kt, three more test files and one line of context/DESIGN.md
 
 ## Order of work
 1. T4-SCHEDULE-LIST-WITH-RETRY (#623): a permanent registration failure sets a flag on the UI state, and a banner above the current screen offers the one Retry.
 2. T4-SCHEDULE-RETRYABLE-RETRY: a retryable registration failure sets the same flag and clears the pending reminder, and no resume registers a pending reminder under the banner. It merges before T4-SCHEDULE-UI-VERIFY.
+3. T4-SCHEDULE-NO-RETRY-BANNER (#753): after a permanent failure the banner says that the reminder cannot be set and holds no Retry. It merges after T5-CLEAR-CONTACT-FIXTURE and before T4-SCHEDULE-UI-VERIFY.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -30,6 +33,7 @@ The review of 2026-12-23 adds T4-SCHEDULE-RETRYABLE-RETRY: the banner also shows
 |---|---|---|---|---|---|
 | T4-SCHEDULE-LIST-WITH-RETRY | MUST | Failure banner with the one Retry above the current list or empty state | - | W1 | 150 |
 | T4-SCHEDULE-RETRYABLE-RETRY | MUST | The same banner after a retryable failure | T4-SCHEDULE-LIST-WITH-RETRY, T4-SCHEDULE-VERIFY-FIXTURES | W2 | 120 |
+| T4-SCHEDULE-NO-RETRY-BANNER | MUST | A message without a Retry after a permanent failure | T4-SCHEDULE-RETRYABLE-RETRY, T5-CLEAR-CONTACT-FIXTURE | W3 | 120 |
 
 ## T4-SCHEDULE-LIST-WITH-RETRY (#623)
 - Decision: a persistent, non-blocking failure banner sits above the current filtered list or its empty state.
@@ -43,7 +47,15 @@ The review of 2026-12-23 adds T4-SCHEDULE-RETRYABLE-RETRY: the banner also shows
 - It replaces R8 of T4-SCHEDULE-LIST-WITH-RETRY for a retryable failure, and R8 of T4-SCHEDULE-VERIFY-FIXTURES.
 - While the banner shows, only a Retry or a reminder action registers. A resume reads the permission and leaves each pending reminder.
 - Without the banner, a resume after a new grant still registers the reminder that the user asked for while the permission was refused.
-- Open for the owner under #623: after a permanent failure, or after a failed receipt write, the Retry of the banner registers nothing.
+- After a permanent failure the Retry of this banner registers nothing. T4-SCHEDULE-NO-RETRY-BANNER removes it.
+
+## T4-SCHEDULE-NO-RETRY-BANNER (#753)
+- The owner ruled on 2026-12-23: when a reminder can never be set, the message says that it cannot be set, and it shows no Retry.
+- The presenter reads the outcome that the scheduler gives with each cause. PERMANENT_FAILURE shows the message, RETRYABLE_FAILURE shows the banner with Retry.
+- A failed receipt write is first answered as retryable. If no receipt was stored before, one Retry then ends in RECEIPT_QUARANTINED and the message. Otherwise the Retry stays, because WorkManager may already hold the reminder.
+- The message is a Warning of `feedback-banner`. The card adds to that row of `context/DESIGN.md` that a failure that no action can end persists without a recovery.
+- Under the message, a resume submits a pending reminder again, because no Retry is there to protect.
+- The scheduler and the receipt states do not change.
 
 ## Risks
 - T4-SCHEDULE-UI-SYMBOL-CHROME (todo) lists the same three files. Commit 9d6f96c1 changed row 1 of its glyph table from the `RETRY` slot of the `Error` state to the Retry of the failure banner.
@@ -51,4 +63,5 @@ The review of 2026-12-23 adds T4-SCHEDULE-RETRYABLE-RETRY: the banner also shows
 ## Proof
 - T4-SCHEDULE-LIST-WITH-RETRY: ScheduleUiTest on the JVM, a RED run first, and the R4 mutants of the card.
 - T4-SCHEDULE-RETRYABLE-RETRY: ScheduleUiTest and ScheduleVerificationTest on the JVM, a RED run first, and the mutants of the card.
-- ScheduleScreen.kt stays compile-only evidence: no test runs Compose, and no code outside the schedule package calls it.
+- T4-SCHEDULE-NO-RETRY-BANNER: the same two classes, ReminderSchedulerTest and NoticeScrollVerificationTest on the JVM, a RED run first, and the mutants of the card.
+- ScheduleScreen.kt stays compile-only evidence on the JVM: no test runs Compose. Only the debug host calls it, and T4-SCHEDULE-UI-VERIFY drives the host on the emulator.
