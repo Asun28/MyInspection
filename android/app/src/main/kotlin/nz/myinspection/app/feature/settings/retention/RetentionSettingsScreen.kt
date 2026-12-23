@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -15,11 +17,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import nz.myinspection.core.retention.CONTACT_RETENTION_MONTHS
 import nz.myinspection.core.retention.ContactRetentionState
 import nz.myinspection.core.retention.TenancyRetentionStatus
@@ -35,7 +40,7 @@ fun RetentionSettingsScreen(
     statuses: List<TenancyRetentionStatus>,
     onPurge: (tenancyId: String) -> Unit,
 ) {
-    var pendingPurge by remember { mutableStateOf<TenancyRetentionStatus?>(null) }
+    var pendingPurge by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -61,28 +66,29 @@ fun RetentionSettingsScreen(
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(statuses, key = { it.tenancyId }) { status ->
-                RetentionRow(status = status, onRequestPurge = { pendingPurge = status })
+                RetentionRow(status = status, onRequestPurge = { pendingPurge = status.tenancyId })
             }
         }
     }
 
-    pendingPurge?.let { status ->
+    // The key keeps text that was saved for one tenancy out of the dialog of another.
+    statuses.firstOrNull { it.tenancyId == pendingPurge }?.let { status -> key(pendingPurge) {
         PurgeConfirmDialog(
-            status = status,
+            label = tenancyLabel(status),
             onConfirm = {
                 onPurge(status.tenancyId)
                 pendingPurge = null
             },
             onDismiss = { pendingPurge = null },
         )
-    }
+    } }
 }
 
 @Composable
 private fun RetentionRow(status: TenancyRetentionStatus, onRequestPurge: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(status.tenantName ?: "Tenancy ${status.tenancyId.take(8)}", style = MaterialTheme.typography.titleMedium)
+            Text(tenancyLabel(status), style = MaterialTheme.typography.titleMedium)
             Text(statusLabel(status.state), style = MaterialTheme.typography.bodyMedium)
             if (status.isPurgeable) {
                 Button(onClick = onRequestPurge) { Text("Clear contact info") }
@@ -99,42 +105,50 @@ private fun statusLabel(state: ContactRetentionState): String = when (state) {
 }
 
 /**
- * type-to-confirm：必须原样敲出确认词才点亮「Clear」——清理在 core 层是不可逆的（`tenant_name`/
- * `contact` 被 UPDATE 成 NULL，没有撤销路径），所以这是唯一的确认手段，没有「再想想」式的二次弹窗。
- *
- * 确认词优先取 `tenant_name`，但它是可空列（`tenancy.tenant_name`，见 Tenancy.sq）——若为空，
- * 落回 tenancyId 全量文本。不这样做的话，一个联系方式本就缺失租客姓名的 tenancy 会永远等到一个
- * 空字符串当确认词，按钮永远点不亮，这条 tenancy 的联系方式就再也清不掉了。
+ * Type-to-confirm: the button is enabled only while the field holds [CLEAR_CONTACT_TOKEN]. Core cannot undo a clear, and
+ * no second dialog follows. The title names the tenancy, so the instruction and the mismatch line name no person.
  */
 @Composable
 private fun PurgeConfirmDialog(
-    status: TenancyRetentionStatus,
+    label: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var typed by remember { mutableStateOf("") }
-    val expected = status.tenantName?.takeIf { it.isNotBlank() } ?: status.tenancyId
+    var typed by rememberSaveable { mutableStateOf("") }
+    val match = confirmationState(typed, CLEAR_CONTACT_TOKEN)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Clear contact info?") },
+        title = { Text("Clear contact info for $label?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "This permanently clears the tenant name and contact details for this tenancy. " +
                         "Inspection records, photos and reports are not affected.",
                 )
-                Text("Type \"$expected\" to confirm.", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true)
+                Text("Type $CLEAR_CONTACT_TOKEN to confirm.", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    isError = match == ConfirmationState.MISMATCH,
+                    supportingText = mismatchText(match)?.let { { Text(it) } },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+                    singleLine = true,
+                )
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = typed == expected) {
+            Button(
+                onClick = onConfirm,
+                enabled = match == ConfirmationState.MATCHED,
+                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
+            ) {
                 Text("Clear contact info")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
         },
+        properties = DialogProperties(dismissOnClickOutside = false),
     )
 }

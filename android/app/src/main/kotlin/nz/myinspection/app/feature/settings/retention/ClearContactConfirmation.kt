@@ -8,11 +8,17 @@ const val CLEAR_CONTACT_TOKEN = "CLEAR"
 /** The match states of `confirmation-input` in context/DESIGN.md. */
 enum class ConfirmationState { EMPTY, MISMATCH, MATCHED }
 
-// RED stubs: each holds the rule of the current dialog and row.
-fun confirmationState(typed: String, token: String): ConfirmationState =
-    if (typed == token) ConfirmationState.MATCHED else ConfirmationState.MISMATCH
+/** Compares [typed] with [token], case-sensitive. Spaces around [typed] do not count: a keyboard suggestion adds one. */
+fun confirmationState(typed: String, token: String): ConfirmationState = when (typed.trim()) {
+    "" -> ConfirmationState.EMPTY
+    token -> ConfirmationState.MATCHED
+    else -> ConfirmationState.MISMATCH
+}
 
-fun mismatchText(state: ConfirmationState): String? = null
+/** The one line under the field. It never repeats the typed text, which can be a tenant name. */
+fun mismatchText(state: ConfirmationState): String? =
+    if (state == ConfirmationState.MISMATCH) "The text does not match. Type $CLEAR_CONTACT_TOKEN in capital letters." else null
 
+/** Names one tenancy in its row and in the dialog title. `tenant_name` is nullable, so the short id is the fallback. */
 fun tenancyLabel(status: TenancyRetentionStatus): String =
-    status.tenantName ?: "Tenancy ${status.tenancyId.take(8)}"
+    status.tenantName?.takeIf { it.isNotBlank() } ?: "Tenancy ${status.tenancyId.take(8)}"
