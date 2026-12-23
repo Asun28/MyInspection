@@ -9,7 +9,7 @@ import nz.myinspection.core.db.MyInspectionDatabase
 fun appDatabaseDriver(context: Context, name: String): AndroidSqliteDriver =
     AndroidSqliteDriver(MyInspectionDatabase.Schema, context, name, callback = JournalModeCallback())
 
-/** Sets the rollback journal and the synchronous level before the schema is created or migrated. */
+/** Sets the rollback journal and the synchronous level before the schema is created or migrated, and keeps a damaged file. */
 internal class JournalModeCallback : AndroidSqliteDriver.Callback(MyInspectionDatabase.Schema) {
     override fun onConfigure(db: SupportSQLiteDatabase) {
         // Also turns off the write-ahead logging that some Android versions choose by default.
@@ -18,4 +18,7 @@ internal class JournalModeCallback : AndroidSqliteDriver.Callback(MyInspectionDa
         db.query("PRAGMA journal_mode=TRUNCATE").use { it.moveToFirst() }
         db.execSQL("PRAGMA synchronous=FULL")
     }
+
+    /** Does nothing, because the inherited handler deletes the file. An open that keeps failing, or a failed query, still throws. */
+    override fun onCorruption(db: SupportSQLiteDatabase) = Unit
 }

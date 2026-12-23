@@ -79,3 +79,40 @@ The test class also clears its call list before each test, because TestNG runs b
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two classes passes.
+
+## Attempt evidence
+Run of 2026-12-23 by the orch lane (goal g-20261223123813-43fe63), on base 7cb9e61f. RED and GREEN are one run each of the `dod_command`.
+
+| Step | Result |
+| --- | --- |
+| RED (A5) at 4746927d: the new test without the override | DoD exit 1. The code compiles. AppDatabaseDriverTest: 2 tests, 1 failed, on the assertion that no call was made: `isOpen=true expected [[]] but found [[toString]]`. PhotoOrphanCleanupWiringTest: 2 tests, 0 failed |
+| GREEN at 414070e0 | DoD exit 0, 4 tests, 0 failed, 0 skipped |
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | AppDatabaseDriverTest `a corruption report changes no byte of the database file and calls nothing on the database, open or closed` | pass |
+| A2 | PhotoOrphanCleanupWiringTest, file not changed, `worker uses internal runtime storage and the process database, and scheduler keeps one constrained daily job` | pass |
+| A3 | The diff of `AppDatabaseDriver.kt`: one override that returns Unit, no catch, no `allowDataLossOnRecovery`, and the constructor call is unchanged | ready for the reviewer |
+| A4 | `docs/DATABASE-DESIGN.md`, section 2, the bullet `Damage`. TableIdentityContractTest, which reads this file, also passes: 4 tests | ready for the reviewer |
+| A5 | The row RED | exit 1 |
+| Size | 33 added and 4 deleted lines outside this card file, of 50 | pass |
+
+Mutants on 414070e0. M1 to M11 ran in one Gradle run, each on its own copy of the source and of the test, and the unchanged copy passed in that run. M12 ran alone. Each mutant failed at an assertion.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 no override | A1, call `toString` |
+| M2 the override calls super | A1, call `toString` |
+| M3 calls super only when open | A1, calls `isOpen`, `toString` |
+| M4 calls super only when closed | A1, call `isOpen` |
+| M5 deletes the file | A1, the file is gone |
+| M6 moves the file | A1, the file is gone |
+| M7 empties the file | A1, 0 bytes in place of 64 |
+| M8 deletes the attached databases only | A1, call `getAttachedDbs` |
+| M9 closes the connection | A1, call `close` |
+| M10 throws | A1, `IllegalStateException` |
+| M11 the second report on one callback calls super | A1, at `isOpen=false`, call `toString` |
+| M12 the factory passes no callback | A2, `the app driver must pass the callback that sets the journal mode` |
+
+Guard sweep: the change adds no comparison, filter or early return.
+Not run: the app with a damaged file, on an emulator or a phone.
