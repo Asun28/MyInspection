@@ -251,6 +251,8 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - The second screen set adds PropertySave.kt, PropertyExit.kt, PropertyCreateScreen.kt and PropertyHubScreen.kt in feature/property/, ui/theme/FieldLedgerAlertDialog.kt, PropertySaveTest.kt and PropertyExitTest.kt. It changes AppRoot.kt, ui/theme/FieldLedgerControls.kt and files of the first set.
 - specs/tasks/T2-CAP2-SVC-CAPTURE-READ.md, T2-CAP2-UI-SETUP-FORM.md, T2-CAP2-UI-SETUP.md, T2-CAP2-UI-CAPTURE-STATE.md, T2-CAP2-UI-STATUS-SAVE.md, T2-CAP2-UI-CAPTURE-ROOMS.md (new, third screen set of issue #706)
 - The third screen set adds CaptureReads.kt and CaptureReadsTest.kt in `:core`, and in feature/inspection/ InspectionSetup.kt, InspectionSetupScreen.kt, CaptureState.kt, CapturePage.kt and CaptureScreen.kt, with one new test class for each file that holds no composable. It changes InspectionRepository.kt, the two AppComposition files, CommandSurfaceTest.kt and files of the first two sets.
+- specs/tasks/T2-CAP2-UI-PLACE-RULES.md (new, fourth screen set of issue #706)
+- The fourth screen set adds CapturePlace.kt in feature/inspection/ with its test class.
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
 - specs/tasks/T2-CAP2-DB-JOURNAL-MODE.md (new, issue #710), android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriver.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriverTest.kt (new). The card also changes AppComposition.kt, the debug template probe, the wiring test, android/core/build.gradle.kts and docs/DATABASE-DESIGN.md.
@@ -352,7 +354,7 @@ A card reverts alone while no later card of the chain has merged. Once a later c
 The serial cards change `CommandSurfaceTest.kt`, `AppComposition.kt`, `AppCompositionTest.kt`, `PhotoCleanup.kt` or `PhotoCleanupTest.kt`, so depends_on serializes them. T2-CAP2-SVC-PHOTO-CLEANUP adds only new files; it joins the chain so that the four fix-5 cards merge in one order. T2-CAP2-SVC-DRAFT-CLEANUP also needs the one `DraftDiscard`.
 T2-CAP2-SVC-DRAFT-DISCARD puts each group of `AppServices` and of `compose` on its own line. Each later card adds one line to each and changes no line of another group.
 
-### Wave 2b screens (issue #706), three sets registered
+### Wave 2b screens (issue #706), four sets registered
 | Card | Fix | Output | depends_on | Budget (prototype) |
 |---|---|---|---|---|
 | T2-CAP2-UI-ROOT | 1 | `MainActivity` composes once off the main thread and shows the host or the maintenance state | - | 120 (114) |
@@ -393,13 +395,21 @@ The third set, of 2026-12-24, holds screen fix 2 and the first part of screen fi
 T2-CAP2-SVC-CAPTURE-READ and T2-CAP2-UI-SETUP-FORM can start at once. T2-CAP2-UI-CAPTURE-STATE and T2-CAP2-UI-STATUS-SAVE follow the read and run beside each other. T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS change `AppHost.kt`, so they come last and one after the other.
 T2-CAP2-UI-CAPTURE-ROOMS shares `AppComposition.kt` with T2-CAP2-DB-JOURNAL-MODE and `CommandSurfaceTest.kt` with T2-CAP2-SVC-DRAFT-CLEANUP. It runs in parallel with neither, in either order.
 T2-CAP2-UI-SETUP starts after the owner has answered whether a rental may start an inspection without a recorded tenancy (W2).
-No registered replacement card has the page `INSPECTION_REVIEW` (issue #771), so no screen can finish an inspection yet. The order after this set, not registered:
+No registered replacement card has the page `INSPECTION_REVIEW` (issue #771), so no screen can finish an inspection yet.
+The fourth set, of 2026-12-24, continues screen fix 3. Its cards are registered one part after the other:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-PLACE-RULES | 3 | `CapturePlace`: the place of the user in an inspection as a text of stable ids | T2-CAP2-SVC-CAPTURE-READ | 120 (75) |
+
+T2-CAP2-UI-PLACE-RULES adds two new files, so it runs beside every other registered card. The card that restores the page needs it and follows.
+The order after this set, not registered:
 1. The status buttons on `CapturePage` (fix 3). A prototype changes 62 lines.
-2. The note with its phrases, and the exact restore of a draft: it returns to the last item by `inspectionId`, `roomInstanceId` and `stableId`, with its open state and scroll position, after leaving and after a new process (fix 3).
+2. The note with its phrases, and the exact restore of a draft: it returns to the last item by `inspectionId`, `roomInstanceId` and `stableId`, with its open state and scroll position, after leaving and after a new process (fix 3). T2-CAP2-UI-PLACE-RULES holds the rules of the restore.
 3. The photos (fix 3), one card for each of these: the photo ingest port that stores a room photo and one photo of an item (W1); the camera page with its permission; the import of a photo as the path without the permission; the read of the photos of an item with the photo tile and `MEDIA_PREVIEW`. Each waits for T2-MEDIA-SYMLINK-PROOF, and the first three for W1.
 4. Review with `Finish inspection` (fix 8, issue #771). Core needs a photo of each room under both photo choices, so nothing can be finished before step 3. The rules of Review need only T2-CAP2-SVC-CAPTURE-READ and `AppServices.finalizer`, so a card without a composable can run beside steps 1 to 3.
 5. The photo run (fix 4), `Past inspections` and `Discard draft` (fix 5), and compare (fix 6). The Defaults page (fix 7) can come at any time.
-Screen fixes 4 to 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the three sets replace neither in full.
+Screen fixes 4 to 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the four sets replace neither in full.
 
 Each screen card is at most 120 changed lines; a fix that does not fit is split by state or by control.
 T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) merge before any screen card is written (W5).
