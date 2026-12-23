@@ -488,3 +488,42 @@ The budget is the owner limit of 2026-12-22: 120 added plus deleted lines. The c
 - A required text counts only outside an HTML comment.
 - The camera contract is the lines of `context/DESIGN.md` from the line that starts with `The camera view keeps the shutter as the largest control.` up to the next line that starts with `The shutter remains operable with TalkBack`, with LF line ends. Its SHA-256 is `6b858da93a3b5f0f496af1f3c4915094fe190bb3b5ee6f8e66a43b612edcde5b`.
 - The issue 709 block is the lines of `plans/capture-2.md` from the line that starts with `Page contract of the photo run, setup and Undo` up to the next line that starts with `Wave 3 operations, one line each`. Its SHA-256 is `0873ba876e21116a7d822b86842fe3719bea687e1349ab4856eda49dea559a5c`.
+
+## PR summary
+### What
+The design now stores an adverse status with one tap on the last-shot panel. It also adds the run action to the dock, `Photo for` to setup, and a 6 s Undo window. Part of #709.
+
+### Why / Intent
+A run photo rates the item `OK`. A tap on `Needs attention` then recorded nothing, so a flagged defect could stay `OK`.
+
+### How / Behaviour
+The panel offers each adverse status that core allows, and the photo run continues after a choice. If the save fails, the user takes `Try again` or `Keep recorded status`. Close and `Done` of a run focus the dock action.
+
+### System impact
+The change is documentation only. The screen cards of issue 706 build on this text.
+
+### Security
+Not applicable. The change adds no input, permission or dependency.
+
+### Tests and review
+The card check failed on the base and passes on the change. All 72 mutants fail with their registered line. R3 reviews the candidate.
+
+### Risk
+Low. The code keeps an Undo window of 5 s until T2-CAP2-UNDO-WINDOW-6S changes it. No screen offers Undo yet.
+
+### Ownership
+The aidlc loop owns this card.
+
+### Docs
+The change updates `context/DESIGN.md`, `docs/UI-UX-ELEMENTS.md` and `plans/capture-2.md`.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | A script applied the 36 edit blocks to bfb80f7a in order; it stops unless each before text occurs exactly once. `git diff --numstat bfb80f7a 24957c3f` | 36 applied. `context/DESIGN.md` 29 and 26, `docs/UI-UX-ELEMENTS.md` 1 and 1, `plans/capture-2.md` 10 and 2: 69 lines, as in Size estimate |
+| A2, A3 | the node part of the `dod_command` on 24957c3f | exit 0, `[DOD-PASS] adverse statuses on the last-shot panel, run action in the dock, Photo for at setup and a 6 s Undo window present` |
+| A4 | `python -B scripts/check-contrast.py` in the same `dod_command` run | exit 0, `Checked 75 bindings, 0 contrast findings.` |
+| A5 | RED: the `dod_command` on the base bfb80f7a, before any edit | exit 1, `[DOD-FAIL] DESIGN.md lacks - actions: [ADVERSE_STATUS, PRIVACY, RETAKE]` |
+| A6 | the 72 mutants of the section Mutants on 24957c3f, each in its own scratch copy outside the repository, with the full `dod_command` | 72 of 72 exit 1 with the registered first line; no exception. The node part exits 0 on an unchanged copy |
+- The mutant "the plan offers `OK` in place of the adverse statuses" changes the bullet of the issue 709 block. Master has since added a second sentence with the same words in another section of the plan.
+- The change adds no guard in code. The mutants are the guard sweep of the DoD.
