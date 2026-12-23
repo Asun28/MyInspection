@@ -111,7 +111,8 @@ The size is 108 changed lines by `git diff --numstat`, the card file not counted
 | A7 | Device check, part 1 | exit 0, every row Met |
 | A8 | The two RED runs below | exit 1 each |
 
-GREEN with the files of `49a0ae1c`, 2026-12-23T14:24Z, the `dod_command`: exit 0, 25 tests, 0 failures. `aidlc card attempt` ran the DoD again on the committed candidate.
+GREEN with the files of `49a0ae1c`, 2026-12-23T14:24Z, the `dod_command`: exit 0, 25 tests, 0 failures.
+On `7f5956d5`, 2026-12-23T14:45Z, the `dod_command` with `--rerun` after the task name: exit 0, 25 tests, 0 failures. `aidlc card attempt` runs the plain `dod_command`; Gradle may then reuse the results of an earlier run of the same sources.
 Selftest gates 1 and 7 (`scripts/selftest.ps1 -Only 1,7`) on `25b7984a`: exit 0.
 A search of the tests found no test outside `allow_paths` that pins `PropertiesScreen`, `readProperties` or `navigation.top`.
 
