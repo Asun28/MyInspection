@@ -41,7 +41,7 @@ class TemplateAssetProbeActivity : Activity() {
             MyInspectionDatabase(AndroidSqliteDriver(MyInspectionDatabase.Schema, applicationContext, PROBE_DATABASE)
                 .also { driver = it }).also { database = it }
         }
-        val first = when (val result = AppComposition.compose(emptyList(), open, source)) {
+        val first = when (val result = AppComposition.compose(emptyList(), open, source, readable = { false })) {
             is CompositionResult.Maintenance -> return "composition=Maintenance_task=${result.task}"
             is CompositionResult.Ready -> result.services.templates
         }
@@ -58,7 +58,8 @@ class TemplateAssetProbeActivity : Activity() {
         val v1Items = store.read(v1Id)?.items?.size
         val v2Items = store.read(first.routineV2Id)?.items?.size
         checkNotNull(driver).close()
-        val second = (AppComposition.compose(emptyList(), open, source) as? CompositionResult.Ready)?.services?.templates
+        val second = (AppComposition.compose(emptyList(), open, source, readable = { false }) as? CompositionResult.Ready)
+            ?.services?.templates
         val rowsAfter = checkNotNull(database).templateVersionQueries.selectActive().executeAsList().size
         val unchanged = second is TemplateCatalog.Ready && second.routineV2Id == first.routineV2Id &&
             rowsAfter == versions.size

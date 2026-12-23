@@ -7,11 +7,13 @@ import nz.myinspection.core.application.*
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.SystemClockMs
 import nz.myinspection.core.db.Uuid7Generator
+import nz.myinspection.core.history.PhotoReadable
 
 /** The narrow commands and catalog that screens get; no database, driver, context, asset manager, file or path. */
 class AppServices internal constructor(
     val roomSaver: RoomSaver, val finalizer: InspectionFinalizer, val templates: TemplateCatalog,
     val drafts: Drafts,
+    val history: History,
 )
 
 sealed interface CompositionResult {
@@ -28,7 +30,8 @@ object AppComposition {
     fun compose(context: Context, recovery: List<StartupRecoveryTask> = startupRecovery): CompositionResult {
         val app = context.applicationContext
         val driver = { AndroidSqliteDriver(MyInspectionDatabase.Schema, app, PhotoRuntimeStorage.DATABASE_NAME) }
-        return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets))
+        return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
+            PhotoRuntimeStorage.from(app).photoReadable())
     }
 
     private var kept: CompositionResult.Ready? = null
@@ -40,12 +43,13 @@ object AppComposition {
         synchronized(this) { kept ?: compose().also { kept = it as? CompositionResult.Ready } }
 
     internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
-                         assets: TemplateAssetSource): CompositionResult =
+                         assets: TemplateAssetSource, readable: PhotoReadable): CompositionResult =
         when (val result = ApplicationAssembly.assemble(recovery, openDatabase, SystemClockMs, Uuid7Generator())) {
             is AssemblyResult.Maintenance -> CompositionResult.Maintenance(result.task)
             is AssemblyResult.Ready -> with(result.assembly) {
                 CompositionResult.Ready(AppServices(roomSaver(), finalizer(), templates(assets),
                     drafts(),
+                    history(readable),
                 ))
             }
         }
