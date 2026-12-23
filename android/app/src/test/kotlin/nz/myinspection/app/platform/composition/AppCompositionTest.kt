@@ -36,6 +36,7 @@ class AppCompositionTest {
         }
         val services = listOf(RoomSaver::class.java, InspectionFinalizer::class.java, TemplateCatalog::class.java,
             Drafts::class.java, History::class.java,
+            PhotoRun::class.java,
         )
         assertTrue(seen.containsAll(services + AppServices::class.java), "the walk missed the services: $seen")
         assertEquals(emptyList(), seen.filter { type -> banned.any { it.isAssignableFrom(type) } })
@@ -48,10 +49,11 @@ class AppCompositionTest {
     }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }))
 
     @Test
-    fun `compose builds Drafts and History without SQL, and the process keeps one Ready composition`() {
+    fun `compose builds Drafts, History and PhotoRun without SQL, and the process keeps one Ready composition`() {
         val ready = composeReady()
         assertIs<Drafts>(ready.services.drafts)
         assertIs<History>(ready.services.history)
+        assertIs<PhotoRun>(ready.services.photoRun)
         var composed = 0
         assertIs<CompositionResult.Maintenance>(AppComposition.forProcess { composed++; CompositionResult.Maintenance("journal") })
         assertSame(ready, AppComposition.forProcess { composed++; ready })
