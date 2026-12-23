@@ -88,6 +88,19 @@ class PhotoOrphanCleanupWorker(
     }
 
     companion object {
+        internal class RecoveryPending : IllegalStateException("startup recovery is pending")
+
+        /** Stub for RED 2: no Maintenance rule. */
+        internal fun execute(
+            compose: () -> nz.myinspection.app.platform.composition.CompositionResult,
+            cleanup: (nz.myinspection.app.platform.composition.CompositionResult.Ready) -> PhotoOrphanCleanupDecision,
+            retryable: (Throwable) -> Boolean,
+        ): nz.myinspection.core.media.PhotoOrphanCleanupExecutionResult = PhotoOrphanCleanupExecution.run(
+            open = { compose().let { composition -> object : AutoCloseable { val held = composition; override fun close() = Unit } } },
+            cleanup = { cleanup(it.held as nz.myinspection.app.platform.composition.CompositionResult.Ready) },
+            retryable = retryable,
+        )
+
         internal fun reportFailures(
             issues: List<PhotoOrphanCleanupIssue>,
             execution: nz.myinspection.core.media.PhotoOrphanCleanupExecutionResult,
