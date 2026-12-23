@@ -1,7 +1,7 @@
 ---
 id: T5-CLEAR-CONTACT-TOKEN
 title: The clear-contact dialog takes the fixed word CLEAR, explains a mismatch, uses the error colors and ignores a tap outside it
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -109,23 +109,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the three tests of `ClearContactConfirmationTest` pass.
-
-## Attempt evidence
-Tests and mutants ran on 2026-12-23 in the card worktree, Windows 11. Each test run used `--rerun`, so no result came from the build cache.
-"Diff" means that no test proves the item: the reviewer reads it in the diff.
-
-| Item | Test or command | Result |
-|---|---|---|
-| A1 | `only the exact word matches, and spaces around it are ignored` | Pass. The test also has `Clear` as a mismatch, and `CLEAR` with a space on both sides as a match. |
-| A2 | `only a mismatch shows the one fixed line` | Pass. |
-| A3 | `the label is the tenant name, or a short tenancy id when the name is missing or blank` | Pass. |
-| A4 | Diff, `PurgeConfirmDialog` | The confirm, the supporting text and `isError` read `confirmationState`. The title holds `tenancyLabel`. |
-| A5 | Diff, `PurgeConfirmDialog` | The keyboard options, the error colors and `dismissOnClickOutside = false` are set. Back and Cancel only close the dialog: only the confirm button calls `onPurge`. |
-| A6 | Diff, `context/DESIGN.md`; `python -B scripts/check-contrast.py`; `python -B scripts/check-context.py` | One row changed. 0 contrast findings, 0 context violations. |
-| A7 | Diff, `RetentionSettingsScreen` | `rememberSaveable` holds the tenancy id and the typed text only. `key(pendingPurge)` wraps the dialog. |
-| A8 | The DoD on a2901751, with stubs that hold the old rules | Exit 1. The three tests above each failed on their assertion. |
-
-Mutants on db22fd86, each killed by the named test. The unmutated rewrite passed, and 10 of 10 entries ran.
-- A1: no trim, case ignored, empty read as a mismatch, inner spaces ignored, a prefix accepted.
-- A2: the line shown for an empty field, no line for a mismatch.
-- A3: a blank name kept, the full tenancy id in the label.
