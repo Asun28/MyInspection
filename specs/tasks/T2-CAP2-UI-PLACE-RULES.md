@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-PLACE-RULES
 title: The place where a user leaves an inspection has a text of stable ids, and falls back to what the draft still has
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CAPTURE-READ]
 parallelizable_with: []
 allow_paths:
@@ -67,44 +67,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
-
-## Attempt evidence
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | CapturePlaceTest `a place comes back from its text` and `any other text gives no place` | pass |
-| A2 | CapturePlaceTest `a place keeps only what its own room still has` | pass |
-| A3 | CapturePlaceTest `the heading is the first entry of a room` | pass |
-| A4 | The `dod_command` on the test commit 0b72fcdc: 8 tests completed, 3 failed, each at an assertion. A1 failed because `decode` gave null for the first place. A2 failed with `expected top=null, offset=0 but found top=floor, offset=40`. A3 failed with `expected [1, 2, 0, 0] but found [0, 0, 0, 0]` | exit 1 |
-| Size | 75 added lines outside this card file, of 120 | pass |
-
-In the RED run, `any other text gives no place` passed, because the stub of `decode` gives null for every text. Mutants M03 to M08 show that this test can fail.
-
-Mutants on the implementation, in one Gradle run, each on its own copy of `CapturePlace.kt` and of the test. The unchanged copy passed in the same run.
-
-| Mutant | Failing test |
-| --- | --- |
-| M01 an id is not escaped | A1 |
-| M02 an escaped id stays escaped | A1 |
-| M03 a damaged number throws | A1 |
-| M04 a broken escape throws | A1 |
-| M05 a short text throws | A1 |
-| M06 a text that no place gives counts | A1 |
-| M07 a blank room counts | A1 |
-| M08 a negative number counts | A1 |
-| M09 the heading reads as an empty item | A1 |
-| M10 the open note is lost | A1 |
-| M11 an open note needs a last item | A1 |
-| M12 a place outlives its room | A2 |
-| M13 an item of another room counts | A2 |
-| M14 a gone first item keeps its hidden part | A2 |
-| M15 a heading loses its hidden part | A2 |
-| M16 a gone last item stays | A2 |
-| M17 a gone item of the note stays | A2 |
-| M18 the entry ignores the heading | A3 |
-| M19 a gone first item stays | A2 |
-| M20 no last item reads as an empty item | A1 |
-| M22 no open note reads as an empty item | A1 |
-
-Guard sweep. `decode`: the number of parts M05, the blank room M07, the negative number M08, the equal text M06, the empty parts M09, M20 and M22, the catch M03 and M04. `within`: the room M12 and M13, the first item M14, M15 and M19, the last item M16, the note M17.
-Two more loosened forms passed all tests, and no input can tell them apart. M21 accepts more than five parts: the place that it reads gives a text of five parts, so the comparison of the texts refuses it. M23 reads a damaged number as 0: the place then gives `0`, so the same comparison refuses it.
