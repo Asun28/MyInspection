@@ -163,7 +163,7 @@ SQL checks text storage types, 64-byte lowercase hex digests (including embedded
 Import commit record (2026-12-13, cards `T3-IMPORT-COMMIT-*`, PRs 544 to 564): the commit adds no schema change and uses existing queries only.
 One transaction creates the Routine DRAFT with a preallocated inspection id, sets the status of each rated item, inserts one `photo` row per reviewed photo, then inserts the `report_import_receipt` row.
 `scheduled_at` is the source report date at 12:00 Pacific/Auckland. Targets with no reviewed status stay unrated.
-Each imported photo row stores `source = IMPORTED`, `content_hash` = the source image SHA-256 and `exif_time_ms` NULL. `privacy_flag` is 1 for `TENANT_BELONGINGS` and 0 for `NO_TENANT_BELONGINGS`.
+Each imported photo row stores `source = IMPORTED`, `content_hash` = the source image SHA-256 and `exif_time_ms` NULL. `privacy_flag` is 1 for `TENANT_BELONGINGS` and 0 for `NO_TENANT_BELONGINGS`. A photo on a `ROOM_PANORAMA` item is stored as a room photo: `inspection_item_id` and `item_stable_id` are NULL.
 `inspection_item.status` is NOT NULL, so the commit refuses a reviewed note or a photo on a target with no status, with a named code.
 Two reviewed photos with the same bytes in one room break `idx_photo_active`. The transaction then fails whole, and the committer removes the attempt.
 A receipt for the source digest makes a later commit return `SOURCE_ALREADY_IMPORTED`. Recovery uses the receipt of an inspection id to tell a committed attempt from an uncommitted one.

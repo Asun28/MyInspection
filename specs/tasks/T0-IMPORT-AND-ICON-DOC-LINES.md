@@ -70,7 +70,33 @@ One line changed and one line added: 3 lines by `git diff --numstat`, the card f
 - Assertion: `[DOD-PASS] both document lines equal the registered text`
 
 ## PR summary
-To be written by the lane.
+Passed with `aidlc card attempt --pr-summary`, as the build directive asks. The pull request holds the text.
 
 ## Attempt evidence
-To be written by the lane.
+Execution base: `1b6bc52e7cf18463f759cd0eb998ced90dabb94f`. "DoD" is the `dod_command` of this card.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | DoD on the changed files | exit 0, `[DOD-PASS] both document lines equal the registered text` |
+| A2 | DoD on the changed files | exit 0, the same line |
+| A3 | Read `ImportDraftWriter.kt` and `Photo.sq` on the base | True. The writer passes `inspection_item_id` NULL for a photo whose item has `photo_rule` `ROOM_PANORAMA`. The query `insert` does not name `item_stable_id`, so the column is NULL |
+| A4 | Read `FieldLedgerNavigationBar.kt` L34-38 and `assets/fonts/NOTICE` on the base; listed the upstream repository at the source commit with the GitHub API | True. The comment names `home`, `calendar_today` (changed), `settings`, the commit and Apache-2.0. NOTICE L14-189 holds the license text. Upstream has the three icon directories in `src/action`, an Apache-2.0 `LICENSE` and no NOTICE file at its root |
+| A5 | `git diff --numstat` against the base, this card file not counted | `1 1 docs/DATABASE-DESIGN.md`, `1 0 docs/LICENSE-POLICY.md`: 3 lines |
+| A6 | DoD on the base, before the change | exit 1, the two lines below |
+
+```text
+[DOD-FAIL] DATABASE-DESIGN.md: the imported photo line differs from the text registered in this card
+[DOD-FAIL] LICENSE-POLICY.md: the icon row is missing or differs from the text registered in this card
+```
+
+Guard sweep, one mutant per scratch copy outside the repository. The unchanged copy exits 0. Each mutant exits 1 with one line.
+
+| Mutant | Line that the DoD prints |
+|---|---|
+| The sentence is missing | `DATABASE-DESIGN.md: the imported photo line differs` |
+| The base text of the photo line is changed | `DATABASE-DESIGN.md: the imported photo line differs` |
+| The photo line is there twice | `DATABASE-DESIGN.md: the imported photo line differs` |
+| The row is missing | `LICENSE-POLICY.md: the icon row is missing or differs` |
+| One word of the row is changed | `LICENSE-POLICY.md: the icon row is missing or differs` |
+| The row is there twice | `LICENSE-POLICY.md: the icon row is missing or differs` |
+| The row is above the font row | `LICENSE-POLICY.md: the icon row does not follow the font row` |
