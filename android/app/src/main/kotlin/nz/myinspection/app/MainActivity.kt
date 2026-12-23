@@ -11,9 +11,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import nz.myinspection.app.media.PhotoOrphanCleanupScheduler
+import nz.myinspection.app.navigation.AppHost
 import nz.myinspection.app.platform.composition.AppComposition
 import nz.myinspection.app.platform.composition.CompositionResult
-import nz.myinspection.app.skeleton.SkeletonScreen
 import nz.myinspection.app.ui.theme.FieldLedgerTheme
 
 /** The one launcher activity: it composes the app once for the process and shows the host, or the maintenance state. */
@@ -36,8 +36,7 @@ private fun InspectionAppRoot(compose: () -> CompositionResult) {
             // The surface fills the window behind the system bars; the content stays clear of the status bar,
             // the navigation bar, a display cutout and the keyboard. A new root screen keeps this padding.
             Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-                // The skeleton is the one screen of the host until the navigation shell replaces it (issue #706).
-                AppRoot(compose) { SkeletonScreen() }
+                AppRoot(compose) { AppHost() }
             }
         }
     }

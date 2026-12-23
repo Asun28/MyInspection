@@ -52,6 +52,12 @@ data class AppNavigation(
     private fun withOpen(entries: List<RouteEntry>) = copy(stacks = stacks + (selected to entries))
 
     companion object {
-        fun restore(@Suppress("UNUSED_PARAMETER") saved: List<String>): AppNavigation = AppNavigation()
+        /** A page that no longer exists drops with every page above it in its stack. */
+        fun restore(saved: List<String>): AppNavigation {
+            val stacks = saved.drop(1).map { it.split(" ") }.groupBy({ TopLevelDestination.valueOf(it[0]) }) { route ->
+                AppPage.entries.find { it.name == route[1] }?.let { RouteEntry(it, route.getOrNull(2)) }
+            }
+            return AppNavigation(TopLevelDestination.valueOf(saved[0]), stacks.mapValues { (_, open) -> open.takeWhile { it != null }.filterNotNull() })
+        }
     }
 }
