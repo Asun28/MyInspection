@@ -1,7 +1,7 @@
 ---
 id: T1-CONTRAST-ON-PRIVACY-SLOT
 title: The Compose status colors hold onPrivacy, the DESIGN.md on-privacy value of each theme, and scripts/check-contrast.py compares it as every other color token
-status: todo
+status: merged
 depends_on: [T0-CONTRAST-CI-CONTRACT]
 parallelizable_with: []
 allow_paths:
@@ -150,45 +150,3 @@ Accept only a failure that base reproduces at the same check with matching diagn
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `Ran 16 tests`, `OK`, `0 context violations`, `Checked 75 bindings, 0 contrast findings.`, `15 theme tests passed in 4 classes` and `[DOD-PASS]`.
-
-## PR summary
-### What
-The Compose status colors now hold `onPrivacy`, the DESIGN.md `on-privacy` value of each theme. `scripts/check-contrast.py` compares it as every other color token. Closes #695
-
-### Why / Intent
-Component `privacy-action` uses `on-privacy` as its text color, but the Compose theme had no slot for it. The checker skipped the token, so the theme could keep an old value while CI passed.
-
-### How / Behaviour
-`onPrivacy` is `Color.White` in the light theme and `Color(0xFF35205A)` in the dark theme. The checker reads one line form, `onPrivacy = <literal>,`, in the status colors only. Any other name, form or place gives THEME_UNRESOLVED and THEME_UNMAPPED.
-
-### System impact
-No rendered color changes, because no screen reads the slot yet. The finding lines, summary line and exit codes of the checker stay.
-
-### Security
-Not applicable. The change adds no input, permission or dependency.
-
-### Tests and review
-One new Python test and one new theme test failed first. The 15 earlier Python tests and the 14 earlier theme tests pass; no assertion of them changed. Ten mutants each fail their named test. R3 reviews the candidate.
-
-### Risk
-Low. An `onPrivacy` line in another form now fails the CI context step.
-
-### Ownership
-The aidlc loop owns this card.
-
-### Docs
-The parity paragraph and the build gate pseudocode of `context/DESIGN.md` name `on-privacy` as covered.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `privacy action text holds the on-privacy token on the privacy rail` | pass; MK1 to MK3 fail it |
-| A2, A3 | `test_on_privacy_has_a_compose_slot` | pass; MO2, MO3 and MO5 to MO7 fail it |
-| A4 | the `dod_command` on 254516ff | exit 0: `Ran 16 tests` OK, `Ran 38 tests` OK, `0 context violations`, `Checked 75 bindings, 0 contrast findings.`, `15 theme tests passed in 4 classes`, `[DOD-PASS]` |
-| A5 | the parity paragraph and the THEME_UNMAPPED pseudocode line of DESIGN.md | for R3 |
-| A6 | RED commit 76897923 (base 9531625d plus the tests) | DoD exit 1: `Ran 16 tests`, `failures=1`, no THEME_MISMATCH line for light.on-privacy. Theme tests exit 1: `Unresolved reference 'onPrivacy'` |
-| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 4c0b72e1 (254516ff, the run records and the merge of origin/master 1852f511), 2026-12-22 23:26 to 23:56 UTC | exit 0, `selftest: PASS`, 5 shards `failed=none`; no gate failed, so no base comparison. Only this card file changed after it |
-| A8 | `## PR summary`, What | holds `Closes #695` |
-- Mutants MO1 to MO7 and MK1 to MK3 ran one at a time on 254516ff. SHA-256 was checked before each and the bytes restored after. Each failed its named test with an assertion.
-- MO7 is added to the table of the card: the slot line is read without the status colors condition. MK3 fails the new theme test on its contrast line.
-- Guard sweep: line form MO1, role MO2, parity skip MO3, dictionary MO4, declaration MO5 and MO7, other forms MO6. None survived.
