@@ -43,14 +43,14 @@ Both can start at once, beside each other.
    It takes the device evidence: a local folder and a USB drive in flight mode, a cloud provider that is offline, removed access, a full drive, an interrupted write, and the last verified backup after a failure.
 
 ## Points for the owner
-The owner answered on 2026-12-24 (New Zealand time), in the orchestrating session. Point 3 was not among the questions and stays open.
+The owner answered on 2026-12-24 (New Zealand time), in the orchestrating session. Point 3 and the scope of point 6 were asked later on the same day, and the answer was "yes yes".
 
 1. Ruled: no release shows the Backup page before a restore works in the app. Until then, nobody has tested that a backup brings the data back.
 2. Ruled: in the first version the user types the password for each backup, and the app refuses only an empty one. T5-BACKUP-PASSWORD does that and adds no text. Advice on the length would be a new text for `context/DESIGN.md`.
-3. Open: the row `Last verified backup`. `context/DESIGN.md` also asks for the time of the data, the number of inspections and the name of the document, and no receipt holds them. Recommendation: the run card keeps these three in a private file beside the id of the receipt. The time of the data is the start of the run, because the database is copied after it. A backup without that file, for example after a restore, shows only what its receipt holds.
+3. Ruled: the row `Last verified backup` also shows the time of the data, the number of inspections and the name of the document. `context/DESIGN.md` asks for them, and no receipt holds them. The run card keeps these three in a private file beside the id of the receipt. The time of the data is the start of the run, because the database is copied after it. A backup without that file, for example after a restore, shows only what its receipt holds.
 4. Ruled: a backup goes on when the user leaves the app, with an Android foreground service. `context/DESIGN.md` says that it continues safely. The run card or a card of its own takes the service.
 5. Ruled: a manual backup writes one new document, not a folder. ADR-0006 allows it, and `context/DESIGN.md` names only a folder picker. The folder picker stays for the automatic backup.
-6. Ruled: the app never deletes the unfinished document of a manual backup. It names it, and the user deletes it. This differs from ADR-0006, section 4, and card 1 follows the ruling.
+6. Ruled: the app never deletes the unfinished document of a manual backup. It names it, and the user deletes it. This differs from ADR-0006, section 4, and card 1 follows the ruling. An automatic backup still cleans up its own `.partial` files.
 7. Ruled: settings, report PDFs and archived photos stay out of a new backup. The page says so for settings and report PDFs, and it names the older backup that holds the archived photos.
 
 ## Risks
