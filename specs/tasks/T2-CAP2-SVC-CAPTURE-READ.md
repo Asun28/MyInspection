@@ -71,3 +71,34 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `CaptureReadsTest` and of the capture package passes.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | CaptureReadsTest `a draft reads its rooms in walk order, and each item with its text, its answer and its gaps` | pass |
+| A2 | The test of A1 for the four items; `an unknown, a finished and a discarded inspection give no draft` for the second draft with the policy ADVERSE_ONLY | pass |
+| A3 | CaptureReadsTest `an unknown, a finished and a discarded inspection give no draft` | pass |
+| A4 | The diff: one `transactionWithResult` holds the recheck and every query, and no query of `draft` writes. `loadRoomSnapshots` changes one word | ready for the reviewer |
+| A5 | The `dod_command` on the test commit 707a7a90: 126 tests completed, 2 failed. Both failures are `actual value is null expected object to not be null`, at lines 43 and 60 of CaptureReadsTest | exit 1 |
+| Size | 110 added and 1 deleted line outside this card file, of 120 | pass |
+
+Mutants on the implementation commit, in one Gradle run, each on its own copy of `CaptureReads.kt` and of the test. The unchanged copy passed in the same run. Each mutant failed at an assertion.
+"Reads" is the test of A1, and "no draft" is the test of A3.
+
+| Mutant | Failing test |
+| --- | --- |
+| M01 the policy is always EVERY_RATED_ITEM | no draft (A2, the second draft) |
+| M02 the text is the stable id | reads (A2) |
+| M03 the note is lost | reads (A2) |
+| M04 the status is lost | reads (A2) |
+| M05 the gaps use the other policy | reads and no draft (A2) |
+| M06 the gaps are looked up by stable id alone | reads and no draft (A2) |
+| M07 the rooms are in the order of their keys | reads (A1) and no draft |
+| M08 the progress uses the other policy | reads (A1) |
+| M09 the recheck goes; only an unknown id gives null | no draft (A3) |
+| M10 a discarded draft opens | no draft (A3) |
+| M11 a finished inspection opens | no draft (A3) |
+
+M11 is an addition of this run. Guard sweep: the change adds one guard, the early return after `recheckDraft`. M09, M10 and M11 loosen it, and each fails the test of A3.
+Not tested here: the refusals of `recheckDraft` for an inactive property and for a tenancy of another property. `recheckDraft` does not change.
