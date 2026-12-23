@@ -961,8 +961,17 @@ function New-ShipFixtureCard([string]$Root, [string]$Id, [string]$Title, [string
   & git -C $Root add specs/tasks/$Id.md *> $null
   & git -C $Root commit -q -m "fixture card $Id" *> $null
   # -TakeOver: 15r starts several cards in one fixture repo (see the gate 15 note, T0-LIVE-WORK-GUARD).
-  & pwsh -NoProfile -File (Join-Path $Root 'scripts/task.ps1') -TaskId $Id -Phase start -TakeOver *> $null
+  Invoke-FixtureStart $Root $Id -TakeOver
   return (Join-Path $Root "wt/$Id")
+}
+
+# T0-SELFTEST-START-OUTPUT (issue #723): every fixture start that must succeed runs here. The child's output is kept, and
+# printed only when the start exits non-zero or leaves no worktree. The caller reads $LASTEXITCODE and judges as before.
+function Invoke-FixtureStart([string]$Root, [string]$Id, [string]$Worktree = (Join-Path $Root "wt/$Id"), [switch]$TakeOver) {
+  $startArgs = @('-NoProfile', '-File', (Join-Path $Root 'scripts/task.ps1'), '-TaskId', $Id, '-Phase', 'start') + @(if ($TakeOver) { '-TakeOver' })
+  $startOut = & pwsh @startArgs 2>&1 | Out-String
+  $built = Test-Path $Worktree
+  if ($LASTEXITCODE -ne 0 -or -not $built) { Write-Warning "[FIXTURE-START] task.ps1 -Phase start of $Id exited $LASTEXITCODE, worktree built=$built ($Worktree). Its output:`n$startOut" }
 }
 
 # T233: neutralise ONLY the personal-account guard in a ship fixture, by APPENDING a no-op override to the
@@ -9026,7 +9035,7 @@ if (-not $git) {
     & git -C $e2e add -- specs/tasks/T0-SMOKE.md *> $null
     & git -C $e2e -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'register the e2e smoke card on the base branch' *> $null
     # 真跑 start：**不传 -Base**，强制走 task.ps1 的当前分支自动探测（正是 L38 的回归点）。
-    & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start *> $null
+    Invoke-FixtureStart $e2e T0-SMOKE
     $startExit = $LASTEXITCODE
     $wtDir = Join-Path $e2e 'wt/T0-SMOKE'
     if ($startExit -ne 0) { Fail "task.ps1 -Phase start 非零退出（$startExit）——真跑工作流失败（worktree 基线分支硬编码 main？见 L38）。" }
@@ -9058,7 +9067,7 @@ if (-not $git) {
           $lrCfgText = [regex]::Replace($lrCfgBefore, "ReviewGate\s*=\s*'[^']*'", "ReviewGate = 'required'")
           $lrCfgText = [regex]::Replace($lrCfgText, "ReviewCommand\s*=\s*'[^']*'", "ReviewCommand = ''")
           Set-Content $lrCfg $lrCfgText -NoNewline -Encoding utf8
-          & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $lrId -Phase start *> $null
+          Invoke-FixtureStart $e2e $lrId
           $lrWt = Join-Path $e2e "wt/$lrId"
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path $lrWt)) { Fail "15b' setup: required-review worktree was not created (exit $LASTEXITCODE)." }
           else {
@@ -9086,7 +9095,9 @@ exit $LASTEXITCODE
           }
         } finally { Set-Content $lrCfg $lrCfgBefore -NoNewline -Encoding utf8 }
       }
+      else { Write-Warning "[CHECKS-SKIPPED] 15b' did not run: an earlier check failed." }
     }
+    else { Write-Warning "[CHECKS-SKIPPED] 15b, 15b' did not run: an earlier check failed or the T0-SMOKE worktree is missing." }
 
     # 15c/15d. ship 两道确定性闸的种子缺陷覆盖（17 系模式：enforcer 喂已知坏输入须 BLOCK 且写效果账本——
     #   账本（_local/effectiveness-ledger.jsonl，由 Add-CatchRecord 落）无记录会被 HARNESS-REVIEW 读作死闸）。
@@ -9175,10 +9186,10 @@ exit $LASTEXITCODE
         # T0-LIVE-WORK-GUARD: gate 15 starts several fixture cards that all declare README.md while its earlier
         # steps leave README.md edits in other fixture worktrees, which task.ps1 start reads as another session's
         # work ([START-LIVE-WORK]). The starts in 15a and 15b' stay plain; every later start in this $e2e fixture passes -TakeOver.
-        & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $cbId -Phase start -TakeOver *> $null
+        Invoke-FixtureStart $e2e $cbId -TakeOver
         $cbWt = Join-Path $e2e "wt/$cbId"
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path $cbWt)) {
-          Fail "闸15w 前置：seeded budget card $cbId 的 -Phase start 未建出 worktree（$cbWt）——ship 侧预算闸无法被驱动，本段四例全部落空。"
+          Fail "闸15w 前置：seeded budget card $cbId 的 -Phase start 未建出 worktree（$cbWt）——ship 侧预算闸无法被驱动，15w1、15w2、15w3、15w4 全部落空。"
         }
         else {
           Set-Content (Join-Path $cbWt 'README.md') $cbBig -Encoding utf8
@@ -9210,7 +9221,7 @@ exit $LASTEXITCODE
             $cbNone = 'T0-BUDGETNONE'
             Write-CbCard $e2e $cbNone ''
             Publish-CbCard $cbNone 'register a card that declares no budget at all'
-            & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $cbNone -Phase start -TakeOver *> $null
+            Invoke-FixtureStart $e2e $cbNone -TakeOver
             $cbWtNone = Join-Path $e2e "wt/$cbNone"
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path $cbWtNone)) { Fail "闸15w4 前置：无预算卡 $cbNone 的 -Phase start 未建出 worktree（$cbWtNone）。" }
             else {
@@ -9223,6 +9234,7 @@ exit $LASTEXITCODE
           }
         }
       }
+      else { Write-Warning '[CHECKS-SKIPPED] 15w1, 15w2, 15w3, 15w4 did not run: an earlier check failed.' }
 
       # 15g9（TD69/L95 · codex R3 纠偏 Dimension #6）：`-Phase red` 前置 check-cards——若危险 dod_command（嵌套
       #   pwsh -Command + 内插 $）在 start 后被编入卡片，red 相须在**跑 dod、铸 RED 证据之前**即被 check-cards 拒。
@@ -9234,7 +9246,7 @@ exit $LASTEXITCODE
       @('---', "id: $hazId", 'title: seeded red-phase preflight hazard', 'status: todo',
         'dod_command: "pwsh -NoProfile -File scripts/check-cards.ps1"', 'allow_paths:', '  - README.md', '---') -join "`n" |
         Set-Content $hazCard -Encoding utf8
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $hazId -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e $hazId -TakeOver
       $hazWt = Join-Path $e2e "wt/$hazId"
       if ($LASTEXITCODE -ne 0 -or -not (Test-Path $hazWt)) { Fail "闸15g9 前置：合法卡 $hazId -Phase start 未建出 worktree——无法测 red 相前置闸。" }
       else {
@@ -9277,7 +9289,7 @@ exit $LASTEXITCODE
 
       # h3 正路径（无回归）：重建干净 worktree（h2 已删 worktree+分支）→ 无 -Force cleanup 须成功（exit 0、worktree 拆除）。
       #   证守卫不误伤日常正路径——每次 merge 后对干净树 cleanup 都走这条，守卫误拒即等于破坏收尾链。
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       if (-not (Test-Path $wtDir)) { Fail '闸15h3：重建 worktree 失败（task start 未产出 worktree）——无法验证 cleanup 正路径。' }
       else {
         & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase cleanup *> $null
@@ -9296,7 +9308,7 @@ exit $LASTEXITCODE
       #   (a) 正路径：ship -Local 成功铸凭据（tip 绑定）→ 干净 cleanup 须删分支**并注销凭据**（单次性）；
       #   (b) tip 前移：ship 铸凭据后分支又添新提交 → cleanup（无 -Force）须**保留**分支（旧凭据不授权删新状态，R3 #17）。
       $tokFile = Join-Path (Join-Path (Join-Path $e2e '.git') 'scaffold-merged') 'T0-SMOKE'
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       Set-Content (Join-Path $wtDir 'README.md') 'h4a probe' -Encoding utf8
       & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase ship -Local -SkipRed *> $null
       if ($LASTEXITCODE -ne 0) { Fail '闸15h4(a)：夹具 ship -Local 未过（无法铸凭据）——前置搭建失败。' }
@@ -9311,7 +9323,7 @@ exit $LASTEXITCODE
         elseif (Test-Path $tokFile) { Fail '闸15h4(a)：分支已删但凭据未注销（单次性失效——残留凭据可再授权一次同名分支删除，R3 #9）。' }
         else { Write-Host '  15h4(a) 凭据正路径 OK（tip 匹配 → 删分支 + 注销凭据）' -ForegroundColor Green }
       }
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       Set-Content (Join-Path $wtDir 'README.md') 'h4b probe' -Encoding utf8
       & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase ship -Local -SkipRed *> $null
       if ($LASTEXITCODE -ne 0) { Fail '闸15h4(b)：夹具第二次 ship -Local 未过——前置搭建失败。' }
@@ -9357,7 +9369,7 @@ exit $LASTEXITCODE
       if (-not $hadOrigin15h4) { & git -C $e2e remote add origin (Join-Path $e2e 'fake-origin.git') 2>$null }
       $oldPath15h4 = $env:Path
       # (d) MERGED + headRefOid 匹配 → CAS 删除
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       $h4dTip = "$(& git -C $e2e rev-parse T0-SMOKE 2>$null)".Trim()
       Set-Content (Join-Path $ghStub15h4 'gh.ps1') "Write-Output '{""state"":""MERGED"",""headRefOid"":""$h4dTip""}'" -Encoding ascii
       $env:Path = "$ghStub15h4$([IO.Path]::PathSeparator)$oldPath15h4"
@@ -9370,7 +9382,7 @@ exit $LASTEXITCODE
       elseif ($h4dBranchAlive) { Fail '闸15h4(d)：gh 报 MERGED 且 headRefOid==分支 tip，但分支未被删除——在线补验正路径回归（-NoAutoMerge/他机合并收尾链破坏）。' }
       else { Write-Host '  15h4(d) 在线补验匹配删除 OK（stub gh：MERGED + headRefOid==tip → CAS 删）' -ForegroundColor Green }
       # (e) MERGED 但 headRefOid 不匹配 → 保留
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       Set-Content (Join-Path $ghStub15h4 'gh.ps1') "Write-Output '{""state"":""MERGED"",""headRefOid"":""0000000000000000000000000000000000000000""}'" -Encoding ascii
       $env:Path = "$ghStub15h4$([IO.Path]::PathSeparator)$oldPath15h4"
       & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase cleanup *> $null
@@ -9442,7 +9454,7 @@ exit $LASTEXITCODE
       $cardDiag15h5 = 'T0-SMOKE.md'
       # Mint a worktree, a branch and a merge credential; returns $true when the setup really happened.
       function Initialize-CardlessFixture15h5 ([string]$Probe) {
-        & pwsh -NoProfile -File $task15h5 -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+        Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
         if (-not (Test-Path $wtDir)) { Fail "[15H5-SETUP] 闸15h5($Probe)：-Phase start 未产出 worktree——前置搭建失败，不是对无卡路径的裁决。"; return $false }
         Set-Content (Join-Path $wtDir 'README.md') "15h5 $Probe probe" -Encoding utf8
         & pwsh -NoProfile -File $task15h5 -TaskId T0-SMOKE -Phase ship -Local -SkipRed *> $null
@@ -9512,7 +9524,7 @@ exit $LASTEXITCODE
       $h5cOk = $true
       Restore-CardlessFixture15h5
       # (c1) red and ship, WITH a worktree in place, so neither can refuse for want of one.
-      & pwsh -NoProfile -File $task15h5 -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       if (-not (Test-Path $wtDir)) { Fail '[15H5-SETUP] 闸15h5(c)：-Phase start 未产出 worktree——无法在「worktree 在场」的前提下追问 red / ship。'; $h5cOk = $false }
       else {
         $h5cBaseBefore = "$(& git -C $e2e rev-parse master 2>$null)".Trim()
@@ -9545,7 +9557,7 @@ exit $LASTEXITCODE
       #       不补这一步，未加守卫时 task.ps1 会先在「任务卡不存在」处抛，走不到 base==TaskId 那条链。
       #   (b) -SkipRed——历史参数（RED 证据闸已随 T68 拆除，现为兼容 no-op；保留传参不影响行为）。
       #   哨兵取 ASCII `L86`（同 TD50-BADID 手法，免中文断言在异构控制台产假 FAIL · L17）。
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       if (-not (Test-Path $wtDir)) { Fail '闸15m：重建 worktree 失败（task start 未产出 worktree）——无法验证 base==TaskId 守卫。' }
       else {
         # (a) 把卡片提交到分支上（$e2e 的仓级 user.email/name 已配，worktree 提交继承之）。
@@ -9586,6 +9598,7 @@ exit $LASTEXITCODE
         }
       }
     }
+    else { Write-Warning '[CHECKS-SKIPPED] 15c, 15d, 15g4, 15g(T68), 15w1, 15w2, 15w3, 15w4, 15g9, 15h1, 15h2, 15h3, 15h4, 15h5, 15m did not run: an earlier check failed or the T0-SMOKE worktree is missing.' }
     # 15lw. task.ps1 start against work another session holds (T0-LIVE-WORK-START A1, A2), with the real task.ps1 and
     #   live-work.ps1 in this fixture: (a) a start whose card declares a path another fixture worktree has
     #   uncommitted stops with [START-LIVE-WORK], prints that worktree's [LIVE-WORK-OVERLAP] line and builds nothing;
@@ -9653,6 +9666,7 @@ exit $LASTEXITCODE
       & git -C $e2e branch -D lw-other lw-gone $lwId *> $null
       if ($lwOk) { Write-Host '  15lw start vs live work OK: overlap stops and -TakeOver continues, both printing the overlap line; an existing worktree is refused with the whole uncommitted=<n> newest=<UTC> line, clean and with an edit (kept); a probe failure or exit 5 stops even with -TakeOver; -TakeOver has a help line [15LW-OK]' -ForegroundColor Green }
     }
+    else { Write-Warning '[CHECKS-SKIPPED] 15lw did not run: an earlier check failed.' }
   } finally {
     Set-Location $RepoRoot
     & git -C $e2e worktree prune 2>$null
@@ -10633,7 +10647,7 @@ if (-not $gitI) {
     & git -C $pf -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $pf -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'pf base' *> $null
     & git -C $pf push -q -u origin master
-    & pwsh -NoProfile -File (Join-Path $pf 'scripts/task.ps1') -TaskId T0-PUSHFAIL -Phase start *> $null
+    Invoke-FixtureStart $pf T0-PUSHFAIL
     $pfWt = Join-Path $pf 'wt/T0-PUSHFAIL'
     if (-not (Test-Path $pfWt)) { Fail '闸15i：fixture start 未产出 worktree——无法验证 push-fail abort（前置失败）。' }
     else {
@@ -10722,9 +10736,9 @@ if (-not $gitD2) {
       Set-Content (Join-Path $sd2 'specs/tasks/T0-SCOPESEED.md') -Encoding utf8
     & git -C $sd2 -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $sd2 -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'sd2 base' *> $null
-    & pwsh -NoProfile -File (Join-Path $sd2 'scripts/task.ps1') -TaskId T0-SCOPESEED -Phase start *> $null
+    Invoke-FixtureStart $sd2 T0-SCOPESEED
     $sd2Wt = Join-Path $sd2 'wt/T0-SCOPESEED'
-    if (-not (Test-Path $sd2Wt)) { Fail '闸15d2：fixture start 未产出 worktree——无法验证范围闸段级匹配（前置失败）。' }
+    if (-not (Test-Path $sd2Wt)) { Fail '闸15d2：fixture start 未产出 worktree——无法验证范围闸段级匹配（前置失败），15d3 与 15d4 也未运行。' }
     else {
       New-Item -ItemType Directory -Force (Join-Path $sd2Wt 'docs2') | Out-Null
       Set-Content (Join-Path $sd2Wt 'docs2/oob.md') '15d2 假阳性放行陷阱：allow docs/ 不该匹配 docs2/' -Encoding utf8
@@ -10856,6 +10870,7 @@ if (-not $gitD2) {
 
         if (-not $fail) { Write-Host '  15d4 [SHIP-SCOPE-CARD-BINDING] OK: the scope gate takes allow_paths from the base ref (a), the widening-on-base repair it names really ships (b), and a card missing from that ref fails closed under its own sentinel (c)' -ForegroundColor Green }
       }
+      else { Write-Warning '[CHECKS-SKIPPED] 15d4 did not run: an earlier check failed.' }
     }
   } finally {
     Set-Location $RepoRoot
@@ -11239,7 +11254,7 @@ if (-not $gitO) {
       Set-Content (Join-Path $so 'specs/tasks/T0-LICENSESEED.md') -Encoding utf8
     & git -C $so -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $so -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'so base' *> $null
-    & pwsh -NoProfile -File (Join-Path $so 'scripts/task.ps1') -TaskId T0-LICENSESEED -Phase start *> $null
+    Invoke-FixtureStart $so T0-LICENSESEED
     $soWt = Join-Path $so 'wt/T0-LICENSESEED'
     if (-not (Test-Path $soWt)) { Fail '闸15o：fixture start 未产出 worktree——无法验证许可闸扫描根（前置失败）。' }
     else {
@@ -11306,7 +11321,7 @@ if (-not $gitJ) {
     Set-Content $cardPathJ $validBody -Encoding utf8
     & git -C $pj -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $pj -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'cardfield base' *> $null
-    & pwsh -NoProfile -File (Join-Path $pj 'scripts/task.ps1') -TaskId T0-CARDFIELD -Phase start *> $null
+    Invoke-FixtureStart $pj T0-CARDFIELD
     $wtJ = Join-Path $pj 'wt/T0-CARDFIELD'
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $wtJ)) { Fail '闸15j/15k：fixture start 未产出 worktree——无法验证 ship 阶段卡片重解析（前置失败）。' }
     else {
@@ -14803,7 +14818,7 @@ ReviewCommand = '$t = [Console]::In.ReadToEnd(); $t | Set-Content -Path ($env:RE
     & git -C $sy -c user.email='s@l' -c user.name='s' add -A 2>$null
     & git -C $sy -c user.email='s@l' -c user.name='s' commit -q -m 'seed card' *> $null
     & git -C $sy checkout -q --detach master   # 断头：symbolic-ref HEAD 会失败；本夹具无 origin、无 main 分支
-    & pwsh -NoProfile -File (Join-Path $sy 'scripts/task.ps1') -TaskId T0-DETACHED -Phase start *> $null
+    Invoke-FixtureStart $sy T0-DETACHED
     $yExit = $LASTEXITCODE
     $yWt = Join-Path $sy 'wt/T0-DETACHED'
     if ($yExit -ne 0) { Fail "种子缺陷 17y：detached HEAD（master-only、无 origin、无 main）下 task.ps1 -Phase start 非零退出（$yExit）——默认基线兜底仍硬编码 'main'（该仓无 main 分支，git worktree add -b <id> <path> main 会失败）（TD63 item4）。" }
@@ -16030,7 +16045,7 @@ exit 0
       & git -C $r8Repo add -A
       & git -C $r8Repo commit -q -m base
       & git -C $r8Repo push -q -u origin master
-      & pwsh -NoProfile -File (Join-Path $r8Repo 'scripts/task.ps1') -TaskId T11-R3-BASELINE -Phase start *> $null
+      Invoke-FixtureStart $r8Repo T11-R3-BASELINE (Join-Path $r8WtRoot 'T11-R3-BASELINE')
       $r8Wt = Join-Path $r8WtRoot 'T11-R3-BASELINE'
       if ($LASTEXITCODE -ne 0 -or -not (Test-Path $r8Wt)) { Fail '闸17aa(8) setup：task start 未建出 T11 worktree。' }
       else {
@@ -16580,7 +16595,7 @@ if ($env:GH_MOCK_ROOT) {
       # 保证 start（及其后任一腿）绝不触碰真实 gh、也不继承上一场景的 shim/mock 状态（每场景全隔离，卡硬约束）。
       $env:PATH = "$shim$([IO.Path]::PathSeparator)$rmSavedPath"
       $env:GH_MOCK_ROOT = $root; $env:GH_MOCK_WT = $null; $env:GH_MOCK_MERGE_FAIL = $null; $env:GH_MOCK_CI_MODE = $null
-      & pwsh -NoProfile -File (Join-Path $repo 'scripts/task.ps1') -TaskId T0-REMOTEMX -Phase start *> $null
+      Invoke-FixtureStart $repo T0-REMOTEMX (Join-Path $wtRoot 'T0-REMOTEMX')
       $wt = Join-Path $wtRoot 'T0-REMOTEMX'
       @{ Root = $root; Repo = $repo; Origin = $origin; Shim = $shim; Wt = $wt; Ok = ($LASTEXITCODE -eq 0 -and (Test-Path $wt)) }
     }
