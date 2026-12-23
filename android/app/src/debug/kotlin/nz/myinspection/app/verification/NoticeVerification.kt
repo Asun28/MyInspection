@@ -8,6 +8,7 @@ import nz.myinspection.app.feature.notice.NoticeComposeScreen
 import nz.myinspection.app.feature.notice.NoticeComposeUi
 import nz.myinspection.app.feature.notice.NoticeUiStatus
 import nz.myinspection.core.compliance.ComplianceReasonKey
+import nz.myinspection.core.notice.NoticeDeliveryMethod
 import nz.myinspection.core.notice.NoticeGeneration
 import nz.myinspection.core.notice.noticeEnteredTimeText
 import nz.myinspection.core.notice.noticeSuggestionText
@@ -46,7 +47,8 @@ internal val noticeStates: Map<String, NoticeComposeUi> = linkedMapOf(
     "Notice blocked" to noticeState(NoticeUiStatus.BLOCKED, shortNotice, passed = false),
     "Notice two reasons" to noticeState(NoticeUiStatus.BLOCKED, twoReasons, passed = false),
     "Notice valid" to noticeState(NoticeUiStatus.VALID, shortNotice, passed = true),
-    "Notice recorded" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = false),
+    "Notice recorded" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = false)
+        .copy(deliveryMethod = NoticeDeliveryMethod.EMAIL, deliveryTime = FixtureClock.now),
 )
 
 /** Every action only reports its name. Copy returns no notice, so the screen writes no clipboard. */
@@ -61,6 +63,7 @@ internal fun noticeActions(report: (String) -> Unit) = NoticeComposeActions(
     onDeliveryTimeChange = { report("Delivery time $it") },
     onRecordDelivery = { _, _ -> report("Record delivery") },
     onCorrectSchedule = { report("Review inspection time") },
+    onDone = { report("Done") },
 )
 
 private val noticeCenter = UiVerificationScenario("Notice center") { report ->
