@@ -5,6 +5,7 @@ enum class AppPage(val title: String, val isBottomBarVisible: Boolean = false) {
     PROPERTIES_ROOT("Properties", isBottomBarVisible = true),
     SCHEDULE_ROOT("Schedule", isBottomBarVisible = true),
     SETTINGS_ROOT("Settings", isBottomBarVisible = true),
+    PROPERTY_CREATE("Add property"),
     /** The walking skeleton, until the item card of issue #706 replaces it. */
     SKELETON("Skeleton demo"),
 }
