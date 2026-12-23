@@ -96,3 +96,49 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the six classes passes.
+
+## PR summary
+### What
+Each disabled action of the Notice form has one line above it that names the input it needs next. Core turns a picked delivery date and time into an instant.
+
+### Why / Intent
+GitHub issue 707, facts 1 and 3. Before this change, no text named the missing input. No code turned a local delivery time into an instant.
+
+### How / Behaviour
+`generateBlocker` and `recordDeliveryBlocker` return the first missing input or null. The same value shows the line and disables the button. `deliveryInstant` and `deliveryTimeText` use the given zone.
+
+### System impact
+The debug host lists two new scenarios, Notice center and Notice copied. No service, schema, frozen path or dependency changes.
+
+### Security
+No new permission, network call or stored data. The new scenarios use made-up names, and their actions only report.
+
+### Tests and review
+Unit tests prove the lines, the instants on both daylight saving days and the host index. R3 checks the line position and the button wiring in the diff. No test draws the screen.
+
+### Risk
+Low. No page opens these screens yet (issue 656). The two time functions have no caller until T2-NOTICE-DELIVERY-PICKER.
+
+### Ownership
+The aidlc loop owns this card. The repository owner decides on issue 707.
+
+### Docs
+No document changes. The card and its plan already name the change.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | NoticeBlockerTest `Check and generate asks for the recipient name, then the sender name` | pass; mutants A1, A2, A7, A8 fail it |
+| A2 | NoticeBlockerTest `Record delivery asks for the method, then the time, then a corrected time` | pass; mutants A3 to A6, A9, A10 fail it |
+| A3 | NoticeDeliveryTimeTest `a picked date and time is one instant in the zone and reads back unchanged` | pass; mutants C1, C2, C4 fail it |
+| A4 | NoticeDeliveryTimeTest `a skipped local time moves one hour later and a repeated one is the first of the two` | pass; mutant C3 fails it |
+| A5 | NoticeScrollVerificationTest `the host index puts Notice scroll between the Schedule scenarios and the four Notice scenarios`; NoticeVerificationTest `Notice copied shows the delivery form with no method and no time` | pass; mutant F2 fails the first, F1 the second |
+| A6 | NoticeVerificationTest `each action only reports its name and Copy returns no notice`; the other callbacks by the diff | pass; the rest is reviewer-verified |
+| A7 | `NoticeScreens.kt`: `blocker?.let { Text(it) }` directly above each button, and `enabled` reads the same `blocker` | reviewer-verified |
+| A8 | NoticeServiceTest 19, NoticeVerificationTest 6 (5 unchanged), ScheduleVerificationTest 5, in the DoD command with `--rerun` | pass |
+| A9 | RED on dada8658 (the tests on base 82097f39): DoD exit 1, `NoticeBlockerTest.kt:13:51 Unresolved reference 'generateBlocker'.` and `NoticeDeliveryTimeTest.kt:13:64 Unresolved reference 'deliveryInstant'.` | met |
+- Behavioural RED on dada8658 with the four functions stubbed (null, the epoch, an empty text) and no new scenario: exit 1, 36 tests, the 6 new or changed ones failed. Examples: `expected [2026-12-22T01:05:00Z] but found [1970-01-01T00:00:00Z]`, `did not expect to find [Enter the recipient name.] but found [null]`.
+- GREEN with `--rerun` on both test tasks: exit 0, 36 tests, 0 failed, 0 skipped.
+- Mutants on 6fed44b3, `--rerun`, each restored by SHA-256: all 12 of `hygiene` and four more (A7 to A10) exit 1 with the named test failed. The unchanged file, rewritten, passed. After 6fed44b3 only one comment of `NoticeReasonText.kt` changed.
+- Guard sweep, `generateBlocker`: recipient blank to empty (A1), no sender check (A2), sender blank to empty (A7), order swapped (A8). `recordDeliveryBlocker`: no method (A3), no time (A4), no refusal (A5), time before method (A6), time blank to empty (A9), refusal before time (A10). Each fails NoticeBlockerTest.
+- Guard sweep, not covered by a test: the two `enabled` expressions in Compose code. A7 gives them to the reviewer.

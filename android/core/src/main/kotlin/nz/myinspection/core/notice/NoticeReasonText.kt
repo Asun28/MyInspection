@@ -78,7 +78,7 @@ fun noticeSuggestionText(blocked: NoticeGeneration.Blocked, zone: ZoneId): Notic
 }
 
 /**
- * The delivery time picked in [zone]. A local time that daylight saving skips moves one hour later; a repeated one is
+ * The delivery time picked in [zone]. A local time that daylight saving skips moves later by the gap; a repeated one is
  * the first of the two.
  */
 fun deliveryInstant(date: LocalDate, hour: Int, minute: Int, zone: ZoneId): Instant =
