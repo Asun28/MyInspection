@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
 import nz.myinspection.core.retention.CONTACT_RETENTION_MONTHS
 import nz.myinspection.core.retention.ContactRetentionState
 import nz.myinspection.core.retention.TenancyRetentionStatus
@@ -91,7 +92,7 @@ private fun RetentionRow(status: TenancyRetentionStatus, onRequestPurge: () -> U
             Text(tenancyLabel(status), style = MaterialTheme.typography.titleMedium)
             Text(statusLabel(status.state), style = MaterialTheme.typography.bodyMedium)
             if (status.isPurgeable) {
-                Button(onClick = onRequestPurge) { Text("Clear contact info") }
+                FieldLedgerPrimaryButton(onClick = onRequestPurge) { Text("Clear contact info") }
             }
         }
     }
