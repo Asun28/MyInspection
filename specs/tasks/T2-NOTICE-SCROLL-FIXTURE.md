@@ -161,3 +161,23 @@ The aidlc loop owns this card. The repository owner decides on issue 656.
 The plan names this card, its files and its proof.
 
 ## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | NoticeScrollVerificationTest `the host index puts Notice scroll between the Schedule scenarios and the four Notice scenarios` | pass; mutants M1, M2, M3 fail it |
+| A2 | NoticeScrollVerificationTest `Notice scroll is Notice recorded with each reason key once` | pass; M4 to M8 fail it |
+| A3 | NoticeVerificationTest and ScheduleVerificationTest in the DoD, with `--rerun` | pass, 5 and 5 tests |
+| A4 | DoD on b4ce3db8: exit 0, `[DOD-PASS]` with `the release APK holds MainActivity and no class of nz.myinspection.app.verification` | pass; M9, M10 print their [DOD-FAIL] line |
+| A5 | The same DoD run: `the plan orders eight cards` | pass; M11 prints its [DOD-FAIL] line |
+| A6 | `noticeScrollScenario` calls `NoticeComposeScreen(noticeScrollState, noticeActions(it))`; `shareBoundaryAcknowledged` keeps its default false, which disables Copy notice | reviewer-verified |
+| A7 | One driver run of the flow of Device check on the debug APK of b4ce3db8, below | exit 0, 4 rows Met |
+| A8 | RED on bfb80f7a + test (d0a005c3): DoD exit 1 at :app:compileDebugUnitTestKotlin, `NoticeScrollVerificationTest.kt:20:56 Unresolved reference 'noticeScrollState'.` | met |
+- Behavioural RED: `noticeScrollState` stubbed as Notice recorded, index unchanged; DoD exit 1, 12 tests completed, the 2 new ones failed: `expected [8] but found [1]`, and an index without Notice scroll.
+- Mutants M1-M11 of `hygiene`, in order, one at a time, each restored by SHA-256: each DoD exit 1 with the named test failing or its [DOD-FAIL] line. The unchanged files passed.
+- Guard sweep: the change adds no guard.
+- Device: emulator-5580, API 35, APK sha256 749a015e3308997b48e4b49569aabf8e148d49e38d2a5d4366b74e9ed474c8af (built and installed), boot 56 s, exit 0 after 130 s, `job: 0 left`.
+- Row scroll-before: `no:Review inspection time=True`, both `has` True, Met; scroll-before.png sha256 87cdde8a51c9f204221c13fda859f70f7df114b3adda8fb2946df531188393a6.
+- Row scroll-after: `once:Review inspection time=True`, `seen:Review inspection time=True`, `has` and both `no` True, Met; scroll-after.png sha256 8b87d849c0b8b784960139ad948d01d1c118e65e065dfe19eed9fdf1914c1ce4.
+- Row scroll-tap: `has:Last event: Review inspection time=True`, Met; scroll-tap.png sha256 874fd89a75e44ee5961808ab734352a535669aa3e0faf95d93aec2331abf04d2.
+- Row video: 24.9 s, the scroll-tap mark at 17.5 s, Met; video.mp4 sha256 f25b1711080acec62f7fa9c672edb3d3d64727bacc76a5450c3ae52adfddcd60.
+- Screenshots read: scroll-before shows six reasons and no correction button; scroll-after shows Review inspection time and Notice preview.
+- adb state: before and after the run, no listener on 5037, 5580 or 5581 and no adb, emulator or qemu process.
