@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-HISTORY
 title: History gives the screens the past reports, the earlier inspections and the compare panes of the assembly, with photo files checked through a port
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-DRAFT-DISCARD]
 parallelizable_with: [T2-CAP2-SVC-DEFAULTS]
 allow_paths:
@@ -58,57 +58,3 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every selected test passes.
-
-## Attempt evidence
-Run of 2026-12-23 (local date) by the orch lane (session 03bae268, goal g-20261223001315-b3a7bd), on base bfb80f7a. Each step is one run of the `dod_command`.
-
-| Step | Result |
-| --- | --- |
-| RED 1 (A5) at 7e5fc134: the new tests, no `History.kt` | DoD exit 1 in 79 s, the test compile fails |
-| RED 2 (A5) at 07e5d8f9: `pastInspections` and `earlierInspections` stubbed to empty lists | DoD exit 1 in 80 s, 15 tests, 1 failed on its assertion |
-| GREEN at e7f0fd92, with `--rerun` on the test task | DoD exit 0 in 24 s, 15 tests, 0 failed, 0 skipped |
-
-RED 1 output, among others: `HistoryReadsTest.kt:52:32 Unresolved reference 'history'` and `CommandSurfaceTest.kt:91:65 Unresolved reference 'History'`.
-
-The RED 2 failure, A1: `expected [[PastInspection(inspectionId=01a2a042-..., type=ROUTINE, scheduledAt=1000, finalizedAt=1700000000000)]] but found [[]]`.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | HistoryReadsTest `a finalized Routine is the past inspection of its property and the previous inspection of a later draft` | pass |
-| A2 | HistoryReadsTest `the pane names the earlier photo and reads READY or FAILED as the given port answers for its path` | pass |
-| A3 | CommandSurfaceTest `the assembly and command surface names no database, driver, transacter, query, file or path` | pass |
-| A4 | ComparePanesTest, 4 tests, EarlierInspectionsTest, 3 tests, and PastInspectionsTest, 4 tests, in the same Gradle run; no file has a change | pass |
-| A5 | The rows RED 1 and RED 2 | exit 1 twice |
-| Size | 113 added and 3 deleted lines outside this card file, of 120 | pass |
-
-Mutants on e7f0fd92, each alone with `--rerun`, then the file restored and compared by SHA-256. The unchanged file passed the same runner first. No mutant had a compile error.
-
-| Mutant | Failing item |
-| --- | --- |
-| M1 pane ignores the given port and reads every file as readable | A2 |
-| M2 pastInspections returns an empty list | A1 |
-| M3 earlierInspections returns an empty list | A1 |
-| M4 pane drops the stable id | A2 |
-| M5 History has a public database property | A3 |
-
-M4 and M5 are additions of this run. The change adds no guard: each member only passes its arguments on.
-
-## PR summary
-### What
-`ApplicationAssembly.history(readable)` now gives the past reports, the earlier inspections and the compare panes of a property. Issue #703.
-### Why / Intent
-The existing history classes take the database, and a screen must not receive it. No code in the app could read the history.
-### How / Behaviour
-`History` passes each call to the existing class. The caller supplies the `PhotoReadable` port. A pane reads `FAILED` when the port reports its file unreadable.
-### System impact
-No screen calls these members yet. T2-CAP2-SVC-HISTORY-PORT adds the wiring in the app. No schema or dependency changes.
-### Security
-The public surface names no database, driver, query, file or path type. The core module opens no file.
-### Tests and review
-Two new tests use real SQLite. `CommandSurfaceTest` checks the new public surface. Five mutants each fail a named test. No test ran on a device.
-### Risk
-Low. The change only reads. The calls block, so a caller must run them off the main thread.
-### Ownership
-Card T2-CAP2-SVC-HISTORY, plan `plans/capture-2.md`.
-### Docs
-None. The plan already describes the members.
