@@ -64,3 +64,36 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | InspectionFinishTest `two taps make one finish, a failure or a refusal allows the next, and missing evidence or a finished inspection starts none` | pass |
+| A2 | InspectionFinishTest `an inspection that core has finalized is finished, and each other answer is not` | pass |
+| A3 | The `dod_command` on the test commit 2017a118: 20 tests completed, 2 failed, each at an assertion. A1 failed with `expected [0] but found [1]`, because a run started with a missing item. A2 failed because each of the seven results was FAILED | exit 1 |
+| Size | 77 changed lines outside this card file (77 added, 0 deleted), of 120 | pass |
+
+Added after the prototype: in the test of A1, a tap with two missing items after the refusal, and the end of the run after the refusal.
+
+Order check, not committed: a throwaway test compared `InspectionFinish` with a model of R1 and R2 after each event, for each possible order of up to 7 events (a tap with 0, 1 or 2 missing items, and the end of a run with each result). 20209 orders, no difference.
+
+Mutants on the implementation, in two Gradle runs, each on its own copy of the source file and its test. The unchanged copies passed in both runs.
+
+| Mutant | Failing test |
+| --- | --- |
+| F01 a run starts with a missing item | A1 |
+| F02 two runs start at once | A1 |
+| F03 a run starts after the finish | A1 |
+| F04 no run starts after a refusal | A1 |
+| F05 no run starts after a failure | A1 |
+| F06 one finish calls core twice | A2 |
+| F07 a second call follows an exception, and its exception escapes | A2 |
+| F07b a second call follows an exception, and its exception is caught | A2 |
+| F08 an inspection that is already finalized is a failure | A2 |
+| F09 a refused one is a failure | A2 |
+| F10 an exception escapes | A2 |
+| F11 only one missing item stops a run | A1 |
+| F12 only two or more missing items stop a run | A1 |
+
+Guard sweep. `isRunning`: F02. `missing > 0`: F01, F11 and F12. `result == FINISHED`: F03, F04 and F05. The `catch`: F10.
