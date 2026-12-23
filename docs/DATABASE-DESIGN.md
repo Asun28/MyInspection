@@ -60,7 +60,7 @@ Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INT
 | Key | Primary key | Lifecycle | Tables |
 | --- | --- | --- | --- |
 | generated | `id` | yes | `audio`, `check_item_def`, `inspection`, `inspection_item`, `notice`, `photo`, `phrase_entry`, `property`, `property_item_override`, `property_room_config`, `room_instance`, `supplement`, `template_room_def`, `template_version`, `tenancy` |
-| generated | `id` | no | `report_export_receipt`, `verified_backup_receipt` |
+| generated | `id` | no | `notice_delivery_correction`, `report_export_receipt`, `verified_backup_receipt` |
 | inherited | `inspection_id` | no | `inspection_photo_policy`, `report_import_receipt` |
 | path | `rel_path` | no | `local_asset_state` |
 | composite | `receipt_id`, `rel_path` | no | `verified_backup_receipt_entry` |
@@ -152,6 +152,12 @@ A receipt for the source digest makes a later commit return `SOURCE_ALREADY_IMPO
 `inspection_photo_policy` holds one immutable row per inspection created on schema v7: `ADVERSE_ONLY` or `EVERY_RATED_ITEM`.
 `createInspection` writes the row in its transaction; the report import keeps `ADVERSE_ONLY`.
 Capture and finalize read the row. An inspection with no row, created before v7, keeps `ADVERSE_ONLY`.
+
+### Schema v8 (plans/notice-follow-ups.md, delivery correction)
+
+`notice_delivery_correction` holds one immutable row per correction of a recorded delivery. `correction_no` counts from 1 for each notice.
+The row with the highest `correction_no` is the current delivery. A notice with no row was never corrected.
+A full backup copies the table with the database file. A property backup includes a row when its `notice` is in the set of ADR-0006.
 
 ## 8. Diagnostics database schema
 

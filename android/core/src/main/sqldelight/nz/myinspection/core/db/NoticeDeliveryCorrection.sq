@@ -1,0 +1,29 @@
+-- Corrections of a recorded notice delivery. The notice row keeps the first record. Each row here is a whole delivery that
+-- replaces the one before it, and the highest correction_no is current. No query updates or deletes a row: it is evidence.
+-- correction_no gives the order and not corrected_at, because the clock of a phone can go back.
+CREATE TABLE notice_delivery_correction (
+    id TEXT NOT NULL PRIMARY KEY,
+    notice_id TEXT NOT NULL, -- logical foreign key -> notice.id
+    correction_no INTEGER NOT NULL, -- 1 for the first correction of a notice
+    sent_via TEXT NOT NULL,
+    sent_at INTEGER NOT NULL,
+    lead_hours INTEGER NOT NULL, -- from sent_at to notice.scheduled_at
+    validation_snapshot TEXT NOT NULL, -- the compliance result for sent_at, checked at the correction
+    corrected_at INTEGER NOT NULL,
+    CHECK (correction_no >= 1),
+    CHECK (sent_via IN ('SMS', 'EMAIL', 'LETTER'))
+);
+
+CREATE UNIQUE INDEX idx_notice_delivery_correction_order
+ON notice_delivery_correction (notice_id, correction_no);
+
+-- Only for an active notice with a recorded delivery; otherwise it writes no row.
+insert:
+INSERT INTO notice_delivery_correction (id, notice_id, correction_no, sent_via, sent_at, lead_hours, validation_snapshot, corrected_at)
+SELECT :id, n.id, (SELECT coalesce(max(c.correction_no), 0) + 1 FROM notice_delivery_correction c WHERE c.notice_id = n.id),
+    :sent_via, :sent_at, :lead_hours, :validation_snapshot, :corrected_at
+FROM notice n
+WHERE n.id = :notice_id AND n.sent_at IS NOT NULL AND n.deleted_at IS NULL;
+
+selectByNotice:
+SELECT * FROM notice_delivery_correction WHERE notice_id = :notice_id ORDER BY correction_no;
