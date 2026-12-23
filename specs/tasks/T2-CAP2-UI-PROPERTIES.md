@@ -3,7 +3,7 @@ id: T2-CAP2-UI-PROPERTIES
 title: The Properties root lists the active properties, and shows an empty state and a failed read as different states
 status: todo
 depends_on: [T2-CAP2-UI-BAR, T2-CAP2-SVC-PROPERTIES]
-parallelizable_with: [T2-CAP2-UI-PROPERTY-FORM]
+parallelizable_with: []
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/feature/property/PropertiesScreen.kt
   - android/app/src/main/kotlin/nz/myinspection/app/feature/property/PropertiesState.kt

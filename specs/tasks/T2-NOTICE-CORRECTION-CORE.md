@@ -3,7 +3,7 @@ id: T2-NOTICE-CORRECTION-CORE
 title: NoticeService.correctDelivery replaces a recorded delivery, checks it again and keeps every earlier one
 status: todo
 depends_on: [T2-NOTICE-CORRECTION-SCHEMA]
-parallelizable_with: [T2-NOTICE-DELIVERY-PICKER, T2-NOTICE-RECORDED-RESULT]
+parallelizable_with: []
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/notice/NoticeService.kt
   - android/core/src/test/kotlin/nz/myinspection/core/notice/NoticeServiceTest.kt

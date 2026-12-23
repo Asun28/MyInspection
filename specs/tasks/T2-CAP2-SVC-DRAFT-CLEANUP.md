@@ -3,7 +3,7 @@ id: T2-CAP2-SVC-DRAFT-CLEANUP
 title: The photo cleanup soft-deletes the photos of discarded drafts whose Undo window has ended, through the one DraftDiscard of the assembly, before its orphan cleanup
 status: todo
 depends_on: [T2-CAP2-SVC-CLEANUP-DB, T2-CAP2-SVC-DRAFT-DISCARD]
-parallelizable_with: [T2-CAP2-SVC-DEFAULTS]
+parallelizable_with: []
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/DiscardedDraftPhotos.kt
   - android/core/src/main/kotlin/nz/myinspection/core/application/PhotoCleanup.kt
