@@ -8,46 +8,38 @@ import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteTableLockedException
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import java.io.IOException
 import nz.myinspection.app.platform.SafeLog
 import nz.myinspection.app.platform.SafeLogEvent
 import nz.myinspection.app.platform.SafeLogOpaqueId
 import nz.myinspection.app.platform.SafeLogOperation
 import nz.myinspection.app.platform.SafeLogReason
-import nz.myinspection.core.db.MyInspectionDatabase
+import nz.myinspection.app.platform.composition.AppComposition
+import nz.myinspection.app.platform.composition.CompositionResult
 import nz.myinspection.core.media.PhotoOrphanCleanupDecision
 import nz.myinspection.core.media.PhotoOrphanCleanupExecution
 import nz.myinspection.core.media.PhotoOrphanCleanupIssue
 import nz.myinspection.core.media.PhotoOrphanCleanupReport
-import nz.myinspection.core.media.PhotoOrphanCleanupRunner
 import nz.myinspection.core.media.PhotoOrphanSqliteFailureKind
 import nz.myinspection.core.media.isRetryablePhotoOrphanSqliteFailure
 
-/** Android adapter: constructs the private DB runtime and delegates decision/lifecycle semantics to :core. */
+/** Android adapter: runs the photo cleanup of the process composition and delegates decision/lifecycle semantics to :core. */
 class PhotoOrphanCleanupWorker(
     appContext: Context,
     parameters: WorkerParameters,
 ) : Worker(appContext, parameters) {
     override fun doWork(): Result {
         var cleanupReport: PhotoOrphanCleanupReport? = null
-        val execution = PhotoOrphanCleanupExecution.run(
-            open = {
+        val execution = execute(
+            compose = { AppComposition.forProcess(applicationContext) },
+            cleanup = { ready ->
                 val storage = PhotoRuntimeStorage.from(applicationContext)
-                CleanupResources(
-                    storage = storage,
-                    driver = AndroidSqliteDriver(MyInspectionDatabase.Schema, applicationContext, storage.databaseName),
-                )
-            },
-            cleanup = { resources ->
-                val database = MyInspectionDatabase(resources.driver)
-                val deleter = PhotoAssetCleanupExecutor(resources.storage.mediaRoot)
-                PhotoOrphanCleanupRunner(
-                    database,
-                    resources.storage.mediaRoot,
+                val deleter = PhotoAssetCleanupExecutor(storage.mediaRoot)
+                ready.photoCleanup.run(
+                    storage.mediaRoot,
                     deleter,
                     syncAssetParentDirectory = PhotoDirectoryDurability::sync,
-                ).run().also { report ->
+                ).also { report ->
                     cleanupReport = report
                 }.decision
             },
@@ -78,27 +70,26 @@ class PhotoOrphanCleanupWorker(
         else -> PhotoOrphanSqliteFailureKind.OTHER
     }
 
+    /** The database belongs to the composition of the process, which keeps it open, so a run closes nothing. */
     private data class CleanupResources(
-        val storage: PhotoRuntimeStorage,
-        val driver: AndroidSqliteDriver,
+        val ready: CompositionResult.Ready,
     ) : AutoCloseable {
-        override fun close() {
-            driver.close()
-        }
+        override fun close() = Unit
     }
 
     companion object {
+        /** Startup recovery is not done: the run opens no database, runs no cleanup step, and retries. */
         internal class RecoveryPending : IllegalStateException("startup recovery is pending")
 
-        /** Stub for RED 2: no Maintenance rule. */
+        /** One run on the composition of [compose]. A Maintenance composition fails the open step with [RecoveryPending]. */
         internal fun execute(
-            compose: () -> nz.myinspection.app.platform.composition.CompositionResult,
-            cleanup: (nz.myinspection.app.platform.composition.CompositionResult.Ready) -> PhotoOrphanCleanupDecision,
+            compose: () -> CompositionResult,
+            cleanup: (CompositionResult.Ready) -> PhotoOrphanCleanupDecision,
             retryable: (Throwable) -> Boolean,
         ): nz.myinspection.core.media.PhotoOrphanCleanupExecutionResult = PhotoOrphanCleanupExecution.run(
-            open = { compose().let { composition -> object : AutoCloseable { val held = composition; override fun close() = Unit } } },
-            cleanup = { cleanup(it.held as nz.myinspection.app.platform.composition.CompositionResult.Ready) },
-            retryable = retryable,
+            open = { CleanupResources(compose() as? CompositionResult.Ready ?: throw RecoveryPending()) },
+            cleanup = { resources -> cleanup(resources.ready) },
+            retryable = { it is RecoveryPending || retryable(it) },
         )
 
         internal fun reportFailures(
