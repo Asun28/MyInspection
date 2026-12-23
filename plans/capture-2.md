@@ -245,6 +245,10 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - android/app/src/main/kotlin/nz/myinspection/app/media/PhotoOrphanCleanupWorker.kt, PhotoRuntimeStorage.kt, and in its test directory PhotoOrphanCleanupWorkerTest.kt (new) and PhotoRuntimeStorageTest.kt (new)
 - android/core/src/test/kotlin/nz/myinspection/core/media/PhotoOrphanCleanupWiringTest.kt, and android/core/build.gradle.kts for its new test input
 - android/app/src/main/kotlin/nz/myinspection/app/feature/settings/defaults/CaptureDefaultsStore.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/feature/settings/defaults/CaptureDefaultsStoreTest.kt (new)
+- specs/tasks/T2-CAP2-UI-ROOT.md, T2-CAP2-UI-NAV.md, T2-CAP2-UI-HOST.md, T2-CAP2-UI-BAR.md, T2-CAP2-SVC-PROPERTIES.md, T2-CAP2-UI-PROPERTIES.md, T2-CAP2-UI-PROPERTY-FORM.md (new, first screen set of issue #706)
+- android/app/src/main/kotlin/nz/myinspection/app/MainActivity.kt, AppRoot.kt (new), navigation/AppNavigation.kt (new), navigation/AppHost.kt (new), navigation/FieldLedgerNavigationBar.kt (new), and in feature/property/ PropertiesScreen.kt, PropertiesState.kt, PropertyForm.kt (new), with one new test class for each file that holds no composable
+- android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
+- .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -254,7 +258,7 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 4. Wave 3 follows wave 2a, wave 2b follows wave 3, and wave 4 follows wave 2b. Each is a revision of this plan, registered after the wave before it has merged. T2-CAP2-PUBLISH-SYNC (issue #704) syncs the photo directory at publication. It runs before the photo ingest port (W1) and screen fix 4.
 5. The revision of 2026-12-14 registers wave 3, the fourteen core cards. The three frozen cards run one at a time, each after its owner ruling: T2-CAP2-SCHEMA-V7, then T2-CAP2-ITEM-PHOTO-SQL, then T2-CAP2-DRAFT-DISCARD-SQL. The other cards follow depends_on.
 6. The revision of 2026-12-22 registers the eleven wave 2b service cards (issue #703). Ten of them run one after the other in depends_on order. T2-CAP2-SVC-DEFAULTS shares no file and runs in parallel.
-7. A later revision registers the wave 2b screen cards (issue #706), after the service cards are agreed. T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) change the page contracts in `context/DESIGN.md` and in this plan. Both merge before any screen card is written.
+7. A later revision registers the wave 2b screen cards (issue #706), after the service cards are agreed. T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) change the page contracts in `context/DESIGN.md` and in this plan. Both merge before any screen card is written. The revision of 2026-12-23 registers the first seven cards: screen fix 1 and the first part of screen fix 1a. They run in depends_on order. A later revision registers the other screen fixes.
 8. Stage B and stage C follow, each after its entry gate.
 
 ## 7. Task split (dependencies and parallel windows)
@@ -341,8 +345,26 @@ A card reverts alone while no later card of the chain has merged. Once a later c
 The serial cards change `CommandSurfaceTest.kt`, `AppComposition.kt`, `AppCompositionTest.kt`, `PhotoCleanup.kt` or `PhotoCleanupTest.kt`, so depends_on serializes them. T2-CAP2-SVC-PHOTO-CLEANUP adds only new files; it joins the chain so that the four fix-5 cards merge in one order. T2-CAP2-SVC-DRAFT-CLEANUP also needs the one `DraftDiscard`.
 T2-CAP2-SVC-DRAFT-DISCARD puts each group of `AppServices` and of `compose` on its own line. Each later card adds one line to each and changes no line of another group.
 
-### Wave 2b screens (issue #706), named and not registered
-A second drafter writes these cards after the service cards are agreed. Each is at most 120 changed lines; a fix that does not fit is split by state or by control.
+### Wave 2b screens (issue #706), first set registered
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-ROOT | 1 | `MainActivity` composes once off the main thread and shows the host or the maintenance state | - | 120 (114) |
+| T2-CAP2-UI-NAV | 1 | `AppNavigation`: one page stack for each of the three destinations | - | 120 (114) |
+| T2-CAP2-UI-HOST | 1 | `AppHost`: the page on top, system Back, the saved form, the way to the skeleton | T2-CAP2-UI-ROOT, T2-CAP2-UI-NAV | 120 (104) |
+| T2-CAP2-UI-BAR | 1 | The navigation bar with Properties, Schedule and Settings | T2-CAP2-UI-HOST | 120 (103) |
+| T2-CAP2-SVC-PROPERTIES | 1a | `AppServices.properties`: create a property, list the active ones (W2) | - | 120 (116) |
+| T2-CAP2-UI-PROPERTIES | 1a | The property list, its empty state and a failed read | T2-CAP2-UI-BAR, T2-CAP2-SVC-PROPERTIES | 120 (119) |
+| T2-CAP2-UI-PROPERTY-FORM | 1a | `PropertyForm`: the answers, the inline errors and the save | T2-CAP2-SVC-PROPERTIES | 120 (91) |
+
+The prototype date is 2026-12-23 and the base is 82097f39. The count in brackets is the changed lines, and the card file does not count.
+T2-CAP2-SVC-PROPERTIES shares `CommandSurfaceTest.kt` with T2-CAP2-SVC-RETAKE and T2-CAP2-SVC-DRAFT-CLEANUP, and the two `AppComposition` files with T2-CAP2-SVC-PHOTO-RUN and T2-CAP2-SVC-CLEANUP-READY. It runs in parallel with none of these four, in either order.
+Two cards of fix 1a are named and not registered. Fix 1a stays open until both merge:
+- T2-CAP2-UI-PROPERTY-CREATE: the page `Add property`. A save keeps its result when the activity is created again, and the form takes no edit while it saves. Cancel and Back ask before they discard answers (DISCARD_CHANGES). It depends on T2-CAP2-UI-PROPERTIES, T2-CAP2-UI-PROPERTY-FORM and T2-NOTICE-TOUCH-SIZE, and it is split if it exceeds 120 lines.
+- T2-CAP2-UI-PROPERTY-HUB: the page of one property. `Open property` on a card of the list pushes it with the id of the property. The list then puts a property with an active draft first. It depends on T2-CAP2-UI-PROPERTIES.
+No release shows the empty property list before T2-CAP2-UI-PROPERTY-CREATE has merged.
+Screen fixes 2 to 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because this set replaces neither in full.
+
+Each screen card is at most 120 changed lines; a fix that does not fit is split by state or by control.
 T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) merge before any screen card is written (W5).
 The skeleton stays reachable from the host of fix 1 until fix 3 merges. Fix 3 deletes the skeleton package, and `verify-main-screen` then checks that the launcher opens the new host.
 Issue #706 sets the checks. Each screen card starts with a failing test and ends with an emulator check on Pixel_6, `verify-main-screen` and `scripts/ui-verify-android.ps1`, with screenshots. After fix 4, a physical phone measures three targets of section 1: 1 tap for a good item in the photo run, 1 s or less from the shutter to the next item, and 0 items lost in 200 forced kills. The record gives the sample count, p50, p95 and the phone model. A Routine inspection ends with Review and `Finish inspection` (`context/DESIGN.md`, lines 1034 and 1035), so the independent check waits for fix 8. After fixes 7 and 8, a person who is neither the owner nor a developer completes a Routine inspection offline without help, and the record holds the time, the errors and each request for help.
@@ -350,7 +372,7 @@ Issue #706 sets the checks. Each screen card starts with a failing test and ends
 | Fix | Screen | Service cards | Also needs |
 |---|---|---|---|
 | 1 | Root: `MainActivity` calls `AppComposition.forProcess` and shows `Maintenance` or a navigation host | T2-CAP2-SVC-DRAFT-DISCARD | shares the host with #656 |
-| 1a | Property: create or choose the property of an inspection (open item W2) | a property service, not drafted | fix 1 |
+| 1a | Property: create or choose the property of an inspection (open item W2) | T2-CAP2-SVC-PROPERTIES | fix 1; T2-CAP2-UI-PROPERTY-CREATE and T2-CAP2-UI-PROPERTY-HUB are not registered |
 | 2 | Start or continue the draft of a property; setup shows `Photo for` as an editable value with the default preselected; leaving keeps the draft | T2-CAP2-SVC-DRAFT-START, T2-CAP2-SVC-DRAFT-DISCARD, T2-CAP2-SVC-DEFAULTS | fix 1a, T2-CAP2-PAGE-RUN-STATUS (W5), open item W9 |
 | 3 | Item card with the photo tile, the status buttons and the notes; a room saves through `RoomSaver`; the skeleton package is deleted | T2-CAP2-SVC-PHOTO-RUN | fix 2, T2-CAP2-PAGE-RUN-STATUS, open items W1 and W9, T2-MEDIA-SYMLINK-PROOF |
 | 4 | Photo run: one tap saves, rates OK when the setting is on, and moves on; one tap on the last-shot panel stores an adverse status and the run continues (W5, gap 1); the dock restarts a run while run items remain (W5, gap 2); Retake; ingest off the main thread; camera permission denied keeps an offline path | T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-RETAKE, T2-CAP2-SVC-DEFAULTS | fix 3, T2-CAP2-PUBLISH-SYNC (#704), T2-CAP2-PAGE-RUN-FLOW (#709), open items W1 and W9, T2-MEDIA-SYMLINK-PROOF; T2-CAP2-PUBLISH-SYNC-TIMING is registered with it |
@@ -361,7 +383,7 @@ Issue #706 sets the checks. Each screen card starts with a failing test and ends
 
 ### T2-CAPTURE-UI and T3-HISTORY-COMPARE
 Both are superseded, not rewritten. In this revision both keep `status: todo` and change no line. Neither can run: T2-CAPTURE-UI waits on T1-SHARE-SCREEN-PRIVACY and T2-MEDIA-SYMLINK-PROOF, and T3-HISTORY-COMPARE waits on T2-CAPTURE-UI.
-The revision that registers the screen cards does three things:
+The first set of 2026-12-23 replaces neither card in full, so it changes neither. The revision that registers the last screen card which replaces one of them does three things for it:
 - It sets `superseded_by` on both and keeps `status: todo`, as `T1-APP-BOUNDARY-ASSEMBLY` does.
 - It maps each acceptance item to a screen card, to T3-FIELD-UX-ACCEPTANCE or to T2-GHOST-EDGE-OVERLAY, or names a follow-up issue.
 - It moves the depends_on of each open dependent to the screen card that delivers the same screen.
@@ -388,7 +410,7 @@ The open dependents of T2-CAPTURE-UI are T3-FIELD-UX-ACCEPTANCE, T3-REPORT-EXPOR
 
 ### Wave 2b open items
 W1. Photo ingest. `CameraPhotoIngestPipeline` and `PhotoImportPipeline` take a `PhotoAssociationRecorder`, which needs the database, and an `activeAssetLookup` that reads it. `PhotoRun` covers the record step of a run photo and of a retake. It does not cover the path context, the reuse lookup, a room photo, or an item photo outside a run. Recommendation: one service card for that port, drafted with screen fix 3. It runs after T2-CAP2-PUBLISH-SYNC (#704), which changes the same pipelines.
-W2. Property. No command of `:core` or `:app` creates a property or a tenancy; only tests call `propertyQueries.insert`. Recommendation: a property service card before screen fix 1a, drafted with the screen cards.
+W2. Property. No command of `:core` or `:app` creates a property or a tenancy; only tests call `propertyQueries.insert`. T2-CAP2-SVC-PROPERTIES creates and lists properties. A tenancy still has no command; a service card for it is drafted with screen fix 2.
 W3. Report import keeps `createInspection` (open item 8).
 W4. `forProcess` keeps its `Ready` result, with its assembly and its database connection, for the life of the process. A card that retires the assembly for a restore, such as T5-BACKUP-IO or T5-PROPERTY-RESTORE-INTEGRATION, also replaces that result. The orphan cleanup of `PhotoCleanup` reads that database and deletes files without the gate; only its draft step writes, inside `gatedWrite`. So that card also stops the worker during a restore, for the file deletes and the reads.
 W5. Issue #709, owner decisions of 2026-12-22. No service card changes for them. T2-CAP2-PAGE-RUN-STATUS and then T2-CAP2-PAGE-RUN-FLOW change `context/DESIGN.md` and add the page contract to section 6 of this plan. Both merge before a screen card of #706 is written. The code card T2-CAP2-UNDO-WINDOW-6S changes `DraftDiscard`, its tests and section 5.
