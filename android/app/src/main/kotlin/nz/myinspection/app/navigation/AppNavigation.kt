@@ -45,5 +45,19 @@ data class AppNavigation(
     fun pageKeys(destination: TopLevelDestination): List<String> =
         (listOf(RouteEntry(destination.root)) + stacks[destination].orEmpty()).mapIndexed { i, e -> "$destination $i ${e.page} ${e.id}" }
 
+    /** The form that outlives the process: the destination, then `destination page id` for each open page. */
+    fun save(): List<String> = listOf(selected.name) +
+        stacks.flatMap { (destination, open) -> open.map { listOfNotNull(destination.name, it.page.name, it.id).joinToString(" ") } }
+
     private fun withOpen(entries: List<RouteEntry>) = copy(stacks = stacks + (selected to entries))
+
+    companion object {
+        /** A page that no longer exists drops with every page above it in its stack. */
+        fun restore(saved: List<String>): AppNavigation {
+            val stacks = saved.drop(1).map { it.split(" ") }.groupBy({ TopLevelDestination.valueOf(it[0]) }) { route ->
+                AppPage.entries.find { it.name == route[1] }?.let { RouteEntry(it, route.getOrNull(2)) }
+            }
+            return AppNavigation(TopLevelDestination.valueOf(saved[0]), stacks.mapValues { (_, open) -> open.takeWhile { it != null }.filterNotNull() })
+        }
+    }
 }
