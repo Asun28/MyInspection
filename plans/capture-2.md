@@ -407,7 +407,7 @@ The fourth set, of 2026-12-24, continues screen fix 3 and starts fix 8. Its card
 | T2-CAP2-UI-PLACE-RULES | 3 | `CapturePlace`: the place of the user in an inspection as a text of stable ids | T2-CAP2-SVC-CAPTURE-READ | 120 (75) |
 | T2-CAP2-UI-REVIEW-RULES | 8 | The texts of Review without a page (issue #771): the items with missing evidence by room, the count, and the label of the action | T2-CAP2-UI-CAPTURE-STATE | 120 (55) |
 | T2-CAP2-UI-FINISH-RULES | 8 | `InspectionFinish`: one finish at a time, and the answer of core to it (issue #771) | - | 120 (78) |
-| T2-CAP2-UI-PAGE-STEPS | 3 | `CapturePage` holds the next step of the screen until no save is left; the words for a rated item and for a failed save | T2-CAP2-UI-STATUS-SAVE, T2-CAP2-UI-CAPTURE-STATE | 120 (91) |
+| T2-CAP2-UI-PAGE-STEPS | 3 | `CapturePage` holds the next step of the screen until no save is left; the words for a rated item and for a failed save | T2-CAP2-UI-STATUS-SAVE, T2-CAP2-UI-CAPTURE-STATE | 120 (80) |
 | T2-CAP2-UI-NOTE-RULES | 3 | The open note without a page: its text is stored before the next step, and it stays until core has it or the user gives it up | T2-CAP2-UI-PAGE-STEPS | 120 (115) |
 | T2-CAP2-UI-NOTE-RECOVERY | 3 | After a save with an unclear end the note goes to core only with an answer that a new read gave | T2-CAP2-UI-NOTE-RULES | 120 (55) |
 | T2-CAP2-UI-STATUS-BUTTONS | 3 | `OK` and `Needs attention` with the status sheet, the failed save, and a page that outlives a rotation | T2-CAP2-UI-PAGE-STEPS, T2-CAP2-UI-CAPTURE-ROOMS | 120 (112) |

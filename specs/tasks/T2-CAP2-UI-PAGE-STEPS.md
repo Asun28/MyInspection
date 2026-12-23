@@ -13,8 +13,8 @@ allow_paths:
 plan_ref: plans/capture-2.md
 sweep: "git grep -n 'keepRecorded\\|canLeave\\|statusWord(' on the prototype of T2-CAP2-UI-STATUS-SAVE (2026-12-24), android/app/src: CapturePage.kt, CaptureState.kt and their tests. T2-CAP2-UI-CAPTURE-ROOMS adds one more caller, statusWord( in CaptureScreen.kt, and statusWord keeps its form."
 requirements:
-  - R1. WHEN the screen asks for a step, CapturePage shall give it back at once if no save or read runs, and otherwise after it. Of several steps that wait, only the last one shall come back.
-  - R2. CapturePage shall keep a step as data until the screen says that it is done, and then not give it again.
+  - R1. WHEN the screen asks for a step, CapturePage shall give it back at once if no save or read runs, and otherwise after it. WHEN a save starts before the screen has done the step, CapturePage shall take the step back until that save is over. Of several steps that wait, only the last one shall come back.
+  - R2. CapturePage shall keep a step as data until the screen says that it is done, and then not give it again. A step that the screen cannot see at that moment shall stay.
   - R3. IF a save fails, THEN the waiting step shall wait until a second try is stored or the user gives the save up. Until then CapturePage shall take no other step.
   - R4. CapturePage shall keep the last draft that it could read. WHILE a failed save has no answer, it shall keep the draft of that save, also when a new read has another one or fails.
   - R5. The text of an item shall hold its status in words and the evidence that core still needs.
@@ -30,7 +30,7 @@ non_goals:
   - "The note (T2-CAP2-UI-NOTE-RULES)"
   - "A step that survives the end of the process: a save that runs then is lost too"
 acceptance:
-  - "A1 [R1][R2] CapturePageTest - without a save a step comes back at once, and after stepDone it is gone. During a save two steps are asked for, and none comes back, also while the read after the save runs. After that read the second one comes back, and a further read does not bring it again (dod)."
+  - "A1 [R1][R2] CapturePageTest - without a save a step comes back at once. A rating before the screen does the step takes it back, also while the read after the save runs, and a stepDone in that time does not drop it. After that read the step is there again. After stepDone it is gone, and a further read does not bring it again. Of two steps during another save the second one comes back (dod)."
   - "A2 [R3][R4] CapturePageTest - after a failed save whose read fails too, the step does not come back, another step is not taken, and the last draft is still there. After a second try that is stored the first step comes back. After another failed save, whose read gives another draft, the draft of that save is still there, and the step comes back only when the user keeps the recorded status. After a read without a draft the last draft is still there too (dod)."
   - "A3 [R5] CaptureStateTest - an item rated FAIR with two gaps reads Fair · Photo needed · Note needed, and one rated GOOD without a gap reads OK (dod)."
   - "A4 [R6] CaptureStateTest - of two rooms, a failed save for the second item of the second room names that status, that item and that room. For an unknown item the text names the status alone (dod)."
@@ -41,7 +41,7 @@ dod_exit: 0
 dod_assert: CapturePageTest passes - a step waits for the save and for the answer to a failed one, and comes back once. CaptureStateTest passes - the text of an item and the text of a failed save. The other tests of the package pass unchanged.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants, each must fail a named test - a step does not wait for the save (A1); a step does not wait for the read after the save (A1); the first of two steps wins (A1); a step that is done comes back (A1); a done step comes back after the next read (A1); a second try drops the step (A2); keep recorded drops the step (A2); the step waits also after keep recorded (A2); another step is taken while a failed save waits (A2); a failed read drops the last draft (A2); a new draft replaces the draft of the failed save (A2); the text of an item loses the status (A3); it loses the gaps (A3); it shows the stored key (A3); the failure names the first room (A4); the failure names the first item of the room (A4); the failure shows the stored key (A4); an unknown item reads null (A4); readCapture lets the exception of core through (A5)
+hygiene: R4 mutants, each must fail a named test - a step stays when a save starts (A1); a step comes back before the read after the save (A1); the first of two steps wins (A1); a step that is done comes back (A1); stepDone drops a step that still waits (A1); a step comes back after a failed save without an answer (A2); a second try drops the step (A2); keep recorded drops the step (A2); another step is taken while a failed save waits (A2); a failed read drops the last draft (A2); a new draft replaces the draft of the failed save (A2); the text of an item loses the status (A3); it loses the gaps (A3); it shows the stored key (A3); the failure names the first room (A4); the failure names the first item of the room (A4); the failure shows the stored key (A4); an unknown item reads null (A4); readCapture lets the exception of core through (A5)
 doc_sync: None after merge.
 ---
 
@@ -58,6 +58,7 @@ A rotation during a save makes a new activity. A kept callback would then call t
 ## Design notes
 - `CaptureStep` is an empty interface. The screen adds its own steps as data, and the page only gives them back. So the screen that is present after a rotation does the step.
 - A step that waits is dropped when the user asks for another one. The user can only want the last one.
+- `step` is computed from the asked step and `canLeave`, and not stored when the save ends. The user can rate an item in the moment between the end of the save and the step. A stored step would then leave the page during the new save, and nobody would hear that the save failed.
 - The screen names a failed save from `lastDraft`. So the message holds the item and the room also when the draft cannot be read.
 
 ## Order
@@ -66,7 +67,7 @@ A rotation during a save makes a new activity. A kept callback would then call t
 - This card shares no file with T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS, so it can run beside them.
 
 ## Size estimate
-A prototype changes 91 lines: `CapturePage.kt` 33, `CaptureState.kt` 12, `CapturePageTest.kt` 32, `CaptureStateTest.kt` 14.
+A prototype changes 80 lines: `CapturePage.kt` 21, `CaptureState.kt` 12, `CapturePageTest.kt` 33, `CaptureStateTest.kt` 14.
 The drafter compiled the prototype and its tests with the Kotlin compiler and ran them with TestNG, without Gradle, 2026-12-24: the tests pass, and each mutant of the hygiene line fails a test that it names. A copy with the stubs of the RED fails the tests of each item that the RED names. The version before the last repair also passed in one Gradle run on a stack of the prototypes. The repair has no Gradle run. Not run: the DoD and the RED on the branch of this card.
 The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card file not counted; the budget is that limit.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
