@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-TIME-NZ
 title: The PDF plan and the HTML report print each time in New Zealand time with its offset
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -83,63 +83,3 @@ The prototype on 043542c2 changes 75 lines by `git diff --numstat`: 39 in the th
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: every test of `core.report` passes.
-
-## Attempt evidence
-Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223095106-53ea1f), on base 5ab15e5f. The RED and GREEN runs are the `dod_command` with `--rerun`, so no test result comes from the build cache.
-
-| Step | Result |
-| --- | --- |
-| RED (A5) at 2b0f2860: the changed tests on the base code | DoD exit 1 in 211 s, 401 tests, 6 failed, 0 skipped, no compile error |
-| GREEN, the code of 1a1f2d82 | DoD exit 0 in 93 s, 401 tests, 0 failed, 0 skipped |
-
-The messages of the RED run hold the UTC texts:
-
-| Failed test | Message |
-| --- | --- |
-| ReportComposerGoldenTest, cover | the drawn cover holds `ROUTINE · 2025-08-16T00:00:00Z` |
-| ReportComposerLayoutContractTest, `photo captions render reference, source and a fixed ISO-8601 instant` | expected `1.2.1 · camera · 2025-08-16T12:10:00+12` but found `1.2.1 · camera · 2025-08-16T00:10:00Z` |
-| ReportComposerLayoutContractTest, two tests of the measure requests | the request with the `+12` caption is absent |
-| ReportHtmlRendererTest, identity timestamps | the HTML holds `<dd>2025-08-16T00:00:00Z</dd>`, `<dd>2025-08-16T02:00:00Z</dd>` and `camera · 2025-08-16T00:10:00Z` |
-| ReportHtmlStreamTest, case 0 | expected `16b92dbe61de7428` but found `5f4323765c98ac81` |
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | ReportComposerGoldenTest `the cover draws labelled totals and ISO-8601 times rather than epoch milliseconds` | pass |
-| A2 | ReportComposerLayoutContractTest `photo captions render reference, source and a fixed ISO-8601 instant` | pass |
-| A3 | ReportHtmlRendererTest `identity timestamps are spelled as the composer spells them` | pass |
-| A4 | ReportHtmlStreamTest `renderTo and render give the bytes of the base for each audience, photo scope, missing picture and bound`, and the run below | pass, 4 of 4 digests EQUAL |
-| A5 | The row RED and its messages | exit 1 |
-| Size | 43 added and 35 deleted lines outside this card file, of 120 | pass |
-
-A4, the run outside the repository. A probe wrote the four HTML texts of the candidate. A Python script turned each printed time back into UTC with the printed offset only, and hashed the result:
-
-```
-case 0: digest 16b92dbe61de7428, 5 times turned back, digest 5f4323765c98ac81, base 5f4323765c98ac81, EQUAL
-case 1: digest d29fbb064f661471, 4 times turned back, digest d717a6b36e4a4c43, base d717a6b36e4a4c43, EQUAL
-case 2: digest e68d6260b8c13504, 4 times turned back, digest 1bd9b939d02bb77a, base 1bd9b939d02bb77a, EQUAL
-case 3: digest c50e9fa3b3fcf739, 4 times turned back, digest 04c2c33527846e9f, base 04c2c33527846e9f, EQUAL
-```
-
-Daylight saving. The same probe printed 280512 instants, each half hour from 2020 to 2035. Each text names its own instant, and no text occurs twice. Without the offset, 32 local times occur twice.
-
-| Change | UTC | Printed |
-| --- | --- | --- |
-| April 2026, the hour that occurs twice, first time | `2026-04-04T13:30:00Z` | `2026-04-05T02:30:00+13` |
-| the same hour, second time | `2026-04-04T14:30:00Z` | `2026-04-05T02:30:00+12` |
-| September 2026, before the change | `2026-09-26T13:30:00Z` | `2026-09-27T01:30:00+12` |
-| at the change; no text has the hour 02 of that day | `2026-09-26T14:00:00Z` | `2026-09-27T03:00:00+13` |
-
-Locale (R1). The probe ran again with the default locale `ar-EG-u-ca-buddhist-nu-arab` and the default zone America/New_York. The digests and all results above are the same.
-
-Mutants of `ReportTime.kt`, each alone. A script compiled the mutated file with the Kotlin 2.4.10 compiler and ran the four changed test classes against the classes of the GREEN run, without Gradle. The unchanged file passed the same runner first: 59 tests, 0 failed. No mutant had a compile error.
-
-| Mutant | Tests failed | Failing items |
-| --- | --- | --- |
-| M1 the zone is UTC | 6 | A1, A2, A3, A4 |
-| M2 the offset is always +12 | 2 | A1, A3, on the summer time `2026-12-22T08:00:00+12` |
-| M3 the offset is always +13 | 6 | A1, A2, A3, A4 |
-| M4 the offset is not printed | 6 | A1, A2, A3, A4 |
-
-Guard sweep: the change adds no guard (no bound, condition, filter or early return).
-
-No PDF file was rendered and no device was used: the tests read the composed plan and the HTML text.
