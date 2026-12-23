@@ -48,7 +48,7 @@ The rules of the capture page without a composable (issue #706, screen fixes 2 a
 New: `CaptureState.kt` and `CaptureStateTest`.
 
 ## Why
-The owner asked on 2026-12-12 to continue a draft where it stopped. `context/DESIGN.md`, `missing-evidence-strip`: the first gap resolves by room order, then item order, and the strip gives the exact count.
+The owner asked on 2026-12-12 to save an inspection as a draft. Issue #706, fix 2, asks to continue that draft. `context/DESIGN.md`, `missing-evidence-strip`: the first gap resolves by room order, then item order, and the strip gives the exact count.
 `context/DESIGN.md` allows no raw id and no enum name in the user interface.
 
 ## Design notes
