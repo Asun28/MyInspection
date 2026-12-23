@@ -7,7 +7,7 @@ description: >-
 # verify-main-screen
 
 ## Coverage
-Under `android/app/src/main/kotlin/nz/myinspection/app/`: `MainActivity.kt`, `AppRoot.kt`, `navigation/AppHost.kt`, `navigation/AppNavigation.kt`, `navigation/FieldLedgerNavigationBar.kt`, `skeleton/SkeletonScreen.kt` and `skeleton/SkeletonState.kt`. Under `android/app/src/main/`: `AndroidManifest.xml` and `res/values/themes.xml`, whose NoActionBar theme and the root inset padding in `MainActivity.kt` keep the screen clear of the bars on API 35; a new root screen keeps both.
+Under `android/app/src/main/kotlin/nz/myinspection/app/`: `MainActivity.kt`, `AppRoot.kt`, `navigation/AppHost.kt`, `navigation/AppNavigation.kt`, `navigation/FieldLedgerNavigationBar.kt`, `feature/property/PropertiesScreen.kt`, `feature/property/PropertiesState.kt`, `skeleton/SkeletonScreen.kt` and `skeleton/SkeletonState.kt`. Under `android/app/src/main/`: `AndroidManifest.xml` and `res/values/themes.xml`, whose NoActionBar theme and the root inset padding in `MainActivity.kt` keep the screen clear of the bars on API 35; a new root screen keeps both.
 Under `scripts/`: `ui-verify-android.ps1`, the driver, and `ui-verify-main-screen.ps1`, the flow.
 
 Sync commit: `305bc4654fcebf7da29fc4a95b670ecc640ce9b9`
@@ -26,7 +26,7 @@ The driver puts itself in a Windows job object, so that every process that it or
 One flow, in `scripts/ui-verify-main-screen.ps1`: open Schedule and Settings from the navigation bar, return to Properties, open the skeleton demo, go Back, open it again, type an address, start the inspection, type an item, choose the first condition. End state: `Export PDF` is enabled. The rows `root`, `schedule`, `settings`, `demo` and `back` assert the page on top at the start, after each tap and after system Back; `demo` also asserts that the navigation bar is gone. The rows `base` and `step-1` to `step-3` assert each state from the uiautomator dump; `negative` asserts the end state too early and must fail. Look at each picture as well: the dump lists nodes that another view covers. The row `visible` asserts that no system bar or action bar covers the page title, the skeleton title and the Address label.
 
 ## Not covered
-A restart of the process or the activity, the photo flow (system camera), the PDF export flow (system file picker), API levels other than 35, and a physical phone. A manual adb run on a phone with API 33 is in the Attempt evidence of `specs/tasks/T0-MAIN-SCREEN-SEEN-API33.md`.
+A list with properties, a failed read of the list, a restart of the process or the activity, the photo flow (system camera), the PDF export flow (system file picker), API levels other than 35, and a physical phone. A manual adb run on a phone with API 33 is in the Attempt evidence of `specs/tasks/T0-MAIN-SCREEN-SEEN-API33.md`.
 
 ## Cleanup
 The driver cleans up itself, also after a failure: it stops the app and its recorder on the device, then ends each process of its job by pid, after a check that the pid is in the job, and prints its name. The last line, `job: 0 left`, is the probe: the job lists no process but the driver. If the driver is killed, Windows ends the job. The app stays installed, because an uninstall would also delete data that was there before. Keep `$out`.

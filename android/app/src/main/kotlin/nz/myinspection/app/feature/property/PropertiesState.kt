@@ -11,4 +11,8 @@ sealed interface PropertiesState {
 }
 
 /** Reads the active properties in the order of core. Blocking: call it off the main thread. */
-fun readProperties(properties: Properties): PropertiesState = PropertiesState.Loaded(emptyList())
+fun readProperties(properties: Properties): PropertiesState = try {
+    PropertiesState.Loaded(properties.all())
+} catch (e: Exception) {
+    PropertiesState.Failed
+}

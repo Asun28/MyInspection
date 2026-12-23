@@ -36,7 +36,7 @@ private fun InspectionAppRoot(compose: () -> CompositionResult) {
             // The surface fills the window behind the system bars; the content stays clear of the status bar,
             // the navigation bar, a display cutout and the keyboard. A new root screen keeps this padding.
             Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-                AppRoot(compose) { AppHost() }
+                AppRoot(compose) { AppHost(it) }
             }
         }
     }

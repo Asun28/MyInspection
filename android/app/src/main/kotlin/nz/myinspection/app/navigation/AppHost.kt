@@ -18,13 +18,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import nz.myinspection.app.feature.property.PropertiesScreen
+import nz.myinspection.app.feature.property.readProperties
+import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.skeleton.SkeletonScreen
 
 private val navigationSaver = listSaver<AppNavigation, String>(save = { it.save() }, restore = { AppNavigation.restore(it) })
 
 /** The one navigation host of the app: the title and the content of the page on top (context/DESIGN.md, Bottom navigation and independent stacks). */
 @Composable
-fun AppHost() {
+fun AppHost(services: AppServices) {
     var navigation by rememberSaveable(stateSaver = navigationSaver) { mutableStateOf(AppNavigation()) }
     val pageStates = rememberSaveableStateHolder()
 
@@ -43,7 +48,10 @@ fun AppHost() {
             Column(Modifier.weight(1f)) {
                 Text(page.title, Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 when (page) {
-                    AppPage.PROPERTIES_ROOT -> TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
+                    AppPage.PROPERTIES_ROOT -> {
+                        TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
+                        PropertiesScreen { withContext(Dispatchers.IO) { readProperties(services.properties) } }
+                    }
                     AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
                     AppPage.SKELETON -> SkeletonScreen()
                 }
