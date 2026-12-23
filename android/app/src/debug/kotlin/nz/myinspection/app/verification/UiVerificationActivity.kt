@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import java.time.Instant
 import java.time.ZoneId
+import nz.myinspection.app.ui.theme.FieldLedgerTheme
 
 /** One screen of the host. [content] draws it and passes each callback it observes to its `report` argument. */
 class UiVerificationScenario(val name: String, val content: @Composable (report: (String) -> Unit) -> Unit)
@@ -49,7 +50,7 @@ internal object FixtureClock {
 class UiVerificationActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) { VerificationHost() } } }
+        setContent { FieldLedgerTheme { Surface(Modifier.fillMaxSize()) { VerificationHost() } } }
     }
 }
 
