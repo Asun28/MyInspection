@@ -135,7 +135,7 @@ class ContrastMetadata(unittest.TestCase):
                                 "Color(0xFF073B35), Color(0xFF0B5D52))", "Color(0xFF073B35), Color(0xFF123456))"))
 
     def test_token_without_a_readable_compose_value(self):
-        # A token without a scheme slot (a status color is none) and an unread theme line fail closed; on-privacy is the known gap.
+        # A token without a scheme slot (a status color is none) and an unread theme line fail closed.
         self.theme_gives(["THEME_UNMAPPED light.warning", "THEME_UNMAPPED light.ok"], '  on-privacy-container: "#241047"\n',
                          '  on-privacy-container: "#241047"\n  warning: "#8B5C00"\n  ok: "#C9ECE5"\n')
         # A chained call or accessor, another function, a second declaration or an open block comment leaves the light scheme unread.
@@ -157,6 +157,19 @@ class ContrastMetadata(unittest.TestCase):
                           "rail = Color(0xFFD1BCFF)),", "THEME_UNMAPPED dark.privacy", "THEME_UNMAPPED dark.privacy-container",
                           "THEME_UNMAPPED dark.on-privacy-container"],
                          theme=("Color(0xFFEADDFF), Color(0xFFD1BCFF)", "content = Color(0xFFEADDFF), rail = Color(0xFFD1BCFF)"))
+
+    def test_on_privacy_has_a_compose_slot(self):
+        # Issue 695: the status colors line onPrivacy holds the on-privacy token. Another name, form or place is unread.
+        self.theme_gives(["VALUE_MISMATCH light.on-privacy|light.privacy value #FFFFFF != #FFFFFE",
+                          "THEME_MISMATCH light.on-privacy #FFFFFF != #FFFFFE"], '  on-privacy: "#FFFFFF"', '  on-privacy: "#FFFFFE"')
+        self.theme_gives(["THEME_OFF_PALETTE dark.onPrivacy #35205B", "THEME_MISMATCH dark.on-privacy #35205B != #35205A"],
+                         theme=("onPrivacy = Color(0xFF35205A)", "onPrivacy = Color(0xFF35205B)"))
+        slot, primary = "    onPrivacy = Color.White,\n", "    primary = Color(0xFF0B5D52),\n"
+        status = "onPrivacy = FieldLedgerStatusColor(Color.White, Color.White, Color.White),"
+        for line, edits in (("onPrivate = Color.White,", (slot, slot.replace("onPrivacy", "onPrivate"))),
+                            (status, (slot, f"    {status}\n")),
+                            ("onPrivacy = Color.White,", (slot, "", primary, primary + slot))):
+            self.theme_gives([f"THEME_UNRESOLVED light {line}", "THEME_UNMAPPED light.on-privacy"], theme=edits)
 
     def test_declared_pair_needs_one_binding(self):
         # Each foreground color field of a component needs a binding on its ground in both themes, and so does each
