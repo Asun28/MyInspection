@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-HISTORY-PORT
 title: AppServices holds History, whose photo port PhotoRuntimeStorage builds in the media package, so no class outside it references MediaFileStore
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-HISTORY]
 parallelizable_with: [T2-CAP2-SVC-DEFAULTS]
 allow_paths:
@@ -61,59 +61,3 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three classes passes.
-
-## Attempt evidence
-Run of 2026-12-23 (local date) by the orch lane (session 03bae268, goal g-20261223004923-d1f9bc), on base 30713e99. Each step is one run of the `dod_command`.
-
-| Step | Result |
-| --- | --- |
-| RED 1 (A5) at c1c38062: the new tests, no `photoReadable` and no `AppServices.history` | DoD exit 1 in 104 s, the test compile fails |
-| RED 2 (A5) at 56f30b3c: the composition builds the port on `MediaFileStore` itself, and `photoReadable` answers false | DoD exit 1 in 79 s, 7 tests, 2 failed on their assertions |
-| GREEN at fcb72c12, with `--rerun` on the test task | DoD exit 0 in 33 s, 7 tests, 0 failed, 0 skipped |
-
-RED 1 output, among others: `PhotoRuntimeStorageTest.kt:13:85 Unresolved reference 'photoReadable'` and `AppCompositionTest.kt:22:13 No parameter with name 'readable' found`.
-
-The RED 2 failures:
-- A1: `expected [[true, false, false]] but found [[false, false, false]]`.
-- A4: `expected [[]] but found [[nz/myinspection/app/platform/composition/AppComposition.class]]`.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | PhotoRuntimeStorageTest `photoReadable reads the asset files under its own media root only` | pass |
-| A2 | AppCompositionTest `compose builds Drafts and History without SQL, and the process keeps one Ready composition`, `AppServices and the composition result expose no database, driver, context, asset manager, file or path` and `a pending recovery task yields Maintenance without opening the database` | pass |
-| A3 | The diff: `compose(context)` passes `PhotoRuntimeStorage.from(app).photoReadable()`, and both calls of TemplateAssetProbeActivity pass `readable = { false }` | for the reviewer |
-| A4 | MediaSurfaceTest, 3 tests, in the same Gradle run; the file has no change | pass |
-| A5 | The rows RED 1 and RED 2 | exit 1 twice |
-| Size | 39 added and 9 deleted lines outside this card file, of 120 | pass |
-
-Mutants on fcb72c12, each alone with `--rerun`, then the files restored and compared with the commit. The unchanged files passed the same runner first. No mutant had a compile error.
-
-| Mutant | Failing item |
-| --- | --- |
-| M1 photoReadable reads under the parent of the media root | A1 |
-| M2 the composition builds the port on MediaFileStore itself | A4 |
-| M3 photoReadable answers true for every path | A1 |
-| M4 AppServices names a file type | A2 |
-| M5 compose asks the port while it builds History | A2 |
-
-M3, M4 and M5 are additions of this run. The change adds no guard. No test reads a pane through `AppServices.history`, so only the diff shows that `compose` passes the given port on (A3).
-
-## PR summary
-### What
-`AppServices.history` now gives the screens the past reports, the earlier inspections and the compare panes. Issue #703.
-### Why / Intent
-`AppServices` had no history group, so no screen could read the history.
-### How / Behaviour
-`PhotoRuntimeStorage.photoReadable()` checks a photo file under its own media root. `AppComposition` passes this port to `History`.
-### System impact
-No screen calls these members yet. The debug template probe passes a port that always answers false. No schema or dependency changes.
-### Security
-Only the media package uses `MediaFileStore`. `AppServices` exposes no database, driver, context, file or path type.
-### Tests and review
-A new test uses a real temporary directory. Five mutants each fail a named test. No test ran on a device.
-### Risk
-Low. The change only reads. No test reads a pane through `AppServices`; only the code shows that link.
-### Ownership
-Card T2-CAP2-SVC-HISTORY-PORT, plan `plans/capture-2.md`.
-### Docs
-None. The plan already describes the members.
