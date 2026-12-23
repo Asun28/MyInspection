@@ -3,7 +3,7 @@ id: T2-CAP2-UI-NAV
 title: AppNavigation keeps one page stack for each of the three destinations, by the stack rules of DESIGN.md
 status: todo
 depends_on: []
-parallelizable_with: [T2-CAP2-UI-ROOT, T2-CAP2-SVC-PROPERTIES]
+parallelizable_with: [T2-CAP2-UI-ROOT, T2-CAP2-SVC-PROPERTIES, T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-PHOTO-CLEANUP]
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/navigation/AppNavigation.kt
   - android/app/src/test/kotlin/nz/myinspection/app/navigation/AppNavigationTest.kt

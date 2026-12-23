@@ -3,7 +3,7 @@ id: T2-CAP2-UI-ROOT
 title: MainActivity composes the app once for the process, off the main thread, and shows the host or the maintenance state with Try again
 status: todo
 depends_on: []
-parallelizable_with: [T2-CAP2-UI-NAV, T2-CAP2-SVC-PROPERTIES]
+parallelizable_with: [T2-CAP2-UI-NAV, T2-CAP2-SVC-PROPERTIES, T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-PHOTO-CLEANUP]
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt
   - android/app/src/main/kotlin/nz/myinspection/app/MainActivity.kt
