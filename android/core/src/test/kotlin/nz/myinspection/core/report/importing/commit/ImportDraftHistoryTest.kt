@@ -8,6 +8,9 @@ import nz.myinspection.core.db.DbTestFixtures.NOW
 import nz.myinspection.core.finalize.DbCompletenessChecker
 import nz.myinspection.core.finalize.FinalizeInspectionUseCase
 import nz.myinspection.core.finalize.FinalizeOutcome
+import nz.myinspection.core.history.ComparePanes
+import nz.myinspection.core.history.EarlierPane
+import nz.myinspection.core.history.PaneOutcome
 
 /** An imported draft on real SQLite: edited as any draft, finalized only through ordinary completeness, finalized history links unchanged. */
 class ImportDraftHistoryTest {
@@ -39,6 +42,30 @@ class ImportDraftHistoryTest {
         assertEquals(listOf<Any?>("GOOD", "Edited after import"), listOf(bench.status, bench.note))
         val finalized = assertIs<FinalizeOutcome.Finalized>(finalize())
         assertEquals(listOf<Any?>("FINALIZED", finalized.dataHash), row().let { listOf(it.status, it.data_hash) })
+    }
+
+    /** The one photo of the fixture plan is on KIT-BENCH-01, which is the ROOM_PANORAMA item of the kitchen here. */
+    private fun importPanorama() {
+        f.driver.execute(null, "UPDATE check_item_def SET photo_rule = 'ROOM_PANORAMA' WHERE stable_id = 'KIT-BENCH-01'", 0)
+        import()
+    }
+
+    @Test fun `an imported photo on a ROOM_PANORAMA item is the room photo that finalize requires`() {
+        importPanorama()
+        rateAll()
+        assertIs<FinalizeOutcome.Finalized>(finalize())
+        val photo = f.db.photoQueries.selectById("photo-import-1").executeAsOne()
+        assertEquals(listOf<Any?>(null, null, 1L), listOf(photo.inspection_item_id, photo.item_stable_id, photo.privacy_flag))
+    }
+
+    @Test fun `both compare panes of a later inspection name the imported photo of a ROOM_PANORAMA item`() {
+        importPanorama()
+        CaptureTestFixtures.finalize(f.db, id)
+        val later = InspectionRepository(f.db, f.uuid) { NOW }.createInspection("ROUTINE", f.propertyId, f.tenancyId, f.templateId, NOW)
+        val kitchen = f.db.roomInstanceQueries.selectByInspection(later.inspectionId).executeAsList().single { it.room_key == "KITCHEN" }.id
+        val panes = ComparePanes(f.db) { true }
+        val pane = EarlierPane(PaneOutcome.READY, "photo-import-1", f.db.photoQueries.selectById("photo-import-1").executeAsOne().rel_path)
+        assertEquals(listOf(pane, pane), listOf(panes.pane(kitchen, null, id), panes.pane(kitchen, "KIT-BENCH-01", id)), "room pane, item pane")
     }
 
     @Test fun `import and finalize leave every finalized link and the tenancy baseline unchanged`() {
