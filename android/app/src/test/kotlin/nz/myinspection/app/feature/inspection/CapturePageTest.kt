@@ -26,7 +26,7 @@ class CapturePageTest {
     @Test
     fun `a status is stored once with the note of its own item, and the page then waits for the draft that core gives`() = with(Run()) {
         assertEquals(before, page.draft)
-        listOf("r1" to "GOOD", "r9" to "FAIR", "r1" to "FAIR", "r1" to "FAIR").forEach { (room, status) -> page.rate(room, "wall", status) }
+        listOf("r1 wall GOOD", "r9 wall FAIR", "r1 roof FAIR", "r1 wall FAIR", "r1 wall FAIR").map { it.split(" ") }.forEach { (room, item, status) -> page.rate(room, item, status) }
         assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "A stain")), last())
         stored = after; reading = CompletableDeferred()
         answers[0].complete(true)
