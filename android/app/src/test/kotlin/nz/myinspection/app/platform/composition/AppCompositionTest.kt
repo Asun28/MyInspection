@@ -18,7 +18,8 @@ class AppCompositionTest {
             override fun run() = RecoveryStatus.PENDING
         }
         val result = AppComposition.compose(listOf(pending), { fail("the database opened during maintenance") },
-            TemplateAssetSource { fail("an asset opened during maintenance") })
+            TemplateAssetSource { fail("an asset opened during maintenance") },
+            readable = { fail("a photo read during maintenance") })
         assertEquals(CompositionResult.Maintenance("restore-journal"), result)
     }
 
@@ -34,22 +35,23 @@ class AppCompositionTest {
             cls.fields.forEach { seen += it.type }
         }
         val services = listOf(RoomSaver::class.java, InspectionFinalizer::class.java, TemplateCatalog::class.java,
-            Drafts::class.java,
+            Drafts::class.java, History::class.java,
         )
         assertTrue(seen.containsAll(services + AppServices::class.java), "the walk missed the services: $seen")
         assertEquals(emptyList(), seen.filter { type -> banned.any { it.isAssignableFrom(type) } })
     }
 
-    /** Composes on a database whose driver fails on any call, with no template asset. */
+    /** Composes on a database whose driver fails on any call, with no template asset and a photo port that fails on any call. */
     private fun composeReady() = assertIs<CompositionResult.Ready>(AppComposition.compose(emptyList(), {
         MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
             fail("compose ran SQL: ${m.name}") } as SqlDriver)
-    }, TemplateAssetSource { null }))
+    }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }))
 
     @Test
-    fun `compose builds Drafts without SQL, and the process keeps one Ready composition`() {
+    fun `compose builds Drafts and History without SQL, and the process keeps one Ready composition`() {
         val ready = composeReady()
         assertIs<Drafts>(ready.services.drafts)
+        assertIs<History>(ready.services.history)
         var composed = 0
         assertIs<CompositionResult.Maintenance>(AppComposition.forProcess { composed++; CompositionResult.Maintenance("journal") })
         assertSame(ready, AppComposition.forProcess { composed++; ready })
