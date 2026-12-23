@@ -152,6 +152,45 @@ Prototype of 2026-12-21 in a scratch worktree on origin/master c74a6a72 plus the
 - M1's failure line ends `(kill case, budget 30 s, took 45.8 s, started <UTC>)`. M4's ends `(STALE case, budget 120 s, took 2.4 s, started <UTC>)`.
 - DoD: exit 0 in 1051 s, with both time lines, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
 
+Card run of 2026-12-23, base 30713e99, candidate commit 3a4f9806. A later commit changes this card file only. The receipts are under `_local/lanes/T0-LIVE-WORK-SELFCHECK-LOAD/`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `live-work.ps1 -SelfCheck` on 3a4f9806, kill case | pass |
+| A2 | `live-work.ps1 -SelfCheck` on 3a4f9806, STALE case | pass |
+| A3 | `live-work.ps1 -SelfCheck` on 3a4f9806 | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases` |
+| A4 | the `dod_command` on 30713e99 | exit 1 at once, `[DOD-FAIL] the kill case has no 30 s budget` |
+| A5 | three loaded runs in a row on 3a4f9806 | 3 of 3 pass and count as loaded; see A5 detail |
+| A6 | M1 to M5 on copies of 3a4f9806 | each exits 1, exactly the cases of the table fail; see A6 detail |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 3a4f9806, 2026-12-23T01:49:29Z to 2026-12-23T02:21:57Z | exit 0 in 1948 s, `selftest: PASS`; no gate failed, so no base comparison |
+
+Behavioural RED: in copies of 30713e99 and 3a4f9806, each git call of the two cases started 1200 ms late.
+- Base: exit 1, `[LIVE-WORK-SELF-CHECK-FAIL] 2 of 194 cases failed`: the kill case and the STALE case.
+- Candidate: exit 0, 194 cases. The kill case took 31.1 s, and the STALE case took 32.2 s of its 120 s.
+
+A5 detail: `scripts/live-work.ps1` has SHA-256 6fc8b537b8e98315c9e34643bb8f6e60344bf7990fbf3e8e1785a208aba62288. Windows cells: mean / minimum / samples / longest gap.
+
+| Run | UTC | Result | Run window | Kill case window | STALE case window |
+|---|---|---|---|---|---|
+| 1 | 2026-12-23T01:07:46Z to 2026-12-23T01:17:33Z | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases` | 99.6% / 88.6% / 292 / 2.1 s | 96.8% / 88.6% / 15 / 2.0 s | 97.3% / 97.3% / 1 / 1.3 s |
+| 2 | 2026-12-23T01:18:57Z to 2026-12-23T01:32:20Z | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases` | 100.0% / 100.0% / 399 / 2.1 s | 100.0% / 100.0% / 16 / 2.0 s | 100.0% / 100.0% / 2 / 2.0 s |
+| 3 | 2026-12-23T01:33:02Z to 2026-12-23T01:49:16Z | exit 0, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases` | 100.0% / 99.9% / 484 / 2.1 s | 100.0% / 99.9% / 16 / 2.0 s | 100.0% / 100.0% / 4 / 2.0 s |
+
+- Time lines, runs 1 to 3: `kill case, budget 30 s, took 31.2 s, started 2026-12-23T01:07:59Z`; `STALE case, budget 120 s, took 2.4 s, started 2026-12-23T01:08:34Z`; `kill case, budget 30 s, took 32.2 s, started 2026-12-23T01:19:44Z`; `STALE case, budget 120 s, took 5.8 s, started 2026-12-23T01:20:25Z`; `kill case, budget 30 s, took 33.5 s, started 2026-12-23T01:33:30Z`; `STALE case, budget 120 s, took 7.3 s, started 2026-12-23T01:34:12Z`.
+- 16 logical CPUs. The self-check had no affinity set. Raw samples: `_local/lanes/T0-LIVE-WORK-SELFCHECK-LOAD/cpu-A.csv`, from a sampler at High priority.
+- Each load process ran at normal priority on all CPUs, with `pwsh -NoProfile -File _local/lanes/T0-LIVE-WORK-SELFCHECK-LOAD/<script>`. The lane stopped each by pid after its run.
+- `g15loop.ps1 -Tree D:/k/lwsl/g15 -Until <UTC> -Out <file>` repeats `selftest.ps1 -Only 15`. `burner.ps1 -StopFile <file> -Until <UTC>` is a one-thread busy loop.
+- Load of run 1: `g15loop.ps1` pid 14952; 10 `burner.ps1` pids 2340, 16968, 28448, 23340, 8144, 31704, 28872, 30296, 21388, 31388.
+- Load of run 2: `g15loop.ps1` pid 31700; 13 `burner.ps1` pids 30752, 35552, 34812, 15376, 30980, 31548, 30220, 23772, 6500, 33624, 4968, 8584, 24232.
+- Load of run 3: `g15loop.ps1` pid 2952; 13 `burner.ps1` pids 31544, 26396, 23264, 28596, 8524, 26448, 18192, 10520, 33352, 31140, 6892, 19924, 35692.
+- Other sessions: a claude-mem `bun` embedding host and worker, and `node` test files of another repository at the start of run 2.
+
+A6 detail, the end of each failure line of the A1 or A2 case:
+- M1: `(kill case, budget 30 s, took 46.7 s, started 2026-12-23T00:48:47Z)`. M2: `(kill case, budget 30 s, took 31 s, started 2026-12-23T00:48:47Z)`.
+- M3: `(kill case, budget 30 s, took 30.9 s, started 2026-12-23T00:56:58Z)`. The missing-directory and partial-clone cases fail too.
+- M4: `(STALE case, budget 120 s, took 2.6 s, started 2026-12-23T00:57:34Z)`. M5: `(STALE case, budget 120 s, took 2.6 s, started 2026-12-23T00:57:34Z)`.
+- The unchanged copy M0 exits 0 with 194 cases.
+
 ## PR summary
 
 ### What
@@ -170,7 +209,8 @@ The self-check part of `scripts/live-work.ps1` only. A self-check run takes abou
 None. The probe and the hook are unchanged.
 
 ### Tests and review
-No predicate changes. Three loaded self-check runs, five mutants, the full local selftest before merge, and R3.
+No predicate changes. Three loaded self-check runs in a row passed, and five mutants failed as named.
+With each git call 1200 ms late, base failed both cases and the candidate passed. The full local selftest passed on 3a4f9806. R3 reviews the diff.
 
 ### Risk
 Low. Two test budgets and two time lines.
