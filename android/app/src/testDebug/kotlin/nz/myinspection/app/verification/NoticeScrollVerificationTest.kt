@@ -10,8 +10,9 @@ class NoticeScrollVerificationTest {
     @Test
     fun `the host index puts Notice scroll between the Schedule scenarios and the four Notice scenarios`() {
         val schedule = listOf("Host check", "Schedule list", "Schedule empty", "Schedule permission", "Schedule retry")
-        val notice = listOf("Notice scroll", "Notice blocked", "Notice two reasons", "Notice valid", "Notice recorded")
-        assertEquals(schedule + notice, scenarios.map { it.name })
+        val form = listOf("Notice scroll", "Notice center", "Notice copied")
+        val notice = listOf("Notice blocked", "Notice two reasons", "Notice valid", "Notice recorded")
+        assertEquals(schedule + form + notice, scenarios.map { it.name })
     }
 
     @Test
