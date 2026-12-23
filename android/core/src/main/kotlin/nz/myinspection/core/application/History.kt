@@ -26,8 +26,8 @@ private class HistoryReads(db: MyInspectionDatabase, readable: PhotoReadable) : 
     private val earlier = EarlierInspections(db)
     private val panes = ComparePanes(db, readable)
 
-    override fun pastInspections(propertyId: String) = emptyList<PastInspection>()
-    override fun earlierInspections(inspectionId: String) = emptyList<EarlierInspection>()
+    override fun pastInspections(propertyId: String) = past.finalizedFor(propertyId)
+    override fun earlierInspections(inspectionId: String) = earlier.of(inspectionId)
     override fun pane(roomInstanceId: String, stableId: String?, earlierInspectionId: String) =
         panes.pane(roomInstanceId, stableId, earlierInspectionId)
 }
