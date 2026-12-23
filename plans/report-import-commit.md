@@ -42,7 +42,7 @@ none this version
 
 ## 5. Data model and state machine
 No schema change. The cards use existing queries only: `insertImportReceipt`, `selectImportReceiptBySource`, `selectImportReceiptByInspection`, `photo.insert` and the capture queries.
-A photo row stores `source = IMPORTED`, `privacy_flag` 1 for `TENANT_BELONGINGS` and 0 for `NO_TENANT_BELONGINGS`, `content_hash` = the source image SHA-256 (the import identity of `PhotoImportPipeline`), and `exif_time_ms` NULL.
+A photo row stores `source = IMPORTED`, `privacy_flag` 1 for `TENANT_BELONGINGS` and 0 for `NO_TENANT_BELONGINGS`, `content_hash` = the source image SHA-256 (the import identity of `PhotoImportPipeline`), and `exif_time_ms` NULL. A photo on a `ROOM_PANORAMA` item is stored as the room photo, with no item id (T3-IMPORT-PANORAMA-EXIF-TIME).
 Files of one attempt, in the order they appear:
 1. `<markerDir>/<inspectionId>.import.tmp`, the marker before its atomic move.
 2. `<markerDir>/<inspectionId>.import`, the marker: ASCII lines `MYINSPECTION-IMPORT-MARKER-1`, property id, inspection id, source SHA-256, then one photo id per line.
@@ -66,9 +66,9 @@ Commit attempt states, decided by evidence:
 ## Files that change
 - plans/report-import-commit.md (new)
 - specs/tasks/T3-IMPORT-COMMIT-PLAN.md, T3-IMPORT-COMMIT-LIVE-CHECK.md, T3-IMPORT-COMMIT-DRAFT-TX.md, T3-IMPORT-COMMIT-STAGING.md, T3-IMPORT-COMMIT-RECOVERY.md, T3-IMPORT-COMMIT-HISTORY.md, T3-IMPORT-COMMIT-COMMITTER.md, T3-IMPORT-COMMIT-LOCK.md, T3-IMPORT-COMMIT-ANDROID-ENCODER.md, T3-IMPORT-COMMIT-ANDROID-WIRING.md
-- specs/tasks/T3-IMPORT-PANORAMA-ROOM-PHOTO.md (new, issue #757)
+- specs/tasks/T3-IMPORT-PANORAMA-EXIF-TIME.md (new, issues #757 and #759; it replaces T3-IMPORT-PANORAMA-ROOM-PHOTO and T2-PHOTO-EXIF-TIME-GUARD)
 - specs/tasks/T3-REPORT-IMPORT-COMMIT.md (registration commit: superseded_by T3-IMPORT-COMMIT-ANDROID-WIRING)
-- specs/tasks/T3-REPORT-IMPORT-UI.md (registration commit: depends_on moves from T3-REPORT-IMPORT-COMMIT to T3-IMPORT-COMMIT-ANDROID-WIRING; the registration of T3-IMPORT-PANORAMA-ROOM-PHOTO adds that card and moves plan_ref to plans/report-import-ui.md)
+- specs/tasks/T3-REPORT-IMPORT-UI.md (registration commit: depends_on moves from T3-REPORT-IMPORT-COMMIT to T3-IMPORT-COMMIT-ANDROID-WIRING; it also depends on T3-IMPORT-PANORAMA-EXIF-TIME, and its plan_ref is plans/report-import-ui.md)
 - T4-COMPLIANCE-OVERRIDE-IMPORT does not depend on the old card and does not change.
 
 ## Order of work
@@ -79,7 +79,7 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 4. T3-IMPORT-COMMIT-RECOVERY, T3-IMPORT-COMMIT-HISTORY and T3-IMPORT-COMMIT-ANDROID-ENCODER, in parallel.
 5. T3-IMPORT-COMMIT-COMMITTER, then T3-IMPORT-COMMIT-LOCK.
 6. T3-IMPORT-COMMIT-ANDROID-WIRING, after T2-MEDIA-STORE-SURFACE has merged.
-7. T3-IMPORT-PANORAMA-ROOM-PHOTO, before T3-REPORT-IMPORT-UI.
+7. T3-IMPORT-PANORAMA-EXIF-TIME, before T3-REPORT-IMPORT-UI.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -95,7 +95,7 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 | T3-IMPORT-COMMIT-COMMITTER | MUST | ordered commit, cleanup, idempotency, restart | RECOVERY | W5 | 180 (134) |
 | T3-IMPORT-COMMIT-LOCK | MUST | exclusive lock for commit and recovery | COMMITTER | W6 | 178 (142) |
 | T3-IMPORT-COMMIT-ANDROID-WIRING | MUST | no-follow publisher, committer factory | LOCK, ANDROID-ENCODER, HISTORY, T2-MEDIA-STORE-SURFACE | W7 | 133 (106) |
-| T3-IMPORT-PANORAMA-ROOM-PHOTO | MUST | a photo on a `ROOM_PANORAMA` item is the room photo (issue #757) | - | before T3-REPORT-IMPORT-UI | 120 (36) |
+| T3-IMPORT-PANORAMA-EXIF-TIME | MUST | a photo on a `ROOM_PANORAMA` item is the room photo (issue #757); an EXIF time of 0 or less is no capture time (issue #759) | - | before T3-REPORT-IMPORT-UI | 120 (58) |
 
 The depends_on column drops the `T3-IMPORT-COMMIT-` prefix of this split's own cards.
 Each budget counts production and test lines; the card's PR summary and evidence sections do not count.

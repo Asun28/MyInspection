@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-IMPORT-UI
 title: Field Ledger DOCX import flow that creates a reviewed editable draft
-depends_on: [T3-IMPORT-COMMIT-ANDROID-WIRING, T3-IMPORT-PANORAMA-ROOM-PHOTO, T2-CAPTURE-UI]
+depends_on: [T3-IMPORT-COMMIT-ANDROID-WIRING, T3-IMPORT-PANORAMA-EXIF-TIME, T2-CAPTURE-UI]
 parallelizable_with: []
 status: todo
 branch: T3-REPORT-IMPORT-UI

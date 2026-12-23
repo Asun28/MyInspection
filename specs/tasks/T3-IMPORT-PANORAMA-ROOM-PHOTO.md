@@ -2,6 +2,7 @@
 id: T3-IMPORT-PANORAMA-ROOM-PHOTO
 title: The report import stores a photo on a ROOM_PANORAMA item as the room photo of its room
 status: todo
+superseded_by: T3-IMPORT-PANORAMA-EXIF-TIME
 depends_on: []
 parallelizable_with: []
 allow_paths:

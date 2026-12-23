@@ -2,6 +2,7 @@
 id: T2-PHOTO-EXIF-TIME-GUARD
 title: The photo recorder stores an EXIF time of 0 or less as no capture time
 status: todo
+superseded_by: T3-IMPORT-PANORAMA-EXIF-TIME
 depends_on: []
 parallelizable_with: []
 allow_paths:
