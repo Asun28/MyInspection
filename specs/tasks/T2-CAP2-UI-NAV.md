@@ -82,3 +82,65 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `AppNavigationTest` passes.
+
+## Attempt evidence
+RED commit `9ed6327b` holds only the test. The code commit is `199283e1`; later commits change only this card file.
+Each run below is the `dod_command`. Each run with the class present also had `--rerun`, so that no result came from the build cache.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `the app starts at the root of Properties, where Back leaves the app` | passed |
+| A2 | `each destination keeps its own stack while another one is selected` | passed |
+| A3 | `the active destination returns to its root, and a pop shows the page below` | passed |
+| A4 | `a second activation of the same page opens it once, and a root page is never pushed`, with the root page of each destination | passed |
+| A5 | `a covered page keeps its key and a closed page loses it`; also one page open twice, and one page open in two stacks | passed |
+| A6 | The driver run below, on the APK of `199283e1` | exit 0, every row Met |
+| A7 | The two RED runs below | exit 1 each |
+
+GREEN at `199283e1`, 2026-12-23: exit 0, 5 tests, 0 failures.
+
+### RED (A7)
+1. At `9ed6327b`, without AppNavigation: exit 1. The compile gives 89 errors, all in `AppNavigationTest.kt`, the first `Unresolved reference 'TopLevelDestination'`.
+2. With `select`, `push` and `pop` stubbed to return this: exit 1, 5 tests, 4 failures. A1 passes.
+
+| Item | Failed assertion of run 2 |
+|---|---|
+| A2 | line 28: expected page SCHEDULE_ROOT, found PROPERTIES_ROOT |
+| A3 | line 42: expected page SKELETON, found PROPERTIES_ROOT |
+| A4 | line 50: expected page SKELETON, found PROPERTIES_ROOT |
+| A5 | line 59: expected the key `PROPERTIES 0 PROPERTIES_ROOT null`, found an empty list |
+
+### Mutants and guard sweep (R4)
+Each mutant ran alone: exit 1, 5 tests, and a failed assertion in the test of each named item.
+
+| Mutant of AppNavigation.kt | Failed tests |
+|---|---|
+| canPop is always true | A1, A2, A3 |
+| canPop is always false | A2 |
+| a selection drops the other stacks | A2, A5 |
+| a selection of the active destination changes nothing | A3, A5 |
+| a repeated push opens a second page | A4 |
+| a root page can be pushed | A4 |
+| only the root page of the selected destination is refused | A4 |
+| pageKeys gives only the page on top | A5 |
+| pageKeys reads the stack of the selected destination | A5 |
+| a key leaves out the position in the stack | A5 |
+| a key leaves out the destination | A5 |
+
+### Device check (A6)
+The only run, 2026-12-23T03:21Z: serial `emulator-5580`, headless Pixel_6, API 35, the unchanged flow `scripts/ui-verify-main-screen.ps1`.
+APK sha256, built and installed: `8ac6009e9dca457f078cf5c949a25b0e9806d392f8f2987b44c66190f816fe54`. No code of the app calls AppNavigation, so the run shows only that the app still starts and runs its flow.
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| base | has:Walking skeleton, has:Address, has:Start inspection, no:Export PDF | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `7c098a4da58c3d9b67bf8e98648d314a4f7490f0882c3456e3814d2412ed6d50` | Met |
+| visible | seen:Walking skeleton, seen:Address | seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `7c098a4da58c3d9b67bf8e98648d314a4f7490f0882c3456e3814d2412ed6d50` | Met |
+| step-1 | has:1 Example Street, has:Started , has:Item, has:Take photo, off:Export PDF | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `fec083f7a2ac2fa143a3157817cc430ace701a9b395e45bd4a5af41429e729a3` | Met |
+| negative | on:Export PDF must exit 1 | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `87f7573f33afcdc02a8c35fc745b0d41b9563fc97f3f7bd8c63f9fbfb64e8dd7` | Met |
+| step-2 | has:Sample wall, off:Export PDF | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `325439d81ef26f1fee563455499cd37ef3fd31de3641ac64caffd75944aab15e` | Met |
+| step-3 | has:Sample wall, on:Export PDF | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `2ecb8ac3bea755ac4045c21ed6ab7475d1b2c6f913aac65a7bfdd4c285612d86` | Met |
+| video | finished file that lasts to the step-3 tap (48.7 s) | 59.1 s, recorder at step-3 alive, at the end gone, error:  | video.mp4 sha256 `ac9537a7c42309399c4ec43fe797a833a9dc28bf9177784400d206c4f3b805f1` | Met |
+
+Driver exit code: 0, last line `job: 0 left`. After the run no adb, emulator or qemu process was left, and nothing listened on 5037, 5580 or 5581.
+Each picture was looked at. `base` and `visible` are the same picture: the empty form below the status bar. `step-1` and `negative` show the started inspection, `step-2` the item text, and `step-3` the selected condition with `Export PDF` enabled.
+The captures are outside every worktree, on the machine of the owner.
