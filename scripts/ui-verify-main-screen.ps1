@@ -9,10 +9,11 @@ if ($Ready -eq 'Add property') { # Part 2, the property pages. The number falls 
   try { Row 'dialog' 'seen:Discard your answers?', 'seen:Cancel', 'seen:Discard answers'; Tap 'Cancel'; Row 'large' "seen:$road", 'seen:Cancel', 'seen:Save property' } finally { Dev shell settings put system font_scale 1.0; Start-Sleep 4 }
   Tap 'Rental'; Tap 'Not a boarding house'; Tap 'Save property'
   Row 'saved' "once:$road", 'seen:Rental', 'seen:Add property', 'no:Save property'
-  function OpenOwn { Dump; $r = Rect $ui.SelectSingleNode("//node[@text='$road']/following::node[@text='Open property'][1]"); Dev shell input tap ([int](($r[0] + $r[2]) / 2)) ([int](($r[1] + $r[3]) / 2)); Start-Sleep 2 } # the button of this run's card
-  OpenOwn; Dev shell input keyevent 4; Start-Sleep 2; OpenOwn # Back at the root would leave the app, and the second OpenOwn would fail
+  function Press([string]$xpath) { Dump; $r = Rect $ui.SelectSingleNode($xpath); Dev shell input tap ([int](($r[0] + $r[2]) / 2)) ([int](($r[1] + $r[3]) / 2)); Start-Sleep 2 }
+  $open = "//node[@text='$road']/following::node[@text='Open property'][1]" # the button of this run's card
+  Press $open; Dev shell input keyevent 4; Start-Sleep 2; Press $open # Back at the root would leave the app, and the second Press would fail
   Row 'hub' "above:Property|$road", 'seen:Rental', 'seen:Not a boarding house', 'seen:Inspections are not available in this version.', 'seen:Schedule', 'no:Open property'
-  Mark 'list'; Tap 'Properties'; Row 'list' "seen:$road", 'seen:Open property', 'seen:Add property', 'no:Inspections are not'; return
+  Mark 'list'; Press "//node[@text='Properties']"; Row 'list' "seen:$road", 'seen:Open property', 'seen:Add property', 'no:Inspections are not'; return # Tap refuses Properties here: Android reports the selected item as not clickable
 }
 Row 'root' 'has:Properties', 'has:Open the skeleton demo', 'seen:Add property', 'seen:Schedule', 'seen:Settings', 'no:Walking skeleton'; Tap 'Schedule'
 Row 'schedule' 'seen:Not available in this version', 'once:Properties', 'once:Settings', 'no:Open the skeleton demo'; Tap 'Settings'
