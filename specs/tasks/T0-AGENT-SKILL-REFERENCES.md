@@ -149,6 +149,29 @@ Prototype of 2026-12-20, of the text before the amendment, in a scratch worktree
 - DoD on base: exit 5 at once, `NO TESTS RAN`.
 - Mutants M1 to M10: each kills its named test or check. The unchanged tree M0 passes.
 
+Card run of 2026-12-22 and 2026-12-23 on the amended text. RED commit d344d427, GREEN commit 02366887.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `test_agent_skill_targets` | pass in the DoD |
+| A2 | `test_agent_skill_targets` and `test_conditional_external_skill` | pass in the DoD |
+| A3 | the `dod_command` | exit 0, `Ran 2 tests`, `OK`, `Ran 38 tests`, `OK`, `0 context violations`, `[DOD-PASS]` |
+| A4 | the new tests with the checker of base e81f3981 | exit 1, `FAILED (failures=5)`: four in `test_agent_skill_targets`, one in `test_conditional_external_skill`, each `AssertionError: 0 != 1` |
+| A5 | the checker of 02366887 on 5e24a7ae, the parent of T0-BROWSER-SKILL-ROUTES | exit 1, the two lines below |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 02366887, 2026-12-23 05:22Z to 2026-12-23 06:00Z | exit 0, `selftest: PASS`; no gate failed, so no base comparison was needed |
+
+A5 lines, each after `write a skill only as <path>, alone in backticks, where git tracks the path or it starts with ~/.claude/skills/; wrong:`
+- `.claude/agents/implementer.md`: `line 15 '.claude/skills/web-guidance/SKILL.md'`
+- `.claude/agents/verifier.md`: `line 21 '.claude/skills/web-devtools/SKILL.md'`
+
+The commit after 02366887 changes only this card file. RED on d344d427, with the pattern of the first run: exit 1, `FAILED (failures=5)`.
+Mutants on 02366887: M1 to M20 each fail their named test or check. The unchanged tree M0 passes.
+
+First run, before the amendment: three R3 decisions blocked its pattern `SKILL_REF`, which searched free text.
+- Decisions 1 and 2: it read longer paths, such as `SKILL.md.template` and `SKILL.md~`, as `SKILL.md`.
+- Decision 3: it missed `*path*` and `[path][skill]`, and it counted `foo.claude/skills/...` and `SKILL.mdé`.
+- The amended rule fails all these forms, and `test_agent_skill_targets` covers the class of each.
+
 ## PR summary
 
 ### What
