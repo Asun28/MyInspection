@@ -31,23 +31,27 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-UNPACK | A checked archive beside the live data | T5-STAGING-FOLDER | Registered with this plan |
 | T5-BACKUP-ASSET-PATHS-SQL | The query that lists each file of an active photo or audio row | - | Draft. Frozen path: the owner approves its text before any lane starts, including RED |
 | T5-BACKUP-SNAPSHOT | The database and its files at one moment | T5-BACKUP-ASSET-PATHS-SQL, T2-CAP2-DB-JOURNAL-MODE | Draft, waits for that approval |
-| T5-BACKUP-DATABASE-CHECK | A database that lacks a table, a column or a file is refused, in a backup and in a restore | T5-BACKUP-SNAPSHOT | Draft, waits |
+| T5-BACKUP-DATABASE-CHECK | A database that lacks a table, a column or a file is refused, in a backup and in a restore, and its numbers are known | T5-BACKUP-SNAPSHOT | Draft, waits |
+| T5-BACKUP-SNAPSHOT-CHECK | A copy gives no snapshot if its schema or its active asset paths differ, or if it holds another number of properties, tenancies, inspections or templates than the live database. A copy with other rows in equal numbers passes | T5-BACKUP-DATABASE-CHECK | Draft, waits |
 | T5-BACKUP-FULL-RUN | One verified full archive with its receipt | T5-BACKUP-SNAPSHOT, T5-STAGING-FOLDER | Draft, waits |
-| T5-BACKUP-DOCUMENT-ERRORS | Each failure of a document provider has its own reason, on the way in and out | - | Draft, awaits registration |
-| T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if an unfinished file stays there | T5-BACKUP-DATABASE-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-ERRORS | Draft, waits |
+| T5-BACKUP-DOCUMENT-ERRORS | Each exception of a document provider has a reason, by its system error before its text | - | Registered |
+| T5-BACKUP-DOCUMENT-STORE | An archive in one empty document, on the way in and out. The first failure has the reason | T5-BACKUP-DOCUMENT-ERRORS | Registered |
+| T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if the run tried to write and has no verified backup | T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE | Draft, waits |
 
 A draft is not a file under `specs/tasks/` before its registration.
 
 ## Cards that follow, not drafted yet
 - **T5-RESTORE-SWAP**: a `StartupRecoveryTask` that puts the unpacked data in place of the live data before the app opens its database.
   It renames the old data aside, renames the new data into its place, opens and checks the new database and its files, marks the end, and then deletes the old data (ADR-0006, section 4).
+  It reads the free space (ADR-0006, section 4) before the first rename, because time has passed since the user confirmed. With too little space it changes nothing.
   It goes on after a crash. A failed rename or a failed check puts the old data back.
   A file counts as moved only if it is provably absent. A file whose existence cannot be read counts as present, and the run then changes and deletes nothing.
 - **Composition**: the recovery task in `AppComposition`, both folders from `AppStoragePolicy`, one `FullBackup` for the process, and the commands for the pages.
+  It gives the backup the path of the database that the app opened, and a test shows that the two are one file.
   It reads the free space again immediately before it asks for the replacement (ADR-0006, section 4).
   The driver of the live database keeps a damaged file since T2-CAP2-DB-KEEP-DAMAGED-FILE (merged). The recovery task opens files with the same callback.
 - **Backup page**: `ACTION_CREATE_DOCUMENT` with a file name that holds the date and the time, the password twice with the text that nobody can recover it, and the phases.
-  It shows what the backup holds and leaves out, its size, the last verified backup and the latest attempt. It names an unfinished file that the user must delete.
+  It shows what the backup holds and leaves out, its size, the last verified backup and the latest attempt. It names an unfinished file that the user must delete, but only if the result of T5-BACKUP-DOCUMENT says so. After a failure before the write, the document can be an older, whole backup.
   It brings the Android form of `DocumentAccess`: mode `wt` and a sync before the close of a file. It needs a Settings page.
   `plans/backup-page.md` splits this item into cards. Its card Composition takes the `FullBackup` of the process and the Android form of `DocumentAccess`.
 - **Restore page**: `ACTION_OPEN_DOCUMENT`, the password, the date and the numbers of the backup beside the numbers of the live data, the advice to make a backup first, and the typed word `RESTORE`.
@@ -60,30 +64,31 @@ A draft is not a file under `specs/tasks/` before its registration.
 - The database copy runs inside one transaction that changes nothing. ADR-0006 allows a file copy only behind a write barrier. The online backup of SQLite has no Android API, and `VACUUM INTO` needs Android 11.
 - A restore swaps at the next start and not beside an open database. So no writer, worker or connection is open, and `AppComposition` keeps its one composition per process.
 - The check of T5-BACKUP-DATABASE-CHECK runs twice in a restore: before the user confirms, and in the swap after the renames.
+- A backup compares the numbers of its copy with the live database (T5-BACKUP-SNAPSHOT-CHECK). A restore has nothing to compare, so the Restore page shows the numbers and the user confirms them.
 - One missing photo file refuses the backup, as ADR-0006 requires. The result names each file.
 - Settings are not in a backup of this version: the photo quality, the capture defaults and the record of the reminders shown. They stay as they are on the phone that restores, so a new phone has their first values.
 - The app never deletes the document of a manual backup. The picker cannot prove that this run created it or that no other program holds it. ADR-0006, section 4, asks the app to try the delete first, so the owner rules on this difference. Until then the page names the unfinished file.
-- The app writes only into an empty document, so it never destroys an older backup that the user picked.
+- The app writes only into a document that gives no byte when it looks, so it does not destroy an older backup that the user picked. It cannot stop another program that writes at the same time, and it cannot see content that the provider hides.
 - The code lies in `core.application`, because it needs the one database of `ApplicationAssembly`.
 
 ## Where each part of T5-BACKUP-IO goes
 | Old item | New place |
 |---|---|
-| A1 full backup, phases, receipt | The five T5-BACKUP cards and T5-BACKUP-DOCUMENT-ERRORS; the phases and states on the page: Backup page |
-| A1 no v1 property export, v1 property restore refused | T5-RESTORE-UNPACK (R3); no card offers the export |
+| A1 full backup, phases, receipt | The T5-BACKUP cards of the table above; the phases and states on the page: Backup page |
+| A1 no v1 property export, v1 property restore refused | T5-RESTORE-UNPACK (R3); no card offers the export. This differs from ADR-0006, section 3, which keeps the v1 export of one property on the page. A1 of T5-BACKUP-IO asks for the difference |
 | A2 staging, verify before replace, rollback after each failed step and after a killed process | T5-STAGING-FOLDER, T5-RESTORE-UNPACK, T5-BACKUP-DATABASE-CHECK, T5-RESTORE-SWAP |
-| A3 distinct failures | T5-BACKUP-FULL-RUN (data), T5-BACKUP-DOCUMENT-ERRORS (document), T5-RESTORE-UNPACK (archive); saved password, locked device and lost key: T5-BACKUP-IO |
+| A3 distinct failures | T5-BACKUP-FULL-RUN (data), T5-BACKUP-DOCUMENT-ERRORS and T5-BACKUP-DOCUMENT-STORE (document), T5-RESTORE-UNPACK (archive); saved password, locked device and lost key: T5-BACKUP-IO |
 | A3 no secret in a log or a package | No card of this plan writes a log; T5-BACKUP-IO keeps it for the saved password |
 | A4 flight mode | Evidence of the two pages on a device; no other card opens a network connection |
 | A5 the format stays the authority | The cards that write or read an archive use `BackupWriter` and `BackupReader`. No card changes a file under `core/backup/format` |
 | A6, R1 background, saved password | T5-BACKUP-IO |
 | A7, R2 one moment | T5-BACKUP-SNAPSHOT with one second connection. The test with each writer (capture, finalize, retention): T5-BACKUP-IO |
-| A8, R3 single document: change, short read, removed access, low space | T5-BACKUP-DOCUMENT-ERRORS and T5-BACKUP-DOCUMENT with a document in memory, and T5-BACKUP-FULL-RUN with a changed archive. The evidence with a real provider: Backup page |
+| A8, R3 single document: change, short read, removed access, low space | T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE and T5-BACKUP-DOCUMENT with a document in memory, and T5-BACKUP-FULL-RUN with a changed archive. The evidence with a real provider: Backup page |
 | A8, R3 folder with `.partial`: safe rename or copy, second check, cleanup by the mark of the app at the next maintenance, a reason code without private data after a failed cleanup | T5-BACKUP-IO, with a real provider |
 | Weekly and after finalize, lasting folder permission, one queue, notice when the access is lost (ADR-0002) | T5-BACKUP-IO |
 | Nobody can recover the password: say it when the user sets one (ADR-0002) | Backup page; for the saved password T5-BACKUP-IO |
 | The last verified backup keeps its state after a failure, and a leftover is named to the user | T5-BACKUP-DOCUMENT gives the result, the Backup page shows it |
-| Free space of `max(512 MiB, 10%)` before the commit | T5-RESTORE-UNPACK (R5, R6), and the composition immediately before the replacement |
+| Free space of `max(512 MiB, 10%)` before the commit | T5-RESTORE-UNPACK (R5, R6), the composition before it asks for the replacement, and T5-RESTORE-SWAP after the restart, before the first rename |
 | Explicit limits of the manifest size and the number of files, with hostile tests | The size: `BackupManifestTest` and `BackupWriterTest` of the format. The number: T5-RESTORE-UNPACK (R4), as many as the format can hold. `BackupWriter` refuses a larger manifest before its first byte, so a restore accepts the number of files of each backup |
 | Maintenance mode, restore journal, reopen, mark, then delete the old data | T5-RESTORE-SWAP; the message in Maintenance: composition |
 | Matrix of format, scope and schema versions | T5-BACKUP-DATABASE-CHECK (newer and older schema), T5-RESTORE-UNPACK (scope, unknown format) |
@@ -96,13 +101,13 @@ A draft is not a file under `specs/tasks/` before its registration.
 - android/core/src/main/kotlin/nz/myinspection/core/application/StagingFolder.kt (T5-STAGING-FOLDER)
 - android/core/src/main/kotlin/nz/myinspection/core/application/RestorePackage.kt (T5-RESTORE-UNPACK)
 - android/core/src/main/sqldelight/nz/myinspection/core/db/Photo.sq (T5-BACKUP-ASSET-PATHS-SQL)
-- android/core/src/main/kotlin/nz/myinspection/core/application/DataSnapshot.kt (T5-BACKUP-SNAPSHOT, T5-BACKUP-DATABASE-CHECK)
+- android/core/src/main/kotlin/nz/myinspection/core/application/DataSnapshot.kt (T5-BACKUP-SNAPSHOT, T5-BACKUP-SNAPSHOT-CHECK)
 - android/core/src/main/kotlin/nz/myinspection/core/application/DatabaseCheck.kt (T5-BACKUP-DATABASE-CHECK)
 - android/core/src/main/kotlin/nz/myinspection/core/application/FullBackup.kt (T5-BACKUP-FULL-RUN)
-- android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT)
+- android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
 
 ## Risks
-- An app version without T2-CAP2-DB-KEEP-DAMAGED-FILE deletes a damaged database file (issue #773), and a later open creates an empty one. T5-BACKUP-DATABASE-CHECK refuses such an empty database.
+- An app version without T2-CAP2-DB-KEEP-DAMAGED-FILE deletes a damaged database file (issue #773), and a later open creates an empty one. No check can see that loss afterwards: an empty database is also the state of a new user. A backup of it goes into another document than an older backup, within the two limits of the empty check above.
 - The owner has not approved the text of T5-BACKUP-ASSET-PATHS-SQL. The two restore cards do not need it.
 - No card of this plan has run on Android. The two pages take that evidence.
 - `BackupWriter` accepts two paths that differ only in case, and a restore refuses them on a file system that ignores case. The ids of the app are lower case. The card that connects the camera to `CameraPhotoIngestPipeline` (wave 2b of `plans/capture-2.md`) must take the photo id from `Uuid7Generator` too.
