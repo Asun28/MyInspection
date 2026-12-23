@@ -60,6 +60,7 @@ fun AppHost(services: AppServices) {
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
                     AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id) } }
                     AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
+                    AppPage.QUALITY_SETTINGS -> Unit
                     AppPage.SKELETON -> SkeletonScreen()
                 }
             }
