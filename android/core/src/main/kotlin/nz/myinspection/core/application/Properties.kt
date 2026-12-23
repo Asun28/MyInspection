@@ -28,7 +28,12 @@ private class PropertiesCommand(private val assembly: ApplicationAssembly) : Pro
     private val queries = assembly.database.propertyQueries
 
     override fun create(address: String, kind: PropertyKind, boardingHouse: Boolean): PropertyCreation {
-        return PropertyCreation.Created("stub")
+        if (address.isBlank()) return PropertyCreation.BlankAddress
+        val write = assembly.gatedWrite {
+            val now = assembly.clock.nowMs()
+            assembly.ids.next().also { queries.insert(it, address.trim(), kind.name, if (boardingHouse) 1 else 0, now, now) }
+        }
+        return if (write is GatedWrite.Done) PropertyCreation.Created(write.value) else PropertyCreation.Unavailable
     }
 
     override fun all(): List<PropertySummary> = queries.selectActive().executeAsList()
