@@ -9,10 +9,15 @@ import kotlin.test.*
 
 /** The property commands of the assembly on real SQLite, through the gate. */
 class PropertiesCommandTest {
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MyInspectionDatabase.Schema.create(it) }
-    private val assembly = assertIs<AssemblyResult.Ready>(ApplicationAssembly.assemble(emptyList(),
-        { MyInspectionDatabase(driver) }, ClockMs { NOW }, Uuid7Generator())).assembly
-    private val properties = assembly.properties()
+    private lateinit var driver: JdbcSqliteDriver
+    private lateinit var assembly: ApplicationAssembly
+    private val properties get() = assembly.properties()
+
+    @BeforeTest fun setUp() {
+        driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MyInspectionDatabase.Schema.create(it) }
+        assembly = assertIs<AssemblyResult.Ready>(ApplicationAssembly.assemble(emptyList(),
+            { MyInspectionDatabase(driver) }, ClockMs { NOW }, Uuid7Generator())).assembly
+    }
 
     @AfterTest fun tearDown() = driver.close()
 
