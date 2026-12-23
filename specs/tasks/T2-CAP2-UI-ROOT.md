@@ -99,7 +99,7 @@ The main screen now uses the Field Ledger theme. The host still shows the walkin
 This change adds no permission, network access or user input. The maintenance text names no recovery task.
 
 ### Tests and review
-Two unit tests cover the two results, and both failed on a stub first. The emulator flow passed on API 35. No test or device run shows the maintenance screen.
+Two unit tests cover the two results, and both failed on a stub first. The emulator flow passed on API 35. The full local selftest passed. No test or device run shows the maintenance screen.
 
 ### Risk
 The app now opens its services at each first launch. An exception there ends the app, as one in `onCreate` does.
@@ -145,4 +145,6 @@ Device run of 2026-12-23, 02:58Z to 03:00Z: serial `emulator-5580`, headless Pix
 
 The pictures show the Field Ledger colours, and no bar covers the content. `job: 0 left`; no adb, emulator or qemu process and no listener on 5037, 5580 or 5581 stayed.
 
-Open before merge: `CLAUDE.md` asks for a full local selftest before a meta-layer change merges, and this card edits a file under `.claude/`. That run has not been done, and no ruling exempts this card.
+Full local selftest, which `CLAUDE.md` asks for because this card edits a file under `.claude/`: `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` in the card worktree on ec7542c9, clean before and after, 2026-12-23 03:11:59Z to 03:38:30Z.
+Result: exit 0, `[GATE-TIME-TOTAL] 1585.7s (parallel wall)`, `selftest: PASS`. Each of the five shards prints `failed=none`.
+The commits after ec7542c9 change only this card file. The device run used 1c357010, and no file that it covers changed after it.
