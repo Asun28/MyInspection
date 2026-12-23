@@ -90,13 +90,15 @@ class PhotoAssociationRecorder(
         exifTimeMs: Long?,
         discard: NewAssetDiscard,
     ): PhotoAssociationResult {
+        // ReportContentProjector requires a positive capture time. Treat non-positive EXIF values as absent.
+        val takenAtMs = exifTimeMs?.takeIf { it > 0 }
         val affected = try {
             // clock.nowMs() 在 try 内：本函数是"落盘之后的入库半步"（KDoc），字节在调用前已落定——时钟本身
             // 抛出也不能跳过下面的补偿，否则一次时钟故障就留下一份 orphanedAssets() 永远发现不了的文件。
             val now = clock.nowMs()
             if (target.itemStableId != null) db.photoQueries.insertItemPhoto(
                 id = photoId, room_instance_id = target.roomInstanceId, item_stable_id = target.itemStableId,
-                rel_path = plan.relPath, content_hash = plan.contentHash, exif_time_ms = exifTimeMs, source = source.name,
+                rel_path = plan.relPath, content_hash = plan.contentHash, exif_time_ms = takenAtMs, source = source.name,
                 privacy_flag = if (target.privacyFlag) 1L else 0L, created_at = now, updated_at = now,
             ).value else db.photoQueries.insert(
                 id = photoId,
@@ -104,7 +106,7 @@ class PhotoAssociationRecorder(
                 room_instance_id = target.roomInstanceId,
                 rel_path = plan.relPath,
                 content_hash = plan.contentHash,
-                exif_time_ms = exifTimeMs,
+                exif_time_ms = takenAtMs,
                 source = source.name,
                 privacy_flag = if (target.privacyFlag) 1L else 0L,
                 created_at = now,

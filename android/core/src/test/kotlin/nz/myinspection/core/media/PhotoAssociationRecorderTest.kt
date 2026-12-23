@@ -16,6 +16,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import nz.myinspection.core.capture.CaptureTestFixtures
 import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.DbTestFixtures
 import nz.myinspection.core.db.MyInspectionDatabase
@@ -106,6 +107,25 @@ class PhotoAssociationRecorderTest {
         assertEquals(RECORDED_AT, row.created_at)
         assertEquals(RECORDED_AT, row.updated_at)
         assertEquals(emptyList(), discardCalls, "成功入库不得触发任何撤销")
+    }
+
+    @Test
+    fun `an EXIF time of 0 or less is stored as no capture time, for a room photo and for an item photo`() {
+        val propertyId = DbTestFixtures.insertProperty(database, uuid)
+        // The item definitions exist before the inspection: a template version in use takes no new one.
+        val template = CaptureTestFixtures.insertRoutineTemplate(database, uuid)
+        val inspectionId = DbTestFixtures.insertDraftInspection(database, uuid, propertyId, template)
+        val fixture = Fixture(propertyId, inspectionId, DbTestFixtures.insertRoomInstance(database, uuid, inspectionId))
+        val stored = listOf(null, "BED-WALL-01").map { stableId ->
+            listOf(-43_190_000L, 0L, 1L).map { exif ->
+                val id = uuid.next()
+                val target = PhotoTarget(fixture.roomInstanceId, itemStableId = stableId)
+                val plan = newPlan(fixture, id, "hash-$stableId-$exif")
+                assertIs<PhotoAssociationResult.Recorded>(recorder.record(plan, id, target, PhotoSource.IMPORTED, exif, discardOk))
+                database.photoQueries.selectById(id).executeAsOne().exif_time_ms
+            }
+        }
+        assertEquals(listOf(listOf(null, null, 1L), listOf(null, null, 1L)), stored, "room photo, item photo")
     }
 
     @Test

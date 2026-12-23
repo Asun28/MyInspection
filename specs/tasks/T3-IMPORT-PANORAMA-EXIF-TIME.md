@@ -87,3 +87,34 @@ The prototype on fce3f67d changes 58 lines by `git diff --numstat`: `ImportDraft
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: every test of the four classes passes.
+
+## Attempt evidence
+RED ran on commit add6bded, which holds only the new tests. GREEN and the mutants ran on commit 7362b42e. The base is 059d8eae. All runs were on Windows with the exact `dod_command`, except the mutants.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | ImportDraftHistoryTest: `an imported photo on a ROOM_PANORAMA item is the room photo that finalize requires` | RED, then passes |
+| A2 | ImportDraftHistoryTest: `both compare panes of a later inspection name the imported photo of a ROOM_PANORAMA item` | RED, then passes |
+| A3 | `git diff origin/master -- <ImportDraftWriterTest.kt>` is empty; its 4 tests | Passes |
+| A4 | PhotoAssociationRecorderTest: `an EXIF time of 0 or less is stored as no capture time, for a room photo and for an item photo` | RED, then passes |
+| A5 | The diff of PhotoAssociationRecorderTest only adds lines (23 tests); ReportComposerPaginationTest is unchanged (32 tests) | Passes |
+| A6 | One run of the DoD on add6bded: it compiled, 63 tests ran, 3 failed | Exit 1 |
+
+The three messages of the RED run:
+- A1: `Expected value to be of type <...FinalizeOutcome$Finalized>, actual <class ...FinalizeOutcome$RejectedIncomplete>`.
+- A2: `room pane, item pane expected [[EarlierPane(outcome=READY, photoId=photo-import-1, ...), ...]] but found [[EarlierPane(outcome=NO_PHOTO, ...), EarlierPane(outcome=NO_PHOTO, ...)]]`.
+- A4: `room photo, item photo expected [[[null, null, 1], [null, null, 1]]] but found [[[-43190000, 0, 1], [-43190000, 0, 1]]]`.
+
+The DoD on 7362b42e exited 0 with 63 tests: 4, 4, 23 and 32.
+
+Guard sweep: each mutant ran on a copy of its file in one Gradle run, and the unchanged copies passed.
+
+| Mutant | Failing test |
+|---|---|
+| Every photo keeps its item | A1 and A2 |
+| Every photo loses its item | A3: `write creates a routine draft with the rated item, the imported photo row and the receipt` |
+| The privacy flag is always 0 (added to the list of the card) | A1 and A3 |
+| EXIF time 0 is kept | A4 |
+| EXIF time 1 is dropped | A4 |
+| The item photo insert takes the raw value | A4 |
+| The other insert takes the raw value | A4 |
