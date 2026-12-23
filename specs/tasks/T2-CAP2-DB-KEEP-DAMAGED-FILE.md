@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-DB-KEEP-DAMAGED-FILE
 title: A corruption report on the app database deletes no file, because the callback of appDatabaseDriver replaces the inherited handler with one that does nothing
-status: todo
+status: merged
 depends_on: [T2-CAP2-DB-JOURNAL-MODE]
 parallelizable_with: []
 allow_paths:

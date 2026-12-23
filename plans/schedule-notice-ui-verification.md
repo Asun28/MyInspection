@@ -25,6 +25,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - T2-NOTICE-SCROLL-FIXTURE: NoticeScrollVerification.kt beside UiVerificationActivity.kt, its `scenarios` line, NoticeScrollVerificationTest.kt, this plan
 - T0-UI-VERIFY-HOST-THEME: UiVerificationActivity.kt
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: UiVerificationActivity.kt and ScheduleScreen.kt
+- T4-SCHEDULE-READ: feature/schedule/ScheduleRead.kt and ScheduleReadTest.kt
 - Cards 5 and 6: .claude/skills/verify-schedule/SKILL.md, scripts/ui-verify-schedule*.ps1, .claude/skills/verify-notice/SKILL.md, scripts/ui-verify-notice*.ps1, and the skill row of docs/DELIVERY-CHAINS.md
 
 ## Order of work
@@ -48,6 +49,15 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - The host draws in `FieldLedgerTheme`, as `MainActivity` does, in the light or dark mode of the device (T0-UI-VERIFY-HOST-THEME).
 - The host calls `enableEdgeToEdge`, as `MainActivity` does, so the status bar is readable in both modes (T4-SCHEDULE-LAYOUT-HOST-EDGE).
 - Fixtures use made-up data, one fixed instant and the zone Pacific/Auckland. They open no production database.
+
+## The Schedule page in the app
+T2-CAPTURE-UI was to connect it. The cards of issue #706 replace that card for the capture pages, and none of them holds Schedule. So cards of this plan do it:
+
+| Card | Output | depends_on | Budget (prototype) |
+|---|---|---|---|
+| T4-SCHEDULE-READ | The next recurring inspection of each property, the earliest due date first | - | 120 (96) |
+
+The page that shows this list awaits its registration.
 
 ## Requirements for the card that connects the Schedule page
 No card connects the Schedule page to the real `ReminderScheduler` yet. The card that does it takes these requirements:
@@ -73,4 +83,5 @@ No card connects the Schedule page to the real `ReminderScheduler` yet. The card
 - T0-UI-VERIFY-ORDER-COUNT: its checks script passes, a Host check flow uses both checks, and the skeleton check stays green.
 - T2-NOTICE-SCROLL-FIXTURE: its test pins the state and the index, and one driver run on emulator-5580 shows the scroll.
 - T0-UI-VERIFY-HOST-THEME: one screen of each scenario passes in light and in dark mode on emulator-5580.
+- T4-SCHEDULE-READ: its JVM test.
 - Cards 3 to 6: the checks that each card names, with the release APK check of card 2 kept green.

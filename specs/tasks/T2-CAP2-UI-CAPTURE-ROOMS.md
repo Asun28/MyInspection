@@ -25,7 +25,7 @@ requirements:
   - R2. WHILE the property has an active draft, the property page shall show one primary button Continue inspection, which opens the page of that draft.
   - R3. The page shall open at the room that roomIndex gives, and keep the chosen room over a new activity.
   - R4. The page shall show each room in walk order with its name and its count of complete items, mark the current room, give each room the role tab, and offer Previous room and Next room where such a room exists.
-  - R5. The page shall show the exact missing evidence, and WHEN the user taps it, open the first room with a gap and scroll to its first item with a gap, also when that room is already open.
+  - R5. The page shall show the exact missing evidence as a text.
   - R6. The page shall show the name of the room as a heading, and each item with its text, its status and its missing evidence.
   - R7. WHEN the user taps Save and exit or goes Back, the page shall close to the property page, and the draft shall stay.
   - R8. IF the read fails or core gives no draft, THEN the page shall show the failure with Try again.
@@ -41,7 +41,8 @@ non_goals:
   - "Review inspection and Finish inspection (screen fix 8), compare mode (screen fix 6)"
   - "The evidence rail and the expanded item card (with the status and note cards)"
   - "The skeleton demo stays until the item card with its photo has merged"
-  - "The current room in the center of the strip, and the focus on the first missing control: the card for the status buttons, which adds the first control. Here the strip only scrolls the current room into view"
+  - "The tap on the missing evidence, which goes to the first gap and puts the focus on its exact missing control: T2-CAP2-UI-GAP-JUMP, a later card, because this page has no such control yet. For a missing photo that card uses the name of the item until a photo card adds the control"
+  - "The current room in the center of the strip: T2-CAP2-UI-STATUS-BUTTONS, a later card. Here the strip only scrolls the current room into view"
   - "The focus on the heading after a change of the room: the one later card for all pages that T2-CAP2-UI-HOST names"
   - "The return to the last item, its open state and the scroll position after a new process: the card for the exact restore that the plan names"
 acceptance:
@@ -49,8 +50,8 @@ acceptance:
   - "A2 [R1] FieldLedgerNavigationBarTest passes unchanged, so the page of an inspection has no navigation bar (dod)."
   - "A3 [R9] CommandSurfaceTest reaches CaptureReads and its results with no banned type, and AppCompositionTest reaches CaptureReads through compose without SQL (dod)."
   - "A4 [R1][R2][R7] AppHost pops the setup before it pushes the inspection, passes the id of the draft on, and closes the inspection with one pop. The property page shows Continue inspection or Start inspection, never both (reviewer-verified against the diff)."
-  - "A5 [R3][R4][R5][R6][R8] The page keeps the id of the chosen room with rememberSaveable. The strip and the two room buttons change only that id. The missing text also scrolls the list of its room, and each room has its own scroll position. Room names, status words and missing evidence come from CaptureState.kt. The read runs on Dispatchers.IO, and Try again runs it again. Each room segment uses roomInstanceId as its stable focus key and exposes Role.Tab (reviewer-verified against the diff)."
-  - "A6 [R1][R2][R3][R4][R5][R6][R7] Attempt evidence holds part 3 of section Device check on the candidate APK: exit 0, with the rows capture, scrolled, gap, room, draft, resume and list Met. The flow also stops with an error when the heading does not name the expected room: after the start, after Next room, after the new font scale, after the tap on the missing evidence and after Continue inspection. Its picture of the row capture shows a count of missing ratings and photos (reviewer-verified against the diff)."
+  - "A5 [R3][R4][R5][R6][R8] The page keeps the id of the chosen room with rememberSaveable. The strip and the two room buttons change only that id. Each room has its own scroll position. Room names, status words and missing evidence come from CaptureState.kt. The read runs on Dispatchers.IO, and Try again runs it again. Each room segment uses roomInstanceId as its stable focus key and exposes Role.Tab (reviewer-verified against the diff)."
+  - "A6 [R1][R2][R3][R4][R5][R6][R7] Attempt evidence holds part 3 of section Device check on the candidate APK: exit 0, with the rows capture, room, draft, resume, left and list Met. The first departure uses Save and exit and the second one system Back. The flow also stops with an error when the heading does not name the expected room: after the start, after Next room, after the new font scale, after Previous room and after Continue inspection. Its picture of the row capture shows a count of missing ratings and photos (reviewer-verified against the diff)."
   - "A7 Attempt evidence holds part 1 and part 2 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
   - "A8 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed tests, the member of AppServices and a state that gives the id of the property in the place of the id of the draft. A1 fails on its assertion."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" --continue :core:test --tests "nz.myinspection.core.application.CommandSurfaceTest" --tests "nz.myinspection.core.application.CaptureReadsTest" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.property.*" --tests "nz.myinspection.app.feature.inspection.*" --tests "nz.myinspection.app.navigation.*" --tests "nz.myinspection.app.platform.composition.AppCompositionTest"
@@ -98,8 +99,8 @@ A recording ends after 180 s. IF part 3 takes longer, THEN the lane moves its la
 - T2-CAP2-DB-JOURNAL-MODE also changes `AppComposition.kt`, and T2-CAP2-SVC-DRAFT-CLEANUP also changes `CommandSurfaceTest.kt`. T5-BACKUP-IO and T5-PROPERTY-RESTORE-INTEGRATION also change the two `AppComposition` files. This card does not run in parallel with these four. Either order merges, and the later card takes master first.
 
 ## Size estimate
-A prototype changes 116 lines: `SKILL.md` 4, `CaptureScreen.kt` 68, `InspectionSetupScreen.kt` 4, `PropertiesState.kt` 6, `PropertyHubScreen.kt` 5, `AppHost.kt` 8, `AppNavigation.kt` 1, `AppComposition.kt` 2, `PropertiesStateTest.kt` 4, `AppCompositionTest.kt` 2, `CommandSurfaceTest.kt` 6, `ui-verify-main-screen.ps1` 6. It uses star imports where a file takes several names of a package, as `PropertiesScreen.kt` does.
-The drafter ran the tests and the mutants of this card once on 2026-12-24, on a stack of all prototypes: green, and each mutant failed its test. The scroll to the first gap, the role of a room and the changed flow rows came later. Not run, not even compiled: these changes. Not run: the RED run and the device check.
+A prototype changes 111 lines: `SKILL.md` 4, `CaptureScreen.kt` 64, `InspectionSetupScreen.kt` 4, `PropertiesState.kt` 6, `PropertyHubScreen.kt` 5, `AppHost.kt` 8, `AppNavigation.kt` 1, `AppComposition.kt` 2, `PropertiesStateTest.kt` 4, `AppCompositionTest.kt` 2, `CommandSurfaceTest.kt` 6, `ui-verify-main-screen.ps1` 5. It uses star imports where a file takes several names of a package, as `PropertiesScreen.kt` does.
+The drafter ran the tests and the mutants of this card once on 2026-12-24, on a stack of all prototypes: green, and each mutant failed its test. The role of a room and the changed flow rows came later. A second Gradle run of the drafter on the same day compiled the page with these changes. The tests of `CaptureState.kt` passed in a run with TestNG and without Gradle. Not run after these changes: the other tests of `:app`, the changed flow, the RED run and the device check.
 The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card file not counted; the budget is that limit.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 
