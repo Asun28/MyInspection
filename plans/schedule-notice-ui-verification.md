@@ -45,9 +45,20 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - The host draws in `FieldLedgerTheme`, as `MainActivity` does, in the light or dark mode of the device (T0-UI-VERIFY-HOST-THEME).
 - Fixtures use made-up data, one fixed instant and the zone Pacific/Auckland. They open no production database.
 
+## Requirements for the card that connects the Schedule page
+No card connects the Schedule page to the real `ReminderScheduler` yet. The card that does it takes these requirements:
+- The implementation of `ScheduleRegistrationPort` runs `ReminderScheduler.register` on a background executor. The WorkManager query in it can wait 30 s, and a direct call from a tap would block the main thread for that time.
+- Every answer of the scheduler, a synchronous one and one of the watchdog included, reaches `SchedulePresenter` on the main thread, one at a time. The presenter holds its state in a plain `var`.
+- The page shows the new state after an answer that arrives without a user action.
+- A registration that starts later than its tap reads the notification permission again at its start.
+- Tests drive a delayed, a synchronous and a watchdog answer through the connected presenter. A synthetic probe called the presenter from two threads at once, with an answer on one and scroll events on the other. In 20,000 rounds it lost 17,352 scroll positions and 10 answers. After a lost answer the presenter ignores each later Retry of that reminder.
+- An emulator check taps a reminder notification and sees the Schedule page. No code reads `ACTION_OPEN_SCHEDULE` today, so the tap opens the start page.
+- An emulator check turns the notification channel off, lets a reminder run, and compares the receipt with the notification shade. `ReminderWorker` checks only the runtime permission today.
+
 ## Risks
 - The release APK must hold no class of the package nz.myinspection.app.verification, so every fixture stays in that package under src/debug.
 - T5-CLEAR-CONTACT-FIXTURE (issue 708) also adds a scenario to UiVerificationActivity.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers that file.
+- T4-SCHEDULE-RETRYABLE-RETRY (plans/schedule-retry-visibility.md) changes ScheduleModels.kt and ScheduleVerification.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers both files.
 - Each check boots emulator-5580 and refuses a running adb server, so one check runs at a time.
 
 ## Proof
