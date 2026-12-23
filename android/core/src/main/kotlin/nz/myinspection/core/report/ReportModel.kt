@@ -14,6 +14,15 @@ data class BilingualText(val en: String, val zh: String) {
     }
 }
 
+/** Stub for the RED run: it keeps no translation, gives an empty text and refuses nothing. */
+class ReportText(val en: String, translations: Map<String, String> = emptyMap()) {
+    constructor(en: String, zh: String) : this(en, mapOf("zh" to zh))
+
+    val translations: Map<String, String> = translations.filterKeys { false }
+
+    fun text(tag: String): String = tag.take(0)
+}
+
 data class ReportPhoto(
     val id: String,
     val snapshot: PhotoSnapshot,
