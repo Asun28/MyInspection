@@ -108,13 +108,14 @@ Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223090938-e72c
 | --- | --- |
 | RED (A8), test commit 584b6a9c, the DoD | exit 1: `NoticeServiceTest.kt:288:19 Unresolved reference 'correctDelivery'.`; `NoticeServiceTest.kt:303:19 Unresolved reference 'NoticeEarlierDelivery'.` |
 | Behavioural RED, NoticeServiceTest with `--rerun` | exit 1: 21 tests, 2 failed |
-| GREEN, the DoD with `--rerun`, commit 1ae24cd1 | exit 0: 109 tests in 13 classes passed, NoticeServiceTest 21 |
+| Regression RED of R3 decision 1, test commit e973a683 on the code of 1ae24cd1, NoticeServiceTest with `--rerun` | exit 1: 21 tests, 1 failed at line 335, the current values after the clock went back: `Rejected`, expected `AlreadyRecorded` |
+| GREEN, the DoD with `--rerun`, commit 6e205200 | exit 0: 109 tests in 13 classes passed, NoticeServiceTest 21 |
 
 The behavioural RED ran in a throwaway clone of the test commit. A stub there declared the new types, and its `correctDelivery` only called the old `recordDelivery`. The two failures:
 - `a correction writes nothing for the current values, a refused time, or a notice that is unsent or deleted`: `java.lang.AssertionError: Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully with the result: <Rejected(reason=FUTURE)>.`
 - `each correction is judged again and keeps the notice row and every earlier delivery`: `java.lang.AssertionError: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$Recorded (Kotlin reflection is not available)>, actual <class nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not available)>.`
 
-Mutants and guard sweep, in a throwaway clone at 1ae24cd1. Each ran alone with the DoD and `--rerun`. The control without a change passed 109 tests. C1 to C11 are the mutants of `hygiene`; G1 and G2 are added guards.
+Mutants and guard sweep, in a throwaway clone at 6e205200. Each ran alone with the DoD and `--rerun`. The control without a change passed 109 tests. C1 to C11 are the mutants of `hygiene`; G1, G2, G4 and G5 are added guards.
 
 | Mutant | Failing test of NoticeServiceTest |
 | --- | --- |
@@ -123,15 +124,17 @@ Mutants and guard sweep, in a throwaway clone at 1ae24cd1. Each ran alone with t
 | C3 the moment of the correction is the delivery time | `each correction is judged again`: expected [[NoticeEarlierDelivery(method=SMS, deliveredAt=2026-08-18T10:00:00Z, isCompliant=true, correctedAt=2026-08-25T |
 | C4 the earlier deliveries are oldest first | `each correction is judged again`: expected [NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8000-000200000000, fullT |
 | C5 AlreadyRecorded returns the notice row without its corrections | `each correction is judged again`: expected [NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8000-000200000000, fullT |
-| C6 the id is no UUIDv7 | `each correction is judged again`: notice_delivery_correction: 25663d6d-2d26-4433-9239-6633693baea6 is not a UUIDv7 expected [(25663d6d-2d26-4433-9239-6633 |
+| C6 the id is no UUIDv7 | `each correction is judged again`: notice_delivery_correction: 9a443795-0f1d-4dbe-bad5-6753f5e287c8 is not a UUIDv7 expected [(9a443795-0f1d-4dbe-bad5-6753 |
 | C7 the current values write a second row | `a correction writes nothing for`: expected [AlreadyRecorded(notice=NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8 |
 | C8 an unsent notice is checked after the time | `a correction writes nothing for`: Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully with the res |
 | C9 a method change alone counts as unchanged | `a correction writes nothing for`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$Recorded (Kotlin reflection is not availa |
-| C10 a time change alone counts as unchanged | `each correction is judged again`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$Recorded (Kotlin reflection is not availa |
-| C11 the finer digits of a time count as a change | `a correction writes nothing for`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not |
-| G1 a delivery that was not written returns Recorded | `a correction writes nothing for`: expected [AlreadyRecorded(notice=NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8; `a delivery after the inspection`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not; `each correction is judged again`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not; `late delivery is recorded honestly`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not |
-| G2 the comparison uses the first record, not the newest correction | `a correction writes nothing for`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not |
+| C10 a time change alone counts as unchanged | `a correction writes nothing for`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$Rejected (Kotlin reflection is not availa; `each correction is judged again`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$Recorded (Kotlin reflection is not availa |
+| C11 the finer digits of a time count as a change | `a correction writes nothing for`: expected [AlreadyRecorded(notice=NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8 |
+| G1 a delivery that was not written returns Recorded | `a delivery after the inspection`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not; `each correction is judged again`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not; `late delivery is recorded honestly`: Expected value to be of type <nz.myinspection.core.notice.NoticeDeliveryResult$AlreadyRecorded (Kotlin reflection is not |
+| G2 the comparison uses the first record, not the newest correction | `a correction writes nothing for`: expected [AlreadyRecorded(notice=NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8 |
+| G4 a deleted notice passes the first check | `a correction writes nothing for`: Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully with the res |
+| G5 the current values give the notice row without its corrections | `a correction writes nothing for`: expected [AlreadyRecorded(notice=NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8 |
 
-Two guards have no failing test:
-- G3, `correctDelivery` without its outer transaction: exit 0, 109 tests passed. equivalent: no statement clears `sent_at`, and `saveDelivery` reads the notice again in its own transaction.
+Two points have no failing test:
+- G3, `correctDelivery` without its outer transaction: exit 0, 109 tests passed. The transaction keeps the comparison and the insert together when two threads correct one notice. The tests use one thread, so A6 rests on the diff here.
 - The two `checkNotNull` calls of `record`, not run. equivalent: `insert` writes a correction only for a notice with a recorded delivery, so neither value is null.
