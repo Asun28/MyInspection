@@ -14,6 +14,7 @@ class AppServices internal constructor(
     val roomSaver: RoomSaver, val finalizer: InspectionFinalizer, val templates: TemplateCatalog,
     val drafts: Drafts,
     val history: History,
+    val photoRun: PhotoRun,
 )
 
 sealed interface CompositionResult {
@@ -50,6 +51,7 @@ object AppComposition {
                 CompositionResult.Ready(AppServices(roomSaver(), finalizer(), templates(assets),
                     drafts(),
                     history(readable),
+                    photoRun(),
                 ))
             }
         }
