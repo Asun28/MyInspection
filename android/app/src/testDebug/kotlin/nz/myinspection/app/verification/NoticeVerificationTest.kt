@@ -54,16 +54,18 @@ class NoticeVerificationTest {
         val copied = noticeStates.getValue("Notice copied")
         assertEquals(NoticeUiStatus.COPIED to true, copied.status to copied.shareBoundaryAcknowledged)
         assertNull(copied.deliveryMethod)
-        assertEquals("", copied.deliveryTime)
+        assertNull(copied.deliveryTime)
     }
 
     @Test
-    fun `each action only reports its name and Copy returns no notice`() {
+    fun `each action only reports its name, the delivery time adds its value, and Copy returns no notice`() {
         val reports = mutableListOf<String>()
         val actions = noticeActions { reports += it }
         actions.onCorrectSchedule()
         assertNull(actions.onCopy())
-        actions.onRecordDelivery(NoticeDeliveryMethod.EMAIL, "23 Dec 2026, 16:00")
-        assertEquals(listOf("Review inspection time", "Copy notice", "Record delivery"), reports)
+        actions.onDeliveryTimeChange(FixtureClock.now)
+        actions.onRecordDelivery(NoticeDeliveryMethod.EMAIL, FixtureClock.now)
+        val time = "Delivery time 2026-12-21T21:00:00Z"
+        assertEquals(listOf("Review inspection time", "Copy notice", time, "Record delivery"), reports)
     }
 }

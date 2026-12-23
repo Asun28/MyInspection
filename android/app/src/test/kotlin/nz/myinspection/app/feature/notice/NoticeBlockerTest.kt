@@ -1,5 +1,6 @@
 package nz.myinspection.app.feature.notice
 
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -18,11 +19,11 @@ class NoticeBlockerTest {
 
     @Test
     fun `Record delivery asks for the method, then the time, then a corrected time`() {
-        val ready = NoticeComposeUi(deliveryMethod = NoticeDeliveryMethod.EMAIL, deliveryTime = "22 Dec 2026, 14:05")
+        val ready = NoticeComposeUi(deliveryMethod = NoticeDeliveryMethod.EMAIL, deliveryTime = Instant.parse("2026-12-22T01:05:00Z"))
         assertEquals("Choose the delivery method.", recordDeliveryBlocker(NoticeComposeUi()))
         assertEquals("Choose the delivery method.", recordDeliveryBlocker(ready.copy(deliveryMethod = null)))
-        assertEquals("Add the delivery time.", recordDeliveryBlocker(ready.copy(deliveryTime = " ")))
-        assertEquals("Add the delivery time.", recordDeliveryBlocker(ready.copy(deliveryTime = "", deliveryTimeError = "Refused")))
+        assertEquals("Add the delivery time.", recordDeliveryBlocker(ready.copy(deliveryTime = null)))
+        assertEquals("Add the delivery time.", recordDeliveryBlocker(ready.copy(deliveryTime = null, deliveryTimeError = "Refused")))
         assertEquals("Correct the delivery time.", recordDeliveryBlocker(ready.copy(deliveryTimeError = "In the future")))
         assertNull(recordDeliveryBlocker(ready))
     }
