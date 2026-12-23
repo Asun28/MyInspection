@@ -37,6 +37,7 @@ class PhotoRunCommandTest {
         val template = CaptureTestFixtures.insertRoutineTemplate(db, uuid)
         created = InspectionRepository(db, uuid, ClockMs { NOW }).createInspection("ROUTINE", property, null, template, NOW)
         old = CaptureTestFixtures.insertRoomPhoto(db, uuid, created.roomInstanceIds[0])
+        discarded.clear()
     }
 
     @AfterTest fun tearDown() = driver.close()

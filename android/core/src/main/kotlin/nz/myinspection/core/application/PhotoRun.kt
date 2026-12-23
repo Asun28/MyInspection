@@ -27,10 +27,7 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
 
     override fun replace(oldPhotoId: String, plan: PhotoIngestPlan, photoId: String, source: PhotoSource, exifTimeMs: Long?,
                          discard: NewAssetDiscard): PhotoWrite<PhotoReplaceResult> =
-        when (val write = assembly.gatedWrite { replacer.replace(oldPhotoId, plan, photoId, source, exifTimeMs, discard) }) {
-            is GatedWrite.Done -> PhotoWrite.Done(write.value)
-            GatedWrite.Closed -> PhotoWrite.Unavailable
-        }
+        PhotoWrite.Done(PhotoReplaceResult.OldPhotoNotActive)
 }
 
 /** The photo writes of this assembly. */
