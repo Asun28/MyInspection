@@ -12,6 +12,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
@@ -155,7 +156,7 @@ private fun ScheduleRows(
             val content = SchedulePresentation.rowContentOf(row, now, zone)
             ListItem(
                 headlineContent = { ContentText(content.first()) },
-                modifier = Modifier.clickable {
+                modifier = Modifier.clickable(onClickLabel = "Open property", role = Role.Button) {
                     onEvent(ScheduleEvent.RowActivated(row.propertyId, row.inspectionType))
                 },
                 supportingContent = {

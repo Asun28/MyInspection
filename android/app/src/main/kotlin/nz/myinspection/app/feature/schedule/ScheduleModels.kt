@@ -154,12 +154,13 @@ data class ScheduleSubmission(
  * registration are refused by consulting the marker, not by hoping the caller checks.
  *
  * [pending] and [submission] answer different questions about the same occurrence. [pending] is the
- * one a granted read may register without the user asking again, so a permanent failure clears it
+ * one a granted read may register without the user asking again, so a failure clears it
  * and no later resume can silently resubmit. [submission] is what an explicit retry replays, so the
  * occurrence that failed outlives the clearing of [pending].
  *
- * [reminderFailed] is set only by a PERMANENT_FAILURE settlement and cleared only by an admission.
- * While it is set, a banner above the screen offers the Retry of [submission] (issue 623).
+ * [reminderFailed] is set only by a failure settlement, retryable or permanent, and cleared only by
+ * an admission. While it is set, a banner above the screen offers the Retry of [submission]
+ * (issue 623).
  */
 data class ScheduleUiState(
     val occurrences: List<ScheduleOccurrence>,
@@ -375,15 +376,10 @@ object ScheduleReducer {
                 emptyList(),
             )
 
-            ReminderRegistrationOutcome.RETRYABLE_FAILURE -> ScheduleTransition(
-                state.copy(
-                    pending = state.pending?.takeIf { it.isOccurrence(event.occurrenceId) },
-                    submission = settling.copy(settled = true),
-                ),
-                emptyList(),
-            )
-
-            ReminderRegistrationOutcome.PERMANENT_FAILURE -> ScheduleTransition(
+            // Both keep the submission for Retry and clear the pending reminder it names.
+            ReminderRegistrationOutcome.RETRYABLE_FAILURE,
+            ReminderRegistrationOutcome.PERMANENT_FAILURE,
+            -> ScheduleTransition(
                 state.copy(
                     pending = state.pending?.takeUnless { it.isOccurrence(event.occurrenceId) },
                     submission = settling.copy(settled = true),
@@ -427,13 +423,14 @@ class SchedulePresenter(
      * was in settings releases what the denial had stored. [submit] reads once more of its own
      * accord: this read decides what is rendered, that one is the one immediately before a
      * registration. It asks for nothing: the only request a platform can receive is one a user
-     * action makes, and there is no request effect for this path to reach for.
+     * action makes, and there is no request effect for this path to reach for. While the failure
+     * banner shows, it only reads: a registration then needs a Retry or a reminder action.
      */
     fun onResume() {
         if (sdkInt < REQUIRES_PERMISSION_SDK) {
             return
         }
-        if (readPermission()) {
+        if (readPermission() && !state.reminderFailed) {
             state.pending?.let(::submit)
         }
     }

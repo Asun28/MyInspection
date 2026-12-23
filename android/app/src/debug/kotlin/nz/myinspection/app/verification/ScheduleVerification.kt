@@ -26,7 +26,7 @@ internal class ScheduleFixture(
             override fun register(reminder: PendingReminder, waiter: (ReminderRegistrationCause) -> Unit) {
                 val failed = ++attempts <= failures
                 report("Registration $attempts ${if (failed) "failed" else "admitted"}")
-                waiter(if (failed) ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL else ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
+                waiter(if (failed) ReminderRegistrationCause.ENQUEUE_SUBMIT_TRANSIENT else ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
             }
         },
         routes = object : ScheduleRoutePort { override fun navigate(route: ScheduleRoute) = report("Route ${route.propertyId} ${route.inspectionType}") },
