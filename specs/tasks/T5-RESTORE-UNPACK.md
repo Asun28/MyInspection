@@ -136,7 +136,7 @@ Runs of 2026-12-23 (UTC) on Windows 11 with JDK 17. No test was skipped. The mut
 | A11 | The `dod_command` on 019359a9, the stub with the tests | Exit code 1. 2 of 2 tests failed on their assertions |
 
 RED assertions: the unpack test `Expected value to be of type Unpacked$Ready`, actual `Unpacked$Refused`. The refusal test expected `PASSWORD_NOT_ACCEPTED, filesStay=false`, but found `WRITE_FAILED, filesStay=true`.
-After the RED commit one parameter of a test helper got the name `passphrase`, because `scripts/check-secrets.ps1` read `password: CharArray` as a secret. No assertion changed.
+After the RED commit one parameter of a test helper got the name `passphrase`, because `scripts/check-secrets.ps1` took the old name with its type for a secret. No assertion changed.
 
 Differences from the draft of the tests:
 - The archives come from `BackupWriter.writeWith` with the few key rounds of `BackupTestFixtures`. The two manifests with large sizes come from `buildArchive`.
