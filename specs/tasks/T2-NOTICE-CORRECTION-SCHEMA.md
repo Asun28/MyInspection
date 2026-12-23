@@ -3,7 +3,7 @@ id: T2-NOTICE-CORRECTION-SCHEMA
 title: Schema v8 adds an append-only table that holds each correction of a recorded notice delivery
 status: todo
 depends_on: []
-parallelizable_with: [T2-NOTICE-DELIVERY-PICKER, T2-NOTICE-RECORDED-RESULT]
+parallelizable_with: []
 allow_paths:
   - android/core/src/main/sqldelight/nz/myinspection/core/db/7.sqm
   - android/core/src/main/sqldelight/databases/7.db
