@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Draft discard and its 5 s Undo window on real SQLite (context/DESIGN.md, draft discard contract and `undo-snackbar`). */
+/** Draft discard and its 6 s Undo window on real SQLite (context/DESIGN.md, draft discard contract and `undo-snackbar`). */
 class DraftDiscardTest {
     private lateinit var driver: JdbcSqliteDriver
     private lateinit var db: MyInspectionDatabase
@@ -41,7 +41,7 @@ class DraftDiscardTest {
     private fun drafts() = db.inspectionQueries.selectDraftByProperty(property).executeAsList().map { it.id }
     private fun baseline(tenancy: String) = db.tenancyQueries.selectById(tenancy).executeAsOne().baseline_inspection_id
 
-    @Test fun `a failed discard changes nothing, undo inside 5 s restores the draft and its Ingoing baseline, and recheck finds no discarded draft`() {
+    @Test fun `a failed discard changes nothing, undo inside 6 s restores the draft and its Ingoing baseline, and recheck finds no discarded draft`() {
         val tenancy = CaptureTestFixtures.insertTenancy(db, uuid, property)
         val a = repo.createInspection("INGOING", property, tenancy, CaptureTestFixtures.insertRoutineTemplate(db, uuid, type = "INGOING", version = 2), now).inspectionId
         driver.execute(null, "CREATE TRIGGER block AFTER UPDATE OF deleted_at ON inspection BEGIN UPDATE inspection SET id = 'moved' WHERE id = NEW.id; END", 0)
@@ -54,14 +54,14 @@ class DraftDiscardTest {
         assertEquals(null, baseline(tenancy))
         assertEquals(DraftRejection.NOT_FOUND, db.transactionWithResult<DraftRejection?> { recheckDraft(db, a, null) })
         now += 60_000
-        elapsed += 4_999
+        elapsed += 5_999
         assertEquals(RestoreResult.RESTORED, service.restore(token))
         assertEquals(listOf(a), drafts())
         assertEquals(a, baseline(tenancy))
         assertEquals(RestoreResult.WINDOW_ENDED, service.restore(token))
     }
 
-    @Test fun `the window ends after 5 s, at a later discard and in a new process, and a finalized inspection is not discarded`() {
+    @Test fun `the window ends after 6 s, at a later discard and in a new process, and a finalized inspection is not discarded`() {
         val first = service.discard(draft())!!
         val second = service.discard(draft(DbTestFixtures.insertProperty(db, uuid)))!!
         assertEquals(RestoreResult.WINDOW_ENDED, service.restore(first))
@@ -76,7 +76,7 @@ class DraftDiscardTest {
         assertEquals(RestoreResult.WINDOW_ENDED, service.restore(again)) // the property has another draft
         val late = service.discard(other)!!
         now -= 60_000
-        elapsed += 5_000
+        elapsed += 6_000
         assertEquals(RestoreResult.WINDOW_ENDED, service.restore(late))
         elapsed -= 1
         assertEquals(RestoreResult.WINDOW_ENDED, service.restore(late))
