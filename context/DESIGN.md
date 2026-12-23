@@ -1990,7 +1990,7 @@ Motion must not cause layout shift.
 - Do give every status a carrier besides color, and follow symbol-only chrome wherever that carrier is a glyph rather than text; preserve at least WCAG AA contrast.
 - Do keep legal, privacy, capture, and defect meanings visually distinct.
 - Do show the exact missing evidence and navigate directly to it.
-- Do use plain English UI terms even when reports contain parallel English and Chinese.
+- Do use plain English UI terms. A report prints its fixed texts in English too, and keeps free text in the language that the user typed.
 - Do preserve system back, font scaling, screen-reader order, and minimum `48dp` targets.
 - Do restore property, room, item expansion, and scroll context after interruption.
 - Do keep one visible recovery action with every persistent error.

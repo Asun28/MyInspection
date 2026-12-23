@@ -446,7 +446,7 @@ V1 发布汇合卡是 `T7-SMOKE-POLISH`：增加 PDF/HTML/DOCX、物业恢复和
 6. **Remediation 用哪家 LLM/key**：由 `T7-REMEDIATION-PROVIDER-DECISION` 收口；接口可替换，禁止自由文本出站的合同保持不变。
 
 ## 已由 3 方讨论定稿（原[待] → 已定）
-技术栈原生 Kotlin+Compose（ADR-0001）· 租赁评级 4 档 · Exit 独立 wear/damage 三态且仅差异项 · 两级拍照规则（N_A 不逼拍照）· UI 英文单语 + 报告平行双语 · finalize 锁定+哈希页脚 · SQLDelight/自研 UUIDv7/canonical 规范（ADR-0003）。
+技术栈原生 Kotlin+Compose（ADR-0001）· 租赁评级 4 档 · Exit 独立 wear/damage 三态且仅差异项 · 两级拍照规则（N_A 不逼拍照）· UI 英文单语 + 报告只印英文（2026-12-24 裁定，取代平行双语） · finalize 锁定+哈希页脚 · SQLDelight/自研 UUIDv7/canonical 规范（ADR-0003）。
 
 ## 已验证本地卡的远端交付登记（2026-09-17）
 

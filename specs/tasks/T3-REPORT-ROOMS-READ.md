@@ -45,6 +45,8 @@ No product code builds a `ReportSnapshot` from the database. Only tests and a de
 
 ## Design notes
 - `ReportRooms` is internal, and its caller holds the transaction.
+- The label of an item is a `ReportText` with the stored English text, and with the stored Chinese text as a translation. The projection puts only the English text into a report (`plans/report-language.md`).
+- `ReportWording.room` gets the room number only where the inspection has more than one room of the key.
 - `selectByInspectionInTemplateOrder` joins only active definitions, so an item with a deleted definition comes first in its result. The reader sorts again by the definitions with the deleted ones. The projector compares the items as a multiset, so the other order does not change the data hash.
 - The table allows a deleted and an active definition of one stable id. An item without any definition has no name, so the read throws.
 - `planRoomInstances` creates the rooms in the same order: declared rooms first, then the others by their first item. Template routine-v1 declares no room.

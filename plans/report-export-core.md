@@ -23,7 +23,7 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 
 | Card | Result | Needs | Prototype lines |
 |---|---|---|---|
-| T3-REPORT-WORDING | room names and status glossary | none | 86 |
+| T3-REPORT-WORDING | room names and status glossary, in English | T3-REPORT-TEXT-TYPE | 81 |
 | T3-REPORT-PHOTOS-READ | the photos of one room from the database | none | 79 |
 | T3-REPORT-ROOMS-READ | rooms and items from the database | T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ | 97 |
 | T3-REPORT-FINALIZED-READ | the complete report input, checked against the stored data hash | T3-REPORT-ROOMS-READ | 114 |
@@ -34,10 +34,11 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-PDF-WRITE | PDF bytes from a projected report | none | 98 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
+A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.
 
 ## Later cards, not registered in this form
 
-1. T3-REPORT-EXPORT-CORE, rewritten: `ReportExports.exportPdf(inspectionId, audience, quality)` in `:core` joins the reader, the projection and the publisher. A prototype changes 82 lines.
+1. T3-REPORT-EXPORT-CORE, rewritten: `ReportExports.exportPdf(inspectionId, audience, quality)` in `:core` joins the reader, the projection and the publisher. A prototype changes 82 lines. It waits for T3-REPORT-CONTENT-ENGLISH.
 2. The `:app` wiring: `AppServices` holds `ReportExports`, with the photo stream of the media root and the report font. `AppComposition.compose` has callers in the debug probe and in three test classes, and each needs the new argument.
 3. The share staging of a VerifiedReportArtifact (the first cut that T1-SHARE-SCREEN-PRIVACY names). It belongs in `:core`, because the path of the artifact is internal there.
 4. The FileProvider and the temporary read grant (the rest of the share half of T1-SHARE-SCREEN-PRIVACY). It needs a check on a phone or an emulator.

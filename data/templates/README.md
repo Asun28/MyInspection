@@ -91,7 +91,7 @@ The JSON files and JVM test resources of this directory do not by themselves pro
 | `stableId` | 模板内唯一、跨版本恒定。建议 `房间缩写-对象-序号`（`KIT-BENCH-01`），只为可读，不承载语义 |
 | `area` | 报告分区，如 `INTERIOR` / `EXTERIOR` / `GROUNDS`。非空 |
 | `room` | 模板层房间键，如 `KITCHEN` / `BEDROOM`。非空。建巡检时按物业实例化成 Bedroom 1..N |
-| `textEn` / `textZh` | 双语条目文案，两者都必填、都不得为空白。报告双语并排，缺一边就是缺一半 |
+| `textEn` / `textZh` | 双语条目文案，两者都必填、都不得为空白。报告只印英文（2026-12-24 裁定）；中文作为数据保留，并用于匹配导入报告中的条目名 |
 | `allowedStatuses` | 该项允许的评级，非空，且必须落在本 `type` 的域内（见下） |
 | `photoRule` | `ROOM_PANORAMA` / `ADVERSE_ONLY` / `null`（无强制拍照要求） |
 
