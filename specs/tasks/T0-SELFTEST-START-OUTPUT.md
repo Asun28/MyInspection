@@ -167,8 +167,8 @@ Gates 1 and 7 ran in the first shard, which printed `failed=none ran=15`.
 The log holds no `[FIXTURE-START]` line and no `[CHECKS-SKIPPED]` line.
 17aa(8) did not run: `[SELFTEST-POSTINIT-R3-FIXTURE-SKIP] T11-R3-BASELINE is absent`.
 Result line of each check in the list of Selftest before merge (log line number, then the text up to OK):
-- `1201 动态 E2E OK`
-- `1202 动态 E2E OK`
+- `1201 动态 E2E OK（start）`
+- `1202 动态 E2E OK（ship -Local）`
 - `1203 15b' local required review backend absent -> SHIP-NO-REVIEWER before merge OK`
 - `1204 15c verify 总闸种子缺陷 OK`
 - `1205 15d 范围闸种子缺陷 OK`
@@ -195,7 +195,7 @@ Result line of each check in the list of Selftest before merge (log line number,
 - `1229 15m L86 双守卫 OK`
 - `1230 15lw start vs live work OK`
 - `1235 15r(e) hermetic 失败路径 OK`
-- `12`
+- `1244 15i push 失败 → push 步 fail-fast abort（未走到 gh/合并）OK`
 - `1245 15d2 范围闸段级匹配 OK`
 - `1246 15d3 范围闸抗改名绕过 OK`
 - `1247 15d4(a) OK`
@@ -206,7 +206,7 @@ Result line of each check in the list of Selftest before merge (log line number,
 - `1253 15j TD45 正文行屏蔽 OK`
 - `1254 15k TD45 大小写一致 OK`
 - `1444 17y detached HEAD（master-only、无 main、无 origin）下默认基线正确探测为 master、worktree 建出 OK`
-- `14`
+- `1458 T37-REMOTEMX/1 pushed-no-PR(S2) rerun recovery: run1 push ok (origin==HEAD)/PR leg fails -> run2 idempotent push + PR create -> run3 reuse leg + mock merge mints token; HEAD unchanged across runs OK`
 
 ## PR summary
 
