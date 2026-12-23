@@ -73,3 +73,29 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the three tests of ScheduleReadTest pass.
+
+## Attempt evidence
+RED: commit d328ae78 holds the test and a `readSchedule` with its final signature that returns Loaded with an empty list. The DoD command on it, 2026-12-23T14:40Z, exits 1 with `3 tests completed, 3 failed`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `a rental recurs 13 weeks after its last Routine, an owner-occupied property 12 months after its last Annual` | RED: `expected [Loaded(occurrences=[ScheduleOccurrence(propertyId=a, ...` but found an empty list. GREEN: passes |
+| A2 | `the earliest due date comes first, then the properties without a date in the order of core` | RED: `expected [[d, b, a, c]] but found [[]]`. GREEN: passes |
+| A3 | `no property gives an empty schedule, and a failed read of either store gives a failure` | RED: `expected [Failed] but found [Loaded(occurrences=[])]`. GREEN: passes |
+| A4 | The DoD run on d328ae78 | Exit 1, each of the three tests fails on its assertion |
+
+Mutants, one Gradle run on the candidate code. The unchanged copy passes its 3 tests, and each mutant fails.
+
+| Mutant | Failing test |
+|---|---|
+| Every property is Routine | A1 |
+| An inspection of another type counts | A1 |
+| The scheduled day counts | A1, A2 |
+| The first inspection of the list counts | A1 |
+| The last inspection of the list counts | A1 |
+| The due date counts in UTC | A1 |
+| No order | A2 |
+| The properties without a date come first | A2 |
+| The latest due date comes first | A1, A2 |
+| A failed read gives an empty schedule | A3 |
+| A failed history read counts as no history | A3 |
