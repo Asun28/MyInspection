@@ -32,14 +32,14 @@ class StagingFolderTest {
         write(File(root, "media/a.jpg"))
         for (link in listOf(File(folder, "a/media"), folder)) {
             link(link, File(root, "media"))
-            assertTrue(staging.clear())
-            assertFalse(folder.exists()); assertEquals(setOf("media/a.jpg"), files())
+            assertTrue(staging.clear()); assertFalse(folder.exists()); assertEquals(setOf("media/a.jpg"), files())
         }
     }
 
     @Test fun `a link in the parents leads to the same claim, also to a folder that does not exist yet`() {
         File(root, "real").mkdirs(); link(File(root, "alias"), File(root, "real"))
         for (name in listOf("staging", "later/staging")) StagingFolder.claim(File(root, "real/$name"))!!.use { assertNull(StagingFolder.claim(File(root, "alias/$name")), name) }
+        File(root, "real").deleteRecursively(); assertFailsWith<IOException>("a link to nothing") { StagingFolder.claim(File(root, "alias/staging")) }
     }
 
     @Test fun `a file that cannot be deleted is reported and stops the next work`(): Unit = StagingFolder.claim(folder) { if (it.endsWith("b.jpg")) throw IOException() else Files.delete(it) }!!.use { staging ->
@@ -52,14 +52,14 @@ class StagingFolderTest {
     @Test fun `one run holds the folder until it closes`() {
         val first = StagingFolder.claim(folder)!!
         for (name in listOf("x/../staging", "staging/.")) assertNull(StagingFolder.claim(File(root, name)), name)
-        val closing = Thread { first.close() }
-        first.fill { dir ->
+        val waiting = listOf({ first.clear() }, { first.close() }).map { call -> Thread { runCatching { call() } } }
+        first.fill {
             for (call in listOf({ first.close() }, { first.clear() }, { first.fill { } })) assertFailsWith<IllegalStateException> { call() }
             if (File(root, "STAGING").exists()) assertNull(StagingFolder.claim(File(root, "STAGING")), "one folder for this file system")
-            closing.start(); closing.join(200)
-            assertNull(StagingFolder.claim(folder), "a close from another thread waits for the work"); write(File(dir, "a.jpg"))
+            waiting.forEach { it.start() }; waiting.forEach { it.join(200) }
+            assertTrue(waiting.all { it.isAlive }, "a call from another thread waits for the work"); assertNull(StagingFolder.claim(folder))
         }
-        closing.join(); val second = assertNotNull(StagingFolder.claim(folder))
+        waiting.forEach { it.join() }; val second = assertNotNull(StagingFolder.claim(folder)); second.fill { write(File(it, "a.jpg")) }
         first.close(); assertNull(StagingFolder.claim(folder)); assertFailsWith<IllegalStateException> { first.clear() }
         assertEquals(setOf("staging/a.jpg"), files()); second.close()
     }
