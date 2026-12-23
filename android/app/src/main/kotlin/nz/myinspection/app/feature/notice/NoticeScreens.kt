@@ -181,10 +181,9 @@ fun NoticeComposeScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(
-                onClick = actions.onGenerate,
-                enabled = state.recipientName.isNotBlank() && state.senderName.isNotBlank(),
-            ) {
+            val blocker = generateBlocker(state)
+            blocker?.let { Text(it) }
+            Button(onClick = actions.onGenerate, enabled = blocker == null) {
                 Text("Check and generate")
             }
         }
@@ -378,15 +377,29 @@ private fun DeliveryForm(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+    val blocker = recordDeliveryBlocker(state)
+    blocker?.let { Text(it) }
     Button(
         onClick = { actions.onRecordDelivery(checkNotNull(state.deliveryMethod), state.deliveryTime) },
-        enabled = !state.isRecordingDelivery &&
-            state.deliveryMethod != null &&
-            state.deliveryTime.isNotBlank() &&
-            state.deliveryTimeError == null,
+        enabled = !state.isRecordingDelivery && blocker == null,
     ) {
         Text(if (state.isRecordingDelivery) "Recording…" else "Record delivery")
     }
+}
+
+/** The input that Check and generate needs next, or null when it can run. */
+internal fun generateBlocker(state: NoticeComposeUi): String? = when {
+    state.recipientName.isBlank() -> "Enter the recipient name."
+    state.senderName.isBlank() -> "Enter the sender name."
+    else -> null
+}
+
+/** The input that Record delivery needs next, or null when it needs none. */
+internal fun recordDeliveryBlocker(state: NoticeComposeUi): String? = when {
+    state.deliveryMethod == null -> "Choose the delivery method."
+    state.deliveryTime.isBlank() -> "Add the delivery time."
+    state.deliveryTimeError != null -> "Correct the delivery time."
+    else -> null
 }
 
 private fun NoticeDeliveryMethod.label(): String = when (this) {
