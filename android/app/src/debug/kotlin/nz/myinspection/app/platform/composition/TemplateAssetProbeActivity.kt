@@ -3,6 +3,7 @@ package nz.myinspection.app.platform.composition
 import android.app.Activity
 import android.os.Bundle
 import android.util.Log
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import nz.myinspection.core.application.TemplateCatalog
 import nz.myinspection.core.capture.InspectionRepository
@@ -12,7 +13,8 @@ import nz.myinspection.core.template.TemplateStore
 /**
  * Debug-only device probe: composes through the production [AssetTemplateSource] on a probe database, starts one
  * Routine inspection for a made-up property, reads Routine v1 and v2 back, composes again, deletes the probe database
- * and logs one TEMPLATE-PROBE line. It never opens the production database.
+ * and logs one TEMPLATE-PROBE line, with the journal mode and synchronous level of the app driver. It never opens the
+ * production database.
  */
 class TemplateAssetProbeActivity : Activity() {
     private var driver: AndroidSqliteDriver? = null
@@ -38,8 +40,7 @@ class TemplateAssetProbeActivity : Activity() {
     private fun probe(): String {
         val source = AssetTemplateSource(assets)
         val open = {
-            MyInspectionDatabase(AndroidSqliteDriver(MyInspectionDatabase.Schema, applicationContext, PROBE_DATABASE)
-                .also { driver = it }).also { database = it }
+            MyInspectionDatabase(appDatabaseDriver(applicationContext, PROBE_DATABASE).also { driver = it }).also { database = it }
         }
         val first = when (val result = AppComposition.compose(emptyList(), open, source, readable = { false })) {
             is CompositionResult.Maintenance -> return "composition=Maintenance_task=${result.task}"
@@ -64,8 +65,13 @@ class TemplateAssetProbeActivity : Activity() {
         val unchanged = second is TemplateCatalog.Ready && second.routineV2Id == first.routineV2Id &&
             rowsAfter == versions.size
         return "catalog=Ready_v1Items=${v1Items}_v2Items=${v2Items}_phrases=${first.phrases.library.phrases.size}" +
-            "_routineStarted=${started == first.routineV2Id}_secondRunUnchanged=$unchanged"
+            "_routineStarted=${started == first.routineV2Id}_secondRunUnchanged=$unchanged" +
+            checkNotNull(database).transactionWithResult { "_journal=${pragma("journal_mode")}_sync=${pragma("synchronous")}" }
     }
+
+    /** Read inside a transaction, so the write connection answers. */
+    private fun pragma(name: String): String? =
+        checkNotNull(driver).executeQuery(null, "PRAGMA $name", { it.next(); QueryResult.Value(it.getString(0)) }, 0).value
 
     private companion object {
         const val TAG = "TEMPLATE-PROBE"

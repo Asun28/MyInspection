@@ -24,6 +24,25 @@ The app remains single-user and offline-first. “Admin” means the device owne
 
 The diagnostics database is separate because it must be able to record a main-database failure, must never roll back a successful inspection operation, and should not reappear as stale history after restore. It lives in credential-encrypted internal/no-backup storage and has no network sender.
 
+### Journal mode of the main database (issue #710)
+
+`appDatabaseDriver` asks for `journal_mode=TRUNCATE` and `synchronous=FULL` each time it opens `myinspection.db`. The debug template probe prints the values that result.
+Measured on 2026-12-23 on a Samsung SM-A346E (API 33). One save rates one item and adds one photo row in one transaction. Each cell is p50 / p95 in ms over 736 saves.
+
+| Mode, level | New database | New database, 200 ms pause before each save | 80 inspections stored |
+| --- | --- | --- | --- |
+| Nothing set (reads back TRUNCATE, FULL) | 4.19 / 5.31 | 7.18 / 8.43 | 2.77 / 4.28 |
+| **TRUNCATE, FULL** | 4.29 / 5.40 | 7.14 / 8.50 | 2.66 / 4.14 |
+| WAL, FULL | 4.55 / 9.65 | 6.82 / 9.21 | 2.15 / 6.70 |
+| WAL, NORMAL | 1.87 / 7.13 | 4.42 / 10.55 | 1.64 / 8.20 |
+
+- Choice: WAL with FULL gives no useful gain. WAL with NORMAL is 1 to 3 ms faster at p50, but it does not sync at commit, so a power cut can remove the last saves.
+- Power loss: FULL syncs each commit before the save returns. What survives a power cut also depends on the storage hardware of the phone. No power cut was tested.
+- Files: the database is `myinspection.db` and its side files `myinspection.db-journal`, `-wal` and `-shm`. A side file can hold data that the main file does not, and an old side file can damage a new main file.
+- Backup handles `myinspection.db` only, as one consistent snapshot. A package holds no side file. ADR 0006 and the backup cards decide how the snapshot is made.
+- Restore moves all four files of the old database away together before the new `myinspection.db` takes the name and before a connection opens it.
+- Erasure deletes all four files, after every connection is closed.
+
 ## 3. Table lifecycle and ownership
 
 | Table | Lifecycle | Write owner | Sensitive fields / rule |
