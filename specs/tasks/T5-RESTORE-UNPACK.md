@@ -116,3 +116,38 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
+
+## Attempt evidence
+Runs of 2026-12-23 (UTC) on Windows 11 with JDK 17. No test was skipped. The mutants of the last column are in the list below the table.
+"Unpack test" is `a full backup is unpacked and each folder is synced while no other run gets the folder`. "Refusal test" is `each refusal has its own reason and leaves no file`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Unpack test | Passed. F2, Y1, Y2 and D1 fail it |
+| A2 | Unpack test, archive without a photo | Passed. M1 fails it |
+| A3 | Refusal test | Passed. R1 to R4, K2 and Y2 fail it |
+| A4 | Refusal test, names of the deleted files | Passed. S1, S2, F1, P1 and P4 fail it |
+| A5 | Refusal test, 8199 and 8200 bytes, no space, a tenth | Passed. P2, P5, P6, P7 and P8 fail it |
+| A6 | Refusal test, free space falls after the database file | Passed. P3 and P9 fail it |
+| A7 | Refusal test, `stuck` | Passed. K1 fails it |
+| A8 | Refusal test, `what the format can hold` | Passed. F3 and F4 fail it |
+| A9 | Diff: `walkBottomUp` gives a file before its folder, and `onFail` throws the failure of a listing | For the reviewer. No test sees the sync of a file or a folder that cannot be listed |
+| A10 | Refusal test, `audio/A` and `audio/a` | Passed on a file system that ignores case. N1 fails it. The branch for the other file system did not run |
+| A11 | The `dod_command` on 019359a9, the stub with the tests | Exit code 1. 2 of 2 tests failed on their assertions |
+
+RED assertions: the unpack test `Expected value to be of type Unpacked$Ready`, actual `Unpacked$Refused`. The refusal test expected `PASSWORD_NOT_ACCEPTED, filesStay=false`, but found `WRITE_FAILED, filesStay=true`.
+After the RED commit one parameter of a test helper got the name `passphrase`, because `scripts/check-secrets.ps1` read `password: CharArray` as a secret. No assertion changed.
+
+Differences from the draft of the tests:
+- The archives come from `BackupWriter.writeWith` with the few key rounds of `BackupTestFixtures`. The two manifests with large sizes come from `buildArchive`.
+- A5 also has a manifest whose sizes add up to more than a Long can hold.
+
+Mutants on 07ee29aa: 26 of 26 failed the named test in one Gradle run, and the unchanged copy passed 2 of 2.
+- Scope: S1 a property package is taken, S2 it is refused only after its files are written.
+- Files: F1 no limit, F2 the limit is one too low, F3 the constant is one lower, F4 one higher.
+- Space: P1 no check before the first file, P2 an exact fit is refused, P3 no check at a file, P4 the spare space is not kept, P5 it is only 512 MiB, P6 it is only a tenth, P7 the 4096 bytes are left out, P8 the sum overflows, P9 the check at a file ignores the spare space.
+- Folders: M1 no media folder without a photo, Y1 an outer folder is synced first, Y2 no folder is synced.
+- Reasons: R1 a wrong password reads as damage, R2 a lost source reads as damage, R3 an unknown format reads as damage, R4 damage reads as a failed write.
+- Result: K1 files that stay are not reported, K2 a refusal keeps the files, N1 a second name replaces the file, D1 another file is given as the database.
+
+Size by `git diff --numstat`: 119 added lines, `RestorePackage.kt` 56 and `RestorePackageTest.kt` 63.

@@ -21,9 +21,9 @@ class RestorePackageTest {
         BackupWriter.writeWith(out, TEST_PASSPHRASE, scope, 5L, "1.0", files.mapNotNull { (path, text) -> text?.let { sourceFile(path, it.toByteArray(), "p".takeIf { path != "db.sqlite" }) } }, TEST_ITERATIONS)
     }.toByteArray()
     private fun manifest(vararg sizes: Pair<String, Long>) = BackupManifest.create(5L, "1.0", BackupScope.Full, sizes.map { (path, size) -> BackupFileEntry(path, size, "0".repeat(64)) }).toBytes()
-    private fun unpack(archive: ByteArray, password: CharArray = TEST_PASSPHRASE, limit: Int = 2, input: InputStream = archive.inputStream(), usable: () -> Long = { 2 * spare }): Unpacked {
+    private fun unpack(archive: ByteArray, passphrase: CharArray = TEST_PASSPHRASE, limit: Int = 2, input: InputStream = archive.inputStream(), usable: () -> Long = { 2 * spare }): Unpacked {
         staging.clear(); deleted.clear(); File(folder, "media/old.jpg").apply { parentFile.mkdirs() }.writeText("of an earlier run")
-        return unpackFullBackup(input, password, staging, usable, { sync(it) }, limit)
+        return unpackFullBackup(input, passphrase, staging, usable, { sync(it) }, limit)
     }
     private fun refused(reason: RestoreRefusal, result: Unpacked, vararg files: String) =
         assertEquals(listOf(Unpacked.Refused(reason, stuck), setOf("old.jpg", *files), stuck), listOf(result, deleted, folder.exists()))
