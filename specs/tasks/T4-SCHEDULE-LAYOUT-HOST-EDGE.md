@@ -1,7 +1,7 @@
 ---
 id: T4-SCHEDULE-LAYOUT-HOST-EDGE
 title: The schedule screen keeps a 16dp gutter with one list row for each inspection, and the debug host shows a readable status bar in light mode
-status: todo
+status: merged
 depends_on: [T0-UI-VERIFY-HOST-THEME]
 parallelizable_with: []
 allow_paths:
