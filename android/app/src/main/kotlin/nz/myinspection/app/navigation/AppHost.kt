@@ -22,7 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nz.myinspection.app.feature.property.PropertiesScreen
 import nz.myinspection.app.feature.property.PropertyCreateScreen
+import nz.myinspection.app.feature.property.PropertyHubScreen
 import nz.myinspection.app.feature.property.readProperties
+import nz.myinspection.app.feature.property.readProperty
 import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.skeleton.SkeletonScreen
 import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
@@ -44,7 +46,7 @@ fun AppHost(services: AppServices) {
     }
 
     BackHandler(enabled = navigation.canPop) { go(navigation.pop()) }
-    val page = navigation.top.page
+    val (page, id) = navigation.top
     Column {
         pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
             Column(Modifier.weight(1f)) {
@@ -53,9 +55,10 @@ fun AppHost(services: AppServices) {
                     AppPage.PROPERTIES_ROOT -> {
                         FieldLedgerPrimaryButton({ go(navigation.push(RouteEntry(AppPage.PROPERTY_CREATE))) }, Modifier.padding(horizontal = 16.dp)) { Text("Add property") }
                         TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
-                        PropertiesScreen { withContext(Dispatchers.IO) { readProperties(services.properties) } }
+                        PropertiesScreen({ withContext(Dispatchers.IO) { readProperties(services.properties) } }) { go(navigation.push(RouteEntry(AppPage.PROPERTY_HUB, it))) }
                     }
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
+                    AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id) } }
                     AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
                     AppPage.SKELETON -> SkeletonScreen()
                 }
