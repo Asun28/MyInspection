@@ -76,3 +76,50 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | CapturePageTest `a step goes when a save starts and comes back after it, and any screen can then do it` | pass |
+| A2 | CapturePageTest `a failed save holds the step until a second try is stored or the user gives the save up` and `a read without a draft can run again` | pass |
+| A3 | CaptureStateTest `a rated item reads its status and its gaps` | pass |
+| A4 | CaptureStateTest `a failed save names its status, its item and its room` | pass |
+| A5 | CapturePageTest `a read that throws in core ends without a draft, so the page is not busy for ever` | pass |
+| A6 | The `dod_command` on the test commit 200ea653: 18 tests completed, 5 failed, each at an assertion. A1 failed because `step` gave null for the first step. Both tests of A2 failed because `lastDraft` was null. A3 failed with `expected [Fair · Photo needed · Note needed, OK] but found [Photo needed · Note needed, ]`. A4 failed because the text held the stored keys | exit 1 |
+| Size | 90 changed lines outside this card file (83 added, 7 deleted), of 120 | pass |
+
+In the RED run the test of A5 passed, as A5 says. Mutant S08 shows that it can fail.
+
+Changed after the prototype: `lastDraft` is computed from the last read and the draft of the failed save. In the prototype it kept the draft of the failed save after the user gave that save up, although the page had read a later draft, against R4. The assertion after `keepRecorded` in the test of A2 covers this, and mutant P12 fails it.
+Added after the test commit: one more failed try in the test of A2. It shows that a second try keeps the draft of the save. Mutants P13 and P14 fail it.
+
+Mutants on the implementation, in one Gradle run, each on its own copy of the source file and its tests. The unchanged copies passed in the same run.
+
+| Mutant | Failing test |
+| --- | --- |
+| P01 a step stays when a save starts | A1 |
+| P02 a step comes back before the read after the save | A1 |
+| P03 the first of two steps wins | A1 |
+| P04 a step that is done comes back | A1 |
+| P05 stepDone drops a step that still waits | A1 |
+| P06 a step comes back after a failed save without an answer | A2 |
+| P07 a second try drops the step | A2 |
+| P08 keep recorded drops the step | A2 |
+| P09 another step is taken while a failed save waits | A2 |
+| P10 a failed read drops the last draft | A2 |
+| P11 a new draft replaces the draft of the failed save | A2 |
+| P12 the draft of the failed save stays after the user gave it up | A2 |
+| P13 a second try takes the draft of the page | A2 |
+| P14 a second try takes the last read draft | A2 |
+| S01 the text of an item loses the status | A3 |
+| S02 it loses the gaps | A3 |
+| S03 it shows the stored key | A3 |
+| S04 the failure looks in the first room | A4 |
+| S05 the failure names the first item of the room | A4 |
+| S06 the failure shows the stored key | A4 |
+| S07 an unknown item reads null | A4 |
+| S08 readCapture lets the exception of core through | A5 |
+| S09 the failure names the first room | A4 |
+
+Guard sweep. `step`: P01 and P06. `ask`: P09. `stepDone`: P05. `lastDraft`: P11 and P12. The last read: P10. `failure`: the room S04, the item S05, the unknown item S07.
