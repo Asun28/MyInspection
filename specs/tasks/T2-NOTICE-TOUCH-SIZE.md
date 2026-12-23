@@ -16,7 +16,7 @@ requirements:
   - R2. New notice, Check and generate, Copy notice, Review inspection time, Record delivery and the Clear contact info action of a retention row shall be FieldLedgerPrimaryButton.
   - R3. FieldLedgerRadioRow shall be as wide as its parent and at least 56dp high, and shall be one control with the role radio button.
   - R4. WHEN the user taps anywhere in an enabled delivery method row or photo quality row, the screen shall select that option once.
-  - R5. The delivery method rows shall be one selectable group, and so shall the photo quality rows.
+  - R5. The delivery method rows shall be one selectable group with a gap of 8dp between its rows, and so shall the photo quality rows.
   - R6. WHILE a delivery is being recorded, no delivery method row shall take a tap.
 forbid:
   - A change to a frozen path, to context/DESIGN.md, to FieldLedgerTheme.kt, or to the Schedule or skeleton screens
@@ -37,12 +37,12 @@ acceptance:
   - "A4 [R4] Each delivery method row calls onDeliveryMethodChange once in the one onClick of the row. Each photo quality row stores its profile and moves the selection in one onClick. The radio circle has no onClick (reviewer-verified against the diff)."
   - "A5 [R6] The delivery method rows take enabled from isRecordingDelivery, as before this card (reviewer-verified against the diff)."
   - "A6 RED first - on the base of this card the DoD exits 1 with [DOD-FAIL] feature/notice/NoticeScreens.kt holds 1 of 0 import androidx.compose.material3.Button. The driver run on the base APK exits 2 with each of the six sizes Not Met. Attempt evidence holds both."
-dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.notice.NoticeBlockerTest" --tests "nz.myinspection.app.verification.NoticeVerificationTest" --tests "nz.myinspection.app.verification.NoticeScrollVerificationTest" && node -e "const fs=require('fs'),d='android/app/src/main/kotlin/nz/myinspection/app/',f=m=>{console.log('[DOD-FAIL] '+m);process.exit(1)};const rd=p=>fs.existsSync(d+p)?fs.readFileSync(d+p,'utf8').split(String.fromCharCode(13)).join(''):f('missing '+p);const n=(p,t,k)=>{const c=rd(p).split(t).length-1;if(c!==k)f(p+' holds '+c+' of '+k+' '+t)};const N='feature/notice/NoticeScreens.kt',Q='feature/settings/media/PhotoQualitySettings.kt',R='feature/settings/retention/RetentionSettingsScreen.kt',C='ui/theme/FieldLedgerControls.kt';for(const p of [N,Q])for(const c of ['Button','RadioButton'])n(p,'import androidx.compose.material3.'+c+String.fromCharCode(10),0);n(N,' FieldLedgerPrimaryButton(',5);n(N,' FieldLedgerRadioRow(',1);n(N,'Column(Modifier.selectableGroup())',1);n(Q,' FieldLedgerRadioRow(',1);n(Q,'.selectableGroup()',1);n(R,' FieldLedgerPrimaryButton(',1);n(R,' FieldLedgerPrimaryButton(onClick = onRequestPurge)',1);n(C,'.fillMaxWidth().heightIn(min = 56.dp)',2);n(C,'.selectable(selected, enabled, Role.RadioButton, onClick = onClick)',1);n(C,'RadioButton(selected, onClick = null',1);console.log('[DOD-PASS] five Notice actions, one retention action and both radio groups use the 56dp controls')"
+dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.notice.NoticeBlockerTest" --tests "nz.myinspection.app.verification.NoticeVerificationTest" --tests "nz.myinspection.app.verification.NoticeScrollVerificationTest" && node -e "const fs=require('fs'),d='android/app/src/main/kotlin/nz/myinspection/app/',f=m=>{console.log('[DOD-FAIL] '+m);process.exit(1)};const rd=p=>fs.existsSync(d+p)?fs.readFileSync(d+p,'utf8').split(String.fromCharCode(13)).join(''):f('missing '+p);const n=(p,t,k)=>{const c=rd(p).split(t).length-1;if(c!==k)f(p+' holds '+c+' of '+k+' '+t)};const N='feature/notice/NoticeScreens.kt',Q='feature/settings/media/PhotoQualitySettings.kt',R='feature/settings/retention/RetentionSettingsScreen.kt',C='ui/theme/FieldLedgerControls.kt';for(const p of [N,Q])for(const c of ['Button','RadioButton'])n(p,'import androidx.compose.material3.'+c+String.fromCharCode(10),0);n(N,' FieldLedgerPrimaryButton(',5);n(N,' FieldLedgerRadioRow(',1);n(N,'Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp))',1);n(Q,' FieldLedgerRadioRow(',1);n(Q,'.selectableGroup()',1);n(R,' FieldLedgerPrimaryButton(',1);n(R,' FieldLedgerPrimaryButton(onClick = onRequestPurge)',1);n(C,'.fillMaxWidth().heightIn(min = 56.dp)',2);n(C,'.selectable(selected, enabled, Role.RadioButton, onClick = onClick)',1);n(C,'RadioButton(selected, onClick = null',1);console.log('[DOD-PASS] five Notice actions, one retention action and both radio groups use the 56dp controls')"
 dod_exit: 0
 dod_assert: The main and debug sources of :app compile and the three Notice test classes pass. The node check prints [DOD-PASS] only when the five Notice actions and the retention row action are FieldLedgerPrimaryButton, both radio groups use FieldLedgerRadioRow in a selectable group, and both controls set a least height of 56dp. It runs no device.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants, each must make the DoD exit 1 with its [DOD-FAIL] line - a Notice action returns to the Material Button, the retention row action returns to it, the dialog button becomes the primary button in place of the row action, the primary button loses its least height, the radio row has 48dp, the radio circle takes the tap itself, the method rows leave their selectable group, the photo rows leave theirs (A1, eight mutants)
+hygiene: R4 mutants, each must make the DoD exit 1 with its [DOD-FAIL] line - a Notice action returns to the Material Button, the retention row action returns to it, the dialog button becomes the primary button in place of the row action, the primary button loses its least height, the radio row has 48dp, the radio circle takes the tap itself, the method rows leave their selectable group, the photo rows leave theirs, the method rows lose their gap (A1, nine mutants)
 doc_sync: None after merge. The registration commit adds the three cards of issue 707 to plans/notice-follow-ups.md.
 ---
 
@@ -64,7 +64,7 @@ Issue #707, facts 2 and 4.
 ## Design notes
 - `FieldLedgerPrimaryButton` is the `codeName` of `button-primary` in `context/DESIGN.md:267-275`. This card sets its size only.
 - The two screens share one radio row, so one measurement covers both. The row is `selectable` with the role radio button, and its circle has no click of its own.
-- The rows of a group touch each other. The gap of 12dp between the delivery method rows goes, because a row now holds its own space.
+- `context/DESIGN.md:1894` asks for at least 8dp between adjacent targets. The gap between the delivery method rows goes from 12dp to 8dp, because a row now holds its own space.
 - In `PhotoQualitySettings.kt` the existing Column becomes the group, so its rows keep their gap of 8dp and most lines keep their indent.
 - The first delivery method row keeps `methodFocus`, so the focus after a copy does not change.
 - No JVM test reaches a composable in this module. The DoD reads which control each screen uses, and the device check measures the result.
@@ -100,7 +100,7 @@ On the base the edge tap can pass, because the whole row already takes a tap the
 - T1-CONTRAST-ON-PRIVACY-SLOT (todo) changes `FieldLedgerTheme.kt`. This card adds a new file and does not touch that one.
 
 ## Size estimate
-A prototype on the prototype of T2-NOTICE-MISSING-INPUT changes 108 lines by `git diff --numstat`.
+A prototype on the prototype of T2-NOTICE-MISSING-INPUT changes 108 lines by `git diff --numstat`. The gap of R5 came later and changes no line count.
 Added/deleted: `NoticeScreens.kt` 15/23, `PhotoQualitySettings.kt` 10/16, `RetentionSettingsScreen.kt` 2/1, `FieldLedgerControls.kt` 41/0.
 The budget of 120 is the stop limit of issue #707. The card file does not count.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
