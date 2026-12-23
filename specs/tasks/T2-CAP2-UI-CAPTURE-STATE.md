@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-CAPTURE-STATE
 title: The capture page has its words for rooms, statuses and missing evidence, and a resumed draft opens at the first room with a gap
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CAPTURE-READ]
 parallelizable_with: []
 allow_paths:
@@ -70,54 +70,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `CaptureStateTest` passes.
-
-## Attempt evidence
-RED commit `ca16d69a` holds the test and the stub of A6. The code commit is `2ad88aac`. Later commits of this card change only this card file.
-Merge `ce461af9` brings in the base with PR #778, which changes no file of this card.
-The CI run 51339299473 of `79ef103d` reached the 20 minute job limit in the Gradle build, with no compile or test failure. Merge `0db28afb` brings in the base with PR #779, which changes no file of this card. The code is unchanged.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `a draft opens at the chosen room, else at the first room with a gap, else at the first room` | passed |
-| A2 | `the missing evidence counts each gap, and a room photo once for its room` | passed |
-| A3 | `an item names each of its gaps in the order of core` | passed |
-| A4 | `rooms and statuses read as words, and the OK status of each type reads OK` | passed |
-| A5 | `an inspection that is no draft and a failed read give nothing` | passed |
-| A6 | The RED run below | exit 1 |
-
-GREEN: the unchanged code of `2ad88aac` passed its 5 tests in the mutant run below. `aidlc card attempt` runs the `dod_command` on the candidate and keeps the receipt.
-
-### RED (A6)
-The `dod_command` plus `--rerun` at `ca16d69a`, 2026-12-23T12:53Z: exit 1, 5 tests, 5 failures.
-
-| Item | Line | Failure |
-|---|---|---|
-| A1 | 22 | expected [1, 0, 2, 1], found [0, 0, 0, 0] |
-| A2 | 31 | expected `3 ratings · 3 photos · 1 note missing`, found null |
-| A3 | 40 | expected `Not rated · Room photo needed`, `Photo needed · Note needed` and null, found three nulls |
-| A4 | 45 | expected `Kitchen-dining` and `Bedroom 2`, found `KITCHEN-DINING` and `BEDROOM 2` |
-| A5 | 55 | the stub has no catch, so the `IllegalStateException` of the read reaches the test |
-
-### Mutants and guard sweep (R4)
-One Gradle run on `2ad88aac`. Each mutant and a copy of the test had their own package, removed after the run. The unchanged code passed its 5 tests in the same run.
-
-| Mutant of CaptureState.kt | Failed test |
-|---|---|
-| the chosen room is ignored | A1 |
-| the last room with a gap opens | A1 |
-| a chosen room that is gone gives -1 | A1 |
-| a complete draft has first open room -1 | A1 |
-| the chosen id is compared with the label | A1 |
-| a room photo counts for each item | A2 |
-| one photo reads in the plural | A2 |
-| a count of zero is shown | A2 |
-| a complete draft reads `missing` | A2 |
-| an item names only its first gap | A3 |
-| a complete item has an empty text | A3 |
-| GOOD reads Good | A4 |
-| the inspection type is ignored | A4 |
-| the underscore stays | A4 |
-| the name comes from the room key | A4 |
-| a failed read throws | A5 |
-
-No test covers a draft without rooms: `roomIndex` gives 0 there, and the page must check for rooms before it uses the index.
