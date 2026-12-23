@@ -42,10 +42,12 @@ class AppCompositionTest {
         assertEquals(emptyList(), seen.filter { type -> banned.any { it.isAssignableFrom(type) } })
     }
 
-    /** Composes on a database whose driver fails on any call, with no template asset and a photo port that fails on any call. */
+    private class DatabaseCalled(call: String) : AssertionError("the database was called: $call")
+
+    /** Composes on a database whose driver throws [DatabaseCalled] on any call, with no template asset and a photo port that fails on any call. */
     private fun composeReady() = assertIs<CompositionResult.Ready>(AppComposition.compose(emptyList(), {
         MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
-            fail("compose ran SQL: ${m.name}") } as SqlDriver)
+            throw DatabaseCalled(m.name) } as SqlDriver)
     }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }))
 
     @Test
@@ -60,4 +62,14 @@ class AppCompositionTest {
         assertSame(ready, AppComposition.forProcess { composed++; composeReady() })
         assertEquals(2, composed)
     }
+
+    @Test
+    fun `compose calls no database for the photo cleanup, and a run of it reaches the database of the composition`() {
+        val cleanup = composeReady().photoCleanup
+        assertFailsWith<DatabaseCalled> { cleanup.run(File("no-such-media-root"), { fail("a file was deleted") }) {} }
+    }
+
+    @Test
+    fun `no method of AppServices returns a PhotoCleanup`() = assertEquals(emptyList(),
+        AppServices::class.java.methods.filter { PhotoCleanup::class.java.isAssignableFrom(it.returnType) })
 }
