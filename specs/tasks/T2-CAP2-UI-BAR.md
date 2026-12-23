@@ -90,6 +90,7 @@ Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223080126-e9de
 | RED 1 (A6) at 885613d8: the new test without `isBottomBarVisible` and `symbol` | DoD exit 1 in 89 s, the test compile fails: `Unresolved reference` for `isBottomBarVisible` and `symbol` |
 | RED 2 (A6) at 406b30f5: every page shows the bar, every symbol is filled | DoD exit 1 in 90 s, 10 tests, 2 failed on their assertions: A1 found `SKELETON` among the pages with a bar, A2 found a fill in the outline |
 | GREEN, the code of 923a5cf1 | DoD exit 0 in 78 s, 10 tests, 0 failed, 0 skipped |
+| Repair of R3 decision 1, the code of 8d18386e | DoD exit 0 in 22 s, 10 tests, 0 failed, 0 skipped |
 
 | Item | Proof | Result |
 | --- | --- | --- |
@@ -99,29 +100,31 @@ Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223080126-e9de
 | A4 | `FieldLedgerNavigationBar.kt`: the loop over `TopLevelDestination.entries`, `isFilled = isSelected`, `onSelect(destination)`, `contentDescription = null`. `AppHost.kt`: the last line of the outer `Column` | ready for the reviewer |
 | A5 | The driver run below | exit 0, every row Met |
 | A6 | The rows RED 1 and RED 2 | exit 1 each time |
-| Selftest | `scripts/selftest.ps1 -Only 1,7` on 923a5cf1, as CLAUDE.md asks for a change of this skill and flow script | exit 0, `[SELFTEST-ONLY-PASS] gates=1,7` |
-| Size | 100 added and 16 deleted lines outside this card file, of 120 | pass |
+| Selftest | `scripts/selftest.ps1 -Only 1,7` on 923a5cf1 and again on 8d18386e, as CLAUDE.md asks for a change of this skill and flow script | exit 0, `[SELFTEST-ONLY-PASS] gates=1,7` |
+| Size | 104 added and 16 deleted lines outside this card file, of 120 | pass |
 
-Driver run of section Device check on the APK of 923a5cf1: serial emulator-5580, API 35, night mode off, font scale 1.0, APK sha256 `43c4907970da67f2d5f33285b841d6070c52dd4dda32aed82b328a55463c60f3`, exit 0. The captures are in `_local/lanes/T2-CAP2-UI-BAR/cap/923a5cf1/card-1` of the main checkout.
+R3 decision 1 asked for the source and the license of the icon paths. The repair changes one comment: `FieldLedgerNavigationBar.kt` now names the upstream commit and Apache-2.0. The three upstream files were compared at that commit. `docs/LICENSE-POLICY.md` is outside `allow_paths`, so issue #761 asks for its row. The mutants and the driver run below are of 8d18386e.
+
+Driver run of section Device check on the APK of 8d18386e: serial emulator-5580, API 35, night mode off, font scale 1.0, APK sha256 `e9e8170fd60dd789795b37a718d5e7c461ebb97b3250117d444e1a3dee461f53`, exit 0. The captures are in `_local/lanes/T2-CAP2-UI-BAR/cap/8d18386e/card-1` of the main checkout.
 
 | Row | Observed | Capture | Result |
 | --- | --- | --- | --- |
-| root | has:Properties=True, has:Open the skeleton demo=True, seen:Schedule=True, seen:Settings=True, no:Walking skeleton=True | root.png sha256 `6227fcd32710c76a5f068c4d17e80ac58921cf98836b3ceddf6d61f254e56507` | Met |
-| schedule | seen:Not available in this version=True, once:Properties=True, once:Settings=True, no:Open the skeleton demo=True | schedule.png sha256 `9c57321f3a4e2d7f9a62897dc4afef3ea0793685940f852f9fb51a27c9b71510` | Met |
-| settings | seen:Not available in this version=True, once:Properties=True, once:Schedule=True, no:Open the skeleton demo=True | settings.png sha256 `5051faff1be1e2255ae5d6c7801104fc277b2d031d1026adb0657e7ff3981c3e` | Met |
-| demo | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True, no:Schedule=True, no:Settings=True | demo.png sha256 `f4360d7648e83696f26076e1e409547eed359ee261fdbbe0e66759e7eefcf3b6` | Met |
-| back | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `18a4e767a6c26d4784272a367f9a767e335deecdebf6a3ba7a78a1b74d320079` | Met |
-| base | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `f4360d7648e83696f26076e1e409547eed359ee261fdbbe0e66759e7eefcf3b6` | Met |
-| visible | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `f4360d7648e83696f26076e1e409547eed359ee261fdbbe0e66759e7eefcf3b6` | Met |
-| step-1 | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `cd8b7ffdc7d531dbc3e66a35d88aeb8ff8d5c9204dd8f0e926c63f2165cf384f` | Met |
-| negative | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `c3fe78156ac34d283a94d1b71344cf248e7d087516c704fa12e82dc11f02fcd9` | Met |
-| step-2 | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `8affc2c14c6b11b808f49e3a3dbbb67b753ad5bd288e5abcf23e0212bffe5b45` | Met |
-| step-3 | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `7e58bbc4635fbbfac818f4c096a62b3c7e88e947bc081d40c31844b62994f197` | Met |
-| video | 95.8 s, recorder at step-3 alive, at the end gone, error: | video.mp4 sha256 `bbb207d9bba2034fcdce2cc5b8d88d949d4269fc4f7d79e68274458d00ce8867` | Met |
+| root | has:Properties=True, has:Open the skeleton demo=True, seen:Schedule=True, seen:Settings=True, no:Walking skeleton=True | root.png sha256 `ec211c97f3d02604fe10dc81c41c60a08f018910bf592175b27119d71e294378` | Met |
+| schedule | seen:Not available in this version=True, once:Properties=True, once:Settings=True, no:Open the skeleton demo=True | schedule.png sha256 `bc1bbe22ffceaa0396a26a7ea5a362324528b1bd7fd20e29a80c61fa5b4626f1` | Met |
+| settings | seen:Not available in this version=True, once:Properties=True, once:Schedule=True, no:Open the skeleton demo=True | settings.png sha256 `ca2511a5b25bdcc32a821fd61abbcc42d3fbee193d47e5334ddbfbfa007ea937` | Met |
+| demo | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True, no:Schedule=True, no:Settings=True | demo.png sha256 `2d2ab189e6427f4a1822607437baabecc805090d8768a79b4f5d9adead71e85d` | Met |
+| back | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `1b8db26ab8e6cf67b035ec62e6075dcf1dbd0eccd30d848d094b97aef5394531` | Met |
+| base | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `2d2ab189e6427f4a1822607437baabecc805090d8768a79b4f5d9adead71e85d` | Met |
+| visible | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `2d2ab189e6427f4a1822607437baabecc805090d8768a79b4f5d9adead71e85d` | Met |
+| step-1 | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `41cb92066533c8bf3324a657758c3ac64886a757d4278261f37b41b3c059dcb5` | Met |
+| negative | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `68e47ecd6bd6824a975cd571953527bfc7d6e88155955c0e93aa4cb115bc23db` | Met |
+| step-2 | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `5112f7872c3c71a4fc91b2987ab801a9f5454dae7b1f6de30fb186c70fa5420e` | Met |
+| step-3 | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `bbce28c6ddb3b7b5ced97962dd5c064860a7d453b0c1da809adecce2e5c1ff06` | Met |
+| video | 105 s, recorder at step-3 alive, at the end gone, error: | video.mp4 sha256 `7aeda74f7443e7ec9c5305b53c8a98f420d3b6343fa88addcfd71ddfb480dbc0` | Met |
 
 I looked at each picture. The filled symbol is on the open destination, the other two are outlines, and no label is cut. The skeleton page has no bar.
 
-Mutants on 923a5cf1, each alone with `--rerun`, then the file restored and compared with the commit. The unchanged code passed the same runner first. No mutant had a compile error.
+Mutants on 8d18386e, each alone with `--rerun`, then the file restored and compared with the commit. The unchanged code passed the same runner first. No mutant had a compile error.
 
 | Mutant | Failing item |
 | --- | --- |
