@@ -37,11 +37,12 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
     private val repository = InspectionRepository(assembly.database, assembly.ids, assembly.clock)
     private val runSave = PhotoRunSave(assembly.database, repository)
 
-    override fun items(inspectionId: String, roomInstanceId: String): List<PhotoRunItem> = emptyList()
+    override fun items(inspectionId: String, roomInstanceId: String): List<PhotoRunItem> =
+        repository.photoRunItems(inspectionId, roomInstanceId)
 
     override fun save(inspectionId: String, roomInstanceId: String, stableId: String, rateOk: Boolean, plan: PhotoIngestPlan, photoId: String,
                       source: PhotoSource, exifTimeMs: Long?, discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult> = write {
-        runSave.save(inspectionId, roomInstanceId, stableId, false) { recorder.record(plan, photoId, it, source, exifTimeMs, discard) }
+        runSave.save(inspectionId, roomInstanceId, stableId, rateOk) { recorder.record(plan, photoId, it, source, exifTimeMs, discard) }
     }
 
     override fun replace(oldPhotoId: String, plan: PhotoIngestPlan, photoId: String, source: PhotoSource, exifTimeMs: Long?,
