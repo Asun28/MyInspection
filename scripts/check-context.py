@@ -14,11 +14,8 @@ ROOT_DIRS = set("""
 .claude .github android backend configs context data docs evals frontend intent plans prompts scripts specs tests
 """.split())
 
-# A skill path counts only when it is whole: after .md comes a line number, an anchor, or closing punctuation and the end of the word.
-# A "/" or "\" before .claude puts the skill in another directory, such as a home directory.
-SKILL_REF = re.compile(
-    r"(?<![/\\])\.claude/skills/[\w-]+/[\w./-]+\.md"
-    r"""(?=[:#]|]\(|(?:[.,:;!?)\]}>|]|\*\*)*(?:[\s`"'\u0080-\U0010ffff]|\.claude/|\Z))""", re.ASCII)
+# An agent definition may hold this text only in a code span that is a tracked path or starts with "~/" and this text.
+SKILLS = ".claude/skills/"
 
 # Keep quoted text in one token so a literal or comment cannot supply an import.
 TOKEN = re.compile(
@@ -140,9 +137,18 @@ def violation(path, tracked):
             if keyword == "import" and name.strip("`") in {"android", "androidx"} and dot == ".":
                 return "Android import in JVM core"
     if path.startswith(".claude/agents/") and path.endswith(".md"):
-        named = set(SKILL_REF.findall(Path(path).read_text(encoding="utf-8-sig")))
-        if missing := sorted(named - tracked):
-            return f"names a skill the checkout does not track: {', '.join(missing)}"
+        wrong = []
+        for number, line in enumerate(Path(path).read_text(encoding="utf-8-sig").split("\n"), 1):
+            pieces = line.split("`")
+            for i, text in enumerate(pieces):
+                # Every second piece is a code span. The last piece has no closing backtick.
+                span = i % 2 and i < len(pieces) - 1
+                home = text.startswith("~/" + SKILLS) and text.count(SKILLS) == 1
+                if SKILLS in text and not (span and (text in tracked or home)):
+                    wrong.append(f"line {number} {text!a}")
+        if wrong:
+            return ("write a skill only as `<path>`, alone in backticks, where git tracks the path "
+                    f"or it starts with ~/{SKILLS}; wrong: {', '.join(wrong)}")
 
 
 def main():
