@@ -65,4 +65,22 @@ class AppNavigationTest {
         assertEquals(one.pageKeys(PROPERTIES), two.select(SETTINGS).select(PROPERTIES).pop().pageKeys(PROPERTIES))
         assertEquals(1, two.select(PROPERTIES).pageKeys(PROPERTIES).size)
     }
+
+    @Test
+    fun `save and restore keep the selected destination, both open stacks and the id of a route`() {
+        val navigation = AppNavigation().push(demo).select(SCHEDULE).push(demo).push(other)
+        val restored = AppNavigation.restore(navigation.save())
+        assertEquals(SCHEDULE, restored.selected)
+        assertEquals(other, restored.top)
+        for (destination in TopLevelDestination.entries) assertEquals(navigation.pageKeys(destination), restored.pageKeys(destination))
+    }
+
+    @Test
+    fun `an unknown page drops with every page above it, and the other stack stays whole`() {
+        val restored = AppNavigation.restore(listOf("SCHEDULE", "PROPERTIES SKELETON", "PROPERTIES SKELETON 0190-b",
+            "SCHEDULE SKELETON 0190-b", "SCHEDULE GONE 0190-c", "SCHEDULE SKELETON"))
+        assertEquals(other, restored.top)
+        assertFalse(restored.pop().canPop)
+        assertEquals(AppNavigation().push(demo).push(other).pageKeys(PROPERTIES), restored.pageKeys(PROPERTIES))
+    }
 }

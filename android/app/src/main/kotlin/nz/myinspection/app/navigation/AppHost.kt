@@ -1,0 +1,51 @@
+package nz.myinspection.app.navigation
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import nz.myinspection.app.skeleton.SkeletonScreen
+
+private val navigationSaver = listSaver<AppNavigation, String>(save = { it.save() }, restore = { AppNavigation.restore(it) })
+
+/** The one navigation host of the app: the title and the content of the page on top (context/DESIGN.md, Bottom navigation and independent stacks). */
+@Composable
+fun AppHost() {
+    var navigation by rememberSaveable(stateSaver = navigationSaver) { mutableStateOf(AppNavigation()) }
+    val pageStates = rememberSaveableStateHolder()
+
+    /** The one way to change [navigation]: a covered page keeps its state, and a closed page loses it. */
+    fun go(next: AppNavigation) {
+        for (destination in TopLevelDestination.entries) {
+            (navigation.pageKeys(destination) - next.pageKeys(destination).toSet()).forEach(pageStates::removeState)
+        }
+        navigation = next
+    }
+
+    BackHandler(enabled = navigation.canPop) { go(navigation.pop()) }
+    val page = navigation.top.page
+    pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
+        Column {
+            Text(page.title, Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            when (page) {
+                AppPage.PROPERTIES_ROOT -> TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
+                AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Unit // No control opens them yet (T2-CAP2-UI-BAR).
+                AppPage.SKELETON -> SkeletonScreen()
+            }
+        }
+    }
+}

@@ -9,6 +9,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +53,7 @@ import java.time.Instant
 import java.time.ZoneId
 import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
 import nz.myinspection.app.ui.theme.FieldLedgerRadioRow
+import nz.myinspection.app.ui.theme.FieldLedgerSecondaryButton
 import nz.myinspection.core.compliance.ComplianceReasonKey
 import nz.myinspection.core.notice.NoticeCopy
 import nz.myinspection.core.notice.NoticeDeliveryMethod
@@ -91,6 +93,7 @@ data class NoticeComposeUi(
     val suggestion: NoticeReasonText? = null,
     val validationPassed: Boolean? = null,
     val shareBoundaryAcknowledged: Boolean = false,
+    /** While [status] is RECORDED, this and [deliveryTime] hold the values of the NoticeRecord that core returned, not the form entry. */
     val deliveryMethod: NoticeDeliveryMethod? = null,
     val deliveryTime: Instant? = null,
     val deliveryTimeError: String? = null,
@@ -108,6 +111,7 @@ data class NoticeComposeActions(
     val onDeliveryTimeChange: (Instant) -> Unit,
     val onRecordDelivery: (NoticeDeliveryMethod, Instant) -> Unit,
     val onCorrectSchedule: () -> Unit,
+    val onDone: () -> Unit,
 )
 
 /** Stateless route content; navigation and database lifetime stay with the owning app shell. */
@@ -185,7 +189,7 @@ fun NoticeComposeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Prepare inspection notice", style = MaterialTheme.typography.titleLarge)
-        NoticeStatusBanner(state.status, state.validationPassed, statusFocus)
+        NoticeStatusBanner(state, clock.zone, statusFocus)
 
         if (state.status == NoticeUiStatus.DRAFT) {
             OutlinedTextField(
@@ -220,6 +224,9 @@ fun NoticeComposeScreen(
             correctionFocus = correctionFocus,
             onCorrectSchedule = actions.onCorrectSchedule,
         )
+        if (state.status == NoticeUiStatus.RECORDED) {
+            NoticeActionButton(filled = state.validationPassed != false, actions.onDone) { Text("Done") }
+        }
 
         if (
             state.fullText.isNotBlank() &&
@@ -253,13 +260,9 @@ fun NoticeComposeScreen(
                     }
                 }
             }
-            FieldLedgerPrimaryButton(
-                onClick = {
-                    actions.onCopy()?.let { copy ->
-                        clipboard.copyNotice(copy)
-                        actions.onCopied()
-                    }
-                },
+            NoticeActionButton(
+                filled = state.status != NoticeUiStatus.RECORDED,
+                onClick = { copyNotice(state.status, actions.onCopy, clipboard::copyNotice, actions.onCopied) },
                 enabled = state.shareBoundaryAcknowledged,
                 modifier = Modifier.focusRequester(copyFocus),
             ) {
@@ -305,26 +308,38 @@ private fun NoticeDeliveryRow(notice: NoticeListItemUi, onOpen: () -> Unit) {
 
 @Composable
 private fun NoticeStatusBanner(
-    status: NoticeUiStatus,
-    validationPassed: Boolean?,
+    state: NoticeComposeUi,
+    zone: ZoneId,
     focusRequester: FocusRequester,
 ) {
-    val presentation = statusPresentation(status, validationPassed)
+    val presentation = statusPresentation(state.status, state.validationPassed)
+    val color = if (presentation.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     Surface(modifier = Modifier.fillMaxWidth(), tonalElevation = 2.dp) {
-        Text(
-            presentation.label,
+        Column(
             modifier = Modifier
                 .padding(12.dp)
                 .focusRequester(focusRequester)
                 .focusable()
+                .semantics(mergeDescendants = true) {}
                 .then(
                     if (presentation.isError) Modifier.semantics { error(presentation.label) } else Modifier,
                 ),
-            style = MaterialTheme.typography.titleMedium,
-            color = if (presentation.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        )
+        ) {
+            Text(presentation.label, style = MaterialTheme.typography.titleMedium, color = color)
+            recordedDeliveryText(state, zone)?.let { Text(it) }
+        }
     }
 }
+
+/** A filled or a tonal action, so that a recorded notice has one filled action. */
+@Composable
+private fun NoticeActionButton(
+    filled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    label: @Composable RowScope.() -> Unit,
+) = if (filled) FieldLedgerPrimaryButton(onClick, modifier, enabled, label) else FieldLedgerSecondaryButton(onClick, modifier, enabled, label)
 
 @Composable
 private fun ComplianceResult(
@@ -460,6 +475,13 @@ internal fun recordDeliveryBlocker(state: NoticeComposeUi): String? = when {
     else -> null
 }
 
+/** The delivery line of a recorded notice, or null in another status or without a method and a time. */
+internal fun recordedDeliveryText(state: NoticeComposeUi, zone: ZoneId): String? {
+    if (state.status != NoticeUiStatus.RECORDED) return null
+    val method = state.deliveryMethod ?: return null
+    return state.deliveryTime?.let { "Delivery: ${method.label()}, ${deliveryTimeText(it, zone)}" }
+}
+
 private fun NoticeDeliveryMethod.label(): String = when (this) {
     NoticeDeliveryMethod.SMS -> "Text message (SMS)"
     NoticeDeliveryMethod.EMAIL -> "Email"
@@ -472,6 +494,12 @@ private fun statusPresentation(status: NoticeUiStatus, validationPassed: Boolean
     NoticeUiStatus.BLOCKED -> NoticeStatusText("⚠ Blocked", isError = true)
     NoticeUiStatus.COPIED -> NoticeStatusText("✓ Copied — not sent", isError = false)
     NoticeUiStatus.RECORDED -> recordedNoticeStatus(validationPassed == true)
+}
+
+/** Writes the text, then reports it. A recorded notice reports no copy: COPIED would open its delivery form again. */
+internal fun copyNotice(status: NoticeUiStatus, onCopy: () -> NoticeCopy?, write: (NoticeCopy) -> Unit, onCopied: () -> Unit) {
+    write(onCopy() ?: return)
+    if (status != NoticeUiStatus.RECORDED) onCopied()
 }
 
 private fun ClipboardManager.copyNotice(copy: NoticeCopy) {

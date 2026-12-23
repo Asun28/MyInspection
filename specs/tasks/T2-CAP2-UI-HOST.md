@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-HOST
 title: AppHost shows the page on top of the stack, keeps the stacks over a process restart, and opens the skeleton from the Properties root
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-ROOT, T2-CAP2-UI-NAV]
 parallelizable_with: [T2-CAP2-SVC-PROPERTIES]
 allow_paths:

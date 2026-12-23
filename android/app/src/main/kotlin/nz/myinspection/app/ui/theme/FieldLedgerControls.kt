@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,6 +23,15 @@ fun FieldLedgerPrimaryButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) = Button(onClick, modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, content = content)
+
+/** The size of `button-secondary` in context/DESIGN.md: as wide as its parent and at least 56dp high. */
+@Composable
+fun FieldLedgerSecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) = FilledTonalButton(onClick, modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, content = content)
 
 /** One option of a `radio-group`, at least 56dp high. The whole row takes the tap; the caller sets `selectableGroup`. */
 @Composable

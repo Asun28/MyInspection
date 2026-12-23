@@ -128,3 +128,51 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the four classes passes.
+
+## Attempt evidence
+Base: 043542c2. Tests: ed200cc2. Code: d56c264a. Size: 120 changed lines by `git diff --numstat` (102 added, 18 deleted). A later commit changes only this card file. Lines 1721 and 1722 of `context/DESIGN.md`, which the card names, are now 1725 and 1726.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2, A3 | `dod_command` with `--rerun` on the code of d56c264a, NoticeRecordedTest | exit 0; 3 tests, 0 failed, 0 skipped |
+| A4 | Same run, NoticeVerificationTest: `Notice valid passes, Notice recorded fails, and both carry the copy of Notice blocked` and `each action only reports its name, the delivery time adds its value, and Copy returns no notice` | 6 tests, 0 failed, 0 skipped |
+| A5 | `NoticeComposeScreen`: Done gets `actions.onDone` and `filled = state.validationPassed != false`; Copy notice gets `filled = state.status != NoticeUiStatus.RECORDED`, its old `enabled` rule and `clipboard::copyNotice`. `FieldLedgerSecondaryButton`: `FilledTonalButton` with the size of the primary button | reviewer-verified |
+| A6 | `NoticeStatusBanner`: one `Column` with `focusRequester`, `focusable` and `semantics(mergeDescendants = true)` holds both lines; the call passes `clock.zone`. KDoc of `deliveryMethod` | reviewer-verified |
+| A7 | Driver run on the candidate APK, table below | exit 0, every row Met; in recorded.png only Review inspection time is filled among the actions of the notice screen |
+| A8 | Same run as A1; both files have no diff | NoticeBlockerTest 2, NoticeScrollVerificationTest 2, 0 failed, 0 skipped |
+| A9 | `dod_command` on ed200cc2, the test changes on the base | exit 1 at `:app:compileDebugUnitTestKotlin`; `NoticeRecordedTest.kt:18:56 Unresolved reference 'recordedDeliveryText'.` and `NoticeVerificationTest.kt:71:17 Unresolved reference 'onDone'.` |
+
+Behavioural RED: the tests of ed200cc2 ran against stubs. The stub line is always null, the stub copy reports in every status as the old code did, and the fixture is unchanged except for an empty `onDone`. The `dod_command` exits 1 with 13 tests and 4 failures:
+- `a recorded delivery reads its method and its local time`: found `[null, null, null]`.
+- `a copy writes the text and then reports it, a recorded notice only writes it, and no text does neither`: found `[write Sample notice, copied]` on the recorded notice.
+- `Notice valid passes, Notice recorded fails, and both carry the copy of Notice blocked`: found `(null, null)`.
+- `each action only reports its name, the delivery time adds its value, and Copy returns no notice`: no `Done`.
+
+Device: headless AVD Pixel_6, serial emulator-5580, API 35. The flow is the one in section Device check, unchanged (sha256 `65eedff4c0940c03d627dfc852ef9c0b2153ba5112204acc6aba7de5523c8c55`).
+The base APK comes from 61f41983 (T2-NOTICE-DELIVERY-PICKER). Its three app source files of this card are equal to those of the base 043542c2. After each run no process of the driver was left.
+
+| Row | Base APK | Candidate APK |
+|---|---|---|
+| apk sha256 | `ef8cf2afccda75059e7a6eef91712de38e8a7888f44d6e7ae22697888cce59d4` | `8021d25406e6a39dcbdc4d60eb479b36376d5f492866a7dd9d19d152d0b4fb48` |
+| recorded | Not Met: no delivery line, no Done | Met, recorded.png `01180f1daf526f9ee2685f552b1517890f3e62dd8a1279b0fd33e5c2a4797422` |
+| size Done | not reached: no text Done | Met, 379.4 x 56 dp |
+| done | not reached | Met, `Last event: Done`, done.png `6bcd27e87113e67d85cff84dcd58670c4c28befefeb7dc25f7aa940a6c8ba234` |
+| copy | not reached | Met, copy.png `10d122358e77211b5a1ed3244d6c10f91f6e8dfaed24f557bdf48c3d5ad0b879` |
+| size Copy notice | not reached | Met, 379.4 x 56 dp |
+| video | not reached | Met, 46.1 s, `e4631949e4ea750425fa9ebb961aa06212264f58b50fbb1ca1c24a0af69ab712` |
+| exit code | 1 | 0 |
+
+The dump lists the status line and the delivery line as two text nodes, so the selectors of the flow stay as they are.
+Not run on a device: TalkBack itself, a recorded notice that passed the check, and an enabled Copy notice on a recorded notice.
+
+Mutants on the code of d56c264a, each with the whole `dod_command` and `--rerun`, each restored by SHA-256, each exit 1. The unchanged file written through the same path gives exit 0.
+- `a recorded delivery reads` fails on: the time in UTC; the enum name in place of the method name.
+- `no other status and no incomplete record` fails on: the line in every status; a missing method read as SMS; a missing time read as the epoch.
+- `a copy writes the text` fails on: a recorded copy is reported; no copy is reported; the text is not written; an empty copy is reported.
+- `Notice valid passes, Notice recorded fails` fails on: Notice recorded without its method and time; its time one second late.
+- `each action only reports its name` fails on: `onDone` with another name.
+
+Guard sweep:
+- `status != RECORDED`, `deliveryMethod ?: return null` and `deliveryTime?.let` in `recordedDeliveryText`: the three mutants of `no other status and no incomplete record`.
+- `onCopy() ?: return` and `status != RECORDED` in `copyNotice`: the mutants of `a copy writes the text`.
+- `status == RECORDED` before Done, and the two `filled` conditions: read from the diff (A5). No JVM test reaches a composable. Rows `recorded` and `copy` show the RECORDED branch on a failed check only.
