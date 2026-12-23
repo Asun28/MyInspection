@@ -57,3 +57,33 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `AppCompositionTest` passes.
+
+## Attempt evidence
+Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223044934-695495), on base 04b0f735. Each step is one run of the `dod_command`. Every step except RED 1 adds `--rerun`, so no test result comes from the build cache.
+
+| Step | Result |
+| --- | --- |
+| RED 1 (A3) at 2eddc889: the new tests without `Ready.photoCleanup` | DoD exit 1 in 57 s, the test compile fails at `composeReady().photoCleanup`: `Unresolved reference` |
+| RED 2 (A3) at eeb5a501: `AppServices` holds a photo cleanup that runs nothing, and `Ready` reads it there | DoD exit 1 in 78 s, 5 tests, 2 failed on their assertions: A1 got the `IllegalStateException` of the stub instead of `DatabaseCalled`, and A2 found the getter of `AppServices` |
+| GREEN at 2cc3f103 | DoD exit 0 in 51 s, 5 tests, 0 failed, 0 skipped |
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | AppCompositionTest `compose calls no database for the photo cleanup, and a run of it reaches the database of the composition` | pass |
+| A2 | AppCompositionTest `no method of AppServices returns a PhotoCleanup`, and the surface walk `AppServices and the composition result expose no database, driver, context, asset manager, file or path` | pass |
+| A3 | The rows RED 1 and RED 2 | exit 1 each time |
+| Size | 17 added and 4 deleted lines outside this card file, of 120 | pass |
+
+`compose` receives a driver that throws `DatabaseCalled` on any call, so a database call in `compose` fails A1 before the run of the cleanup.
+The media root of the A1 run does not exist, so the run finds no file and its first database call is the query of the soft-deleted photos.
+
+Mutants on 2cc3f103, each alone with `--rerun`, then the file restored and compared with the commit. The unchanged file passed the same runner first. No mutant had a compile error.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 `Ready` holds a cleanup that throws `IllegalStateException` and calls no database | A1 |
+| M2 `Ready` holds a cleanup that throws a plain `AssertionError` and calls no database | A1 |
+| M3 `AppServices` also holds the photo cleanup | A2 |
+| M4 `compose` reads the photo table while it builds the cleanup | A1, and the test `compose builds Drafts, History and PhotoRun without SQL, and the process keeps one Ready composition` |
+
+M4 is an addition of this run. The change adds no guard, so there is no guard to sweep.
