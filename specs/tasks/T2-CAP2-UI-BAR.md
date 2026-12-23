@@ -81,3 +81,58 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `FieldLedgerNavigationBarTest` and `AppNavigationTest` passes.
+
+## Attempt evidence
+Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223080126-e9de9f), on base 13cfa45d. Each step is one run of the `dod_command`. Every step except RED 1 adds `--rerun`, so no test result comes from the build cache.
+
+| Step | Result |
+| --- | --- |
+| RED 1 (A6) at 885613d8: the new test without `isBottomBarVisible` and `symbol` | DoD exit 1 in 89 s, the test compile fails: `Unresolved reference` for `isBottomBarVisible` and `symbol` |
+| RED 2 (A6) at 406b30f5: every page shows the bar, every symbol is filled | DoD exit 1 in 90 s, 10 tests, 2 failed on their assertions: A1 found `SKELETON` among the pages with a bar, A2 found a fill in the outline |
+| GREEN, the code of 923a5cf1 | DoD exit 0 in 78 s, 10 tests, 0 failed, 0 skipped |
+| Repair of R3 decision 1, the code of 8d18386e | DoD exit 0 in 22 s, 10 tests, 0 failed, 0 skipped |
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | FieldLedgerNavigationBarTest `the root pages of Properties, Schedule and Settings show the bar, and the skeleton page does not` | pass |
+| A2 | FieldLedgerNavigationBarTest `the selected symbol is filled, and the other form is the outline of the same path` | pass |
+| A3 | FieldLedgerNavigationBarTest `the three destinations have three different symbols` | pass |
+| A4 | `FieldLedgerNavigationBar.kt`: the loop over `TopLevelDestination.entries`, `isFilled = isSelected`, `onSelect(destination)`, `contentDescription = null`. `AppHost.kt`: the last line of the outer `Column` | ready for the reviewer |
+| A5 | The driver run below | exit 0, every row Met |
+| A6 | The rows RED 1 and RED 2 | exit 1 each time |
+| Selftest | `scripts/selftest.ps1 -Only 1,7` on 923a5cf1 and again on 8d18386e, as CLAUDE.md asks for a change of this skill and flow script | exit 0, `[SELFTEST-ONLY-PASS] gates=1,7` |
+| Size | 104 added and 16 deleted lines outside this card file, of 120 | pass |
+
+R3 decision 1 asked for the source and the license of the icon paths. The repair changes one comment: `FieldLedgerNavigationBar.kt` now names the upstream commit and Apache-2.0. The three upstream files were compared at that commit. `docs/LICENSE-POLICY.md` is outside `allow_paths`, so issue #761 asks for its row. The mutants and the driver run below are of 8d18386e.
+
+Driver run of section Device check on the APK of 8d18386e: serial emulator-5580, API 35, night mode off, font scale 1.0, APK sha256 `e9e8170fd60dd789795b37a718d5e7c461ebb97b3250117d444e1a3dee461f53`, exit 0. The captures are in `_local/lanes/T2-CAP2-UI-BAR/cap/8d18386e/card-1` of the main checkout.
+
+| Row | Observed | Capture | Result |
+| --- | --- | --- | --- |
+| root | has:Properties=True, has:Open the skeleton demo=True, seen:Schedule=True, seen:Settings=True, no:Walking skeleton=True | root.png sha256 `ec211c97f3d02604fe10dc81c41c60a08f018910bf592175b27119d71e294378` | Met |
+| schedule | seen:Not available in this version=True, once:Properties=True, once:Settings=True, no:Open the skeleton demo=True | schedule.png sha256 `bc1bbe22ffceaa0396a26a7ea5a362324528b1bd7fd20e29a80c61fa5b4626f1` | Met |
+| settings | seen:Not available in this version=True, once:Properties=True, once:Schedule=True, no:Open the skeleton demo=True | settings.png sha256 `ca2511a5b25bdcc32a821fd61abbcc42d3fbee193d47e5334ddbfbfa007ea937` | Met |
+| demo | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True, no:Schedule=True, no:Settings=True | demo.png sha256 `2d2ab189e6427f4a1822607437baabecc805090d8768a79b4f5d9adead71e85d` | Met |
+| back | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `1b8db26ab8e6cf67b035ec62e6075dcf1dbd0eccd30d848d094b97aef5394531` | Met |
+| base | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `2d2ab189e6427f4a1822607437baabecc805090d8768a79b4f5d9adead71e85d` | Met |
+| visible | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `2d2ab189e6427f4a1822607437baabecc805090d8768a79b4f5d9adead71e85d` | Met |
+| step-1 | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `41cb92066533c8bf3324a657758c3ac64886a757d4278261f37b41b3c059dcb5` | Met |
+| negative | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `68e47ecd6bd6824a975cd571953527bfc7d6e88155955c0e93aa4cb115bc23db` | Met |
+| step-2 | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `5112f7872c3c71a4fc91b2987ab801a9f5454dae7b1f6de30fb186c70fa5420e` | Met |
+| step-3 | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `bbce28c6ddb3b7b5ced97962dd5c064860a7d453b0c1da809adecce2e5c1ff06` | Met |
+| video | 105 s, recorder at step-3 alive, at the end gone, error: | video.mp4 sha256 `7aeda74f7443e7ec9c5305b53c8a98f420d3b6343fa88addcfd71ddfb480dbc0` | Met |
+
+I looked at each picture. The filled symbol is on the open destination, the other two are outlines, and no label is cut. The skeleton page has no bar.
+
+Mutants on 8d18386e, each alone with `--rerun`, then the file restored and compared with the commit. The unchanged code passed the same runner first. No mutant had a compile error.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 the skeleton page shows the bar | A1 |
+| M2 Settings comes before Schedule | A1 |
+| M3 the filled form is the outline | A2 |
+| M4 Schedule uses the symbol of Properties | A3 |
+| M5 the Settings page shows no bar | A1 |
+| M6 the filled form also has a stroke | A2 |
+
+M5 and M6 are additions of this run. Guard sweep: `isBottomBarVisible` is M1 and M5, and `takeIf` and `takeUnless` in `symbol` are M3 and M6. `if (page.isBottomBarVisible)` in `AppHost` and `isSelected` in the bar have no JVM test, because the module has no Compose test runner. The rows `root` and `demo` check the first one on the device. A4 and the pictures cover the second one.

@@ -1,0 +1,35 @@
+package nz.myinspection.app.navigation
+
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPath
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+/** The pages that show the navigation bar, and the symbol of each destination. */
+class FieldLedgerNavigationBarTest {
+    private fun shape(symbol: ImageVector) = symbol.root.single() as VectorPath
+
+    @Test
+    fun `the root pages of Properties, Schedule and Settings show the bar, and the skeleton page does not`() {
+        assertEquals(listOf("Properties", "Schedule", "Settings"), TopLevelDestination.entries.map { it.root.title })
+        assertEquals(TopLevelDestination.entries.map { it.root }, AppPage.entries.filter { it.isBottomBarVisible })
+    }
+
+    @Test
+    fun `the selected symbol is filled, and the other form is the outline of the same path`() {
+        for (destination in TopLevelDestination.entries) {
+            val filled = shape(destination.symbol(isFilled = true))
+            val outlined = shape(destination.symbol(isFilled = false))
+            assertEquals(filled.pathData, outlined.pathData)
+            assertNotNull(filled.fill); assertNull(filled.stroke)
+            assertNull(outlined.fill); assertNotNull(outlined.stroke)
+        }
+    }
+
+    @Test
+    fun `the three destinations have three different symbols`() {
+        assertEquals(3, TopLevelDestination.entries.map { shape(it.symbol(isFilled = true)).pathData }.distinct().size)
+    }
+}
