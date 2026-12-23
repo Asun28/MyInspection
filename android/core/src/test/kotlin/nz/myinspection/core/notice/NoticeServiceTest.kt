@@ -284,6 +284,60 @@ class NoticeServiceTest {
     private fun deliver(created: NoticeGeneration.Created, at: Instant) =
         service().recordDelivery(created.notice.id, NoticeDeliveryMethod.SMS, at)
 
+    private fun correct(created: NoticeGeneration.Created, method: NoticeDeliveryMethod, at: Instant) =
+        service().correctDelivery(created.notice.id, method, at)
+    private fun hoursBefore(hours: Long) = scheduledAt.minus(Duration.ofHours(hours))
+
+    @Test
+    fun `each correction is judged again and keeps the notice row and every earlier delivery`() {
+        // Break caught: an overwritten first record, a kept old result, or an earlier delivery without its result or moment.
+        val created = createNotice()
+        clockMs = hoursBefore(30).toEpochMilli()
+        assertIs<NoticeDeliveryResult.Recorded>(deliver(created, hoursBefore(60)))
+        val row = db.noticeQueries.selectById(created.notice.id).executeAsOne()
+        val firstMoment = scheduledAt.plus(Duration.ofDays(5)) // After the inspection.
+        clockMs = firstMoment.toEpochMilli()
+        val late = assertIs<NoticeDeliveryResult.Recorded>(correct(created, NoticeDeliveryMethod.SMS, hoursBefore(40)))
+        assertEquals(false to listOf(ComplianceReasonKey.NOTICE_TOO_SHORT), late.isCompliant to late.reasonKeys)
+        assertEquals("{\"status\":\"BLOCKED\",\"reasons\":[\"NOTICE_TOO_SHORT\"]}", late.notice.validationSnapshot)
+        val sms = NoticeEarlierDelivery(NoticeDeliveryMethod.SMS, hoursBefore(60), true, firstMoment)
+        assertEquals(listOf(sms), late.notice.earlierDeliveries)
+
+        assertEquals(1L, db.inspectionQueries.discardDraft(deleted_at = clockMs, id = inspectionId).value)
+        clockMs = firstMoment.plusSeconds(60).toEpochMilli()
+        val last = assertIs<NoticeDeliveryResult.Recorded>(correct(created, NoticeDeliveryMethod.LETTER, hoursBefore(50)))
+        val failed = NoticeEarlierDelivery(NoticeDeliveryMethod.SMS, hoursBefore(40), false, Instant.ofEpochMilli(clockMs))
+        assertEquals(created.notice.copy(deliveryMethod = NoticeDeliveryMethod.LETTER, deliveredAt = hoursBefore(50), leadHours = 50,
+            earlierDeliveries = listOf(failed, sms)), last.notice)
+        assertEquals(row, db.noticeQueries.selectById(created.notice.id).executeAsOne())
+        assertUuidV7Ids(driver, "notice_delivery_correction")
+        assertEquals(last.notice, assertIs<NoticeDeliveryResult.AlreadyRecorded>(deliver(created, hoursBefore(60))).notice)
+    }
+
+    @Test
+    fun `a correction writes nothing for the current values, a refused time, or a notice that is unsent or deleted`() {
+        // Break caught: a second row for a repeated tap, or a correction that skips the limits of the first record.
+        val created = createNotice()
+        clockMs = hoursBefore(30).toEpochMilli()
+        for (id in listOf(created.notice.id, "unknown")) assertEquals("no delivery is recorded: $id", assertFailsWith<IllegalStateException> {
+            service().correctDelivery(id, NoticeDeliveryMethod.SMS, hoursBefore(20)) // A future time.
+        }.message)
+        val first = assertIs<NoticeDeliveryResult.Recorded>(deliver(created, hoursBefore(30))).notice
+        assertEquals(NoticeDeliveryResult.AlreadyRecorded(first), correct(created, NoticeDeliveryMethod.SMS, hoursBefore(30)))
+        assertEquals(listOf(NoticeDeliveryTimeReason.BEFORE_GENERATION, NoticeDeliveryTimeReason.FUTURE),
+            listOf(created.notice.generatedAt.minusSeconds(1), hoursBefore(30).plusSeconds(1))
+                .map { assertIs<NoticeDeliveryResult.Rejected>(correct(created, NoticeDeliveryMethod.SMS, it)).reason })
+        fun methods() = db.noticeDeliveryCorrectionQueries.selectByNotice(created.notice.id).executeAsList().map { it.sent_via }
+        assertEquals(emptyList(), methods())
+        val email = assertIs<NoticeDeliveryResult.Recorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30))).notice
+        assertEquals(NoticeDeliveryResult.AlreadyRecorded(email), correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30).plusNanos(1)))
+        clockMs = hoursBefore(31).toEpochMilli() // The clock of the phone goes back past the current delivery.
+        assertEquals(NoticeDeliveryResult.AlreadyRecorded(email), correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30)))
+        driver.execute(null, "UPDATE notice SET deleted_at = 1", 0)
+        for (hours in listOf(60L, 30L)) assertFailsWith<IllegalStateException> { correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(hours)) }
+        assertEquals(listOf("EMAIL"), methods())
+    }
+
     @Test
     fun `delivery outside generation and current time is rejected without writing or locking`() {
         // Break caught: accepting a forged pre-generation backdate or a future delivery timestamp.
