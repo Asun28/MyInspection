@@ -49,6 +49,7 @@ A draft is not a file under `specs/tasks/` before its registration.
 - **Backup page**: `ACTION_CREATE_DOCUMENT` with a file name that holds the date and the time, the password twice with the text that nobody can recover it, and the phases.
   It shows what the backup holds and leaves out, its size, the last verified backup and the latest attempt. It names an unfinished file that the user must delete.
   It brings the Android form of `DocumentAccess`: mode `wt` and a sync before the close of a file. It needs a Settings page.
+  `plans/backup-page.md` splits this item into cards. Its card Composition takes the `FullBackup` of the process and the Android form of `DocumentAccess`.
 - **Restore page**: `ACTION_OPEN_DOCUMENT`, the password, the date and the numbers of the backup beside the numbers of the live data, the advice to make a backup first, and the typed word `RESTORE`.
   For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup.
   It then restarts the app and shows the result of the swap.
