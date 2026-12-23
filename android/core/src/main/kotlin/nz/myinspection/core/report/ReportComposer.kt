@@ -7,9 +7,6 @@ import nz.myinspection.core.report.content.ReportContentPhoto
 import nz.myinspection.core.report.content.ReportContentRoom
 import nz.myinspection.core.report.content.ReportContentSummaryItem
 import nz.myinspection.core.report.pdf.PdfGeometry
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /** Pure Kotlin layout engine. Renderers consume measured runs and slots without wrapping or pagination. */
 class ReportComposer(
@@ -166,7 +163,7 @@ class ReportComposer(
             addAll(runs(identity.propertyAddress, TextLanguage.ORIGINAL, TextStyle.TITLE, BODY_WIDTH_MM))
             addAll(
                 runs(
-                    "${identity.inspectionType} · ${isoUtc(identity.scheduledAt)}",
+                    "${identity.inspectionType} · ${reportTime(identity.scheduledAt)}",
                     TextLanguage.NEUTRAL,
                     TextStyle.BODY,
                     BODY_WIDTH_MM,
@@ -348,7 +345,7 @@ class ReportComposer(
         imageHeightMm: Int,
     ): ImageSlotBlock {
         val capturedAt = photo.capturedAt
-        val caption = "${photo.reference} · ${photo.source} · ${isoUtc(capturedAt)}"
+        val caption = "${photo.reference} · ${photo.source} · ${reportTime(capturedAt)}"
         val measured = measureText(caption, TextLanguage.NEUTRAL, TextStyle.CAPTION, widthMm)
         val kept = measured.lines.take(MAX_CAPTION_LINES).toMutableList()
         var lastSnapshot = measured.metricSnapshot
@@ -428,9 +425,6 @@ class ReportComposer(
             prefix = prefix.dropLast(Character.charCount(lastCodePoint))
         }
     }
-
-    /** Locale-independent, fixed-offset rendering. Renderers must never be handed raw epoch milliseconds. */
-    private fun isoUtc(epochMillis: Long): String = ISO_UTC.format(Instant.ofEpochMilli(epochMillis))
 
     /** Draws NEUTRAL location runs after the en/zh pair, also across pages, so a long label cannot refuse a block. */
     private fun remediationBlock(remediation: ReportRemediation, location: BilingualText): SizedBlock {
@@ -781,7 +775,5 @@ class ReportComposer(
         const val MAX_CAPTION_LINES = 3
         const val CAPTION_ELISION = "…"
         const val SHORT_HASH_LENGTH = 12
-        private val ISO_UTC: DateTimeFormatter =
-            DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss'Z'").withZone(ZoneOffset.UTC)
     }
 }
