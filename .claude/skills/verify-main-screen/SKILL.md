@@ -7,7 +7,7 @@ description: >-
 # verify-main-screen
 
 ## Coverage
-Under `android/app/src/main/kotlin/nz/myinspection/app/`: `MainActivity.kt`, `skeleton/SkeletonScreen.kt` and `skeleton/SkeletonState.kt`. Under `android/app/src/main/`: `AndroidManifest.xml` and `res/values/themes.xml`, whose NoActionBar theme and the root inset padding in `MainActivity.kt` keep the screen clear of the bars on API 35; a new root screen keeps both.
+Under `android/app/src/main/kotlin/nz/myinspection/app/`: `MainActivity.kt`, `AppRoot.kt`, `skeleton/SkeletonScreen.kt` and `skeleton/SkeletonState.kt`. Under `android/app/src/main/`: `AndroidManifest.xml` and `res/values/themes.xml`, whose NoActionBar theme and the root inset padding in `MainActivity.kt` keep the screen clear of the bars on API 35; a new root screen keeps both.
 Under `scripts/`: `ui-verify-android.ps1`, the driver, and `ui-verify-main-screen.ps1`, the flow.
 
 Sync commit: `4f3959719ace5f712cbf2e8b8100717386f55f8a`
