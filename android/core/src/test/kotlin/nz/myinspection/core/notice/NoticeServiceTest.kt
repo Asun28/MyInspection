@@ -331,8 +331,10 @@ class NoticeServiceTest {
         assertEquals(emptyList(), methods())
         assertIs<NoticeDeliveryResult.Recorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30)))
         assertIs<NoticeDeliveryResult.AlreadyRecorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30).plusNanos(1)))
+        clockMs = hoursBefore(31).toEpochMilli() // The clock of the phone goes back past the current delivery.
+        assertIs<NoticeDeliveryResult.AlreadyRecorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30)))
         driver.execute(null, "UPDATE notice SET deleted_at = 1", 0)
-        assertFailsWith<IllegalStateException> { correct(created, NoticeDeliveryMethod.LETTER, hoursBefore(60)) }
+        for (hours in listOf(60L, 30L)) assertFailsWith<IllegalStateException> { correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(hours)) }
         assertEquals(listOf("EMAIL"), methods())
     }
 
