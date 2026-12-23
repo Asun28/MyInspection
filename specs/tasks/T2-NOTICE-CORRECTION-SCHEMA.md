@@ -257,6 +257,8 @@ Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223064204-0653
 | --- | --- |
 | RED (A7), the six test files on base, no schema file changed | DoD exit 1: `SchemaV8Test.kt:36:20 Unresolved reference 'noticeDeliveryCorrectionQueries'` |
 | Behavioural RED of SchemaV8Test on base | exit 1: 2 tests, 2 failed |
+| Behavioural RED of the correction assertions on base (R3 decision 1), stub `insert` returns 0 | `:core:test --rerun --tests SchemaV8Test` exit 1: 2 tests, 2 failed, `expected [1] but found [0]` |
+| The same with a stub `insert` that returns 1 | exit 1: 2 tests, 2 failed, `unsent expected [0] but found [1]` |
 | Behavioural RED of the other five test classes on base | exit 1: 26 tests, 5 failed |
 | `7.db` by `:core:generateMainMyInspectionDatabaseSchema` on base, before step 3, entry in place | exit 0, 331776 bytes, SHA-256 2e3833618509ddbbbd02f987d86cda833723166d9b99d050fa11b63a17de4f7e |
 | Step 2, the script of T2-CAP2-SCHEMA-V7 | 167 lines, SHA-256 c0cc41433fd6b01644d2d302f3f38a26eb525eedbb5f781a6edc8f12b845c881 |
@@ -274,6 +276,12 @@ One test-only file, which this change does not hold, stood in for the generated 
 - MediaArchiveSchemaTest `schema v6 exposes four exact text-and-integer archive tables`: `java.lang.AssertionError: expected [8] but found [7]`
 - ReportInterchangeSchemaTest `fresh v6 has the same closed receipt constraints as migration`: `java.lang.AssertionError: expected [8] but found [7]`
 - TemplateRoomSchemaTest `schema v6 exposes the exact room definition columns`: `java.lang.AssertionError: expected [8] but found [7]`
+
+R3 decision 1 blocked the RED of SchemaV8Test above, because both tests stopped at the version or at the missing table, before a correction assertion.
+Two more runs in the same clone reach the correction assertions:
+- The clone's copy of SchemaV8Test lost two lines: the assertion of version 8 and the row count of the missing table. Every correction assertion stayed. The test of this change keeps both lines.
+- With the stub whose `insert` returns 0, both tests pass the three refused notices and fail at the first correction of a sent notice: `java.lang.AssertionError: expected [1] but found [0]`. Gradle exit 1, report timestamp 2026-12-23T08:15:45.365Z.
+- With a stub whose `insert` returns 1 for every notice, both tests fail at the unsent notice: `java.lang.AssertionError: unsent expected [0] but found [1]`. Gradle exit 1, report timestamp 2026-12-23T08:16:10.055Z.
 
 Mutants and guard sweep, in a throwaway clone at 20beae3e. Each ran alone with `:core:test --rerun` on the six test classes and without the migration verification. S3v and S12 are the exceptions that the table names.
 The clone was clean after each restore. The control without a change passed 28 tests.
