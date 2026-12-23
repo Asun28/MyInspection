@@ -57,7 +57,7 @@ object StreamDigests {
         }
     }
 
-    private fun digest(input: InputStream): StreamDigest {
+    internal fun digest(input: InputStream): StreamDigest {
         val digest = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(VERIFY_BUFFER_BYTES)
         var sizeBytes = 0L
