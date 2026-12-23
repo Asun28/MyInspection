@@ -22,4 +22,6 @@ data class InspectionReview(val total: Int, val rooms: List<ReviewRoom>) {
 }
 
 /** The review of the draft. Only the gaps that core gives count, so a rated item without its photo has missing evidence. */
-val CaptureDraft.review: InspectionReview get() = InspectionReview(rooms.sumOf { it.items.size }, emptyList())
+val CaptureDraft.review: InspectionReview get() = InspectionReview(rooms.sumOf { it.items.size }, rooms.map { room ->
+    ReviewRoom(room.name, room.items.mapNotNull { item -> item.missing?.let { ReviewRow(room.progress.roomInstanceId, item.stableId, item.text, it) } })
+}.filter { it.rows.isNotEmpty() })
