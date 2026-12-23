@@ -55,7 +55,7 @@ class DraftCleanupTest {
         val gonephoto = photo(gone)
         val keptphoto = photo(draft(DbTestFixtures.insertProperty(db, uuid)))
         service.discard(gone.inspectionId)!!
-        elapsed += 4_999
+        elapsed += 5_999
         assertEquals(0, service.removeEndedDiscardPhotos())
         assertEquals(true, active(gonephoto))
         elapsed += 1
@@ -81,7 +81,7 @@ class DraftCleanupTest {
         assertFails { service.create(property) { error("disk full") } }
         assertEquals(0, service.removeEndedDiscardPhotos())
         assertEquals(RestoreResult.RESTORED, service.restore(token))
-        elapsed += 5_000
+        elapsed += 6_000
         assertEquals(0, service.removeEndedDiscardPhotos())
         assertEquals(true, active(p))
         service.discard(d.inspectionId)!!

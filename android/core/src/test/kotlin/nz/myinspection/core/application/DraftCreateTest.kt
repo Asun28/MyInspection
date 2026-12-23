@@ -28,7 +28,7 @@ class DraftCreateTest {
     @BeforeTest fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MyInspectionDatabase.Schema.create(it) }
         db = MyInspectionDatabase(driver)
-        service = DraftDiscard(db, clock, ClockMs { 0L }) // the monotonic clock stands still: every window stays inside its 5 s
+        service = DraftDiscard(db, clock, ClockMs { 0L }) // the monotonic clock stands still: every window stays inside its 6 s
         property = DbTestFixtures.insertProperty(db, uuid)
         template = CaptureTestFixtures.insertRoutineTemplate(db, uuid)
     }
