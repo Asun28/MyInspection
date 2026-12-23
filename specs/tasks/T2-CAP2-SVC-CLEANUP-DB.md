@@ -71,3 +71,42 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the four classes passes.
+
+## Attempt evidence
+Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223080144-a4c6dc), on base 13cfa45d. Each step is one run of the `dod_command`. Every step except RED 1 adds `--rerun` to both test tasks, so no test result comes from the build cache.
+
+| Step | Result |
+| --- | --- |
+| RED 1 (A6) at d6cc4cfb: the new tests on the worker of master, without `execute` | DoD exit 1 in 107 s. The test compile of `:app` fails at `PhotoOrphanCleanupWorker.execute`: `Unresolved reference`. The wiring test fails on its assertion `the worker must open no driver of its own` |
+| RED 2 (A6) on the tree of 9838f7c3: the worker of master, and `execute` as a stub that casts the composition | DoD exit 1 in 38 s, 16 tests, 2 failed on their assertions. A1: expected `RETRY`, found `FAILURE`. A2: `the worker must open no driver of its own` |
+| GREEN at 655133f0 | DoD exit 0 in 20 s, 16 tests, 0 failed, 0 skipped |
+
+A first run of RED 2 at 9838f7c3 stopped before any test, because the lane script passed a broken Gradle argument. The row above is the repeat, on a worktree with no difference to 9838f7c3.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | PhotoOrphanCleanupWorkerTest `a run cleans once on a Ready composition, and with recovery pending it opens no database, runs no cleanup step and retries` | pass |
+| A2 | PhotoOrphanCleanupWiringTest `worker uses internal runtime storage and the process database, and scheduler keeps one constrained daily job` | pass |
+| A3 | The same test: the driver text of `AppComposition.kt`, and the guards of storage, durability, SQLite mapping, results, logging and scheduling, whose text did not change | pass |
+| A4 | AppCompositionTest, 5 tests, file not changed | pass |
+| A5 | SafeLogTest, 7 tests, file not changed, same Gradle run | pass |
+| A6 | The rows RED 1 and RED 2 | exit 1 each time |
+| Size | 86 added and 32 deleted lines outside this card file, of 120 | pass |
+
+No test runs the Android worker itself. A1 runs `execute`; the arguments that `doWork` passes are checked as source text (A2).
+
+Mutants on 655133f0, each alone with `--rerun`, then the file restored and compared by bytes. The unchanged files passed the same runner first. No mutant had a compile error in the task that ran. M3, M4, M5 and M8 ran only `:core:test`, which reads the `:app` source as text.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 the retryable test of `execute` drops `RecoveryPending` | A1 |
+| M2 `execute` casts the composition | A1 |
+| M3 the worker opens a driver of its own | A2 |
+| M4 the worker composes again instead of taking `forProcess` | A2 |
+| M5 the worker passes `filesDir` as the media root | A2 |
+| M6 the retryable test of `execute` ignores the test of the worker | A1, second test |
+| M7 the retryable test of `execute` accepts any `IllegalStateException` | A1, second test |
+| M8 `AppComposition` opens another database name | A3 |
+
+M6 to M8 are additions of this run. Guard sweep: the change adds two guards, both in `execute`. M2 loosens `as? Ready ?: throw RecoveryPending()`. M1, M6 and M7 loosen `it is RecoveryPending || retryable(it)`.
+The second test is `a failure to compose retries only when the retryable test of the worker accepts it`. It is not in the prototype, and it holds M6 and M7.
