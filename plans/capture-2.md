@@ -255,6 +255,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-PLACE-RULES.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-REVIEW-RULES.md and T2-CAP2-UI-FINISH-RULES.md (new, first cards of issue #771)
 - specs/tasks/T2-CAP2-UI-PAGE-STEPS.md, T2-CAP2-UI-NOTE-RULES.md, T2-CAP2-UI-NOTE-RECOVERY.md and T2-CAP2-UI-STATUS-BUTTONS.md (new, fourth screen set of issue #706)
+- specs/tasks/T2-CAP2-UI-NOTE-STORE.md, T2-CAP2-UI-NOTE.md, T2-CAP2-UI-NOTE-AUTOSAVE.md, T2-CAP2-UI-PHRASE-RULES.md, T2-CAP2-UI-PHRASES.md and T2-CAP2-UI-RESUME-PLACE.md (new, fourth screen set of issue #706)
 - The fourth screen set adds CapturePlace.kt, InspectionReview.kt and InspectionFinish.kt in feature/inspection/, each with its test class. It changes CapturePage.kt, CaptureState.kt, their test classes, CaptureScreen.kt, AppHost.kt and the verify skill with its flow.
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
@@ -411,20 +412,27 @@ The fourth set, of 2026-12-24, continues screen fix 3 and starts fix 8. Its card
 | T2-CAP2-UI-NOTE-RULES | 3 | The open note without a page: its text is stored before the next step, and it stays until core has it or the user gives it up | T2-CAP2-UI-PAGE-STEPS | 120 (103) |
 | T2-CAP2-UI-NOTE-RECOVERY | 3 | After a save with an unclear end the note goes to core only with an answer that a new read gave; the second try and the return to the text | T2-CAP2-UI-NOTE-RULES | 120 (98) |
 | T2-CAP2-UI-STATUS-BUTTONS | 3 | `OK` and `Needs attention` with the status sheet, the failed save, and a page that outlives a rotation | T2-CAP2-UI-PAGE-STEPS, T2-CAP2-UI-CAPTURE-ROOMS | 120 (115) |
+| T2-CAP2-UI-NOTE-STORE | 3 | The open note can be stored without a step; the page tells what is saved and whether core got a rating | T2-CAP2-UI-NOTE-RECOVERY | 120 (77) |
+| T2-CAP2-UI-NOTE | 3 | The note of an item with its field, the failure of its save, `Saving…` and `Saved on this device`, and the current room in the middle of the strip | T2-CAP2-UI-NOTE-STORE, T2-CAP2-UI-STATUS-BUTTONS | 120 (58) |
+| T2-CAP2-UI-NOTE-AUTOSAVE | 3 | A save of the typed note after a pause of 2 s, without a new read of the draft; the end of the process can lose all edits since the last confirmed save | T2-CAP2-UI-NOTE | 120 (80) |
+| T2-CAP2-UI-PHRASE-RULES | 3 | A suggested phrase goes once behind the text of its own note as a sentence, and for 6 s Undo gives back the exact text before it | T2-CAP2-UI-NOTE-AUTOSAVE | 120 (64) |
+| T2-CAP2-UI-PHRASES | 3 | The sheet `Suggested phrases` with its headings and filter, and the snackbar with `Undo` | T2-CAP2-UI-PHRASE-RULES | 120 (79) |
+| T2-CAP2-UI-RESUME-PLACE | 3 | A continued inspection opens at the room, the position, the item and the open note where the user left it, also in a new process | T2-CAP2-UI-PHRASES, T2-CAP2-UI-PLACE-RULES | 120 (105) |
 
 T2-CAP2-UI-PLACE-RULES adds two new files, so it runs beside every other registered card. The card that restores the page needs it and follows.
 T2-CAP2-UI-FINISH-RULES and T2-CAP2-UI-REVIEW-RULES also add only new files. The first can start at once, and the second follows T2-CAP2-UI-CAPTURE-STATE.
 T2-CAP2-UI-PAGE-STEPS, T2-CAP2-UI-NOTE-RULES and T2-CAP2-UI-NOTE-RECOVERY come one after the other. They share no file with T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS, so they can run beside them.
-Each card that changes `CaptureScreen.kt`, `AppHost.kt`, `scripts/ui-verify-main-screen.ps1` or the verify-main-screen skill runs alone among the cards that change one of these files. T2-CAP2-UI-SETUP, T2-CAP2-UI-CAPTURE-ROOMS, T2-CAP2-UI-STATUS-BUTTONS, T2-CAP2-UI-SETTINGS and T4-SCHEDULE-PAGE are such cards, and so are the cards of the note, the phrases and the restore below.
+Each card that changes `CaptureScreen.kt`, `AppHost.kt`, `scripts/ui-verify-main-screen.ps1` or the verify-main-screen skill runs alone among the cards that change one of these files. T2-CAP2-UI-SETUP, T2-CAP2-UI-CAPTURE-ROOMS, T2-CAP2-UI-STATUS-BUTTONS, T2-CAP2-UI-SETTINGS and T4-SCHEDULE-PAGE are such cards, and so are T2-CAP2-UI-NOTE, T2-CAP2-UI-NOTE-AUTOSAVE, T2-CAP2-UI-PHRASES and T2-CAP2-UI-RESUME-PLACE.
+T2-CAP2-UI-NOTE-STORE follows T2-CAP2-UI-NOTE-RECOVERY on the same two files and can run beside T2-CAP2-UI-STATUS-BUTTONS.
+After T2-CAP2-UI-NOTE these cards run one after the other in depends_on order, because each changes `CapturePage.kt` or `CaptureScreen.kt`.
+When the process ends, all edits of the open note since its last confirmed save can be lost. That includes long typing without a pause of 2 s, text typed while a save, a read, a second try or an open failure blocks the storage, and text after Keep editing that the user does not change again.
 The order after this set, not registered:
-1. The note on the page, its save after a pause in the typing, and its phrases (fix 3). The page then also shows `Saving…` and `Saved on this device`.
-2. The exact restore of a draft: it returns to the last item by `inspectionId`, `roomInstanceId` and `stableId`, with its open state and scroll position, after leaving and after a new process (fix 3). T2-CAP2-UI-PLACE-RULES holds the rules of the restore.
-3. The photos (fix 3), one card for each of these: the photo ingest port that stores a room photo and one photo of an item (W1); the camera page with its permission; the import of a photo as the path without the permission; the read of the photos of an item with the photo tile and `MEDIA_PREVIEW`. Each waits for T2-MEDIA-SYMLINK-PROOF, and the first three for W1.
+1. The photos (fix 3), one card for each of these: the photo ingest port that stores a room photo and one photo of an item (W1); the camera page with its permission; the import of a photo as the path without the permission; the read of the photos of an item with the photo tile and `MEDIA_PREVIEW`. Each waits for T2-MEDIA-SYMLINK-PROOF, and the first three for W1.
    After the cards that add the photo tile of an item and the control of the room photo, T2-CAP2-UI-GAP-JUMP adds the tap on the missing evidence. It opens the room of the first gap and puts the focus on the exact missing control. It depends only on those two cards, and it runs beside a photo card only when that card changes none of the four shared files above.
    Core orders the gaps by room and item, and within an item by rating, photo, room photo and note. So the first gap is soon a missing photo, and before the photo controls each jump would stop there.
-4. Review with `Finish inspection` (fix 8, issue #771). Core needs a room photo for each room with a panorama item, under both photo choices, and each room of the present template has one. So nothing can be finished before step 3. T2-CAP2-UI-REVIEW-RULES and T2-CAP2-UI-FINISH-RULES hold the rules of the page. `Fix` of a row uses the focus of T2-CAP2-UI-GAP-JUMP, so that card merges before the page.
+2. Review with `Finish inspection` (fix 8, issue #771). Core needs a room photo for each room with a panorama item, under both photo choices, and each room of the present template has one. So nothing can be finished before step 1. T2-CAP2-UI-REVIEW-RULES and T2-CAP2-UI-FINISH-RULES hold the rules of the page. `Fix` of a row uses the focus of T2-CAP2-UI-GAP-JUMP, so that card merges before the page.
    A draft without a gap can still be refused. Finalize also checks for a room without its record and for a status that the type or the item does not allow, and it does not count a photo that names only the id of its item. Finalize stays the authority, and the page shows its refusal after the confirmation. A follow-up card in `:core`, not registered, adds one read that gives the same answer as finalize (`CompletenessPort`). The page then takes its missing items from that read.
-5. The photo run (fix 4), `Past inspections` and `Discard draft` (fix 5), and compare (fix 6). The Defaults page (fix 7) can come at any time.
+3. The photo run (fix 4), `Past inspections` and `Discard draft` (fix 5), and compare (fix 6). The Defaults page (fix 7) can come at any time.
 One card beside the sets, of 2026-12-24:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
