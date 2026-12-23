@@ -117,3 +117,40 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+RED commit a0b23351 holds the changed tests on the base code. The code is in 0c1be748. The changed files outside this card file count 105 lines.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `REQ-018 a retryable settlement discards the pending it names and retains any other`, `REQ-018 every retryable cause discards the pending and offers the retry of what failed` | RED on the base, green now |
+| A2 | `after a retryable failure only a Retry registers again, until an admission` | RED on the base, green now |
+| A3 | `A1 a refresh keeps the one retry...`, `A2 a filter change keeps the one retry...`, `A3 viewing filtering and failing again...` | RED on the base, green now |
+| A4 | `A1 retry at API 33 reads again and a grant revoked since then stops it` | RED on the base, green now |
+| A5 | `a granted resume under the failure banner registers no pending reminder` | RED on the base, green now |
+| A6 | The tests of REQ-014, REQ-019 and REQ-021, and `A3 a skipped settlement leaves the retry it did not resolve available` | Not changed, green |
+| A7 | `ScheduleVerificationTest`, 5 tests. The fixture passes `ENQUEUE_SUBMIT_TRANSIENT` | Not changed, green |
+| A8 | One run of the `dod_command` on a0b23351 | Exit code 1, `[DOD-FAIL] a row has no button role`, 9 of 85 tests failed on assertions |
+| A9 | The row check of the `dod_command`. The diff of `ScheduleScreen.kt` is the import and the arguments of the one `clickable` | `[DOD-PASS] a row is a button that opens the property` |
+
+The nine RED tests are the eight of A1 to A5 and `A3 a retry that is admitted takes the error state down`.
+Messages: A1 `retryable cause ENQUEUE_CALLBACK_NULL kept the pending`, A2 `API 32 expected object to not be null`, A3 and A4 `did not expect to find [RETRY] but found [null]`, A5 `did not expect to find [PendingReminder(... property-z ...)] but found [null]`.
+With the change, the `dod_command` exits 0: 85 tests, 0 failed, 0 skipped.
+
+Mutants on 0c1be748, all in one Gradle run. The unchanged copy passed its 80 tests. Each mutant failed the named test, and others where a count is given.
+
+| Mutant | A test that failed |
+|---|---|
+| A retryable failure leaves the flag unset | A2, and 7 others |
+| A retryable failure keeps the pending reminder | A1, both tests |
+| A retryable failure stays in flight | A1 `every retryable cause`, A2, and 6 others |
+| A failure clears each pending reminder (added) | A1, both tests, and A5 |
+| A skipped settlement clears the flag | A5, and the skipped test of A6 |
+| A resume registers under the banner | A5 |
+| A resume under the banner does not read the permission (added) | A5 `expected [GRANTED] but found [BLOCKED]`, and 1 other |
+| `submit` reads no permission | A4, and 6 others |
+| `submit` has no in-flight guard | A2, two tests of A3, and 2 others |
+| A permanent failure leaves the flag unset | REQ-019, and 3 others |
+
+Row mutants, the `dod_command` with a stub in place of Gradle. The unchanged row gave exit code 0, and each mutant gave exit code 1 and `[DOD-FAIL]`: no role, the role Checkbox, no click label, another click label, two spaces in the click label, the arguments only in a comment, a second clickable.
+No device and no emulator ran.
