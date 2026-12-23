@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** hasActiveReferenceToRelPath on real SQLite (issue #621): an active photo row names the exact path, whatever its parents. */
+/** The path queries of Photo.sq on real SQLite (issue #621 and the full backup): an active row names its path, whatever its parents. */
 class PhotoReferenceQueryTest {
     private lateinit var driver: JdbcSqliteDriver
     private lateinit var db: MyInspectionDatabase
@@ -55,6 +55,20 @@ class PhotoReferenceQueryTest {
         assertEquals(1L, db.inspectionQueries.finalizeIfDraft(finalized_at = NOW + 1, data_hash = "h", updated_at = NOW + 1, id = finalized).value)
 
         assertEquals(listOf(true, true, true), (1..3).map { referenced("photos/p/$it.jpg") })
+    }
+
+    @Test fun `each path of an active photo or audio row is listed once, in path order, whatever its room or inspection`() {
+        val (draft, room) = photo("photos/p/c.jpg")
+        assertEquals(1L, db.inspectionQueries.discardDraft(NOW + 1, draft).value)
+        assertEquals(1L, driver.execute(null, "UPDATE room_instance SET deleted_at = ${NOW + 1} WHERE id = '$room'", 0).value)
+        repeat(2) { photo("photos/p/b.jpg", "h-$it") }
+        val (inspection, itemRoom, removed) = photo("photos/p/removed.jpg")
+        assertEquals(1L, db.photoQueries.softDelete(NOW + 1, removed).value)
+        val item = DbTestFixtures.insertInspectionItem(db, uuid, inspection, itemRoom)
+        listOf("audio/p/a.m4a", "audio/p/removed.m4a").forEach { assertEquals(1L, db.audioQueries.insert(uuid.next(), item, it, "h", NOW, NOW).value) }
+        assertEquals(1L, driver.execute(null, "UPDATE audio SET deleted_at = ${NOW + 1} WHERE rel_path = 'audio/p/removed.m4a'", 0).value)
+
+        assertEquals(listOf("audio/p/a.m4a", "photos/p/b.jpg", "photos/p/c.jpg"), db.photoQueries.selectActiveAssetPaths().executeAsList())
     }
 
     private companion object {

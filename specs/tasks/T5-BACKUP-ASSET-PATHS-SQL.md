@@ -135,3 +135,108 @@ The budget of 120 is the stop limit of the owner. The card file does not count.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: every test of `PhotoReferenceQueryTest` passes, the migration verification passes, check-secrets prints `check-secrets: PASS`, and the node step prints `[DOD-PASS]`.
+
+## Attempt evidence
+Run of 2026-12-24 (New Zealand time) by the orch lane (session 03bae268, goal g-20261223221400-cefe67), on base bbfcd006:
+- Target check on bbfcd006: `Photo.sq` is blob 98b5edf283d9aef74d5c6cc84a6ecdc62f296cbb. `scripts/_config.ps1` is blob 46501396 with the recorded SHA-256.
+- The owner's ruling of section Frozen-path version review was in the card on base bbfcd006, before the lane started and before RED.
+
+| Step | Result |
+| --- | --- |
+| RED (A5), the new test alone on base, commit 0c80fafc | DoD exit 1 in 135 s: `PhotoReferenceQueryTest.kt:71:99 Unresolved reference 'selectActiveAssetPaths'` |
+| Behavioural RED, the same test against a test-only Kotlin stub that returns the rows of `orphanedAssets`, not committed | `:core:test --rerun` exit 1: 3 tests, 1 failed, `expected [[audio/p/a.m4a, photos/p/b.jpg, photos/p/c.jpg]] but found [[photos/p/removed.jpg]]` |
+| Step 2, script of section Step-3 script of T2-CAP2-SCHEMA-V7 | 167 lines, SHA-256 c0cc41433fd6b01644d2d302f3f38a26eb525eedbb5f781a6edc8f12b845c881 |
+| Step 2, prompt of section Step-3 prompt | 14 lines, SHA-256 6dd73da5b32c87e961904b5dffb83daa5edbf324f146d9773597994a88833162; its text equals section Frozen text |
+| Step 3, command of section Step-3 invocation | exit 0 in 100 s; claude 2.1.357, claude-sonnet-5-6, session 1543b4f6-8372-499c-a0cc-dd9b307fec93 |
+| Check after step 3 | `Photo.sq` is blob 82ddfa177bfb916478d520b0f85321879fa89c03, numstat `9 0`; `scripts/_config.ps1` SHA-256 1159885c...d9da, no `git diff` |
+| GREEN DoD on f7d1ea5b | exit 0 in 119 s: PhotoReferenceQueryTest 3 tests, 0 failed; migration verification passed; `check-secrets: PASS`; `[DOD-PASS]` |
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | PhotoReferenceQueryTest `each path of an active photo or audio row is listed once, in path order, whatever its room or inspection` | pass |
+| A2 | the same test: the draft of `photos/p/c.jpg` is discarded and its room is deleted | pass |
+| A3 | the GREEN DoD row | pass |
+| A4 | the ruling in section Frozen-path version review, and the five step-3 files below | recorded |
+| A5 | the first RED row | exit 1 |
+
+Mutants and guard sweep, in a throwaway clone at f7d1ea5b, each alone with `--rerun` and a fresh report. The control M0 passed. `Photo.sq` of the clone was blob 82ddfa17 again after the runs.
+
+| Mutant (guard loosened) | The new test |
+| --- | --- |
+| M1 deleted photos are listed (A1) | fails: `photos/p/removed.jpg` is in the list |
+| M2 deleted audio is listed (A1) | fails: `audio/p/removed.m4a` is in the list |
+| M3 audio is left out (A1) | fails: `audio/p/a.m4a` is not in the list |
+| M4 a shared path is listed twice (A1) | fails: `photos/p/b.jpg` is there twice |
+| M5 the order is descending (A1) | fails: `photos/p/c.jpg` is first |
+| M6 a deleted room hides its photo (A2) | fails: `photos/p/c.jpg` is not in the list |
+| M7 a discarded draft hides its photo (A2) | fails: `photos/p/c.jpg` is not in the list |
+| M8 `ORDER BY` is removed (A1) | passes. equivalent: `UNION` of this SQLite removes double rows through a sorted index, so its rows come out in path order without `ORDER BY` |
+
+The five step-3 files, verbatim:
+
+`config-removed.txt`:
+```text
+2026-12-23T22:28:01.1016278Z
+diff --git a/scripts/_config.ps1 b/scripts/_config.ps1
+index 46501396..2054f13e 100644
+--- a/scripts/_config.ps1
++++ b/scripts/_config.ps1
+@@ -60,7 +60,6 @@ $script:ScaffoldConfig = @{
+   FrozenPaths = @(
+     'android/core/src/main/kotlin/nz/myinspection/core/backup/format/',
+     'android/core/src/test/kotlin/nz/myinspection/core/backup/format/',
+-    'android/core/src/main/sqldelight/',
+     'android/core/src/main/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/test/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/main/kotlin/nz/myinspection/core/template/Template\.kt'
+```
+
+`stop.txt`:
+```text
+2026-12-23T22:29:32.8740755Z
+tree=25276,2756,35848,32892,18904,8856,19328,24220,36820,25196,25392,36028,2340,28940,20460,25384,11396,30656,19468,11784,15200,35816,30692,28544,25520,29700,33988,8816,31076,28492,32452,25744,2308,33532,26340,34416,30672,36580,33624,35268,19632,5644,32828,34796,26324,27456,3864,16076,14104,32424,4796,6416,34388,17640,7592,31624,11332,10148,7192,14024,28480,36540,29052,21368,12896,13680,9344,28452,19980,13084,10324,24704,24992,7760,35064,34548,33168,30012,35920,31188,17000,28224,30824,25660,31764,25720,19548,7136,13636,20924,35696,32740,11660,30964,25840,2592,4364,8500,7120,36472,26424,26816,15388,36072,6284,32716,22668,3752,35572,30540,32332
+stopped=
+kill_error=
+left=
+```
+
+`config-restored.txt`:
+```text
+2026-12-23T22:29:36.0853177Z
+sha256=1159885c67112ee84cc6c1193df430cace804ebee9351b15ca58f06271d2d9da
+
+```
+
+`run.json`:
+```text
+{
+  "session_id": "1543b4f6-8372-499c-a0cc-dd9b307fec93",
+  "targets": "android/core/src/main/sqldelight/nz/myinspection/core/db/Photo.sq=98b5edf283d9aef74d5c6cc84a6ecdc62f296cbb:82ddfa177bfb916478d520b0f85321879fa89c03:9",
+  "claude": "C:\\Users\\Admin\\.local\\bin\\claude.exe",
+  "started_utc": "2026-12-23T22:28:01.7352588Z",
+  "prompt": "Change one file, android/core/src/main/sqldelight/nz/myinspection/core/db/Photo.sq, and nothing else. The text below is every line between its \"=== begin\" and \"=== end\" marker lines; the marker lines are not part of it. Copy the text byte for byte, with LF line ends.\nUse the Read tool, then the Edit tool once, on android/core/src/main/sqldelight/nz/myinspection/core/db/Photo.sq. After its last line, \");\" of hasActiveReferenceToRelPath, append these 9 lines. The first of them is an empty line, and the file then ends with one LF:\n=== begin Photo.sq\n\n-- Each path that an active photo or audio row names, once, in path order. A full backup reads it to find the files of the app.\n-- Only the row's own deleted_at decides liveness, as in orphanedAssets. A photo of a deleted room or a discarded draft is in the\n-- list, and so is an archived photo, whose file is gone.\nselectActiveAssetPaths:\nSELECT rel_path FROM photo WHERE deleted_at IS NULL\nUNION\nSELECT rel_path FROM audio WHERE deleted_at IS NULL\nORDER BY rel_path;\n=== end Photo.sq\nWrite no other file and run no command. If a hook refuses a Write or an Edit, stop and print the refusal text.\n",
+  "pid": 25276,
+  "timeout_sec": 900,
+  "cwd": "D:\\wt\\MyInspection\\T5-BACKUP-ASSET-PATHS-SQL",
+  "tools": "Read,Edit"
+}
+```
+
+`evidence.txt`:
+```text
+claude_exit=0
+claude_code_version=2.1.357
+init_cwd=D:\wt\MyInspection\T5-BACKUP-ASSET-PATHS-SQL
+init_session=1543b4f6-8372-499c-a0cc-dd9b307fec93
+init_model=claude-sonnet-5-6
+init_tools=Edit,Read
+tool_use Edit id=toolu_017KgXJwisyrd2tLNGpN1En5 path=D:\wt\MyInspection\T5-BACKUP-ASSET-PATHS-SQL\android\core\src\main\sqldelight\nz\myinspection\core\db\Photo.sq
+tool_result id=toolu_017KgXJwisyrd2tLNGpN1En5 error=
+target android/core/src/main/sqldelight/nz/myinspection/core/db/Photo.sq tool_uses=1 blob=82ddfa177bfb916478d520b0f85321879fa89c03 expected=82ddfa177bfb916478d520b0f85321879fa89c03 numstat=9 0 expected_numstat=9 0
+frozen_strays=
+hook hook_started PreToolUse:Edit id=8764ac55-3dbc-4fe8-9b2b-b4f33ab637d7 exit= outcome= output= at=12/23/2026 22:28:58
+hook hook_started PreToolUse:Edit id=3dbccc48-a7c0-4b29-baf6-31e5bb303a24 exit= outcome= output= at=12/23/2026 22:28:58
+hook hook_response PreToolUse:Edit id=8764ac55-3dbc-4fe8-9b2b-b4f33ab637d7 exit=0 outcome=success output= at=12/23/2026 22:29:02
+hook hook_response PreToolUse:Edit id=3dbccc48-a7c0-4b29-baf6-31e5bb303a24 exit=0 outcome=success output= at=12/23/2026 22:29:04
+guard_process pid=26324 name=pwsh.exe created=2026-12-23T22:28:58.9116770Z command="C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File D:/wt/MyInspection/T5-BACKUP-ASSET-PATHS-SQL/.claude/hooks/guard-frozen.ps1
+```
