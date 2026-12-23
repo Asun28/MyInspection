@@ -25,7 +25,7 @@ class BackupStatusTest {
         fixture.insertReceipt("c", verifiedAt = NOW - 30, exportedAt = NOW - 35)
         fixture.insertEntry("c", "photos/p/1.jpg")
         fixture.insertReceipt("b", verifiedAt = NOW - 10, exportedAt = NOW - 90)
-        for (path in listOf("photos/p/1.jpg", "photos/p/2.jpg", "audio/p/1.m4a", "configs/rules.json", "db.sqlite"))
+        for (path in listOf("photos/p/1.jpg", "photos/p/2.jpg", "audio/photos/1.m4a", "configs/rules.json", "db.sqlite"))
             fixture.insertEntry("b", path)
         fixture.insertReceipt("a", verifiedAt = NOW - 20, exportedAt = NOW - 25)
         assertEquals(VerifiedBackup("b", verifiedAtMs = NOW - 10, archiveStartedAtMs = NOW - 90, photoFiles = 2), last())
