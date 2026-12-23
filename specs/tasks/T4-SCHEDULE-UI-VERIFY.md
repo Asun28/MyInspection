@@ -2,7 +2,7 @@
 id: T4-SCHEDULE-UI-VERIFY
 title: The verify-schedule skill drives the Schedule scenarios of the debug host on the emulator in two short flows
 status: todo
-depends_on: [T0-UI-VERIFY-ORDER-COUNT, T4-SCHEDULE-VERIFY-FIXTURES, T0-UI-VERIFY-XPATH-LITERAL, T5-CLEAR-CONTACT-FIXTURE, T4-SCHEDULE-RETRYABLE-RETRY, T4-SCHEDULE-NO-RETRY-BANNER]
+depends_on: [T0-UI-VERIFY-ORDER-COUNT, T4-SCHEDULE-VERIFY-FIXTURES, T0-UI-VERIFY-XPATH-LITERAL, T5-CLEAR-CONTACT-FIXTURE, T4-SCHEDULE-RETRYABLE-RETRY, T4-SCHEDULE-NO-RETRY-BANNER, T4-SCHEDULE-LAYOUT-HOST-EDGE]
 parallelizable_with: []
 allow_paths:
   - .claude/skills/verify-schedule/SKILL.md

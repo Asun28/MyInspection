@@ -14,6 +14,7 @@ The owner delegated the design to Codex on 2026-12-20. That design, issue commen
 On 2026-12-20 the owner also asked Codex for solutions to all open issues. That answer adds T0-UI-VERIFY-ORDER-COUNT between cards 4 and 5.
 A later answer to that request adds T2-NOTICE-SCROLL-FIXTURE before card 5, so that card 6 can check a scroll.
 The review of 2026-12-23 adds T0-UI-VERIFY-HOST-THEME before card 5, so that each check sees the theme of the app.
+Its device check adds T4-SCHEDULE-LAYOUT-HOST-EDGE (plans/schedule-retry-visibility.md) before card 5, so that the status bar of each picture is readable.
 Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedule and Notice screens when it is prepared.
 
 ## Files that change
@@ -23,6 +24,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - T0-UI-VERIFY-ORDER-COUNT: scripts/ui-verify-android.ps1, scripts/ui-verify-android-checks.ps1, .claude/skills/verify-main-screen/SKILL.md, this plan
 - T2-NOTICE-SCROLL-FIXTURE: NoticeScrollVerification.kt beside UiVerificationActivity.kt, its `scenarios` line, NoticeScrollVerificationTest.kt, this plan
 - T0-UI-VERIFY-HOST-THEME: UiVerificationActivity.kt
+- T4-SCHEDULE-LAYOUT-HOST-EDGE: UiVerificationActivity.kt and ScheduleScreen.kt
 - Cards 5 and 6: .claude/skills/verify-schedule/SKILL.md, scripts/ui-verify-schedule*.ps1, .claude/skills/verify-notice/SKILL.md, scripts/ui-verify-notice*.ps1, and the skill row of docs/DELIVERY-CHAINS.md
 
 ## Order of work
@@ -33,6 +35,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
    Then T0-UI-VERIFY-ORDER-COUNT: the driver checks once and above count matching nodes and order two nodes. It needs cards 1 and 2 only.
    Then T2-NOTICE-SCROLL-FIXTURE: Notice scroll, taller than the Pixel_6 screen, sits between the Schedule and Notice scenarios.
    Then T0-UI-VERIFY-HOST-THEME: the host draws in FieldLedgerTheme, before T5-CLEAR-CONTACT-FIXTURE edits the same file.
+   Then T4-SCHEDULE-LAYOUT-HOST-EDGE: the host calls enableEdgeToEdge, before card 5. T5-CLEAR-CONTACT-FIXTURE edits the same file after it.
 5. T4-SCHEDULE-UI-VERIFY: the verify-schedule skill and flow drive the Schedule scenarios on the emulator.
 6. T2-NOTICE-UI-VERIFY: the verify-notice skill and flow drive the Notice scenarios on the emulator.
 
@@ -43,6 +46,7 @@ Production navigation stays with T2-CAPTURE-UI. Its acceptance names the Schedul
 - The Back button and system Back close a scenario. System Back on the index closes the activity.
 - The host pads by the safe drawing insets and gives the scenario a box of bounded height.
 - The host draws in `FieldLedgerTheme`, as `MainActivity` does, in the light or dark mode of the device (T0-UI-VERIFY-HOST-THEME).
+- The host calls `enableEdgeToEdge`, as `MainActivity` does, so the status bar is readable in both modes (T4-SCHEDULE-LAYOUT-HOST-EDGE).
 - Fixtures use made-up data, one fixed instant and the zone Pacific/Auckland. They open no production database.
 
 ## Requirements for the card that connects the Schedule page
@@ -60,6 +64,7 @@ No card connects the Schedule page to the real `ReminderScheduler` yet. The card
 - T5-CLEAR-CONTACT-FIXTURE (issue 708) also adds a scenario to UiVerificationActivity.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers that file.
 - T4-SCHEDULE-RETRYABLE-RETRY (plans/schedule-retry-visibility.md) changes ScheduleModels.kt and ScheduleVerification.kt. It merges before T4-SCHEDULE-UI-VERIFY, whose Sync commit covers both files.
 - T4-SCHEDULE-NO-RETRY-BANNER (plans/schedule-retry-visibility.md) also changes ScheduleScreen.kt and adds the scenario Schedule no retry. It merges after T5-CLEAR-CONTACT-FIXTURE and before T4-SCHEDULE-UI-VERIFY.
+- T4-SCHEDULE-LAYOUT-HOST-EDGE also changes the layout in ScheduleScreen.kt. It merges before T4-SCHEDULE-UI-VERIFY.
 - Each check boots emulator-5580 and refuses a running adb server, so one check runs at a time.
 
 ## Proof
