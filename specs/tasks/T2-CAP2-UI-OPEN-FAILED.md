@@ -144,3 +144,55 @@ The owner limit is 120 lines by `git diff --numstat`, the card file not counted;
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the four classes passes.
+
+## Attempt evidence
+RED commit `15976c8a`, GREEN commit `45efa421`. Later commits change only this card file.
+T1 is `an SQLite error shows that the records did not open, and the next attempt that opens shows the host`. T2 is `an error that is not from SQLite ends the attempt`.
+T3 is `a failed composition closes the driver that it opened once and keeps its error, and closes nothing when it opened none`. T4 is `an exception or an Error of the close is suppressed in the first error`. T5 is `a composition that succeeds keeps its driver open`.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | T1 in AppRootTest | pass |
+| A2 | T2 in AppRootTest | pass |
+| A3 | T3, T4 and T5 in AppDatabaseDriverTest | pass |
+| A4 | The diff: `compose(context)` calls `appDatabaseDriver` only in the first argument of `closingOnFailure`. AppCompositionTest (5 tests) and PhotoOrphanCleanupWiringTest (2 tests) are unchanged and pass | pass |
+| A5 | The diff of `AppRoot.kt`, and the pictures of the device check | pass |
+| A6 | Section Device check run | pass |
+| A7 | DoD on `15976c8a`: exit 1, `14 tests completed, 4 failed`. T1: `expected [NotOpened] but found [Opening]`. T2: `Expected an exception of class java.lang.RuntimeException to be thrown, but was completed successfully with the result: <Opening>`. T3: `expected [[close]] but found [[]]`. T4: `expected [java.lang.IllegalStateException] but found [null]`. T5 passes there, because the stub closes nothing. An earlier start had a quoting error of the lane, and Gradle ran no task | pass |
+| DoD | On `45efa421`: exit 0. AppRootTest 4, AppCompositionTest 5, AppDatabaseDriverTest 5, PhotoOrphanCleanupWiringTest 2, no failure, error or skip | pass |
+| Size | 103 changed lines outside this file: 91 added, 12 deleted. Budget 120 | pass |
+
+### Guards and hygiene
+One Gradle run on `45efa421`: both unchanged copies green, 16 of 16 mutants killed.
+
+| Mutant | Killed by |
+| --- | --- |
+| `openRoot` catches nothing, or only `SQLiteDatabaseCorruptException` | T1 |
+| `openRoot` returns `Maintenance` | T1 |
+| `openRoot` catches `Exception`, `RuntimeException` or `android.database.SQLException` | T2 |
+| A failure closes no driver | T3, T4 |
+| A failure closes the driver twice | T3 |
+| Only an `Exception` of the composition closes the driver | T3 |
+| The helper opens a driver before the composition asks for one | T3 |
+| The error is replaced | T3, T4 |
+| An error of `close` replaces the first error, for each type, for an `Exception` only and for an `Error` only | T4 |
+| An error of `close` is lost | T4 |
+| A success closes the driver | T5 |
+
+### Device check run
+One run of the copy of the driver on `emulator-5580`, 2026-12-23T14:16Z to 14:19Z: exit 0, API 35, APK of `45efa421`, sha256 `4e227e4bfa989678fcdad42a2c304a062f24dfb5e117465148f99ed4438b170e`. The flow of step 4 ran unchanged.
+
+| Row | Checks | Observed | Picture | Result |
+| --- | --- | --- | --- | --- |
+| opened | seen:Properties, no:Try again | seen:Properties=True, no:Try again=True | opened.png sha256 `54f2af309731bda95fd185f5cb25c92430bc1ef58b7c90a9ede62679af7e8057` | Met |
+| damaged | seen:Couldn't open your records, seen:This error did not delete any records, seen:Try again, no:Properties | seen:Couldn't open your records=True, seen:This error did not delete any records=True, seen:Try again=True, no:Properties=True | damaged.png sha256 `38e40c183430965f21cfe2f2585e04fdb5c50f17b8de7b3dd562b0cecc6bdd45` | Met |
+| still-damaged | seen:Couldn't open your records, seen:This error did not delete any records, seen:Try again, no:Properties | seen:Couldn't open your records=True, seen:This error did not delete any records=True, seen:Try again=True, no:Properties=True | still-damaged.png sha256 `2c96f96b283bba0c59cabc24e5e77e521f95047066af5fae137e593aab9a064c` | Met |
+| repaired | seen:Properties, no:Try again | seen:Properties=True, no:Try again=True | repaired.png sha256 `201d173693fd8129e40100c27c8f37f8f989fdfef75caa668e6fce527dca5489` | Met |
+| video | finished file that lasts to the repaired tap (53.2 s) | 70.1 s, recorder at repaired alive, at the end gone, error:  | video.mp4 sha256 `27e2e4c4d5ddcd0e988c263835bfbcf0c45d30ef776d64faca28fe2ec8f7bea7` | Met |
+
+- Failed opens: 2 at the start, 2 after 10 s without a tap, 4 after `Try again`. One attempt logs two lines.
+- Damaged file: sha256 `09e098fed8310e44ef8c65c8386b5e676f42fee3df1123e4c40d1a543cbb22c8` before and after.
+- Process 3262, then 3262. Crash: False. `pm clear` printed `Success` at the end. The last line of the job is `job: 0 left`.
+- The lane looked at the four pictures: both failed states show the title, the text and `Try again` below the status bar, and the other two show Properties.
+
+The check of `verify-main-screen` ran after it on the same APK with the committed driver and flow: exit 0, 12 of 12 rows Met.

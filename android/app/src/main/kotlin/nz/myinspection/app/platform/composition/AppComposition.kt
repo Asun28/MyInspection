@@ -31,9 +31,10 @@ object AppComposition {
 
     fun compose(context: Context, recovery: List<StartupRecoveryTask> = startupRecovery): CompositionResult {
         val app = context.applicationContext
-        val driver = { appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME) }
-        return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
-            PhotoRuntimeStorage.from(app).photoReadable())
+        return closingOnFailure({ appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME) }) { driver ->
+            compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
+                PhotoRuntimeStorage.from(app).photoReadable())
+        }
     }
 
     private var kept: CompositionResult.Ready? = null

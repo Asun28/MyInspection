@@ -2,13 +2,17 @@ package nz.myinspection.app.platform.composition
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
+import app.cash.sqldelight.db.SqlDriver
 import java.io.File
 import java.lang.reflect.Proxy
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.fail
 
 class AppDatabaseDriverTest {
     private val calls = mutableListOf<String>()
@@ -46,5 +50,32 @@ class AppDatabaseDriverTest {
         } finally {
             file.delete()
         }
+    }
+
+    @Test
+    fun `a failed composition closes the driver that it opened once and keeps its error, and closes nothing when it opened none`() {
+        val failure = AssertionError()
+        assertSame(failure, assertFailsWith<AssertionError> {
+            closingOnFailure({ recording<SqlDriver>(result = Unit) }) { open -> open(); throw failure }
+        })
+        assertEquals(listOf("close"), calls)
+        assertSame(failure, assertFailsWith<AssertionError> { closingOnFailure({ fail("opened") }) { throw failure } })
+    }
+
+    @Test
+    fun `an exception or an Error of the close is suppressed in the first error`() {
+        for (second in listOf(IllegalStateException(), AssertionError())) {
+            val first = IllegalStateException()
+            val broken = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, _, _ -> throw second } as SqlDriver
+            assertSame(first, assertFailsWith<IllegalStateException> { closingOnFailure({ broken }) { open -> open(); throw first } })
+            assertSame(second, first.suppressed.singleOrNull())
+        }
+    }
+
+    @Test
+    fun `a composition that succeeds keeps its driver open`() {
+        val driver = recording<SqlDriver>(result = Unit)
+        assertSame(driver, closingOnFailure({ driver }) { open -> open() })
+        assertEquals(emptyList<String>(), calls)
     }
 }

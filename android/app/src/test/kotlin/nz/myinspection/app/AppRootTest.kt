@@ -1,9 +1,11 @@
 package nz.myinspection.app
 
+import android.database.sqlite.*
 import app.cash.sqldelight.db.SqlDriver
 import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.fail
@@ -18,11 +20,33 @@ class AppRootTest {
         assertEquals(RootState.Maintenance, rootStateOf(CompositionResult.Maintenance("restore-journal")))
     }
 
+    /** A composition that calls no database. */
+    private fun ready(): CompositionResult.Ready {
+        val driver = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ -> fail("ran ${m.name}") }
+        return assertIs(AppComposition.compose(emptyList(),
+            { MyInspectionDatabase(driver as SqlDriver) }, { null }, readable = { fail("a photo was read") }))
+    }
+
     @Test
     fun `a ready composition shows the host with the services of that composition`() {
-        val driver = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ -> fail("ran ${m.name}") }
-        val ready = assertIs<CompositionResult.Ready>(AppComposition.compose(emptyList(),
-            { MyInspectionDatabase(driver as SqlDriver) }, { null }, readable = { fail("a photo was read") }))
+        val ready = ready()
         assertSame(ready.services, assertIs<RootState.Host>(rootStateOf(ready)).services)
+    }
+
+    @Test
+    fun `an SQLite error shows that the records did not open, and the next attempt that opens shows the host`() {
+        for (error in listOf(SQLiteDatabaseCorruptException(), SQLiteFullException(), SQLiteDiskIOException(),
+            SQLiteCantOpenDatabaseException(), SQLiteException())) {
+            assertEquals(RootState.NotOpened, openRoot { throw error }, "$error")
+        }
+        val ready = ready()
+        assertSame(ready.services, assertIs<RootState.Host>(openRoot { ready }).services)
+    }
+
+    @Test
+    fun `an error that is not from SQLite ends the attempt`() {
+        for (error in listOf(IllegalStateException(), android.database.SQLException())) {
+            assertSame(error, assertFailsWith<RuntimeException> { openRoot { throw error } })
+        }
     }
 }
