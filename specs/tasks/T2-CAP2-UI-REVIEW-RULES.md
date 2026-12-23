@@ -66,3 +66,35 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | InspectionReviewTest `review lists each item with a gap under its room, and counts only the other items as complete` | pass |
+| A2 | InspectionReviewTest `the action names one missing item, and reads Finish inspection only without one` | pass |
+| A3 | The `dod_command` on the test commit 393cdd23: 22 tests completed, 2 failed, each at an assertion. A1 failed because the list of rooms was empty. A2 failed with `expected [Review 1 missing item] but found [Finish inspection]` | exit 1 |
+| Size | 57 changed lines outside this card file (57 added, 0 deleted), of 120 | pass |
+
+Model check, not committed: a throwaway test compared `review` with a model of R1 to R3 for 77000 drafts. They are each draft of up to two rooms with up to two items and each set of gaps, and drafts of three rooms with three of the sets. No difference. `review` lists nothing exactly when `missing` and `firstOpenRoom` of the draft are null.
+
+Mutants on the implementation, in two Gradle runs, each on its own copy of the source file and its test. The unchanged copies passed in both runs.
+
+| Mutant | Failing test |
+| --- | --- |
+| V01 a room without a gap is listed | A1 |
+| V02 only an item without a rating is listed | A1 |
+| V03 a rated item without its room photo is left out | A1 |
+| V04 the row takes the id of another room | A1 |
+| V05 the count takes the rooms and not the items | A1 |
+| V06 one missing item reads as a plural | A2 |
+| V07 one item in total reads as a plural | A2 |
+| V08 several items in total read as a singular | A1 |
+| V09 the rooms are in reverse order | A1 |
+| V10 the count of complete items takes the listed rooms | A2 |
+| V11 no missing item reads Review 0 missing items | A2 |
+| V12 an item without a gap is listed | A1 and A2 |
+| V13 the items of a room are in reverse order | A1 |
+| V14 the row takes the item id as its text | A1 |
+
+Guard sweep. The filter of empty rooms: V01. The item without a gap, which gives no row: V12 removes it, V02 and V03 narrow it. The singular of the total: V07 and V08. The cases 1 and 0 of the action: V06 and V11.
