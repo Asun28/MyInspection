@@ -329,10 +329,10 @@ class NoticeServiceTest {
                 .map { assertIs<NoticeDeliveryResult.Rejected>(correct(created, NoticeDeliveryMethod.SMS, it)).reason })
         fun methods() = db.noticeDeliveryCorrectionQueries.selectByNotice(created.notice.id).executeAsList().map { it.sent_via }
         assertEquals(emptyList(), methods())
-        assertIs<NoticeDeliveryResult.Recorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30)))
-        assertIs<NoticeDeliveryResult.AlreadyRecorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30).plusNanos(1)))
+        val email = assertIs<NoticeDeliveryResult.Recorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30))).notice
+        assertEquals(NoticeDeliveryResult.AlreadyRecorded(email), correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30).plusNanos(1)))
         clockMs = hoursBefore(31).toEpochMilli() // The clock of the phone goes back past the current delivery.
-        assertIs<NoticeDeliveryResult.AlreadyRecorded>(correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30)))
+        assertEquals(NoticeDeliveryResult.AlreadyRecorded(email), correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(30)))
         driver.execute(null, "UPDATE notice SET deleted_at = 1", 0)
         for (hours in listOf(60L, 30L)) assertFailsWith<IllegalStateException> { correct(created, NoticeDeliveryMethod.EMAIL, hoursBefore(hours)) }
         assertEquals(listOf("EMAIL"), methods())

@@ -161,11 +161,11 @@ class NoticeService(
 
     /** Replaces a recorded delivery after the same checks. AlreadyRecorded means that both values are the current ones. */
     fun correctDelivery(noticeId: String, method: NoticeDeliveryMethod, deliveredAt: Instant): NoticeDeliveryResult = database.transactionWithResult {
-        checkNotNull(database.noticeQueries.selectById(noticeId).executeAsOneOrNull()?.sent_at) { "no delivery is recorded: $noticeId" }
+        checkNotNull(database.noticeQueries.selectById(noticeId).executeAsOneOrNull()?.takeIf { it.deleted_at == null }?.sent_at) { "no delivery is recorded: $noticeId" }
         val sentAt = Instant.ofEpochMilli(deliveredAt.toEpochMilli()) // The checks judge the time that the row stores.
+        val current = record(noticeId)
+        if (current.deliveryMethod == method && current.deliveredAt == sentAt) return@transactionWithResult NoticeDeliveryResult.AlreadyRecorded(current)
         saveDelivery(noticeId, sentAt) { leadHours, snapshot, nowMs ->
-            val current = record(noticeId)
-            if (current.deliveryMethod == method && current.deliveredAt == sentAt) return@saveDelivery 0L
             database.noticeDeliveryCorrectionQueries.insert(uuid.next(), method.name, sentAt.toEpochMilli(), leadHours, snapshot, nowMs, noticeId).value
         }
     }
