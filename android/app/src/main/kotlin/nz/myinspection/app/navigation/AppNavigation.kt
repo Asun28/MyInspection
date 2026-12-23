@@ -45,5 +45,13 @@ data class AppNavigation(
     fun pageKeys(destination: TopLevelDestination): List<String> =
         (listOf(RouteEntry(destination.root)) + stacks[destination].orEmpty()).mapIndexed { i, e -> "$destination $i ${e.page} ${e.id}" }
 
+    /** The form that outlives the process: the destination, then `destination page id` for each open page. */
+    fun save(): List<String> = listOf(selected.name) +
+        stacks.flatMap { (destination, open) -> open.map { listOfNotNull(destination.name, it.page.name, it.id).joinToString(" ") } }
+
     private fun withOpen(entries: List<RouteEntry>) = copy(stacks = stacks + (selected to entries))
+
+    companion object {
+        fun restore(@Suppress("UNUSED_PARAMETER") saved: List<String>): AppNavigation = AppNavigation()
+    }
 }
