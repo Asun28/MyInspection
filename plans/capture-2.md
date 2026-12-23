@@ -168,6 +168,14 @@ class PastInspections(private val db: MyInspectionDatabase) {
 
 The new query `selectFinalizedByProperty` of `Inspection.sq` selects the rows with the given `property_id`, `status = 'FINALIZED'` and `deleted_at IS NULL`, ordered by `scheduled_at DESC, id DESC`.
 
+Page contract of the photo run, setup and Undo, changed by issue #709 (owner decisions of 2026-12-22, recorded on the issue; T2-CAP2-PAGE-RUN-STATUS):
+- The last-shot panel offers each adverse status that core allows for the item, in place of `Needs attention` (option A). One tap saves the status, and the photo run continues. Core gains no state.
+- The status save is `RoomSaver.save` with one `ItemAnswer`. It writes the note of that answer, so the screen passes the stored note; a null note deletes it.
+- The dock also offers `Photograph {N} items` while core lists run items for the room, so a run restarts without a scroll.
+- The setup form shows `Photo for` as an editable value that starts on the default. The draft creation takes the chosen policy.
+- The Undo window is 6 s. `DraftDiscard` and section 5 keep 5 s until the code card T2-CAP2-UNDO-WINDOW-6S changes both. That card merges before a screen offers Undo.
+- The screen cards of issue #706 are drafted after T2-CAP2-PAGE-RUN-STATUS has merged.
+
 Wave 3 operations, one line each; each card holds the exact signature:
 - `InspectionRepository.createInspection(..., photoPolicy = ADVERSE_ONLY)` stores the policy; `storedPhotoPolicy(db, id)` reads it for capture and finalize.
 - `PhotoTarget.itemStableId` saves an item photo before a rating; `setItemStatus` links it when it creates the item row.
@@ -402,9 +410,9 @@ W10. Revert order. The owner limit says that a split fix is tested and reverted 
 - After wave 2a, `context/DESIGN.md` names core operations that do not exist: an item photo attached before a rating exists, the save command of the photo run, the replace command, the run-item query, the compare queries, draft discard and restore, and the defaults store. Until wave 3 supplies them, the page contracts are ahead of `:core`.
 - Schema v7 is a version change of a frozen contract. A wrong migration damages stored inspections. The migration test copies the v6 snapshot with a photo row, and `verifyMainMyInspectionDatabaseMigration` compares the migrated and the fresh schema.
 - Three readers change the room-photo rule. A v6 photo has `item_stable_id` NULL, so no stored result and no `data_hash` changes. Only rows that wave 3 writes reach the new branch.
-- The Undo window lives in memory. A process death inside 5 s ends it, as the page contract states, and the draft stays discarded. A second discard inside 5 s ends the first window in the same way.
+- The Undo window lives in memory. A process death inside the window ends it, as the page contract states, and the draft stays discarded. A second discard inside the window ends the first one in the same way.
 - Each frozen card starts a headless `claude -p` in step 3. The step-3 script of T2-CAP2-SCHEMA-V7 keeps the restore of T2-CAP2-REPORT-LIST on every exit path, and each DoD checks the baseline. A target with another blob at the start stops the run.
-- The page contracts differ from prototype v3 in named points: no Reports tab, seven default settings where the prototype shows twelve, an Undo window of 5 s where it shows 6 s, and the status buttons `OK` and `Needs attention`. A filled photo tile opens the preview where the prototype retakes. The shutter rates an item only in a photo run. Compare is offered for an Ingoing inspection when core lists an earlier inspection. Each card asks the owner about its own points.
+- The page contracts differ from prototype v3 in named points: no Reports tab, seven default settings where the prototype shows twelve, the item card buttons `OK` and `Needs attention`, and a last-shot panel without `Good`. A filled photo tile opens the preview where the prototype retakes. The shutter rates an item only in a photo run. Compare is offered for an Ingoing inspection when core lists an earlier inspection. Each card asks the owner about its own points.
 - The five page-contract cards change `context/DESIGN.md` one after the other. A card of another plan that changes the same lines merges first or waits; `T4-DESIGN-PAIR-USAGE-DUTIES` is the one open card that lists the file.
 - The force adds one synchronous device write for each staged photo. It runs on the caller's thread. Wave 2b must place ingest off the main thread, and wave 4 measures the shutter-to-next time against the 1 s target.
 - A force of the file content does not make the later rename durable. Until T2-CAP2-PUBLISH-SYNC (issue #704) merges, no directory sync follows publication before the photo row commits.
