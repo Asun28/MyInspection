@@ -98,8 +98,13 @@ class PhotoOrphanCleanupWiringTest {
         assertTrue(runtimeStorage.contains("File(context.filesDir, \"media\")"), "cleanup storage must stay internal")
         assertTrue(runtimeStorage.contains("const val DATABASE_NAME = \"myinspection.db\""))
         assertTrue(
-            composition.contains("AndroidSqliteDriver(MyInspectionDatabase.Schema, app, PhotoRuntimeStorage.DATABASE_NAME)"),
+            composition.contains("appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME)"),
             "the process database must use the single runtime storage database name",
+        )
+        assertTrue(
+            Files.readString(app.resolve("platform/composition/AppDatabaseDriver.kt"))
+                .contains("AndroidSqliteDriver(MyInspectionDatabase.Schema, context, name, callback = JournalModeCallback())"),
+            "issue 710: the app driver must pass the callback that sets the journal mode",
         )
         assertFalse(worker.contains("AndroidSqliteDriver"), "the worker must open no driver of its own")
         assertFalse(worker.contains("MyInspectionDatabase"), "the worker gets the photo cleanup use case, not the database")

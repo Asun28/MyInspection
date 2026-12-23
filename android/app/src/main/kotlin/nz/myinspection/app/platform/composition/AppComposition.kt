@@ -1,7 +1,6 @@
 package nz.myinspection.app.platform.composition
 
 import android.content.Context
-import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import nz.myinspection.app.media.PhotoRuntimeStorage
 import nz.myinspection.core.application.*
 import nz.myinspection.core.db.MyInspectionDatabase
@@ -32,7 +31,7 @@ object AppComposition {
 
     fun compose(context: Context, recovery: List<StartupRecoveryTask> = startupRecovery): CompositionResult {
         val app = context.applicationContext
-        val driver = { AndroidSqliteDriver(MyInspectionDatabase.Schema, app, PhotoRuntimeStorage.DATABASE_NAME) }
+        val driver = { appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME) }
         return compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
             PhotoRuntimeStorage.from(app).photoReadable())
     }
