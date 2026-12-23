@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-PAGE-RUN-FLOW
 title: DESIGN.md lets a photo run skip an item, starts a run from the room photo panel and keeps each compare pane at least 144dp wide
-status: todo
+status: merged
 depends_on: [T2-CAP2-PAGE-RUN-STATUS]
 parallelizable_with: []
 allow_paths:
@@ -263,41 +263,3 @@ The budget is the owner limit of 2026-12-22: 120 added plus deleted lines. The c
 - A required text counts only outside an HTML comment.
 - The camera contract is the lines of `context/DESIGN.md` from the line that starts with `The camera view keeps the shutter as the largest control.` up to the next line that starts with `The shutter remains operable with TalkBack`, with LF line ends. Its SHA-256 is `9b5e974082bb2b75806648c6158f8e899dad8152ba2bc32451fe1552f8ab8aff`.
 - The issue 709 block is the lines of `plans/capture-2.md` from the line that starts with `Page contract of the photo run, setup and Undo` up to the next line that starts with `Wave 3 operations, one line each`. Its SHA-256 is `6081819149f84a0755a8480ca0a54a73b752a6073c2184aa5e13472f9348955b`.
-
-## PR summary
-### What
-The design adds `Skip` to a photo run and a run start to the room photo panel. It also sets a minimum compare pane width of 144dp. Part of #709.
-
-### Why / Intent
-An item that the user cannot photograph stops a photo run. After a room photo, the user must close the camera to start a run. Two panes side by side on a narrow phone are too small to compare.
-
-### How / Behaviour
-`Skip` moves to the next run item and saves nothing. The end message counts the items photographed. When side by side makes a pane too narrow, the panes stack and the layout choice keeps its value.
-
-### System impact
-The change is documentation only. The screen cards of issue 706 build on this text.
-
-### Security
-Not applicable. The change adds no input, permission or dependency.
-
-### Tests and review
-The card check failed on the base and passes on the change. All 34 mutants fail with their registered line. R3 reviews the candidate.
-
-### Risk
-Low. No capture or compare screen exists yet, so no code differs from the new text.
-
-### Ownership
-The aidlc loop owns this card.
-
-### Docs
-The change updates `context/DESIGN.md` and `plans/capture-2.md`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | A script applied the 16 edit blocks to 94f9c763 in order; it stops unless each before text occurs exactly once. `git diff --numstat 94f9c763 cc480bfd` | 16 applied. `context/DESIGN.md` 14 and 11, `plans/capture-2.md` 4 and 1: 30 lines, as in Size estimate |
-| A2, A3 | the node part of the `dod_command` on the content of cc480bfd | exit 0, `[DOD-PASS] Skip in a photo run, run start on the room photo panel and the 144dp compare pane minimum present` |
-| A4 | `python -B scripts/check-contrast.py` in the same `dod_command` run | exit 0, `Checked 75 bindings, 0 contrast findings.` |
-| A5 | RED: the `dod_command` on the base 94f9c763, before any edit | exit 1, `[DOD-FAIL] DESIGN.md lacks - actions: [ADVERSE_STATUS, PHOTO_RUN, PRIVACY, RETAKE]` |
-| A6 | the 34 mutants of the section Mutants on the content of cc480bfd, each in its own scratch copy outside the repository, with the full `dod_command` | 34 of 34 exit 1 with the registered first line; no exception. The node part exits 0 on an unchanged copy |
-- The change adds no guard in code. The mutants are the guard sweep of the DoD.
