@@ -15,13 +15,11 @@ class AppServices internal constructor(
     val drafts: Drafts,
     val history: History,
     val photoRun: PhotoRun,
-    internal val photoCleanup: PhotoCleanup,
 )
 
 sealed interface CompositionResult {
-    class Ready internal constructor(val services: AppServices) : CompositionResult {
-        internal val photoCleanup: PhotoCleanup get() = services.photoCleanup
-    }
+    /** [photoCleanup] is for the cleanup worker: a run takes the media root, so [services] does not hold it. */
+    class Ready internal constructor(val services: AppServices, internal val photoCleanup: PhotoCleanup) : CompositionResult
     /** Recovery task [task] did not complete; the database stays closed. */
     data class Maintenance(val task: String) : CompositionResult
 }
@@ -55,8 +53,7 @@ object AppComposition {
                     drafts(),
                     history(readable),
                     photoRun(),
-                    PhotoCleanup { _, _, _ -> error("the stub runs nothing") },
-                ))
+                ), photoCleanup())
             }
         }
 }
