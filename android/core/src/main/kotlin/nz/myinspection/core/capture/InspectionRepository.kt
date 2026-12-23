@@ -525,7 +525,7 @@ class InspectionRepository(
      * 四组各自独立的 SELECT 必须出自同一个数据库状态——这份快照正是 [missingPhotos]/[missingNotes] 共用
      * 的完备性依据，撕裂读会让它一半旧一半新。
      */
-    private fun loadRoomSnapshots(inspection: Inspection): List<RoomSnapshot> {
+    internal fun loadRoomSnapshots(inspection: Inspection): List<RoomSnapshot> {
         var snapshots: List<RoomSnapshot> = emptyList()
         db.transaction {
             // One override read per snapshot (issue #607): the item filter and the room plan share this set.

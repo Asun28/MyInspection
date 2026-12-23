@@ -20,4 +20,25 @@ fun interface CaptureReads {
 }
 
 /** The capture reads of this assembly. */
-fun ApplicationAssembly.captureReads(): CaptureReads = CaptureReads { null }
+fun ApplicationAssembly.captureReads(): CaptureReads {
+    val db = database
+    val repository = InspectionRepository(db, ids, clock)
+    return CaptureReads { id ->
+        db.transactionWithResult {
+            if (recheckDraft(db, id, roomInstanceId = null) != null) return@transactionWithResult null
+            val inspection = db.inspectionQueries.selectById(id).executeAsOne()
+            val policy = storedPhotoPolicy(db, id)
+            val rooms = repository.loadRoomSnapshots(inspection)
+            val gaps = computeMissingEvidence(inspection.type, rooms, policy).targets.associate { (it.roomInstanceId to it.stableId) to it.gaps }
+            val texts = db.checkItemDefQueries.selectByTemplateVersion(inspection.template_version_id).executeAsList()
+                .associate { it.stable_id to it.text_en }
+            CaptureDraft(id, inspection.property_id, inspection.type, inspection.scheduled_at, policy, rooms.map { room ->
+                CaptureRoom(computeRoomProgress(inspection.type, room, policy), room.items.map { item ->
+                    val answer = room.recordedItems[item.stableId]
+                    CaptureItem(item.stableId, texts.getValue(item.stableId), item.allowedStatuses, answer?.status, answer?.note,
+                        gaps[room.roomInstanceId to item.stableId].orEmpty())
+                })
+            })
+        }
+    }
+}
