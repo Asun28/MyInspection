@@ -85,3 +85,61 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `AppNavigationTest` and `AppRootTest` passes.
+
+## Attempt evidence
+Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223052435-2b2394), on base 079ba36d. Each step is one run of the `dod_command`. Every step except RED 1 adds `--rerun`, so no test result comes from the build cache.
+
+| Step | Result |
+| --- | --- |
+| RED 1 (A6) at 57345f9e: the new tests without `save` and `restore` | DoD exit 1 in 52 s, the test compile fails: `Unresolved reference` for `save` and `restore` |
+| RED 2 (A6) at c3c6f54a: `save` is complete, `restore` returns a new `AppNavigation` | DoD exit 1 in 85 s, 9 tests, 2 failed on their assertions: A1 expected `SCHEDULE` and got `PROPERTIES`, A2 expected the page `0190-b` and got the Properties root |
+| GREEN, the code of 0941fa62 | DoD exit 0 in 33 s, 9 tests, 0 failed, 0 skipped |
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | AppNavigationTest `save and restore keep the selected destination, both open stacks and the id of a route` | pass |
+| A2 | AppNavigationTest `an unknown page drops with every page above it, and the other stack stays whole` | pass |
+| A3 | `AppHost.kt`: `rememberSaveable` with `navigationSaver`, `BackHandler(enabled = navigation.canPop)`, the title with `heading()`. Device runs below | ready for the reviewer |
+| A4 | `AppHost.kt`: `SaveableStateProvider` with the last key of `pageKeys`, and `go`, the one place that sets `navigation` | ready for the reviewer |
+| A5 | The driver run below | exit 0, every row Met |
+| A6 | The rows RED 1 and RED 2 | exit 1 each time |
+| Selftest | `scripts/selftest.ps1 -Only 1,7` on 0941fa62, as CLAUDE.md asks for a change of this skill and flow script | exit 0, `[SELFTEST-ONLY-PASS] gates=1,7` |
+| Size | 95 added and 10 deleted lines outside this card file, of 120 | pass |
+
+Driver run of section Device check on the APK of 0941fa62: serial emulator-5580, API 35, APK sha256 `2fe6aa731ea8d7f5e1b15dd600c2681a3b026b8e1d4403428068b456d13ebc81`, exit 0. The captures are in `D:/k/ui-host/0941fa62/card-1`.
+
+| Row | Observed | Capture | Result |
+| --- | --- | --- | --- |
+| root | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | root.png sha256 `811df5a461902611d36c8e4770800b0f14b1382b33070a4e5edd5732900c45ff` | Met |
+| demo | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True | demo.png sha256 `edc8259b72633229f17258a85230fded7116f96c9b8a6ceb195647664f78e7b0` | Met |
+| back | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `811df5a461902611d36c8e4770800b0f14b1382b33070a4e5edd5732900c45ff` | Met |
+| base | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `edc8259b72633229f17258a85230fded7116f96c9b8a6ceb195647664f78e7b0` | Met |
+| visible | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `42748d0659fcab48241103f3d6026cc60e9b1a9bd8fe6ec8a13448c431b24357` | Met |
+| step-1 | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `6941f11da586a16b78edf17da6ef9ee8272cb551e1244d1fd92a93fb5537a96e` | Met |
+| negative | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `6389a51f0b510e92c213ec79d1d00e9faba3e8b7aac63c7df421e1a3119261ca` | Met |
+| step-2 | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `8d6c4e99c22070490034c5c8a9df0ab81cd21f34eb7cdb2326db41e12a05b99a` | Met |
+| step-3 | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `198a4edf7096a398a2d4bf15ae01715c08ff97bb0755fb3c9abd11dedb84dd9c` | Met |
+| video | 98 s, recorder at step-3 alive, at the end gone, error:  | video.mp4 sha256 `3452f0ad0779dca0cbc440bc5681958ad6ffdcecb2cc78cbabe178e4e49c781a` | Met |
+
+I looked at the pictures: no bar covers a title, and every control of the flow is visible above the keyboard.
+
+R3 on the device: a second driver run of the same APK with a flow outside the repository, exit 0, captures in `D:/k/ui-host/0941fa62/recreate-4`. The skeleton keeps its text in `remember`, so an empty Address field proves the recreation.
+
+| Row | Step before it | Observed | Result |
+| --- | --- | --- | --- |
+| recreated | `abcdef` typed on the skeleton page, then the night mode changed | the page `Skeleton demo`, the typed text gone, the same process id 1975 | Met |
+| restarted | Home, `am kill`, no process left, then a start | the page `Skeleton demo`, the new process id 4232 | Met |
+| back | system Back | the Properties root | Met |
+
+Three earlier runs of that flow did not end with exit 0. In run 1 the process still ran after one `am kill`. In run 2 the emulator did not settle on the busy host. In run 3 the night mode was already on from run 1, so nothing recreated the activity. Its rows `restarted` and `back` were Met. Run 4 switched the night mode off again.
+
+Mutants on 0941fa62, each alone with `--rerun`, then the file restored and compared with the commit. The unchanged file passed the same runner first. No mutant had a compile error.
+
+| Mutant | Failing item |
+| --- | --- |
+| M1 the saved form drops the id of a route | A1 |
+| M2 `restore` skips an unknown page and keeps the pages above it | A2 |
+| M3 `restore` drops the id of a route | A1 and A2 |
+| M4 `restore` always selects Properties | A1 and A2 |
+
+M3 and M4 are additions of this run. Guard sweep: `takeWhile` in `restore` is M2. `BackHandler(enabled = navigation.canPop)` and the removal of closed keys in `go` have no JVM test, because the module has no Compose test runner. A3 and A4 give them to the reviewer.
