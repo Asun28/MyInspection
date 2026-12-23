@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-DB-JOURNAL-MODE
 title: One driver factory asks for a TRUNCATE rollback journal and synchronous FULL when the app database opens, and the design document holds the measured reason
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CLEANUP-DB]
 parallelizable_with: []
 allow_paths:
@@ -119,42 +119,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the four classes passes.
-
-## Attempt evidence
-Run of 2026-12-23 by the orch lane (session 03bae268, goal g-20261223110029-8ff3f1), on base fce3f67d. Each step is one run of the `dod_command`. RED 2 and GREEN add `--rerun` to both test tasks, so no test result comes from the build cache.
-
-| Step | Result |
-| --- | --- |
-| RED 1 (A7) at 0c1bfc01: the new tests without the factory | DoD exit 1 in 263 s. The test compile of `:app` fails: `Unresolved reference 'JournalModeCallback'`. The wiring test fails on its assertion `the process database must use the single runtime storage database name` |
-| RED 2 (A7) on the code of 11fc17dd: a factory that passes no callback, and a callback that sets nothing | DoD exit 1 in 137 s, 10 tests, 2 failed on their assertions. A1: expected the five calls, found none. A2: `the app driver must pass the callback that sets the journal mode` |
-| GREEN at b84f7323 | DoD exit 0 in 95 s, 10 tests, 0 failed, 0 skipped |
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | AppDatabaseDriverTest `configure turns write-ahead logging off, sets the TRUNCATE journal, then synchronous FULL` | pass |
-| A2 | PhotoOrphanCleanupWiringTest `worker uses internal runtime storage and the process database, and scheduler keeps one constrained daily job` | pass |
-| A3 | `git grep -n 'AndroidSqliteDriver(' -- android/app/src/main android/app/src/debug` | one line, `AppDatabaseDriver.kt:10` |
-| A4 | The device run below | exit 0, the line ends with `_journal=truncate_sync=2` |
-| A5 | `docs/DATABASE-DESIGN.md`, section 2, `Journal mode of the main database (issue #710)`. TableIdentityContractTest, which reads this file, also passes: 4 tests | ready for the reviewer |
-| A6 | AppCompositionTest, 5 tests, and PhotoOrphanCleanupWorkerTest, 2 tests, files not changed | pass |
-| A7 | The rows RED 1 and RED 2 | exit 1 each time |
-| Size | 83 added and 7 deleted lines outside this card file, of 120 | pass |
-
-Device run of section Device check on the APK of b84f7323: serial emulator-5580, API 35, APK sha256 `6379bb600a46b67f35aa5c05ba009bb519d74316e4704161c9cb73acb88b7d12`, driver exit 0. `-Ready` was `Properties`, the first text of the start page on this base. The line was:
-`TEMPLATE-PROBE_catalog=Ready_v1Items=83_v2Items=92_phrases=66_routineStarted=true_secondRunUnchanged=true_journal=truncate_sync=2`.
-The run did not use the phone.
-
-Mutants on b84f7323, each alone, then the file restored. The unchanged code passed the same runner first. No mutant had a compile error.
-
-| Mutant | Failing item |
-| --- | --- |
-| M1 no `disableWriteAheadLogging` | A1 |
-| M2 `journal_mode=PERSIST` | A1 |
-| M3 the row of the PRAGMA is not read | A1 |
-| M4 `synchronous=NORMAL` | A1 |
-| M5 the factory passes no callback | A2 |
-| M6 `AppComposition` constructs a driver of its own | A2 |
-| M7 `AppComposition` opens another database name | A2 |
-
-M7 is an addition of this run. A first form of M6 did not compile, so M6 was repeated with an import. M5 ran without `--rerun` and changed only `AppDatabaseDriver.kt`, so its failure also shows that `:core:test` has this file as an input. Guard sweep: the change adds no comparison, filter or early return. The debug probe has no JVM test; the device run covers it.
-R4 (d) names the files only. The backup cards decide how a safe copy is made.
