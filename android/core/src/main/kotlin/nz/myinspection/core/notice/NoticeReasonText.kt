@@ -1,6 +1,8 @@
 package nz.myinspection.core.notice
 
 import nz.myinspection.core.compliance.ComplianceReasonKey
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -74,6 +76,16 @@ fun noticeSuggestionText(blocked: NoticeGeneration.Blocked, zone: ZoneId): Notic
         chinese = "未来 $NOTICE_SUGGESTION_DAYS 天同一时刻的首个可选日期：${CHINESE_TIME.format(suggested)}。",
     )
 }
+
+/**
+ * The delivery time picked in [zone]. A local time that daylight saving skips moves one hour later; a repeated one is
+ * the first of the two.
+ */
+fun deliveryInstant(date: LocalDate, hour: Int, minute: Int, zone: ZoneId): Instant =
+    date.atTime(hour, minute).atZone(zone).toInstant()
+
+/** Fixed copy of a delivery time, in [zone]. */
+fun deliveryTimeText(deliveredAt: Instant, zone: ZoneId): String = ENGLISH_TIME.format(deliveredAt.atZone(zone))
 
 private val ENGLISH_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ENGLISH)
 private val CHINESE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu'年'M'月'd'日' HH:mm", Locale.ENGLISH)

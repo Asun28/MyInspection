@@ -1,6 +1,7 @@
 package nz.myinspection.app.verification
 
 import java.time.Duration
+import nz.myinspection.app.feature.notice.NoticeCenterScreen
 import nz.myinspection.app.feature.notice.NoticeComposeActions
 import nz.myinspection.app.feature.notice.NoticeComposeScreen
 import nz.myinspection.app.feature.notice.NoticeComposeUi
@@ -39,6 +40,8 @@ private fun noticeState(status: NoticeUiStatus, block: NoticeGeneration.Blocked,
 
 /** Each Notice scenario by name, in index order. */
 internal val noticeStates: Map<String, NoticeComposeUi> = linkedMapOf(
+    "Notice copied" to
+        noticeState(NoticeUiStatus.COPIED, shortNotice, passed = true).copy(shareBoundaryAcknowledged = true),
     "Notice blocked" to noticeState(NoticeUiStatus.BLOCKED, shortNotice, passed = false),
     "Notice two reasons" to noticeState(NoticeUiStatus.BLOCKED, twoReasons, passed = false),
     "Notice valid" to noticeState(NoticeUiStatus.VALID, shortNotice, passed = true),
@@ -59,6 +62,10 @@ internal fun noticeActions(report: (String) -> Unit) = NoticeComposeActions(
     onCorrectSchedule = { report("Review inspection time") },
 )
 
-internal val noticeScenarios = noticeStates.map { (name, state) ->
+private val noticeCenter = UiVerificationScenario("Notice center") { report ->
+    NoticeCenterScreen(emptyList(), onNewNotice = { report("New notice") }, onOpenNotice = { report("Open notice") })
+}
+
+internal val noticeScenarios = listOf(noticeCenter) + noticeStates.map { (name, state) ->
     UiVerificationScenario(name) { report -> NoticeComposeScreen(state, noticeActions(report)) }
 }
