@@ -75,3 +75,19 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the three tests of `BackupStatusTest` pass.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `BackupStatusTest`: `the latest verification counts, not the latest start or id, and it brings the number of its own photo files` | Pass. Each mutant below that names A1 fails it. |
+| A2 | `BackupStatusTest`: `a property backup, a revoked one and one after the clock do not count, alone or beside an older full backup` | Pass. Each mutant below that names A2 fails it. |
+| A3 | `BackupStatusTest`: `without a receipt there is no verified backup`, and the first assertion of the test of A2 | Pass. The mutant that throws fails both. |
+| A4 | The diff: `selectAllVerifiedBackupReceipts`, then `selectVerifiedBackupReceiptEntries` for the chosen receipt, and no other query | For the reviewer. The public members hold `String`, `Long`, `Int`, `VerifiedBackup`, `BackupStatus` and the receiver `ApplicationAssembly`. |
+| A5 | The `dod_command` on the test commit 54803b1e, whose `lastVerified` returns null | Exit 1, 3 tests, 2 failed on an assertion: `did not expect to find [VerifiedBackup(receiptId=b, ...)] but found [null]` (A1) and `did not expect to find [full] but found [null]` (A2). |
+
+After the RED run, one path of the test changed from `audio/p/1.m4a` to `audio/photos/1.m4a`. It catches the last mutant of the list. Both assertions that failed stay as they were.
+
+Mutants, in two Gradle runs with an unchanged copy that passed. Each one failed the test of its item:
+- A1: the first row counts; the last row counts; the latest start counts; equal times give the smaller id; equal times give the first row; the two times are swapped; every file counts as a photo; the files of all receipts count; a path that holds `photos/` in another place counts.
+- A2: a property receipt counts; a revoked receipt counts; a receipt after the clock counts; a receipt at the time of the clock does not count.
+- A3: it throws without a receipt.
