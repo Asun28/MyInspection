@@ -39,6 +39,7 @@ The diagnostics database is separate because it must be able to record a main-da
 | `audio` | Draft append; retained as source evidence | None yet; recording starts in V2 (planned: an audio recorder) | No generic delete path |
 | `supplement` | Append-only after finalization | `SupplementChainService` | Current chain tail + strict timestamp checked in one transaction |
 | `notice` | Immutable generated snapshot + one delivery transition | Notice use case | `full_text` and validation snapshot are intentional evidence copies |
+| `notice_delivery_correction` | Append-only after the first delivery record | Notice use case | The notice row keeps the first record; no query updates or deletes a correction |
 | `property_item_override` | Mutable active property setting | `InspectionRepository` | Reversible `suppressed`; deleted row cannot be mutated |
 | `phrase_entry` | Seed/version content | None; `PhraseLoader` reads `phrases-v1.json` into memory and writes no row | JSON status set is acceptable bounded configuration |
 
@@ -77,7 +78,7 @@ Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INT
 | Draft inspection evidence | Capture/media owner | Only while inspection is DRAFT | Capture/finalizer | Any post-finalize update, including admin/support |
 | Finalization fields | Finalizer | Exactly once | History/report/verification | Manual repair or overwrite |
 | Supplement hashes | Chain service | Append only | Report/verification | Update/delete/reorder |
-| Notice delivery fields | Notice service | Exactly once | Notice/history | Second delivery overwrite |
+| Notice delivery fields | Notice service | Exactly once; a correction adds a `notice_delivery_correction` row | Notice/history | Second delivery overwrite |
 | Diagnostic event | Event recorder | Never | Local exporter | UI/raw SQL append; remote collection |
 
 SQLDelight generates callable query methods, but generation does not grant authority. Production code should receive narrow repositories/services rather than a general database handle wherever practical.

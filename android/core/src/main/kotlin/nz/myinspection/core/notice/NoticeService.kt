@@ -39,6 +39,13 @@ data class NoticeRecord(
     val deliveredAt: Instant?,
     val leadHours: Long,
     val validationSnapshot: String,
+    /** Each delivery that a correction replaced, newest first. The delivery fields above hold the current one. */
+    val earlierDeliveries: List<NoticeEarlierDelivery> = emptyList(),
+)
+
+/** A recorded delivery that a correction replaced at [correctedAt]. */
+data class NoticeEarlierDelivery(
+    val method: NoticeDeliveryMethod, val deliveredAt: Instant, val isCompliant: Boolean, val correctedAt: Instant,
 )
 
 data class NoticeCopy(
@@ -141,6 +148,33 @@ class NoticeService(
         noticeId: String,
         method: NoticeDeliveryMethod,
         deliveredAt: Instant,
+    ): NoticeDeliveryResult = saveDelivery(noticeId, deliveredAt) { leadHours, snapshot, nowMs ->
+        database.noticeQueries.recordDelivery(
+            sent_via = method.name,
+            sent_at = deliveredAt.toEpochMilli(),
+            lead_hours = leadHours,
+            validation_snapshot = snapshot,
+            updated_at = nowMs,
+            id = noticeId,
+        ).value
+    }
+
+    /** Replaces a recorded delivery after the same checks. AlreadyRecorded means that both values are the current ones. */
+    fun correctDelivery(noticeId: String, method: NoticeDeliveryMethod, deliveredAt: Instant): NoticeDeliveryResult = database.transactionWithResult {
+        checkNotNull(database.noticeQueries.selectById(noticeId).executeAsOneOrNull()?.sent_at) { "no delivery is recorded: $noticeId" }
+        val sentAt = Instant.ofEpochMilli(deliveredAt.toEpochMilli()) // The checks judge the time that the row stores.
+        saveDelivery(noticeId, sentAt) { leadHours, snapshot, nowMs ->
+            val current = record(noticeId)
+            if (current.deliveryMethod == method && current.deliveredAt == sentAt) return@saveDelivery 0L
+            database.noticeDeliveryCorrectionQueries.insert(uuid.next(), method.name, sentAt.toEpochMilli(), leadHours, snapshot, nowMs, noticeId).value
+        }
+    }
+
+    /** Checks the time and the compliance of a delivery, then calls [write], which returns 1 if it wrote the delivery. */
+    private fun saveDelivery(
+        noticeId: String,
+        deliveredAt: Instant,
+        write: (leadHours: Long, snapshot: String, nowMs: Long) -> Long,
     ): NoticeDeliveryResult = database.transactionWithResult {
         val existing = checkNotNull(database.noticeQueries.selectById(noticeId).executeAsOneOrNull()) {
             "no such notice: $noticeId"
@@ -159,25 +193,26 @@ class NoticeService(
         val context = loadContext(existing.inspection_id, activeOnly = false, scheduledAt = scheduledAt)
         val validation = compliance.validateSchedule(context.scheduleRequest(deliveredAt, scheduledAt))
         val reasonKeys = validation.reasonKeys()
-        val updated = database.noticeQueries.recordDelivery(
-            sent_via = method.name,
-            sent_at = deliveredAt.toEpochMilli(),
-            lead_hours = Duration.between(deliveredAt, scheduledAt).toHours(),
-            validation_snapshot = validation.snapshot(),
-            updated_at = recordedAt.toEpochMilli(),
-            id = noticeId,
-        ).value
-        if (updated != 1L) {
-            return@transactionWithResult NoticeDeliveryResult.AlreadyRecorded(
-                database.noticeQueries.selectById(noticeId).executeAsOne().toRecord(),
-            )
-        }
+        val written = write(Duration.between(deliveredAt, scheduledAt).toHours(), validation.snapshot(), recordedAt.toEpochMilli())
+        val notice = record(noticeId)
+        if (written != 1L) return@transactionWithResult NoticeDeliveryResult.AlreadyRecorded(notice)
         NoticeDeliveryResult.Recorded(
-            notice = database.noticeQueries.selectById(noticeId).executeAsOne().toRecord(),
+            notice = notice,
             isCompliant = validation is ScheduleValidation.Pass,
             reasonKeys = reasonKeys,
         )
     }
+
+    /** The notice row with each correction applied in order. */
+    private fun record(noticeId: String): NoticeRecord =
+        database.noticeDeliveryCorrectionQueries.selectByNotice(noticeId).executeAsList()
+            .fold(database.noticeQueries.selectById(noticeId).executeAsOne().toRecord()) { replaced, row ->
+                val earlier = NoticeEarlierDelivery(checkNotNull(replaced.deliveryMethod), checkNotNull(replaced.deliveredAt),
+                    replaced.validationSnapshot == ScheduleValidation.Pass.snapshot(), Instant.ofEpochMilli(row.corrected_at))
+                replaced.copy(deliveryMethod = NoticeDeliveryMethod.valueOf(row.sent_via), deliveredAt = Instant.ofEpochMilli(row.sent_at),
+                    leadHours = row.lead_hours, validationSnapshot = row.validation_snapshot,
+                    earlierDeliveries = listOf(earlier) + replaced.earlierDeliveries)
+            }
 
     private fun loadContext(
         inspectionId: String,
