@@ -118,7 +118,7 @@ Mutants and guard sweep, in a throwaway clone at 1ae24cd1. Each ran alone with t
 
 | Mutant | Failing test of NoticeServiceTest |
 | --- | --- |
-| C1 the current result stays the earlier one | `each correction is judged again`: expected [{"status":"BLOCKED","reasons":["NOTICE_TOO_SHORT"]}] but found [{"status":"PASS",&qu |
+| C1 the current result stays the earlier one | `each correction is judged again`: expected [{"status":"BLOCKED","reasons":["NOTICE_TOO_SHORT"]}] but found [{"status":"PASS", |
 | C2 an earlier delivery always reads as a pass | `each correction is judged again`: expected [NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8000-000200000000, fullT |
 | C3 the moment of the correction is the delivery time | `each correction is judged again`: expected [[NoticeEarlierDelivery(method=SMS, deliveredAt=2026-08-18T10:00:00Z, isCompliant=true, correctedAt=2026-08-25T |
 | C4 the earlier deliveries are oldest first | `each correction is judged again`: expected [NoticeRecord(id=01a011bd-1700-7000-8000-000300000000, inspectionId=01a011bd-1700-7000-8000-000200000000, fullT |
