@@ -101,3 +101,68 @@ The prototype changes 3 lines by `git diff --numstat`, 2 added and 1 deleted.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+Base: 37fed7cd. Code: c3c6196c. Size: 3 changed lines by `git diff --numstat` (2 added, 1 deleted). A later commit changes only this card file.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` with `--rerun` on c3c6196c | exit 0; `[DOD-PASS] the host draws in FieldLedgerTheme` |
+| A2 | Same run. The code diff holds the theme call and its import | ScheduleVerificationTest 5, NoticeVerificationTest 6, NoticeScrollVerificationTest 2; 0 failed, 0 skipped |
+| A3 | The four runs below on the candidate APK | each exit 0, every row Met |
+| A4 | The table of the 24 screenshots below; the lane looked at each picture | stated for each |
+| A5 | `dod_command` on the base 37fed7cd | exit 1; `[DOD-FAIL] the host does not draw its Surface in FieldLedgerTheme` |
+
+Behavioural RED: the schedule set ran in dark mode on the APK of the base (sha256 `9130dba37560f5dc82d2ec504c825f6850976adb600eb4ca290c30ce074ed046`). It exits 2. The scenario rows are Met, and all 5 paper rows are Not Met: 254,247,255 in place of 15,21,19.
+
+### The four runs
+Device: headless AVD Pixel_6, serial emulator-5580, API 35. Candidate APK sha256 `7e0c2ddcea2c20f54f4f467f0175daf54b4f4220c4de18b28f0374c33a62b51f`.
+Flow: the one of section Device check plus the three checks of `recorded` from T2-NOTICE-UI-VERIFY, because T2-NOTICE-RECORDED-RESULT is in the base: `above:Delivery: Email, 22 Dec 2026, 10:00|Compliance check: Fail`, `above:Review inspection time|Done` and `seen:Done`. No check is changed or dropped. sha256 `8af6b4d599a9e0a6a278a3e81c76e75b387f13e7c582ef3fd2c7228624039638`.
+Nothing listened on 5037, 5580 or 5581 before the first run and after each run. No process of the driver was left.
+
+| Run | Exit | mode | Scenario rows | paper rows | mode-restored | Bars (left, top, right, bottom) | video |
+|---|---|---|---|---|---|---|---|
+| schedule-light | 0 | Night mode: no, Met | 5 of 5 Met | 5 of 5 Met, each 247,249,247 | Night mode: no, Met | 0,0,1080,128 0,2337,1080,2400 | Met, `10cc2fd796261f68ec6816c5aea26e08c414b0b9e3e3f3d2720fe5ef20703403` |
+| schedule-dark | 0 | Night mode: yes, Met | 5 of 5 Met | 5 of 5 Met, each 15,21,19 | Night mode: no, Met | 0,0,1080,128 0,2337,1080,2400 | Met, `38cb56a35280c893f2664ce4eabef1196d3bf5bd74834f98a191dc8a4c3a3738` |
+| notice-light | 0 | Night mode: no, Met | 7 of 7 Met | 7 of 7 Met, each 247,249,247 | Night mode: no, Met | 0,0,1080,128 0,2337,1080,2400 | Met, `ad732668e503c142c27c64ec4ddc8bc1b34974cf183a88a2e281feb6e84d8901` |
+| notice-dark | 0 | Night mode: yes, Met | 7 of 7 Met | 7 of 7 Met, each 15,21,19 | Night mode: no, Met | 0,0,1080,63 0,2337,1080,2400 | Met, `fcef9786ec3f071010025ef8993f43c631f32d420b56b83adf6a522770e12c5d` |
+
+The emulator reported a status bar of 63 px in notice-dark and of 128 px in the other runs. The driver reads the bars in each run, and the content of notice-dark starts 65 px higher. With 128 px the same screens pass in notice-light.
+
+### The 24 screenshots
+"Status bar only": the clock and the icons of the system status bar are white on the light paper, so nobody can read them. Each text of the host and of the app screen is readable. The words on a disabled button are pale by design (`disabledContentOpacity` 0.38 in `context/DESIGN.md`).
+
+| Screenshot | Row | sha256 | Text cut off | Text covered | Text unreadable |
+|---|---|---|---|---|---|
+| schedule-light/host.png | Met | `b38ad1196f333d0f0d30ec34e0abc774b5d21a0418a7a7b3dcc0c952c5d3ef7d` | `Host row 16` is cut by the lower edge of the scroll area. A scroll shows it. | No | Status bar only |
+| schedule-light/list.png | Met | `6de77a798a4d5b6e40f5e7711fefefa4d5f2e2fcc70be6baf64f97ba93c512b3` | None | No | Status bar only |
+| schedule-light/empty.png | Met | `6259daddee48272131bbd55f119da3a059759f8bf5c9c0f2fba042ed73c18681` | None | No | Status bar only |
+| schedule-light/permission.png | Met | `8fe1a473b7cdccd06b1622d1bab3e6dc524901ec0ac4eea486396911196ec979` | None; the first sentence wraps to two lines | No | Status bar only |
+| schedule-light/retry-1.png | Met | `288bc1f214ae3b5b341cb12c5218557a08c518e89240f8fcffa80ea187e8c736` | None | No | Status bar only |
+| schedule-dark/host.png | Met | `8651ad1dcd1774e95629a3c0bb1827cef4e16ce0e5c477403e31f8bdd5998649` | `Host row 16` is cut by the lower edge of the scroll area. A scroll shows it. | No | No |
+| schedule-dark/list.png | Met | `e68e6e13e8ffc2fe9333d7f9c0afb18d6f33d23e8531a1f4663f120bfc88780d` | None | No | No |
+| schedule-dark/empty.png | Met | `66cf999b870a256436bf051e278e1a057142a53e5e07c9a7f85866850c58602a` | None | No | No |
+| schedule-dark/permission.png | Met | `a4b85181780875b3d6df2b0a43072e02f651fcee50e437d66daf1ff04018b8b8` | None; the first sentence wraps to two lines | No | No |
+| schedule-dark/retry-1.png | Met | `02b5771b464e8e2ab2bf2d6c3652da014f66edd1e46ad405115c548be7b6a725` | None | No | No |
+| notice-light/scroll.png | Met | `8de08043fac3ec613a995724356bb1ca487c592f637b4eff55a588303472e17a` | The Chinese line of the fifth reason is cut by the lower edge of the scroll area. A scroll shows it. | No | Status bar only |
+| notice-light/center.png | Met | `e9d01640f7828a3449e65fea5615a30bd05dcb827a2c5c21967da9d4e653158c` | None | No | Status bar only |
+| notice-light/copied.png | Met | `27adebcd433ef7896b180a6cd3acf32ebc92aa5597e029f76856ff923e48eef9` | The title `Copy boundary acknowledged` is cut by the upper edge of the scroll area, because the flow swipes. | No | Status bar only |
+| notice-light/blocked.png | Met | `433faec6dda3b6d61e6351e5f860f6743ece25355057530ea0e3026655d90d07` | None; the entered time wraps before `16:00.` | No | Status bar only |
+| notice-light/two.png | Met | `958cfaea9d41c0b83a8544d5e504c306d6bdaef4257480ce7ae45f67cc206b33` | None; the entered time wraps before `20:00.` | No | Status bar only |
+| notice-light/valid.png | Met | `ec4b01f1065e4577e7b411d900eae827428492d382d17521c567346928f0a711` | None | No | Status bar only |
+| notice-light/recorded.png | Met | `3abf8dea55cdfa9148bbee6049e5d3d6bf80dbc215c3269baa416404a1f9ea5d` | No line is cut. The copy boundary panel goes on below the lower edge of the scroll area, and a scroll shows the rest. | No | Status bar only |
+| notice-dark/scroll.png | Met | `05ce204e9469101c74f84dc014bbace164782f24b74c1eed0449417fd331ff33` | The Chinese line of the fifth reason is cut by the lower edge of the scroll area. A scroll shows it. | No | No |
+| notice-dark/center.png | Met | `8f0f7cc959f66ddc98f112533578163b3ec5576edc4c80f464d897b6b12405cb` | None | No | No |
+| notice-dark/copied.png | Met | `def91b5b2e62f139ed985b080f61ef26c055af176209367d25b3fbcd9b425b4b` | None | No | No |
+| notice-dark/blocked.png | Met | `6830e84b3e6b11418bba2f95f6feecf32367885af28bc89896265da518d48a72` | None; the entered time wraps before `16:00.` | No | No |
+| notice-dark/two.png | Met | `7a607184b244695538fa4b2ecfd14d8d372b81cb79690a368d87d950a333639f` | None; the entered time wraps before `20:00.` | No | No |
+| notice-dark/valid.png | Met | `c230710a187e729bbb46c1f8b718e45199e26bcef6848fddc4e5a760e4507456` | None | No | No |
+| notice-dark/recorded.png | Met | `7fbf93f3ff6203339f9839b92f0d2e29cbe5d52e01db74904765e81a2fa5220a` | No line is cut. The copy boundary panel goes on below the lower edge of the scroll area, and a scroll shows the rest. | No | No |
+
+### Findings, not repaired here
+- In light mode the host shows a white clock and white icons in the status bar. The old theme had the same fault. `MainActivity` calls `enableEdgeToEdge()`, and the host does not. This is a fault of the debug host. No light run of `MainActivity` was made here.
+- The Schedule screen has no side margin and no space between two inspections, so the rows of three inspections read as one list of lines. This comes from the layout, not from the theme.
+
+Mutants of the host file, each with the node check of the `dod_command`, which stops the command on exit 1. Each exits 1 with `the host does not draw its Surface in FieldLedgerTheme`: a bare `MaterialTheme` with the import kept; a `MaterialTheme` inside `FieldLedgerTheme`; `FieldLedgerTheme(isDark = false)`; the right line only in a comment. The unchanged file written the same way exits 0.
+
+Guard sweep: the change adds no guard.
