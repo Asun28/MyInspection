@@ -1,7 +1,7 @@
 package nz.myinspection.app.navigation
 
 /** The pages that the host can open. context/DESIGN.md, Page inventory, declares each one except SKELETON. */
-enum class AppPage(val title: String) {
+enum class AppPage(val title: String, val isBottomBarVisible: Boolean = true) {
     PROPERTIES_ROOT("Properties"),
     SCHEDULE_ROOT("Schedule"),
     SETTINGS_ROOT("Settings"),
