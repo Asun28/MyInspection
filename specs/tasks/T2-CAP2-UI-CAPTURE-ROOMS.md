@@ -36,12 +36,12 @@ forbid:
   - A button that has no effect
   - Any use of the physical phone, adb kill-server, an adb device call without -s, or a capture or an APK written inside a worktree (the ignored Gradle output is allowed)
 non_goals:
-  - "OK and Needs attention (the first card of the next set, on T2-CAP2-UI-STATUS-SAVE), notes and phrases"
+  - "OK and Needs attention (T2-CAP2-UI-STATUS-BUTTONS, after T2-CAP2-UI-PAGE-STEPS and this card), notes and phrases"
   - "The room photo, the photo tile, the photo viewer and the photo run (screen fixes 3 and 4)"
   - "Review inspection and Finish inspection (screen fix 8), compare mode (screen fix 6)"
   - "The evidence rail and the expanded item card (with the status and note cards)"
   - "The skeleton demo stays until the item card with its photo has merged"
-  - "The tap on the missing evidence, which goes to the first gap and puts the focus on its exact missing control: T2-CAP2-UI-GAP-JUMP, a later card, because this page has no such control yet. For a missing photo that card uses the name of the item until a photo card adds the control"
+  - "The tap on the missing evidence, which goes to the first gap and puts the focus on its exact missing control: T2-CAP2-UI-GAP-JUMP, a later card after the cards that add the two photo controls. The first gap is soon a missing photo, and this page has no control for it yet"
   - "The current room in the center of the strip: T2-CAP2-UI-STATUS-BUTTONS, a later card. Here the strip only scrolls the current room into view"
   - "The focus on the heading after a change of the room: the one later card for all pages that T2-CAP2-UI-HOST names"
   - "The return to the last item, its open state and the scroll position after a new process: the card for the exact restore that the plan names"
@@ -100,7 +100,7 @@ A recording ends after 180 s. IF part 3 takes longer, THEN the lane moves its la
 
 ## Size estimate
 A prototype changes 111 lines: `SKILL.md` 4, `CaptureScreen.kt` 64, `InspectionSetupScreen.kt` 4, `PropertiesState.kt` 6, `PropertyHubScreen.kt` 5, `AppHost.kt` 8, `AppNavigation.kt` 1, `AppComposition.kt` 2, `PropertiesStateTest.kt` 4, `AppCompositionTest.kt` 2, `CommandSurfaceTest.kt` 6, `ui-verify-main-screen.ps1` 5. It uses star imports where a file takes several names of a package, as `PropertiesScreen.kt` does.
-The drafter ran the tests and the mutants of this card once on 2026-12-24, on a stack of all prototypes: green, and each mutant failed its test. The role of a room and the changed flow rows came later. A second Gradle run of the drafter on the same day compiled the page with these changes. The tests of `CaptureState.kt` passed in a run with TestNG and without Gradle. Not run after these changes: the other tests of `:app`, the changed flow, the RED run and the device check.
+The drafter ran the tests and the mutants of this card once on 2026-12-24, on a stack of all prototypes: green, and each mutant failed its test. The role of a room and the changed flow rows came later. A second Gradle run of the drafter on the same day compiled the page with these changes. The tests of `CaptureState.kt` passed in a run with TestNG and without Gradle. A third Gradle run passed the inspection, property, navigation and composition tests on the page of T2-CAP2-UI-STATUS-BUTTONS, which stands on this one. Not run: the changed flow, the RED run and the device check.
 The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card file not counted; the budget is that limit.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 
