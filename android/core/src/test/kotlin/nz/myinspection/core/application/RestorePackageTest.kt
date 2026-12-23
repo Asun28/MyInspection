@@ -40,8 +40,7 @@ class RestorePackageTest {
 
     @Test fun `each refusal has its own reason and leaves no file`() {
         val good = archive(); val long = archive((1..99_999).joinToString("")) // a photo of several blocks
-        refused(PASSWORD_NOT_ACCEPTED, unpack(good, "wrong".toCharArray()))
-        refused(PASSWORD_NOT_ACCEPTED, unpack(good.copyOf().also { it[BackupFormat.HEADER_BYTES - 1]++ }))
+        refused(PASSWORD_NOT_ACCEPTED, unpack(good, "wrong".toCharArray())); refused(PASSWORD_NOT_ACCEPTED, unpack(good.copyOf().also { it[BackupFormat.HEADER_BYTES - 1]++ }))
         refused(NOT_SUPPORTED, unpack("no backup".repeat(9).toByteArray()))
         refused(SOURCE_UNAVAILABLE, unpack(good, input = object : InputStream() { override fun read(): Int = throw IOException("unplugged") }))
         refused(NOT_A_FULL_BACKUP, unpack(archive(scope = BackupScope.Property("p"))))
@@ -55,7 +54,9 @@ class RestorePackageTest {
         val names = listOf("audio/A", "audio/a"); val pair = unpack(archive(audio = names), limit = 4)
         if (File(folder.parentFile.parentFile, folder.parentFile.name.uppercase()).exists()) refused(WRITE_FAILED, pair, "A") // the two names are one file here
         else assertEquals(names, names.map { File(assertIs<Unpacked.Ready>(pair).media, it).readText() })
-        sync = { error("no IOException") }; assertFailsWith<IllegalStateException> { unpack(good) }; assertFalse(folder.exists())
+        if (runCatching { File("a?").toPath() }.isFailure) refused(WRITE_FAILED, unpack(archive(audio = listOf("audio/a?")), limit = 3)) // Windows has no such name
+        val bug = IllegalStateException() // thrown by the free space at the manifest and at each of the two files, then by the sync
+        for (at in 1..4) { var calls = 0; val fail = { if (++calls == at) throw bug }; sync = { fail() }; assertSame(bug, assertFails("call $at") { unpack(good) { fail(); 2 * spare } }); assertFalse(folder.exists()) }
         sync = { throw IOException("sync failed") }; for (stays in listOf(true, false)) { stuck = stays; refused(WRITE_FAILED, unpack(good), "myinspection.db", "a.jpg") }
         val shortest = manifest("db.sqlite" to 0, BackupFormat.FILE_AREAS.minBy { it.length } + "1" to 0).size - manifest("db.sqlite" to 0).size
         assertEquals(BackupFormat.MAX_MANIFEST_BYTES / shortest, MAX_RESTORE_FILES, "what the format can hold")
