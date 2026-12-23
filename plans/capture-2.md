@@ -246,7 +246,9 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - android/core/src/test/kotlin/nz/myinspection/core/media/PhotoOrphanCleanupWiringTest.kt, and android/core/build.gradle.kts for its new test input
 - android/app/src/main/kotlin/nz/myinspection/app/feature/settings/defaults/CaptureDefaultsStore.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/feature/settings/defaults/CaptureDefaultsStoreTest.kt (new)
 - specs/tasks/T2-CAP2-UI-ROOT.md, T2-CAP2-UI-NAV.md, T2-CAP2-UI-HOST.md, T2-CAP2-UI-BAR.md, T2-CAP2-SVC-PROPERTIES.md, T2-CAP2-UI-PROPERTIES.md, T2-CAP2-UI-PROPERTY-FORM.md (new, first screen set of issue #706)
+- specs/tasks/T2-CAP2-UI-PROPERTY-SAVE.md, T2-CAP2-UI-PROPERTY-CONTROLS.md, T2-CAP2-UI-PROPERTY-CREATE.md, T2-CAP2-UI-PROPERTY-HUB.md, T2-CAP2-UI-PROPERTY-DRAFT-FIRST.md (new, second screen set of issue #706)
 - android/app/src/main/kotlin/nz/myinspection/app/MainActivity.kt, AppRoot.kt (new), navigation/AppNavigation.kt (new), navigation/AppHost.kt (new), navigation/FieldLedgerNavigationBar.kt (new), and in feature/property/ PropertiesScreen.kt, PropertiesState.kt, PropertyForm.kt (new), with one new test class for each file that holds no composable
+- The second screen set adds PropertySave.kt, PropertyExit.kt, PropertyCreateScreen.kt and PropertyHubScreen.kt in feature/property/, ui/theme/FieldLedgerAlertDialog.kt, PropertySaveTest.kt and PropertyExitTest.kt. It changes AppRoot.kt, ui/theme/FieldLedgerControls.kt and files of the first set.
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
 - specs/tasks/T2-CAP2-DB-JOURNAL-MODE.md (new, issue #710), android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriver.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriverTest.kt (new). The card also changes AppComposition.kt, the debug template probe, the wiring test, android/core/build.gradle.kts and docs/DATABASE-DESIGN.md.
@@ -259,7 +261,7 @@ The numbered order is a suggested schedule; depends_on in section 7 is binding.
 4. Wave 3 follows wave 2a, wave 2b follows wave 3, and wave 4 follows wave 2b. Each is a revision of this plan, registered after the wave before it has merged. T2-CAP2-PUBLISH-SYNC (issue #704) syncs the photo directory at publication. It runs before the photo ingest port (W1) and screen fix 4.
 5. The revision of 2026-12-14 registers wave 3, the fourteen core cards. The three frozen cards run one at a time, each after its owner ruling: T2-CAP2-SCHEMA-V7, then T2-CAP2-ITEM-PHOTO-SQL, then T2-CAP2-DRAFT-DISCARD-SQL. The other cards follow depends_on.
 6. The revision of 2026-12-22 registers the eleven wave 2b service cards (issue #703). Ten of them run one after the other in depends_on order. T2-CAP2-SVC-DEFAULTS shares no file and runs in parallel.
-7. A later revision registers the wave 2b screen cards (issue #706), after the service cards are agreed. T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) change the page contracts in `context/DESIGN.md` and in this plan. Both merge before any screen card is written. The revision of 2026-12-23 registers the first seven cards: screen fix 1 and the first part of screen fix 1a. They run in depends_on order. A later revision registers the other screen fixes.
+7. A later revision registers the wave 2b screen cards (issue #706), after the service cards are agreed. T2-CAP2-PAGE-RUN-STATUS and T2-CAP2-PAGE-RUN-FLOW (issue #709) change the page contracts in `context/DESIGN.md` and in this plan. Both merge before any screen card is written. The revision of 2026-12-23 registers the first seven cards: screen fix 1 and the first part of screen fix 1a. They run in depends_on order. A second revision of 2026-12-23 registers the five other cards of screen fix 1a, which also run in depends_on order. A later revision registers the other screen fixes.
 8. The revision of 2026-12-23 for issue #710 registers T2-CAP2-DB-JOURNAL-MODE. It runs after T2-CAP2-SVC-CLEANUP-DB and before the timing harness of wave 4.
 9. Stage B and stage C follow, each after its entry gate.
 
@@ -347,7 +349,7 @@ A card reverts alone while no later card of the chain has merged. Once a later c
 The serial cards change `CommandSurfaceTest.kt`, `AppComposition.kt`, `AppCompositionTest.kt`, `PhotoCleanup.kt` or `PhotoCleanupTest.kt`, so depends_on serializes them. T2-CAP2-SVC-PHOTO-CLEANUP adds only new files; it joins the chain so that the four fix-5 cards merge in one order. T2-CAP2-SVC-DRAFT-CLEANUP also needs the one `DraftDiscard`.
 T2-CAP2-SVC-DRAFT-DISCARD puts each group of `AppServices` and of `compose` on its own line. Each later card adds one line to each and changes no line of another group.
 
-### Wave 2b screens (issue #706), first set registered
+### Wave 2b screens (issue #706), two sets registered
 | Card | Fix | Output | depends_on | Budget (prototype) |
 |---|---|---|---|---|
 | T2-CAP2-UI-ROOT | 1 | `MainActivity` composes once off the main thread and shows the host or the maintenance state | - | 120 (114) |
@@ -360,10 +362,20 @@ T2-CAP2-SVC-DRAFT-DISCARD puts each group of `AppServices` and of `compose` on i
 
 The prototype date is 2026-12-23 and the base is 82097f39. The count in brackets is the changed lines, and the card file does not count.
 T2-CAP2-SVC-PROPERTIES shares `CommandSurfaceTest.kt` with T2-CAP2-SVC-RETAKE and T2-CAP2-SVC-DRAFT-CLEANUP, and the two `AppComposition` files with T2-CAP2-SVC-PHOTO-RUN and T2-CAP2-SVC-CLEANUP-READY. It runs in parallel with none of these four, in either order.
-Two cards of fix 1a are named and not registered. Fix 1a stays open until both merge:
-- T2-CAP2-UI-PROPERTY-CREATE: the page `Add property`. A save keeps its result when the activity is created again, and the form takes no edit while it saves. Cancel and Back ask before they discard answers (DISCARD_CHANGES). It depends on T2-CAP2-UI-PROPERTIES, T2-CAP2-UI-PROPERTY-FORM and T2-NOTICE-TOUCH-SIZE, and it is split if it exceeds 120 lines.
-- T2-CAP2-UI-PROPERTY-HUB: the page of one property. `Open property` on a card of the list pushes it with the id of the property. The list then puts a property with an active draft first. It depends on T2-CAP2-UI-PROPERTIES.
-No release shows the empty property list before T2-CAP2-UI-PROPERTY-CREATE has merged.
+The second set, of the same date, holds the rest of fix 1a. Its prototypes stand on c962e829 and the prototypes of the three open cards of the first set:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-PROPERTY-SAVE | 1a | `PropertySave`: one stored property for a form, no edit during the save; `AppRoot` keeps its state over a new activity | T2-CAP2-UI-PROPERTY-FORM | 120 (116) |
+| T2-CAP2-UI-PROPERTY-CONTROLS | 1a | The discard dialog, the labelled radio group and the rule for Cancel and Back | T2-CAP2-UI-PROPERTY-SAVE | 120 (115) |
+| T2-CAP2-UI-PROPERTY-CREATE | 1a | The page `Add property` and its button on the list | T2-CAP2-UI-PROPERTIES, T2-CAP2-UI-PROPERTY-CONTROLS | 120 (112) |
+| T2-CAP2-UI-PROPERTY-HUB | 1a | `Open property` on each card of the list, and the page of that property | T2-CAP2-UI-PROPERTY-CREATE | 120 (102) |
+| T2-CAP2-UI-PROPERTY-DRAFT-FIRST | 1a | A property with an active draft comes first in the list and says so | T2-CAP2-UI-PROPERTY-HUB | 120 (43) |
+
+The page `Add property` with all its parts exceeds 120 lines, so it is split by control. T2-CAP2-UI-PROPERTY-SAVE and T2-CAP2-UI-PROPERTY-CONTROLS add parts that no page shows yet. T2-CAP2-UI-PROPERTY-CREATE then adds the whole page, so no merge shows a part of it.
+Fix 1a stays open until T2-CAP2-UI-PROPERTY-DRAFT-FIRST has merged.
+No release shows the empty property list before T2-CAP2-UI-PROPERTY-CREATE has merged. No release shows the page of a property before screen fix 2 gives it `Start inspection`.
+One later card gives all pages their top bar, the page transitions, the focus on the heading after a push and the focus on the trigger after a pop. It is not registered.
 Screen fixes 2 to 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because this set replaces neither in full.
 
 Each screen card is at most 120 changed lines; a fix that does not fit is split by state or by control.
@@ -374,7 +386,7 @@ Issue #706 sets the checks. Each screen card starts with a failing test and ends
 | Fix | Screen | Service cards | Also needs |
 |---|---|---|---|
 | 1 | Root: `MainActivity` calls `AppComposition.forProcess` and shows `Maintenance` or a navigation host | T2-CAP2-SVC-DRAFT-DISCARD | shares the host with #656 |
-| 1a | Property: create or choose the property of an inspection (open item W2) | T2-CAP2-SVC-PROPERTIES | fix 1; T2-CAP2-UI-PROPERTY-CREATE and T2-CAP2-UI-PROPERTY-HUB are not registered |
+| 1a | Property: create or choose the property of an inspection (open item W2) | T2-CAP2-SVC-PROPERTIES | fix 1; the cards of both sets above |
 | 2 | Start or continue the draft of a property; setup shows `Photo for` as an editable value with the default preselected; leaving keeps the draft | T2-CAP2-SVC-DRAFT-START, T2-CAP2-SVC-DRAFT-DISCARD, T2-CAP2-SVC-DEFAULTS | fix 1a, T2-CAP2-PAGE-RUN-STATUS (W5), open item W9 |
 | 3 | Item card with the photo tile, the status buttons and the notes; a room saves through `RoomSaver`; the skeleton package is deleted | T2-CAP2-SVC-PHOTO-RUN | fix 2, T2-CAP2-PAGE-RUN-STATUS, open items W1 and W9, T2-MEDIA-SYMLINK-PROOF |
 | 4 | Photo run: one tap saves, rates OK when the setting is on, and moves on; one tap on the last-shot panel stores an adverse status and the run continues (W5, gap 1); the dock restarts a run while run items remain (W5, gap 2); Retake; ingest off the main thread; camera permission denied keeps an offline path | T2-CAP2-SVC-PHOTO-RUN, T2-CAP2-SVC-RETAKE, T2-CAP2-SVC-DEFAULTS | fix 3, T2-CAP2-PUBLISH-SYNC (#704), T2-CAP2-PAGE-RUN-FLOW (#709), open items W1 and W9, T2-MEDIA-SYMLINK-PROOF; T2-CAP2-PUBLISH-SYNC-TIMING is registered with it |
