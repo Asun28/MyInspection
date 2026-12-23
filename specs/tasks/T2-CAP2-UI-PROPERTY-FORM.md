@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-PROPERTY-FORM
 title: PropertyForm holds the three answers of Add property, their inline errors and the save through Properties
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-PROPERTIES]
 parallelizable_with: []
 allow_paths:
@@ -78,69 +78,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `PropertyFormTest` passes.
-
-## Attempt evidence
-RED commit `618fdf20` holds only the test. The code commit is `190e53b4`. Merge `fa6b200a` brings in the base with T2-CAP2-UI-HOST (PR #751). Later commits change only this card file.
-Runs 1 and 2 of RED and the GREEN run are the `dod_command`. Each run with the class present also had `--rerun`, so that no result came from the build cache.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `a missing answer shows its own error only after a save attempt`, with the exact error texts | passed |
-| A2 | `a form is complete with an address and both choices` | passed |
-| A3 | `a save passes its own three answers once and reports whether the property was stored`; also BlankAddress, and a form without a kind and a status calls nothing | passed |
-| A4 | `a recreated screen gets the same answers back` | passed |
-| A5 | The driver run below, on the APK of `fa6b200a` | exit 0, every row Met |
-| A6 | The two RED runs below | exit 1 each |
-
-GREEN with the files of `190e53b4`, 2026-12-23T07:49Z: exit 0, 4 tests, 0 failures. `aidlc card attempt` ran the DoD again on the merged candidate.
-
-### RED (A6)
-1. At `618fdf20`, without PropertyForm: exit 1. The compile gives 51 errors, all in `PropertyFormTest.kt`, the first `Unresolved reference 'PropertyForm'`.
-2. With every form complete, no error text and `saveTo` returning true: exit 1, 4 tests, 3 failures. A4 passes.
-
-| Item | Failed assertion of run 2 |
-|---|---|
-| A1 | line 35: expected `Enter the address of the property.`, found null |
-| A2 | line 43: a form with a blank address is complete |
-| A3 | line 53: `saveTo` of a form without a kind and a status returns true |
-
-### Mutants and guard sweep (R4)
-One Gradle run on `fa6b200a`, exit 1. Each mutant and a copy of the test had their own package, removed after the run. The unchanged code passed its 4 tests in the same run. Each mutant failed exactly one test.
-
-| Mutant of PropertyForm.kt | Failed test |
-|---|---|
-| the errors show at once | A1, line 32 |
-| a given answer shows an error too | A1, line 34 |
-| the address error accepts a space | A1, line 35 |
-| a missing address counts as complete | A2, line 43 |
-| an address of only white space counts as complete | A2, line 43 |
-| a missing kind counts as complete | A2, line 44 |
-| a missing status counts as complete | A2, line 45 |
-| `saveTo` of a form without a kind or a status returns true | A3, line 53 |
-| the kind is fixed | A3, line 54 |
-| the status is fixed | A3, line 54 |
-| a refused write returns true | A3, line 56 |
-| only Unavailable counts as refused | A3, line 57 |
-| a failed write throws | A3, line 58 |
-| the form is not serializable | A4, line 64 |
-
-### Device check (A5)
-The only run, 2026-12-23T08:31Z: serial `emulator-5580`, headless, API 35, ready text `Properties`, the unchanged flow `scripts/ui-verify-main-screen.ps1` of the merged base.
-APK sha256, built and installed: `b966e69104aca8bc63a988c8d7f5818f04a3c417f67cce3da7f224331477f049`. No code of the app calls PropertyForm, so the run shows only that the app still starts and runs its flow.
-
-| Row | Expected | Observed | Capture | Result |
-|---|---|---|---|---|
-| root | has:Properties, has:Open the skeleton demo, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | root.png sha256 `e45ac39d3cbed7dc2f34ececb3c18e5a2da26305fedc313b8ebeb26e26f8e9dd` | Met |
-| demo | has:Skeleton demo, has:Walking skeleton, no:Open the skeleton demo | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True | demo.png sha256 `a4af8bf5694a391d8369ec99f2f0df2189e72b0c12263f8bda5635997f588c7f` | Met |
-| back | has:Properties, has:Open the skeleton demo, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `c505480d5fe536e72934751d8d5628bf3caa37cec33fce2ae314e93910b6b67d` | Met |
-| base | has:Walking skeleton, has:Address, has:Start inspection, no:Export PDF | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `a77ebb065e51dc1de3471bcfc890f8f0e00bc1d0115796a1ad009e14ca335d61` | Met |
-| visible | seen:Skeleton demo, seen:Walking skeleton, seen:Address | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `a77ebb065e51dc1de3471bcfc890f8f0e00bc1d0115796a1ad009e14ca335d61` | Met |
-| step-1 | has:1 Example Street, has:Started , has:Item, has:Take photo, off:Export PDF | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `5c56a76a24b6e43105fc0d7199baf9b9dd9b6b72fda011f25f784562064e2903` | Met |
-| negative | on:Export PDF must exit 1 | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `5c56a76a24b6e43105fc0d7199baf9b9dd9b6b72fda011f25f784562064e2903` | Met |
-| step-2 | has:Sample wall, off:Export PDF | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `f69352889c7e69cfd9b337d06b1563699a439bbe80b547af557d30571b767b38` | Met |
-| step-3 | has:Sample wall, on:Export PDF | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `af920ad512895233f72304cf0edadbdf2320cdeb644e9114c65ce9a0534a3934` | Met |
-| video | finished file that lasts to the step-3 tap (67.3 s) | 76.1 s, recorder at step-3 alive, at the end gone, error:  | video.mp4 sha256 `fb5748c19f7b5809978cd8ec3650eeff82a83902ca1db1b59f46716701dbeb49` | Met |
-
-Driver exit code: 0, last line `job: 0 left`. After the run no adb, emulator or qemu process was left, and nothing listened on 5037, 5580 or 5581.
-Each picture was looked at. `root` and `back` show the Properties root. `demo`, `base` and `visible` show the empty skeleton form. `step-1` and `negative` show the started inspection, `step-2` the item text, and `step-3` the selected condition with `Export PDF` enabled.
-The captures are outside every worktree, on the machine of the owner.
