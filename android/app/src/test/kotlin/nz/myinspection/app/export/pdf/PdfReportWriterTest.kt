@@ -51,6 +51,7 @@ class PdfReportWriterTest {
 
     @Test
     fun `the file holds the projected content, and what the projection leaves out is neither opened nor drawn`() {
+        calls.clear()
         val opened = mutableSetOf<String>()
         val open = { path: String -> opened += path; "PICTURE of $path".byteInputStream() }
         val tenant = write(Audience.TENANT, PdfExportQuality.LOW, open)
@@ -65,6 +66,7 @@ class PdfReportWriterTest {
 
     @Test
     fun `a photo that does not open fails the report before a byte is written`() {
+        calls.clear()
         val out = Out()
         val content = ReportContentProjector().project(report, Audience.TENANT)
         val writer = PdfReportWriter(measurer, ::Recording) { throw FileNotFoundException(it) }
