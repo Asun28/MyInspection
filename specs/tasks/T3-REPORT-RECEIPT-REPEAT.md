@@ -23,14 +23,14 @@ non_goals:
 acceptance:
   - "A1 [R1][R3] ReportPublisherTest - a second call returns the same path, hash and size without a call of the writer; another quality and another audience each publish, and the three receipts name three files with their own bytes. A failed export at another quality and a refused gate leave the earlier report verifiable (dod)."
   - "A2 [R2] ReportPublisherTest - a changed file, a lost file, and a receipt that names another path while the file is intact each give ReceiptTaken without a call of the writer (dod)."
-  - "A3 [R2] ReportPublisherTest - the three tests of T3-REPORT-RECEIPT-PUBLISH pass unchanged (dod)."
-  - "A4 RED first - with the new tests on the base of this card the DoD exits 1, and the test of A1 fails on its assertion, because the second call gives ReceiptTaken. The test of A2 passes on the base and guards the change. Attempt evidence holds the output."
+  - "A3 [R1][R2] ReportPublisherTest - the four tests of T3-REPORT-RECEIPT-PUBLISH pass (dod). By R1 one assertion changes: in `a second publisher waits until the first one has stored its receipt` the second call gives an artifact with the hash of the first file, in place of ReceiptTaken. Without the lock that test still fails. The other three tests are unchanged (reviewer-verified against the diff)."
+  - "A4 RED first - with the new tests on the base of this card the DoD exits 1, and the test of A1 and the changed assertion of A3 fail, because the second call gives ReceiptTaken. The test of A2 passes on the base and guards the change. Attempt evidence holds the output."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.report.exporting.ReportPublisherTest"
 dod_exit: 0
 dod_assert: ReportPublisherTest passes on real SQLite in memory and a real temporary directory. With the new tests on the base the command exits 1.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants, each must fail a named test - the lookup ignores the audience (A1); the lookup ignores the quality (A1); the file is not compared (A2); the path of the receipt is not compared (A2)
+hygiene: R4 mutants, each must fail a named test - the lookup ignores the audience (A1); the lookup ignores the quality (A1); the file is not compared (A2); the path of the receipt is not compared (A2); the lock is removed (A3)
 doc_sync: None after merge.
 ---
 
@@ -46,6 +46,8 @@ T3-REPORT-RECEIPT-PUBLISH refuses each report of an inspection that has a receip
 - The fingerprint is part of the path, so an equal path means an equal content.
 - `ReportFiles.holds` compares the file with the hash and the size of the receipt.
 - After a supplement the content differs, so the same audience and quality give `ReceiptTaken`. Another quality still works.
+
+- T3-REPORT-RECEIPT-PUBLISH added a fourth test, for the lock (ecb5e965). It publishes the same content twice, so R1 changes its last assertion. The hash of the first file keeps it as strict: without the lock the second call does not return the first file.
 
 ## Order
 - Needs T3-REPORT-RECEIPT-PUBLISH, which creates both files. The rewritten T3-REPORT-EXPORT-CORE needs this card.
