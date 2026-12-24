@@ -158,9 +158,9 @@ data class ScheduleSubmission(
  * and no later resume can silently resubmit. [submission] is what an explicit retry replays, so the
  * occurrence that failed outlives the clearing of [pending].
  *
- * [reminderFailed] is set only by a failure settlement, retryable or permanent, and cleared only by
- * an admission. While it is set, a banner above the screen offers the Retry of [submission]
- * (issue 623).
+ * [failure] is the outcome of the last failure settlement, retryable or permanent, and cleared only
+ * by an admission. While it is set, a banner shows above the screen. It offers the Retry of
+ * [submission] only after a retryable failure (issue 753).
  */
 data class ScheduleUiState(
     val occurrences: List<ScheduleOccurrence>,
@@ -376,7 +376,7 @@ object ScheduleReducer {
                 emptyList(),
             )
 
-            // Both keep the submission for Retry and clear the pending reminder it names.
+            // Both show a banner and clear the pending reminder the submission names.
             ReminderRegistrationOutcome.RETRYABLE_FAILURE,
             ReminderRegistrationOutcome.PERMANENT_FAILURE,
             -> ScheduleTransition(
@@ -424,13 +424,13 @@ class SchedulePresenter(
      * accord: this read decides what is rendered, that one is the one immediately before a
      * registration. It asks for nothing: the only request a platform can receive is one a user
      * action makes, and there is no request effect for this path to reach for. While the failure
-     * banner shows, it only reads: a registration then needs a Retry or a reminder action.
+     * banner offers Retry, it only reads: a registration then needs a Retry or a reminder action.
      */
     fun onResume() {
         if (sdkInt < REQUIRES_PERMISSION_SDK) {
             return
         }
-        if (readPermission() && state.failure == null) {
+        if (readPermission() && state.failure != ReminderRegistrationOutcome.RETRYABLE_FAILURE) {
             state.pending?.let(::submit)
         }
     }
@@ -448,10 +448,10 @@ class SchedulePresenter(
     /**
      * The user's retry. It replays the submission this presenter made, so the occurrence it
      * registers is the one that failed: no path here derives an occurrence id, and an admitted
-     * registration leaves no submission for this to replay.
+     * registration leaves no submission for this to replay. After a permanent failure it submits nothing.
      */
     fun onRetry() {
-        state.submission?.reminder?.let(::submit)
+        if (state.failure != ReminderRegistrationOutcome.PERMANENT_FAILURE) state.submission?.reminder?.let(::submit)
     }
 
     /** The user's recovery on a blocked permission. Leaves the app, requests nothing. */
@@ -569,9 +569,8 @@ data class ScheduleSecondaryAction(
 
 /**
  * Non-blocking feedback drawn beside the screen it leaves readable, which is what
- * context/DESIGN.md's `feedback-banner` is for. A banner always carries both halves: copy that
- * says what happened and exactly one secondary recovery, so a banner with nothing to do about it
- * is not expressible.
+ * context/DESIGN.md's `feedback-banner` is for. A banner carries copy that says what happened and
+ * one secondary recovery. Only the Warning about a failure that no action can end carries none.
  */
 data class ScheduleFeedbackBanner(
     val content: List<ScheduleContentValue>,
@@ -683,12 +682,13 @@ object SchedulePresentation {
             )
         }
 
-    /** The failed-registration banner above the screen it leaves readable, or none. Its one recovery is Retry. */
+    /** The failed-registration banner above the screen it leaves readable, or none. It offers Retry only after a retryable failure. */
     fun failureBannerOf(state: ScheduleUiState): ScheduleFeedbackBanner? =
-        ScheduleActionSlot.RETRY.takeIf { state.failure != null }?.let { slot ->
+        state.failure?.let { failure ->
+            val retry = ScheduleActionSlot.RETRY.takeIf { failure == ReminderRegistrationOutcome.RETRYABLE_FAILURE }
             ScheduleFeedbackBanner(
-                content = listOf(ScheduleContentValue.Message(ERROR_MESSAGE)),
-                recovery = ScheduleSecondaryAction(slot, nameOf(slot)),
+                content = listOf(ScheduleContentValue.Message(if (retry == null) CANNOT_BE_SET_MESSAGE else ERROR_MESSAGE)),
+                recovery = retry?.let { slot -> ScheduleSecondaryAction(slot, nameOf(slot)) },
             )
         }
 
@@ -824,6 +824,8 @@ object SchedulePresentation {
     private const val FILTERED_EMPTY_MESSAGE = "No inspections match this filter"
 
     private const val ERROR_MESSAGE = "That reminder did not go through"
+
+    private const val CANNOT_BE_SET_MESSAGE = "That reminder cannot be set. The schedule below still works"
 
     private const val PERMISSION_BLOCKED_MESSAGE =
         "Reminders are turned off. The schedule below still works"
