@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-FILE-PUBLISH
 title: ReportFiles writes one PDF report to a temporary file, reopens and verifies it, and moves it into place in one step
-status: todo
+status: merged
 depends_on: [T3-REPORT-FILE-VERIFY]
 parallelizable_with: []
 allow_paths:
@@ -62,34 +62,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ReportFilesTest passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ReportFilesTest`: `a written report is the only file and has the digest of its bytes, and a refused path gets no file` | Pass. Mutants M1 and M9 fail it. |
-| A2 | `ReportFilesTest`: `a failed write and bytes that are no PDF leave the earlier file as it was` | Pass. Mutants M2, M3, M8 and M9 fail it. |
-| A3 | `ReportFilesTest`: `what an interrupted write left is replaced, and the files of other reports stay` | Pass. Mutants M4, M5, M6 and M9 fail it. |
-| A4 | `ReportFilesTest`: `a stale temporary entry that cannot be removed stops the write` | Pass. Mutants M4, M7 and M9 fail it. |
-| A5 | The `dod_command` on the test commit d790afb5, which holds the stub | Exit 1, 6 tests, 4 failed, each on an assertion; the messages are below. |
-
-Messages of the RED run (`java.lang.AssertionError` each; the digests are cut):
-- A1: `photos/prop-1/insp-1/x.jpg. Expected an exception of class java.lang.IllegalArgumentException to be thrown, but was completed successfully with the result: <StreamDigest(...)>.`
-- A2: `expected [{insp-1-tenant-medium.pdf=%PDF-a}] but found [{insp-1-tenant-medium.pdf=?}]` (the one byte that the writer gave before it failed)
-- A3: the found files hold `insp-1-tenant-medium.pdf-123.tmp=part`, which the expected files do not.
-- A4: `Expected an exception of class java.io.IOException to be thrown, but was completed successfully with the result: <StreamDigest(...)>.`
-
-Mutants, in one Gradle run beside an unchanged copy that passed its 6 tests:
-- M1 the path guard goes; M2 the %PDF- check goes; M3 only four bytes are compared; M4 the stale temporary files stay.
-- M5 every temporary file of the folder goes; M6 the name is compared by its start and end only, so the temporary file of another report goes.
-- M7 a failed removal of a stale file is ignored; M8 the temporary file of a failed write stays; M9 the folder is not created.
-- Two mutants pass all tests. M10 removes the second check after the move. M11 replaces the atomic move with a plain replacing move.
-- M10 and M11 need a fault between the move and the check, or a crash inside the move. The interface of the class gives a test no way to cause one.
-
-What the tests prove, and what they do not:
-- They ran on Windows only. They prove the files before and after a call: the replaced file, the kept file and the removed temporary files.
-- They do not prove that the move is one step. The code asks for `ATOMIC_MOVE`, which throws where the file system cannot do it.
-- No test here reached the line that forces the folders. It runs only on Linux and Android.
-- Windows refuses to replace or remove a file that another process holds open, and Linux and Android allow it. No test holds a file open.
-- Two writes of the same report at the same time are not covered: the second one removes the temporary file of the first one.
-
-Changed lines without the card file: 83 (`ReportFiles.kt` 34 added, `ReportFilesTest.kt` 48 added and 1 removed). The budget is 120.
