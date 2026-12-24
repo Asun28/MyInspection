@@ -38,8 +38,9 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-BACKUP-DOCUMENT-ERRORS | Each exception of a document provider has a reason, by its system error before its text | - | Registered |
 | T5-BACKUP-DOCUMENT-STORE | An archive in one empty document, on the way in and out. The first failure has the reason | T5-BACKUP-DOCUMENT-ERRORS | Registered |
 | T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if the run tried to write and has no verified backup | T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE | Registered |
+| T5-BACKUP-ARCHIVED-PHOTOS | A backup leaves out an archived photo without its file if a valid receipt covers it, and still stops for every other missing file | - | Registered |
 
-T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE.
+T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE and T5-BACKUP-ARCHIVED-PHOTOS.
 
 ## Cards that follow, not drafted yet
 - **T5-RESTORE-SWAP**: a `StartupRecoveryTask` that puts the unpacked data in place of the live data before the app opens its database.
@@ -58,8 +59,7 @@ T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE
 - **Restore page**: `ACTION_OPEN_DOCUMENT`, the password, the date and the numbers of the backup beside the numbers of the live data, the advice to make a backup first, and the typed word `RESTORE`.
   For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup.
   It then restarts the app and shows the result of the swap.
-- **Archived photos**: a new backup leaves out each photo that T5-LOCAL-MEDIA-RETENTION archived. The snapshot leaves its path out, and the check of the database in a backup and in a restore accepts exactly those paths as absent.
-  The Backup page names the older backup that holds these photos. This work merges before T5-LOCAL-MEDIA-RETENTION starts.
+- **Archived photos**: T5-BACKUP-ARCHIVED-PHOTOS leaves them out of a new backup. The Backup page names the older backup that holds them; its card brings the query. Both merge before T5-LOCAL-MEDIA-RETENTION starts.
 - **T5-BACKUP-SNAPSHOT-REFERENCE**: the private snapshot reference that T5-PROPERTY-SNAPSHOT-CLOSURE expects from T5-BACKUP-IO. T5-BACKUP-IO closes only after it.
 - **T5-BACKUP-IO** keeps the automatic backup into a folder with the saved password.
 
@@ -117,7 +117,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - T5-BACKUP-ASSET-PATHS-SQL changes a frozen path. The owner approved one exact text. If another text is necessary, the card stops until the owner rules again, and so do T5-BACKUP-SNAPSHOT, T5-BACKUP-DATABASE-CHECK, T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN and T5-BACKUP-DOCUMENT.
 - No card of this plan has run on Android. The two pages take that evidence.
 - `BackupWriter` accepts two paths that differ only in case, and a restore refuses them on a file system that ignores case. The ids of the app are lower case. The card that connects the camera to `CameraPhotoIngestPipeline` (wave 2b of `plans/capture-2.md`) must take the photo id from `Uuid7Generator` too.
-- After T5-LOCAL-MEDIA-RETENTION archives a photo, its row stays active without a file. Then T5-BACKUP-SNAPSHOT refuses every later backup. So the item Archived photos above merges before that card starts.
+- After T5-LOCAL-MEDIA-RETENTION archives a photo, its row stays active without a file. Then T5-BACKUP-SNAPSHOT refuses every later backup. So T5-BACKUP-ARCHIVED-PHOTOS merges before that card starts, and so does the name of the older backup on the page.
 - Report PDFs are not in a v1 package. A restored app makes a report again from its data.
 
 ## Proof
