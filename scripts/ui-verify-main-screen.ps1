@@ -1,7 +1,8 @@
 # Flow of .claude/skills/verify-main-screen; scripts/ui-verify-android.ps1 dot-sources it once MainActivity shows Properties.
-function Counted { [bool]($script:ui.SelectNodes('//node/@text') | Where-Object { $_.Value -cmatch '^(1 inspection|([2-9]|[1-9]\d+) inspections) listed$' }) }
+function Seen($n) { $r = Rect $n; $w = Rect $script:ui.SelectSingleNode('//node'); $r[2] -gt $r[0] -and $r[3] -gt $r[1] -and $r[0] -ge $w[0] -and $r[1] -ge $w[1] -and $r[2] -le $w[2] -and $r[3] -le $w[3] -and -not (Covered $r) } # the check seen of the driver, for one given node
+function Counted { [bool]($script:ui.SelectNodes('//node') | Where-Object { $_.text -cmatch '^(1 inspection|([2-9]|[1-9]\d+) inspections) listed$' -and (Seen $_) }) }
 function WaitSchedule { foreach ($n in 1..10) { Dump; if ((Counted) -or ((Check 'seen:No inspections are scheduled yet') -and (Check 'seen:Add a property'))) { return }; Start-Sleep 1 }; throw 'Schedule shows neither its count nor its empty state' }
-function OwnRow { if (-not (Check "seen:$road")) { return $false }; $n = (Control $road).SelectSingleNode("descendant::node[@text='Routine']"); if (-not $n) { return $false }; $r = Rect $n; $r[2] -gt $r[0] -and $r[3] -gt $r[1] -and -not (Covered $r) } # the row of this run's address shows Routine
+function OwnRow { $row = $script:ui.SelectSingleNode("//node[@text='$road']/ancestor::node[@clickable='true'][1]"); if (-not $row) { return $false }; $type = $row.SelectSingleNode("descendant::node[@text='Routine']"); [bool]$type -and (Seen $row) -and (Seen $row.SelectSingleNode("descendant::node[@text='$road']")) -and (Seen $type) } # the row of this run's address shows Routine
 if ($Ready -eq 'Add property') { # Part 2, the property pages. The number falls with the time, so the list puts the property of this run before those of earlier runs.
   $road = "1 Rimu Road $([int]::MaxValue - [int][DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
   Tap 'Add property'; Row 'form' 'above:Add property|Cancel', 'above:Address|Occupancy', 'above:Occupancy|Boarding house status', 'seen:Save property', 'no:Schedule', 'no:Enter the address'
@@ -19,7 +20,7 @@ if ($Ready -eq 'Add property') { # Part 2, the property pages. The number falls 
   Press "//node[@text='Properties']"; Row 'list' "seen:$road", 'seen:Open property', 'seen:Add property', 'no:Inspections are not'; Tap 'Schedule'; WaitSchedule # Tap refuses Properties here: Android reports the selected item as not clickable
   foreach ($n in 1..15) { if (OwnRow) { break }; Dev shell input swipe 540 1700 540 1000 400; Start-Sleep 1; Dump } # the rows of other properties can come first
   Row 'schedule-row' "seen:$road", 'no:Not available in this version', 'no:Open property'; if (-not (OwnRow)) { throw 'no visible row holds this address and Routine' }
-  Tap $road; Row 'opened' "above:Property|$road", 'seen:Rental', 'seen:Schedule', 'no:Routine'; Mark 'returned'; Dev shell input keyevent 4; Start-Sleep 2
+  Tap $road; Row 'opened' "above:Property|$road", 'seen:Property', "seen:$road", 'seen:Rental', 'seen:Schedule', 'no:Routine'; Mark 'returned'; Dev shell input keyevent 4; Start-Sleep 2
   Row 'returned' 'seen:Add property', 'seen:Open property', 'no:Routine', 'no:Not a boarding house'; return
 }
 Row 'root' 'has:Properties', 'has:Open the skeleton demo', 'seen:Add property', 'seen:Schedule', 'seen:Settings', 'no:Walking skeleton'; Tap 'Schedule'
