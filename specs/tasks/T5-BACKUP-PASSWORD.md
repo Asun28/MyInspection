@@ -100,7 +100,9 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 | A3 | `after a run took the password, and after a cancel, no object behind the form holds it` | Pass |
 | A4 | `the characters are overwritten after a result and after an error, and there is no second run` | Pass |
 | A5 | `no print, no text form and no saved state holds the password`, and the diff for the source rule | Pass; the source rule is for the reviewer |
-| A6 | The `dod_command` on the test commit fc2a7b58, with the two classes as stubs | Exit 1, 4 tests, 3 failed on an assertion |
+| A6 | The `dod_command` on the test commit eb168e7c, with the two classes as stubs | Exit 1, 4 tests, 3 failed on an assertion |
+
+The first test commit fc2a7b58 gave the same three failures. The secret check then took a field with the name `password` for a secret, so the field is now `entered`, and the RED ran again on the final names.
 
 The three assertions of A6:
 - A1 and A2: `expected [[EMPTY, null, , ]] but found [[null, RunPassword@3d8bbcdc, , ]]`.
