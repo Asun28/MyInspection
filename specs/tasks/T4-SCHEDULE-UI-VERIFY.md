@@ -181,3 +181,28 @@ The aidlc loop owns this card. The repository owner decides on issue 656.
 The skill states its coverage, launch, both flows and cleanup. `docs/DELIVERY-CHAINS.md` indexes it.
 
 ## Attempt evidence
+Run commit C is 31ccd5e0dd1dae617841ee401a8a0d56c93e1520. The base is ec2505dd8c4e48a7fe67860625a42bede5cc8209. The changed files outside this card file count 53 lines.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2 | `dod_command` on e558134e, whose Sync commit is C | Exit 0, `[DOD-PASS]` |
+| A3 | Flow 1, run flow1-2: list, route, route-2, back, empty, negative, next, system-back, video | Exit 0, nine rows Met, video 61.4 s, system-back mark at 56.4 s |
+| A4 | Flow 2, run flow2-2: permission, settings, no-retry, retry-1, retry-2, negative, retry-row, retry-3, video | Exit 0, nine rows Met, video 72.7 s, retry-3 mark at 65.7 s |
+| A5 | The device facts below | Recorded; `git ls-files` lists no capture or APK of this card |
+| A6 | Flows and Not covered of the skill | For the reviewer |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on e558134e1951775e65bd39c8d7c96f7ba0703622. After that commit only this card file changed | Exit 0, `selftest: PASS`. The shards light, e2e, seed-pre, seed-post and seed-b each exited 0, for all 17 gates. 06:01Z to 06:48Z on 2026-12-24 |
+| A8 | `dod_command` on the base ec2505dd | Exit 1, `[DOD-FAIL] missing .claude/skills/verify-schedule/SKILL.md` |
+
+Device facts:
+- Headless Pixel_6 AVD, serial emulator-5580, API 35. A probe run before the first run read font scale 1.0, density 420 and no override. No phone was used.
+- APK built from C, sha256 `26c48287fc2125bde33488d935ced6b18a22f0662c2b5befffcc7d583d29337f`. The driver found the same bytes installed in each run.
+- Captures: `D:/k/ui-verify/T4-SCHEDULE-UI-VERIFY/flow1-2` and `flow2-2`, outside every worktree. Each screenshot was looked at and shows what its row states.
+- Video sha256: flow 1 `b5ce85388c7263c0eeb255e17bd5be2f05c56b102145661ac2f9b597f2b8d475`, flow 2 `fba4fd634708115d9d4ab3ae8d1bd8dd70545706eadac5284c242009bb44542f`.
+- Before and after each run, no adb, emulator or qemu process ran and nothing listened on 5037, 5580 or 5581.
+- Flow 1 ended by pid: adb 14444, emulator 37136, conhost 29732 and 3428, qemu 8656, crashpad_handler 4008, netsimd 3080. Last line `job: 0 left`.
+- Flow 2 ended by pid: adb 6828, emulator 22132, conhost 23400 and 26632, qemu 8060, crashpad_handler 20000, netsimd 35184. Last line `job: 0 left`.
+- The processes of each run had Windows priority AboveNormal, because the host was at 98 to 100 % CPU load.
+- These are the second runs. The first runs, on C, also exited 0 with every row Met and videos of 64.3 s and 84.8 s. The lane wrote their captures into the ignored `_local/` of the main checkout, which `forbid` does not allow. It moved them out and repeated both runs.
+- The second runs started from e558134e. It differs from C only in the Sync commit line of the skill.
+
+Mutants of `hygiene`, on e558134e: 21 of 21 made the DoD exit 1 with a `[DOD-FAIL]` line, and the unchanged control passed. For the change after the Sync commit, the mutant named the base as Sync commit, so that both flows changed after it. Each file was restored by SHA-256.
