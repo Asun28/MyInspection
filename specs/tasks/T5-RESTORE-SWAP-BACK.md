@@ -80,3 +80,27 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
+
+## Attempt evidence
+| Item | Proof in `RestoreBackTest` | Result |
+|---|---|---|
+| A1 | `a start puts the old data back from each state that a swap can leave` | Pass. M3, M4, M6, M9, M12, G1, G2, G3, G7, G10 and G11 fail it. |
+| A2 | `the way back can end or fail at each operation, and the next start finishes it` | Pass. M1 to M8, M10, M12, G2, G4, G6, G8, G9 and G11 fail it. |
+| A3 | `after the end the new data stays, and a failed deletion does not keep the app closed` | Pass. M1, M2, M11, G2, G5 and G11 fail it. |
+| A4 | The `dod_command` on the test commit 0626e723, where `run` of the stub returns COMPLETED and does nothing | Exit 1, 5 tests, 3 failed, each on an assertion. The 2 tests of `SwapDiskTest` passed. |
+
+The messages of the RED run (`java.lang.AssertionError`), shortened:
+- A1: `0 steps, start 0 expected [[NOT_RESTORED, false, {...old data...}, [NOT_RESTORED], {}]] but found [[null, false, ...`
+- A2: `null at 0, null expected [(NOT_RESTORED, {...old data...` ("null at 0" is the run without a fault)
+- A3: `null at 0, null did not expect to find [RESTORED] but found [null]`
+
+Order of the commits: ca6d18bc and cedc3eed hold the first tests with the stub, and 2d6835c5 the implementation. There, two tests failed on a wrong expectation of the lane:
+they asked for `filesStay` also when a nested file was deleted before its failure. Its folder is deleted then, and nothing stays.
+0626e723 corrects that expectation and brings the stub back for the RED run. 7e45fde2 brings the same implementation again. The `dod_command` on 7e45fde2 ended with exit code 0.
+a36880ac adds to A1 that the journal folder and its parent have no sync yet when the start begins. G7 and G10 passed all tests before it, and fail A1 with it. No RED run with the stub was made on a36880ac.
+
+Mutants, each with its own copy of the main file and of the test class. The unchanged copy passed its 3 tests in each run. M1 to M12 are the mutants of the `hygiene` line, in its order. They and G1 to G11 ran on 7e45fde2. G7 and G10 ran again on a36880ac.
+- G1 no look for the journal folder; G2 no look for `run`; G3 a sync of absent folders too; G4 the first failed deletion stops the others; G5 an end folder that cannot be listed gives PENDING; G11 the end folder is deleted too.
+- No sync, before the way back goes on, of: G6 the parent of the live database; G7 the parent of the journal; G8 `run`; G9 `run/old`; G10 the journal.
+
+Size by `git diff --numstat`, the card file not counted: 119 lines, main file 54 and test file 65.
