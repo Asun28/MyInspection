@@ -78,4 +78,4 @@ Mutants, 9 in one Gradle run with unchanged copies that passed. Each one failed 
 
 Callers: `FullBackupTest` (4 tests) and the 11 tests of `nz.myinspection.app.export.backup` pass with no change to `FullBackup.kt` or `DocumentBackup.kt`.
 
-Changed lines by `git diff --numstat`, added/deleted: `DatabaseCheck.kt` 8/2, `DataSnapshot.kt` 7/3, `DatabaseCheckTest.kt` 20/0, `SnapshotCheckTest.kt` 4/0. The sum is 44. The budget is 60.
+Changed lines by `git diff --numstat`, added/deleted: `DatabaseCheck.kt` 6/2, `DataSnapshot.kt` 7/3, `DatabaseCheckTest.kt` 20/0, `SnapshotCheckTest.kt` 4/0. The sum is 42. The budget is 60.
