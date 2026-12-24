@@ -56,9 +56,11 @@ class ReportRoomsTest {
 
     @Test
     fun `an item without Chinese text is read with its English name`() {
-        sql("UPDATE check_item_def SET text_zh = '' WHERE stable_id = 'KIT-BENCH-01'")
-        val label = runCatching { rooms().first().items[1].label }.getOrNull()
-        assertEquals("KIT-BENCH-01" to emptyMap(), label?.let { it.en to it.translations })
+        for (blank in listOf("", " ")) {
+            sql("UPDATE check_item_def SET text_zh = '$blank' WHERE stable_id = 'KIT-BENCH-01'")
+            val label = runCatching { rooms().first().items[1].label }.getOrNull()
+            assertEquals("KIT-BENCH-01" to emptyMap(), label?.let { it.en to it.translations })
+        }
     }
 
     @Test
