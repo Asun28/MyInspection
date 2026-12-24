@@ -104,3 +104,78 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the report packages passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerLayoutContractTest`: `without an EXIF time only a camera photo shows the time of its row, inline and in the appendix` | Pass. Mutants M1 to M4 fail it. |
+| A2 | `ReportHtmlRendererTest`: `identity timestamps are spelled as the composer spells them` | Pass. |
+| A3 | `ReportContentProjectorTest`: `projects one ordered semantic report with separately labelled provenance` and `golden fingerprints and named mutations cover the complete semantic contract` | Pass. |
+| A4 | `ReportHtmlStreamTest`: `renderTo and render give the bytes of the base for each audience, photo scope, missing picture and bound` | Pass. The digests of files 2 to 4 are unchanged. |
+| A5 | The derivation below | The script reproduces each old pinned value and gives each new one. |
+| A6 | The `dod_command` on the test commit e4d3db41 | Exit 1. Core: 428 tests, 7 failed. `e2eTest`: 6 tests, 0 failed. Each failure is an assertion. The messages are below. |
+
+GREEN: the `dod_command` on 0b6529f9 exits 0. Core: 428 tests, 0 failed, 0 skipped. `e2eTest`: 6 tests, 0 failed, 0 skipped.
+
+Messages of the RED run, shortened (`...`):
+- `ReportComposerLayoutContractTest`
+  - `without an EXIF time only a camera photo shows the time of its row, inline and in the appendix`: `INLINE expected [[1.2.1 · CAMERA · 2027-02-03T13:00:00+13, 1.2.2 · IMPORTED, 1.R.1 · IMPORTED, 1.R.2 · IMPORTED · 2025-08-16T12:10:00+12]] but found [[1.R.1 · IMPORTED · 2027-02-03T13:00:00+13, ...`
+  - `photo captions render reference, source and a fixed ISO-8601 instant`: `expected [1.R.1 · imported] but found [1.R.1 · imported · 2025-08-16T12:13:20+12]`
+  - `known fixture requests keep their independent language at every entry`: `missing fixed request: MeasureRequest(text=1.R.1 · imported, language=NEUTRAL, style=CAPTION, widthMm=180)`
+- `ReportContentProjectorTest`
+  - `golden fingerprints and named mutations cover the complete semantic contract`: `expected [ebf1b402...] but found [d76654d9...]`
+  - `projects one ordered semantic report with separately labelled provenance`: `expected [[ReportContentPhoto(id=photo-room, ..., capturedAt=null, privacy=false)]] but found [[ReportContentPhoto(id=photo-room, ...`
+- `ReportHtmlRendererTest`
+  - `identity timestamps are spelled as the composer spells them`: `Expected the char sequence to contain the substring. ...`
+- `ReportHtmlStreamTest`
+  - `renderTo and render give the bytes of the base for each audience, photo scope, missing picture and bound`: `case 0 expected [[d6e32a9d0f813855, d6e32a9d0f813855]] but found [[7159157ace1d3a90, 7159157ace1d3a90]]`
+
+Derivation of the new values. The old bytes are the fingerprint texts and the four HTML files that the old code wrote during the draft. The script proves each one by its old pinned digest and stops when a digest differs.
+```js
+// Derives the new pinned values from the old bytes. It imports no application code.
+import fs from 'fs'
+import {createHash} from 'crypto'
+const D='D:/Projects/MyInspection/_local/orch-2026-12-23/review-chains/derive/old/'
+const read=n=>fs.readFileSync(D+n,'utf8'), sha=t=>createHash('sha256').update(t,'utf8').digest('hex')
+const once=(t,a,b)=>{const n=t.split(a).length-1;if(n!==1)throw new Error(`${a} occurs ${n} times`);return t.replace(a,()=>b)}
+const is=(got,want,what)=>{if(got!==want)throw new Error(`${what}: ${got} is not ${want}`);console.log(`old ${what} is the pinned ${want}`)}
+// 1. The golden fingerprints: the one photo with source imported loses its time.
+const old={LANDLORD:'d76654d9e71acf0a4f602d164ad173721dec30a6a4f93551c3a5ebe8e6d56dde',TENANT:'08e06bc473142dd361f01a324b2895484e6f8c87d9381d3741831ffb812cabd3'}
+for(const a of ['LANDLORD','TENANT']){const j=read(`golden-${a}.json`);is(sha(j),old[a],`fingerprint ${a}`)
+  if(j.split('"source":"imported"').length!==2)throw new Error('one imported photo expected')
+  console.log(`new fingerprint ${a}: ${sha(once(j,'"captured_at":1755303200000','"captured_at":null'))}`)}
+// 2. The four HTML files. Only file 1 shows the private photo, which has the source imported.
+const base=['7159157ace1d3a90','c69ca8471ae8b2d0','ee728b340a815d08','77f76a72b9758573']
+for(let i=1;i<=4;i++){let h=read(`file${i}.html`);const j=read(`file${i}.json`);is(sha(h).slice(0,16),base[i-1],`file ${i}`);const f=sha(j)
+  if(h.split(f).length!==2)throw new Error('the file must hold its fingerprint once')
+  const n=j.split('"source":"imported"').length-1
+  if(n===0){console.log(`file ${i}: no imported photo, so no change`);continue}
+  const at=/"captured_at":(\d+),"content_hash":"ph-hash-2"/.exec(j)[1]
+  h=once(h,f,sha(once(j,`"captured_at":${at},"content_hash":"ph-hash-2"`,'"captured_at":null,"content_hash":"ph-hash-2"')))
+  const time=/ · imported( · [0-9T:+-]+)</.exec(h);console.log(`file ${i}: the caption loses "${time[1]}"`);h=once(h,time[0],' · imported<')
+  console.log(`new file ${i}: ${sha(h).slice(0,16)}`)}
+```
+Its output in this lane:
+```text
+old fingerprint LANDLORD is the pinned d76654d9e71acf0a4f602d164ad173721dec30a6a4f93551c3a5ebe8e6d56dde
+new fingerprint LANDLORD: ebf1b402c629d4b008e78d564cdd595e1e119440d2f69bd5dd8002314306f874
+old fingerprint TENANT is the pinned 08e06bc473142dd361f01a324b2895484e6f8c87d9381d3741831ffb812cabd3
+new fingerprint TENANT: ab3ca3483c569d133c093633309c593edf7b7284dc22474ad5ece3cdb4f5d677
+old file 1 is the pinned 7159157ace1d3a90
+file 1: the caption loses " · 2025-08-16T12:13:20+12"
+new file 1: d6e32a9d0f813855
+old file 2 is the pinned c69ca8471ae8b2d0
+file 2: no imported photo, so no change
+old file 3 is the pinned ee728b340a815d08
+file 3: no imported photo, so no change
+old file 4 is the pinned 77f76a72b9758573
+file 4: no imported photo, so no change
+```
+
+Guards of the change, and the mutants that loosen them. All ran in one Gradle run against `ReportComposerLayoutContractTest`, beside an unchanged copy that passed:
+- M1, each source gets the time of its row: 3 of 23 tests fail, the A1 test among them.
+- M2, a camera photo loses the time of its row: 1 of 23 tests fails, the A1 test.
+- M3, a photo that is not from `CAMERA` loses its EXIF time: 4 of 23 tests fail, the A1 test among them.
+- M4, the caption prints the word null for an absent time: 3 of 23 tests fail, the A1 test among them. `photo captions render reference, source and a fixed ISO-8601 instant` found `1.R.1 · imported · null`.
+
+Changed lines without the card file: 63. The budget is 120.
