@@ -32,6 +32,21 @@ class ReportHtmlStylesheetTest {
     }
 
     @Test
+    fun `headings and status words keep their words, and on a phone the status column has room for a short one`() {
+        for (selector in listOf(".item-table thead th", ".item-status")) {
+            assertEquals("break-word", declarations(css, selector)["overflow-wrap"], "$selector lets its column shrink to one character")
+        }
+        val narrow = declarations(media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*40rem\\)"), "width query"), ".item-status")
+        assertEquals("4rem" to "anywhere", narrow["min-width"] to narrow["overflow-wrap"], "a long status takes the width of the item column")
+    }
+
+    @Test
+    fun `a rule reads each colour of the palettes`() {
+        val declared = Regex("(--[a-z]+):").findAll(css).map { it.groupValues[1] }.toSet()
+        assertEquals(declared, Regex("var\\((--[a-z]+)\\)").findAll(css).map { it.groupValues[1] }.toSet())
+    }
+
+    @Test
     fun `A4 print keeps each figure and item together`() {
         val print = media(Regex("@media\\s+print"), "M08 print query")
         assertEquals("A4", declarations(print, "@page")["size"], "M09 print paper changed")
@@ -61,7 +76,6 @@ class ReportHtmlStylesheetTest {
         for ((property, expected) in mapOf(
             "--paper" to "#182226",
             "--ink" to "#edf4f5",
-            "--muted" to "#c0d1d5",
             "--line" to "#7b979f",
             "--wash" to "#25343a",
         )) {
@@ -75,7 +89,6 @@ class ReportHtmlStylesheetTest {
         for ((property, expected) in mapOf(
             "--paper" to "Canvas",
             "--ink" to "CanvasText",
-            "--muted" to "CanvasText",
             "--line" to "CanvasText",
             "--wash" to "Canvas",
         )) {
