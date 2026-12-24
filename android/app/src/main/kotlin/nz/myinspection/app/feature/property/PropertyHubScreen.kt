@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 /** The page `PROPERTY_HUB` of the one property that [read] gives. Screen fix 2 of issue #706 replaces its last line with the inspection action. */
 @Composable
 fun PropertyHubScreen(read: suspend () -> PropertiesState) = PropertyRead(read) { found ->
-    val property = found.single()
+    val property = found.properties.single()
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(property.address, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         Text(property.kindLabel)
