@@ -72,6 +72,34 @@ class StoragePlacesTest {
         )
 
         const val PLACES = """
+            # Android deletes the data of the app, and each of these with it
+            app/platform/composition/AppDatabaseDriverKt <init>: the main database with its side files
+            app/media/PhotoRuntimeStorage getFilesDir: photos, audio and their temporary files
+            app/feature/backup/BackupDetailsStore getSharedPreferences: the name and the counts of the last backup
+            app/feature/schedule/ReminderReceiptStoreKt getSharedPreferences: the reminders that were planned
+            app/feature/settings/defaults/CaptureDefaultsStore getSharedPreferences: a setting
+            app/feature/settings/media/PhotoQualityPreferenceStore getSharedPreferences: a setting
+            app/media/PhotoOrphanCleanupScheduler getInstance: a job, and the private database of WorkManager
+            app/feature/schedule/WorkManagerReminderEnqueuePort getInstance: jobs with the id of a property
+            app/feature/schedule/WorkManagerReminderQueryPort getInstance: reads the same jobs
+            app/feature/schedule/AndroidReminderNotifierPort notify: reminders on the screen
+            app/platform/AppStoragePolicy getNoBackupFilesDir: saved passwords, imports, backups and restores that did not finish
+            app/platform/AndroidAppStorageEnvironment getDataDir getExternalFilesDir getNoBackupFilesDir: the folders of the line above, and the outer app folder. Android empties that one after the marker of the erasure is gone
+            app/platform/AndroidSecretKeys getInstance: the keys of the saved passwords
+            # Stays, because the user put it outside of the app
+            app/feature/notice/NoticeScreensKt setPrimaryClip: a notice that the user copied
+            app/skeleton/SkeletonScreenKt openOutputStream: a document that the user saved
+            # Debug build only: probes, with test photos of the camera, in the folders, keys and permissions of the app
+            app/export/pdf/AndroidPdfDeviceAcceptanceKt getExternalFilesDir
+            app/platform/AppStorageProbeActivity getFilesDir
+            app/platform/LocalSecretBoxLockedProbeReceiver getFilesDir
+            app/platform/LocalSecretBoxProbeActivity getFilesDir getInstance
+            app/platform/LockedChecks getInstance
+            app/platform/ProbeChecks getDataDir getExternalFilesDir getExternalStorageDirectory getExternalStoragePublicDirectory getFilesDir getNoBackupFilesDir
+            app/platform/SecretBoxChecks getInstance
+            app/spike/CameraGhostProbeKt getExternalFilesDir
+            app/spike/PdfStressProbeKt getExternalFilesDir
+            app/spike/SafProbe getSharedPreferences openOutputStream takePersistableUriPermission
         """
     }
 }
