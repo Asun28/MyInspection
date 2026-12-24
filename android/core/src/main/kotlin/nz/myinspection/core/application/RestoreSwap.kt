@@ -38,13 +38,22 @@ class RestoreSwap internal constructor(private val database: File, private val m
 
     /** "old" is there before the first live file moves. A new file that is not in "run" is in the live place, because a rename has no state between the two. */
     private fun goBack() {
-        // The process that began can have ended between a rename and its sync.
-        listOf(journal.parentFile, journal, database.parentFile, media.parentFile, run, old).filter(disk::present).forEach(disk::sync)
+        syncLastRename()
         if (!disk.present(old)) return
         if (!disk.present(File(run, database.name))) for (name in databaseFiles) disk.moveIfPresent(File(database.parentFile, name), File(run, name))
         if (!disk.present(File(run, media.name))) disk.moveIfPresent(media, File(run, media.name))
         for (name in databaseFiles) disk.moveIfPresent(File(old, name), File(database.parentFile, name))
         disk.moveIfPresent(File(old, media.name), media)
+    }
+
+    /** The process that began can have ended between a rename and its sync. The folder that got the file is synced first, as in [SwapDisk.move], so that no power cut takes both its names. */
+    private fun syncLastRename() {
+        // The live files leave and come back in this order, so the first one tells whether they were on the way to "old" or back.
+        val first = (databaseFiles.map { File(database.parentFile, it) } + media).find { disk.present(it) || disk.present(File(old, it.name)) }
+        val toOld = first != null && disk.present(File(old, first.name))
+        val toRun = databaseFiles.any { disk.present(File(run, it)) } // The new database files leave "run" before the new media, and come back before it.
+        val folders = listOf(journal.parentFile, journal) + listOf(old).filter { toOld } + listOf(run).filter { toRun } + listOf(database.parentFile, media.parentFile, run, old)
+        folders.distinct().filter(disk::present).forEach(disk::sync)
     }
 
     /** Empties [folder] and keeps it, because its name is the result. Returns false if something stays. */

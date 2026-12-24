@@ -6,9 +6,11 @@ import kotlin.test.*
 import nz.myinspection.core.application.RecoveryStatus.*
 import nz.myinspection.core.application.RestoreEnd.*
 
-/** The next start ends with [data], and nothing else is left. */
+/** The next start ends with [data], and nothing else is left. If [case] names a rename without a sync, the start syncs the folder that got the file before the other one. */
 internal fun SwapFixture.endsWith(end: RestoreEnd, data: Map<String, String>, task: RestoreSwap, case: String) {
+    val (to, from) = (unsynced - setOf(journal, journal.parentFile)).partition { File(it, case.substringAfterLast("rename ")).exists() }
     assertEquals(COMPLETED, start(task::run), case)
+    if (to.isNotEmpty() && from.isNotEmpty()) assertTrue(log.indexOf("sync ${to.single().name}") < log.indexOf("sync ${from.single().name}"), case)
     assertEquals(listOf(end, false, data, listOf(end.name), emptyMap<String, String>()), listOf(task.end, task.filesStay, live(), journal.list()!!.toList(), texts(journal)), case)
     assertEquals(emptySet(), unsynced, case)
 }
@@ -31,18 +33,23 @@ class RestoreBackTest {
     /** A failure keeps the app closed, except a failed deletion after the end. */
     private fun statusOf(case: String) = if ("PROCESS_ENDS" in case) null else if ("FAIL" in case && "delete" !in case) RecoveryStatus.PENDING else COMPLETED
     private fun SwapFixture.swap() = RestoreSwap(database, media, journal, disk)
-    /** A swap that ended after [steps] of its changes. After the last one the new database has side files of its own. */
-    private fun SwapFixture.begun(steps: Int) {
+    /** A swap that ended after [steps] of its changes. After the last one the new database has side files of its own. Returns the last rename. */
+    private fun SwapFixture.begun(steps: Int): Pair<File, File>? {
         prepare(run)
         val sides = SIDE_FILES.map { File(database.path + it) }
         val renames = (sides + database + media).map { it to File(old, it.name) } + listOf(database, media).map { File(run, it.name) to it }
         if (steps > 0) old.mkdirs()
         for ((from, to) in renames.take(maxOf(steps - 1, 0))) Files.move(from.toPath(), to.toPath())
         if (steps > renames.size + 1) sides.forEach { write(it, "of the new database") }
+        return renames.take(maxOf(steps - 1, 0)).lastOrNull()
     }
 
     @Test fun `a start puts the old data back from each state that a swap can leave`() {
-        for (steps in 0..9) SwapFixture().use { phone -> phone.begun(steps); phone.unsynced += listOf(phone.journal.parentFile, phone.journal); repeat(2) { phone.endsWith(NOT_RESTORED, OLD_DATA, phone.swap(), "$steps steps, start $it") } }
+        for (steps in 0..9) SwapFixture().use { phone ->
+            val last = phone.begun(steps)
+            phone.unsynced += listOfNotNull(phone.journal.parentFile, phone.journal, last?.first?.parentFile, last?.second?.parentFile)
+            repeat(2) { phone.endsWith(NOT_RESTORED, OLD_DATA, phone.swap(), "$steps steps, start $it, rename ${last?.first?.name}") }
+        }
         SwapFixture().use { phone -> phone.begun(9); phone.old.listFiles()!!.forEach { it.deleteRecursively() }; phone.endsWith(NOT_RESTORED, OTHER_DATA, phone.swap(), "no old data") }
         SwapFixture().use { phone -> phone.begun(0); File(phone.run, "media").deleteRecursively(); phone.endsWith(NOT_RESTORED, OLD_DATA, phone.swap(), "half a backup"); assertFalse("sync old" in phone.log, "a folder that is absent is not synced") }
         SwapFixture().use { phone -> val task = phone.swap(); assertEquals(listOf(COMPLETED, null, listOf(READ)), listOf(phone.start(task::run), task.end, phone.log), "no restore") }
