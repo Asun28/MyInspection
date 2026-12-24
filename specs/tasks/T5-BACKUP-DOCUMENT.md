@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-DOCUMENT
 title: DocumentBackup makes a full backup into one document that the user chose and says if it tried to write and has no verified backup
-status: todo
+status: merged
 depends_on: [T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE]
 parallelizable_with: []
 allow_paths:
@@ -80,27 +80,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `DocumentBackupTest`: `a verified backup is finished in the document of the user` | Pass |
-| A2 | `DocumentBackupTest`: `only a document that the run tried to write is called unfinished` | Pass |
-| A3 | `DocumentBackupTest`: `an exception that takes no suppressed exception comes back, and the document is unfinished only after a write` | Pass |
-| A4 | `DocumentBackupTest`: `bytes that the reader refused are no failure of the provider, also if its close fails` | Pass |
-| A5 | `DocumentBackup.kt` calls only `FullBackup.run` and reads two fields of `DocumentStore`. `DocumentAccess` has only `openForWrite` and `openForRead` | For the reviewer |
-| A6 | The `dod_command` on the test commit 4b2e3827, whose `run` always returns NotStarted without a reason and not unfinished | Exit 1. All 4 tests failed on an assertion. |
-
-The failures of A6. Each test found `backup=NotStarted, failure=null, unfinished=false`:
-- `a verified backup is finished in the document of the user` expected Verified.
-- `only a document that the run tried to write is called unfinished` expected VERIFY_UNAVAILABLE with FULL.
-- `an exception that takes no suppressed exception comes back, and the document is unfinished only after a write` expected the exception.
-- `bytes that the reader refused are no failure of the provider, also if its close fails` expected VERIFY_READBACK_MISMATCH and an unfinished document.
-
-Mutants, 10 in one Gradle run with an unchanged copy that passed. Each one failed the test of its item:
-- A1: a verified document is called unfinished; the URI and the provider change places.
-- A2: a document without a write is called unfinished; an unfinished document is not reported; the reason of the provider is lost.
-- A3: an exception does not come back as a result; each exception calls the document unfinished; an exception after a write calls it finished.
-- A4: each result gets the reason of the provider; each Failed result gets it.
-
-Changed lines by `git diff --numstat`: 85, all added (`DocumentBackup.kt` 22, `DocumentBackupTest.kt` 63). The budget is 120.
