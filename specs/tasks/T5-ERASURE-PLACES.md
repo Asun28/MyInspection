@@ -92,18 +92,18 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Assertion: the Gradle run ends with exit code 0, and the test passes.
 
 ## Attempt evidence
-Runs of 2026-12-24 on Windows with the exact `dod_command`. Commit 0e3b22f0 holds the test with an empty table, and d1d41ea3 holds the full table.
+Runs of 2026-12-24 on Windows with the exact `dod_command`. Commit 0e3b22f0 holds the test with an empty table, d1d41ea3 holds the full table, and a8cd5db1 holds the repair of the first review decision. The loop ran the `dod_command` on 6f712f83 with exit 0, and it runs it again on the candidate.
 
 | Item | Proof | Result |
 |---|---|---|
-| A1 | `dod_command` on d1d41ea3 | exit 0, 1 test, 0 failures |
+| A1 | `dod_command` on d1d41ea3 and 6f712f83, and on a8cd5db1 with row 10 of the guard check | exit 0, 1 test, 0 failures each |
 | A2 | `OF_ANDROID` in `StoragePlacesTest.kt` | it filters the methods of `Activity` and `Environment` by return type: `File`, `File[]`, `FileOutputStream`, `SharedPreferences`, `SQLiteDatabase` |
 | A3 | `PLACES`, compared with the inventory of the plan | 13 lines that the erasure deletes, 2 that stay, 10 probes |
 | A4 | the runs below | each row gave the result of section Guard check |
 | A5 | `dod_command` on 0e3b22f0 | exit 1, 1 test, 1 failure: the assertion named all 25 classes |
 
 ### Guard check runs
-The changes of rows 1 to 9 were in the worktree together for one run on d1d41ea3. It ended with exit 1, and the one assertion printed a line for each change and no other line. Row 10 had a run of its own. All changes are undone.
+The changes of rows 1 to 9 were in the worktree together for one run on a8cd5db1. It ended with exit 1, and the one assertion printed a line for each change and no other line. Row 10 was in it too, and no line named it. Row 10 also had a run of its own on a8cd5db1. All changes are undone.
 `NEW` stands for the printed text `new place, add its line and check that the erasure reaches it:`, and `GONE` for `line without a place in the code:`.
 
 | Change | Printed |
@@ -114,14 +114,26 @@ The changes of rows 1 to 9 were in the worktree together for one run on d1d41ea3
 | 4. `ContentResolver.insert` | `NEW app/feature/guard/Row4Kt insert` |
 | 5. `File.createTempFile` and `Files.createTempFile` with two texts | `NEW app/feature/guard/Row5aKt createTempFile`, `NEW app/feature/guard/Row5bKt createTempFile` |
 | 6. `AlarmManager.setRepeating` | `NEW app/feature/guard/Row6Kt setRepeating` |
-| 7. a nested class of `PhotoOrphanCleanupScheduler` calls `getDir` | `NEW app/media/PhotoOrphanCleanupScheduler getDir getInstance`, `GONE app/media/PhotoOrphanCleanupScheduler getInstance` |
+| 7. a nested class of `PhotoOrphanCleanupScheduler` calls `getDir` | `NEW app/media/PhotoOrphanCleanupScheduler enqueueUniquePeriodicWork getDir getInstance`, `GONE app/media/PhotoOrphanCleanupScheduler enqueueUniquePeriodicWork getInstance` |
 | 8. the line of `BackupDetailsStore` is removed | `NEW app/feature/backup/BackupDetailsStore getSharedPreferences` |
 | 9. a line names `app/feature/backup/Gone getFilesDir` | `GONE app/feature/backup/Gone getFilesDir` |
 | 10. a method `getCacheDir` that returns a number | nothing: exit 0, 1 test, 0 failures |
 
-Three more calls were in the run of rows 1 to 9, for entries that the prototype did not have:
-- `Clipboard.setClipEntry` of Compose printed `NEW app/feature/guard/ExtraClipKt setClipEntry`.
-- `ContentResolver.openFile` printed `NEW app/feature/guard/ExtraFileKt openFile`.
-- `KeyGenerator.getInstance` printed `NEW app/feature/guard/ExtraKeyKt getInstance`.
+More calls were in the run of rows 1 to 9, for entries that the prototype did not have. The first five rows are the cases of the first review decision.
+
+| Call | Printed |
+|---|---|
+| `ContentResolver.bulkInsert` | `NEW app/feature/guard/ExtraBulkKt bulkInsert` |
+| `ContentResolver.applyBatch` | `NEW app/feature/guard/ExtraBatchKt applyBatch` |
+| `enqueueUniqueWork` on a WorkManager that the function receives | `NEW app/feature/guard/ExtraWorkKt enqueueUniqueWork` |
+| `WorkContinuation.enqueue` | `NEW app/feature/guard/ExtraContinuationKt enqueue` |
+| the static `WorkManager.getInstance`, called from Java | `NEW app/feature/guard/ExtraJava getInstance` |
+| `ContentProviderClient.openFile` | `NEW app/feature/guard/ExtraClientKt openFile` |
+| `ContentResolver.openFile` | `NEW app/feature/guard/ExtraFileKt openFile` |
+| `DocumentsContract.createDocument` | `NEW app/feature/guard/ExtraDocumentKt createDocument` |
+| `Clipboard.setClipEntry` of Compose | `NEW app/feature/guard/ExtraClipKt setClipEntry` |
+| `KeyGenerator.getInstance` | `NEW app/feature/guard/ExtraKeyKt getInstance` |
+| `KeyStore.setEntry` on a store that the function receives | `NEW app/feature/guard/ExtraKeyEntryKt setEntry` |
+| `startForeground` of a new Service | `NEW app/feature/guard/ExtraForeground startForeground` |
 
 One more run on d1d41ea3 gave the test the same classes unpacked in a folder in place of the jar: exit 0, 1 test, 0 failures.
