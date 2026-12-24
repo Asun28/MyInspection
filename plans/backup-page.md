@@ -22,6 +22,15 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 - T5-BACKUP-STATUS: core/application/BackupStatus.kt and BackupStatusTest.kt
 - T5-BACKUP-PASSWORD adds feature/backup/BackupPassword.kt and BackupPasswordTest.kt
 - T5-BACKUP-LAST-DETAILS adds feature/backup/BackupDetails.kt and BackupDetailsStoreTest.kt
+- T5-BACKUP-INSPECTION-COUNT: core/application/DataSnapshot.kt, FullBackup.kt and FullBackupTest.kt, and export/backup/DocumentBackupTest.kt
+- T5-BACKUP-PHASES adds export/backup/ReportingDocument.kt and its test
+- T5-BACKUP-ONE-RUN adds feature/backup/OneRun.kt and its test
+- T5-BACKUP-OUTCOME adds export/backup/BackupOutcome.kt and its test
+- T5-BACKUP-ATTEMPT adds feature/backup/BackupAttempt.kt and its test
+- T5-BACKUP-RUN adds feature/backup/BackupRun.kt and its test
+- T5-BACKUP-RUN-RECORD: feature/backup/BackupRun.kt and BackupRunTest.kt. It adds BackupRunRecordTest.kt
+- T5-BACKUP-TEXTS adds feature/backup/BackupTexts.kt and its test
+- T5-BACKUP-SERVICE adds feature/backup/BackupService.kt, its test and a debug probe. It changes the main and the debug manifest
 
 ## Order of work
 | Card | Result | depends_on | Budget (prototype) |
@@ -29,20 +38,28 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 | T5-BACKUP-STATUS | The last verified backup of all app data, with its times and its number of photo files | - | 120 (81) |
 | T5-BACKUP-PASSWORD | Two equal entries give the new password to one run, the form then holds nothing of it, and the end of the run overwrites it | - | 120 (115) |
 | T5-BACKUP-LAST-DETAILS | The time of the data, the number of inspections and the document name of the last backup, in a private file beside the id of its receipt | - | 120 (83) |
+| T5-BACKUP-INSPECTION-COUNT | The number of inspections of the snapshot in the result of a verified backup | - | 120 (30) |
+| T5-BACKUP-PHASES | The phase and the bytes of a backup, from the calls on its document | - | 120 (88) |
+| T5-BACKUP-ONE-RUN | One run at a time, with the password from its start to its end, and with a fixed order at the end | - | 120 (92) |
+| T5-BACKUP-OUTCOME | One outcome for each result of a document backup | T5-BACKUP-INSPECTION-COUNT | 120 (65) |
+| T5-BACKUP-ATTEMPT | The latest attempt in a private file | T5-BACKUP-OUTCOME | 120 (87) |
+| T5-BACKUP-RUN | The backup run of the process in memory: its phase, its bytes, its end and what stays | T5-BACKUP-PHASES, T5-BACKUP-ATTEMPT, T5-BACKUP-ONE-RUN | 120 (101) |
+| T5-BACKUP-RUN-RECORD | The attempt and the details of a verified backup on disk, so that a new process knows them | T5-BACKUP-RUN | 120 (66) |
+| T5-BACKUP-TEXTS | One text and one recovery for each outcome, in one file. The owner approves the new texts first | T5-BACKUP-OUTCOME, T5-BACKUP-PHASES | 120 (82) |
+| T5-BACKUP-SERVICE | The foreground service that protects a backup after the user left the app | T5-BACKUP-TEXTS | 120 (101) |
 
-Each can start at once, beside the others.
+The first three are merged. T5-BACKUP-INSPECTION-COUNT, T5-BACKUP-PHASES and T5-BACKUP-ONE-RUN can start at once.
 
 ## Cards that follow, not drafted yet
-1. **Run**: the one backup run of the process, without a composable. It waits for T5-BACKUP-DOCUMENT, T5-BACKUP-CHECK-STORAGE and T5-BACKUP-ARCHIVED-PHOTOS of `plans/backup-restore.md`, for T5-BACKUP-PASSWORD and for T5-BACKUP-LAST-DETAILS.
-   It passes the number of inspections of the snapshot through the result of the full backup, and it writes the details after a verified backup.
-   It refuses a second start and holds the password from the start to the end, a cancel included. It enters `use` at once and makes no copy of the characters.
-   It names the phases from the calls of the document access, because the full backup reports none. It counts the bytes of the archive.
-   It keeps the latest attempt beside the last verified backup, with one text and one recovery for each failure. It names an unfinished document and private files that stay.
-2. **Composition**: `AppServices` gets the run and the status, with one full backup for the process. It brings the Android form of the document access and the lines of both surface tests. It waits for card 1 and T5-BACKUP-STATUS.
+1. **Run**: drafted as the nine cards from T5-BACKUP-INSPECTION-COUNT to T5-BACKUP-SERVICE of the table above.
+   Nothing cancels a run, because `context/DESIGN.md` gives the state RUNNING no action. A later card that adds a cancel ends the run through `OneRun`, which closes the password.
+2. **Composition**: `AppServices` gets the run and the status, with one full backup for the process. It brings the Android form of the document access and the lines of both surface tests. It waits for T5-BACKUP-RUN-RECORD, T5-BACKUP-SERVICE and T5-BACKUP-STATUS.
+   It constructs the one `BackupRun` of the process off the main thread. The `work` of its `OneRun` starts a thread, and `keep` is `BackupService.during`.
 3. **Page**: the row `Backup` on Settings and the page `BACKUP_SETTINGS` with its two permanent rows and the states of `context/DESIGN.md`. It says what a backup holds and leaves out. It waits for T2-CAP2-UI-SETTINGS and card 2.
 4. **Password form**: the two fields in a secure window, paste, Show and Hide, and `There is no password recovery`. It waits for T5-BACKUP-PASSWORD and card 3.
    The form lives in `remember` only, without a Saver or a route argument. The page hides the entries when the app goes to the background and clears them when the user leaves. The device check shows empty entries after the activity was made again.
 5. **Action**: `ACTION_CREATE_DOCUMENT` with the date and the time in the file name, the start, the phases and the result with its recovery. It waits for card 4.
+   After a failure before the app tries to open the document for writing, the attempt is not unfinished, and the document stays as it was: empty, or with the content that it had. This card settles what the page says about an empty one.
    It takes the device evidence: a local folder and a USB drive in flight mode, a cloud provider that is offline, removed access, a full drive, an interrupted write, and the last verified backup after a failure.
 
 ## Points for the owner
@@ -51,16 +68,19 @@ The owner answered on 2026-12-24 (New Zealand time), in the orchestrating sessio
 1. Ruled: no release shows the Backup page before a restore works in the app. Until then, nobody has tested that a backup brings the data back.
 2. Ruled: in the first version the user types the password for each backup, and the app refuses only an empty one. T5-BACKUP-PASSWORD does that and adds no text. Advice on the length would be a new text for `context/DESIGN.md`.
 3. Ruled: the row `Last verified backup` also shows the time of the data, the number of inspections and the name of the document. `context/DESIGN.md` asks for them, and no receipt holds them. The run card keeps these three in a private file beside the id of the receipt. The time of the data is the start of the run, because the database is copied after it. A backup without that file, for example after a restore, shows only what its receipt holds.
-4. Ruled: a backup goes on when the user leaves the app, with an Android foreground service. `context/DESIGN.md` says that it continues safely. The run card or a card of its own takes the service.
+4. Ruled: a backup goes on when the user leaves the app, with an Android foreground service. `context/DESIGN.md` says that it continues safely. T5-BACKUP-SERVICE takes the service.
 5. Ruled: a manual backup writes one new document, not a folder. ADR-0006 allows it, and `context/DESIGN.md` names only a folder picker. The folder picker stays for the automatic backup.
-6. Ruled: the app never deletes the unfinished document of a manual backup. It names it, and the user deletes it. This differs from ADR-0006, section 4, and card 1 follows the ruling. An automatic backup still cleans up its own `.partial` files.
+6. Ruled: the app never deletes the unfinished document of a manual backup. It names it, and the user deletes it. This differs from ADR-0006, section 4, and T5-BACKUP-RUN and T5-BACKUP-TEXTS follow the ruling. An automatic backup still cleans up its own `.partial` files.
 7. Ruled: settings, report PDFs and archived photos stay out of a new backup. The page says so for settings and report PDFs, and it names the older backup that holds the archived photos.
 
 ## Risks
 - A second run with an overwritten password would write a backup that nobody can open. `RunPassword` refuses it.
 - A Compose text field keeps a cleared text in its undo history. T5-BACKUP-PASSWORD deletes the history and tests it.
 - After a restore, the status shows the receipts of the restored database, so an older backup or none.
+- A process can end after a backup was verified and before the end of its attempt was stored. If the start of the attempt was stored, it then reads as interrupted, although the file is whole. So the text says only that the app could not confirm the file. No value ties a receipt to its attempt, and a guess could call a broken file verified.
+- From Android 15 on, the foreground service of a backup has six hours in 24 hours. After them Android can freeze or end the process. If it ends the process, and the start of the attempt was stored, the next start of the app shows an interrupted attempt.
 
 ## Proof
 - T5-BACKUP-STATUS: its test on real SQLite in memory, a RED run first, and the mutants of the card.
 - T5-BACKUP-PASSWORD: its JVM test with a walk through the fields of the form, a RED run first, and the mutants of the card.
+- The cards of the run: their JVM tests, a RED run first, and the mutants of each card. T5-BACKUP-SERVICE also has a node check of the merged release manifest and a device check on the emulator with a debug probe.
