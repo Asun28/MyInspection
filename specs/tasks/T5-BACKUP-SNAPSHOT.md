@@ -85,3 +85,47 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two classes passes.
+
+## Attempt evidence
+Runs of 2026-12-24 (New Zealand time) by the orch lane (session 03bae268, goal g-20261223233502-f0443d), on base 9214aa04, Windows with JDK 17.
+
+| Step | Result |
+| --- | --- |
+| RED on 6a9797eb, the two tests against a `takeSnapshot` that always returns Failed | DoD exit 1: 6 tests, 2 failed |
+| RED on adb3a11e, the final tests against the same stub | DoD exit 1 in 80 s: 6 tests, 2 failed. The first test: `Expected value to be of type DataSnapshot$Ready, actual DataSnapshot$Failed`. The second test: `expected [MissingFiles(relPaths=[...two paths...])] but found [Failed]` |
+| GREEN on a2bfeac0 | DoD exit 0 in 62 s: DataSnapshotTest 2 tests and StreamDigestsTest 4 tests, 0 failed |
+
+In the table, "snapshot test" is `a snapshot holds the database of one moment and the stored bytes of each photo`. "Failure test" is `each missing file is named, and a snapshot fails in write-ahead mode, on a failed copy or a transaction around it`.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | Snapshot test: the write of the second connection gets the SQLite error 5 (SQLITE_BUSY) | pass |
+| A2 | Snapshot test: names, owners, hash, size and bytes of both sources, and the copy lists the photo | pass |
+| A3 | Failure test: MissingFiles names the photo without a file and the photo with a folder in its place | pass |
+| A4 | Failure test: Failed in WAL mode, and Failed with a file in the place of the folder for the copy | pass |
+| A5 | Failure test: IllegalStateException inside another transaction. `copyDatabase` holds the read and the copy in one `transactionWithResult` block | pass; the block is for the reviewer |
+| A6 | StreamDigestsTest, unchanged: 4 tests | pass |
+| A7 | The two RED rows above | exit 1 |
+
+Mutants and guard sweep on a2bfeac0, each on its own copy, in one Gradle run. The unchanged copy (control) passed 2 of 2. M5b ran in a second run with its own control.
+
+| Mutant | Killed by |
+| --- | --- |
+| M1 no transaction | snapshot test: error 5 expected, the write went through |
+| M2 a transaction of the caller is accepted | failure test: no IllegalStateException |
+| M3 the copy runs after the transaction | snapshot test: the write went through |
+| M4 the journal mode is not looked at | failure test: Failed expected in WAL mode |
+| M5 no failure of a file is caught | failure test: the IOException left the function in WAL mode |
+| M5b only a failed copy is not caught | failure test: the FileNotFoundException of the blocked copy left the function |
+| M6 missing files are left out | failure test: MissingFiles expected |
+| M7 only the first missing file is named | failure test: two paths expected |
+| M8 the owner is the inspection | snapshot test: owners |
+| M9 the database has an owner | snapshot test: owners |
+| G1 a path outside the media folder is accepted | failure test: `../live.db` expected in MissingFiles |
+| G2 no look for the file | failure test: MissingFiles expected |
+| G3 an old copy in the folder stops the run | failure test: MissingFiles expected in the third run |
+| G4 the parameter `folder` is ignored | failure test: Failed expected |
+| G5 the copy runs before the read of the paths | snapshot test: the write went through |
+
+- The refusal of A5 uses a closed probe transaction and not `noEnclosing`, by the lesson of T3-IMPORT-COMMIT-COMMITTER. No test tells the two forms apart, because both throw an IllegalStateException.
+- Size by `git diff --numstat`, added/deleted: `DataSnapshot.kt` 47/0, `StreamDigests.kt` 1/1, `DataSnapshotTest.kt` 71/0. That is 120 lines, the budget.
