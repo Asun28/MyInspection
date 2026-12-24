@@ -244,7 +244,7 @@ class ReportContentAdapterTest {
 
     private fun DocumentPlan.blocks(): List<DocumentBlock> = pages.flatMap { page -> page.blocks.map { it.content } }
 
-    private fun BilingualText.parts(): List<String> = listOf(en, zh)
+    private fun BilingualText.parts(): List<String> = translations.values + en
 
     private fun ReportContent.vocabulary(): Set<String> = buildSet {
         add(identity.propertyAddress)

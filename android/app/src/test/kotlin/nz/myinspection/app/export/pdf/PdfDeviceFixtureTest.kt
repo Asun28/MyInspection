@@ -28,7 +28,7 @@ import org.testng.SkipException
  */
 class PdfDeviceFixtureTest {
     private val expectedNative = "f8573b3252196b7ac36201755a2e6dbb9fcd91b2485899679aa5230c32751023"
-    private val expectedSemantic = "af17258a955afaa0dc73bab853db8ed9fa2424b043274f31bafa01c974a7287c"
+    private val expectedSemantic = "5d49f0121254cb055a828861c53637bdf9c14a94fab009fcefb1372b15ed9992"
     private val approvedManifest = "8721160680e73a2ce3570666ac416e31515bbd16fefb2a106e180790884ccad5"
 
     @Test
@@ -129,8 +129,8 @@ class PdfDeviceFixtureTest {
         assertNull(content.importProvenance)
         assertEquals(
             listOf(
-                BilingualText("Panoramas", "房间全景"), BilingualText("Low light", "低光场景"),
-                BilingualText("Fine textures", "精细纹理"), BilingualText("Nameplates", "设备铭牌"),
+                BilingualText("Panoramas"), BilingualText("Low light"),
+                BilingualText("Fine textures"), BilingualText("Nameplates"),
             ),
             content.rooms.map { it.label },
         )
@@ -198,20 +198,20 @@ class PdfDeviceFixtureTest {
         )
         assertEquals(
             listOf(
-                BilingualText("Lighting samples", "灯光样本") to "Test fixture only / 仅供测试",
-                BilingualText("Texture samples", "纹理样本") to "Test texture detail / 测试纹理细节",
-                BilingualText("Nameplate samples", "铭牌样本") to "Test small print / 测试铭牌小字",
+                BilingualText("Lighting samples") to "Test fixture only / 仅供测试",
+                BilingualText("Texture samples") to "Test texture detail / 测试纹理细节",
+                BilingualText("Nameplate samples") to "Test small print / 测试铭牌小字",
             ),
             input.content.rooms.flatMap { room -> room.items.map { it.label to it.note } },
         )
         assertEquals(listOf("FAIR", "POOR"), input.content.summary.adverseItems.map { it.status })
         assertEquals(
             listOf(
-                StatusDefinition("GOOD", BilingualText("Good", "良好"), BilingualText("No issue observed", "未观察到问题")),
-                StatusDefinition("FAIR", BilingualText("Fair", "一般"), BilingualText("Wear is visible", "可见正常损耗")),
-                StatusDefinition("POOR", BilingualText("Poor", "较差"), BilingualText("Attention is needed", "需要处理")),
+                StatusDefinition("GOOD", BilingualText("Good"), BilingualText("No issue observed")),
+                StatusDefinition("FAIR", BilingualText("Fair"), BilingualText("Wear is visible")),
+                StatusDefinition("POOR", BilingualText("Poor"), BilingualText("Attention is needed")),
                 StatusDefinition(
-                    "NOT_APPLICABLE", BilingualText("Not applicable", "不适用"), BilingualText("This item does not apply", "本检查项不适用"),
+                    "NOT_APPLICABLE", BilingualText("Not applicable"), BilingualText("This item does not apply"),
                 ),
             ),
             input.content.statusDefinitions,

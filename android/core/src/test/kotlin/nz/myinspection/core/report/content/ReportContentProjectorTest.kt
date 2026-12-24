@@ -16,6 +16,7 @@ import nz.myinspection.core.report.ReportPhoto
 import nz.myinspection.core.report.ReportRoom
 import nz.myinspection.core.report.ReportSnapshot
 import nz.myinspection.core.report.ReportTestFixtures
+import nz.myinspection.core.report.StatusDefinition
 
 /**
  * Breaks named by this suite:
@@ -59,7 +60,10 @@ class ReportContentProjectorTest {
             content.nativeIntegrity,
         )
         assertEquals(provenance(), content.importProvenance)
-        assertEquals(report.statusDefinitions, content.statusDefinitions)
+        assertEquals(
+            report.statusDefinitions.map { StatusDefinition(it.status, BilingualText(it.label.en), BilingualText(it.description.en)) },
+            content.statusDefinitions,
+        )
         assertEquals(
             ReportContentSummary(
                 roomStatusCounts = listOf(
@@ -71,7 +75,7 @@ class ReportContentProjectorTest {
                         "room-kitchen",
                         "item-poor",
                         "POOR",
-                        BilingualText("Carpet", "地毯"),
+                        BilingualText("Carpet"),
                         "墙面有刮痕，需重新粉刷",
                     ),
                 ),
@@ -80,16 +84,16 @@ class ReportContentProjectorTest {
             content.summary,
         )
         assertEquals(
-            listOf("room-kitchen" to BilingualText("Kitchen / Lounge", "厨房 / 客厅")),
+            listOf("room-kitchen" to BilingualText("Kitchen / Lounge")),
             content.rooms.map { it.id to it.label },
         )
         assertEquals(
             listOf(
-                listOf("item-good", "kitchen.wall.paint", "Wall paint", "墙面油漆", "GOOD", null, null),
-                listOf("item-poor", "lounge.carpet", "Carpet", "地毯", "POOR", "墙面有刮痕，需重新粉刷", "DAMAGE"),
+                listOf("item-good", "kitchen.wall.paint", BilingualText("Wall paint"), "GOOD", null, null),
+                listOf("item-poor", "lounge.carpet", BilingualText("Carpet"), "POOR", "墙面有刮痕，需重新粉刷", "DAMAGE"),
             ),
             content.rooms.single().items.map {
-                listOf(it.id, it.stableId, it.label.en, it.label.zh, it.status, it.note, it.wearOrDamage)
+                listOf(it.id, it.stableId, it.label, it.status, it.note, it.wearOrDamage)
             },
         )
         assertEquals(
@@ -97,8 +101,8 @@ class ReportContentProjectorTest {
             content.allPhotos(),
         )
         assertEquals(report.supplements, content.supplements)
-        assertEquals(report.remediations, content.remediations)
-        assertEquals(REPORT_DISCLAIMER, content.disclaimer)
+        assertEquals(report.remediations.map { it.copy(text = BilingualText(it.text.en)) }, content.remediations)
+        assertEquals(BilingualText(REPORT_DISCLAIMER.en), content.disclaimer)
         assertNull(content.tenantAgreement)
         assertTrue(Regex("[0-9a-f]{64}").matches(content.semanticFingerprint))
     }
@@ -127,8 +131,36 @@ class ReportContentProjectorTest {
         assertNull(tenant.summary.pendingRemediationCount)
         assertNull(tenant.rooms.single().items.last().wearOrDamage)
         assertEquals("DAMAGE remediation 建议 HIGH", tenant.rooms.single().items.last().note)
-        assertEquals(BilingualText("Tenant agreement / signature", "租客同意 / 签名"), tenant.tenantAgreement)
+        assertEquals(BilingualText("Tenant agreement / signature"), tenant.tenantAgreement)
         assertNull(landlord.tenantAgreement)
+    }
+
+    @Test
+    fun `a translation reaches neither the content nor its fingerprint, and a missing one changes nothing`() {
+        val report = ReportTestFixtures.report()
+        fun translated(change: (BilingualText) -> BilingualText) = report.copy(
+            rooms = report.rooms.map { room ->
+                room.copy(label = change(room.label), items = room.items.map { it.copy(label = change(it.label)) })
+            },
+            statusDefinitions = report.statusDefinitions.map { StatusDefinition(it.status, change(it.label), change(it.description)) },
+            remediations = report.remediations.map { it.copy(text = change(it.text)) },
+        )
+        val reports = listOf(
+            report,
+            translated { BilingualText(it.en) },
+            translated { BilingualText(it.en, mapOf("zh" to "改", "mi" to "Kupu")) },
+        )
+        Audience.entries.forEach { audience ->
+            val contents = reports.map { projector.project(it, audience) }
+            contents.forEach { content ->
+                val texts = content.statusDefinitions.flatMap { listOf(it.label, it.description) } +
+                    content.summary.adverseItems.map { it.label } + content.rooms.map { it.label } +
+                    content.rooms.flatMap { room -> room.items.map { it.label } } + content.remediations.map { it.text } +
+                    content.itemLocations.values + content.disclaimer + listOfNotNull(content.tenantAgreement)
+                assertEquals(emptyList(), texts.filter { it.translations.isNotEmpty() }, "a translation reached the content of $audience")
+            }
+            assertEquals(1, contents.map { it.semanticFingerprint }.toSet().size, "a translation changed the fingerprint of $audience")
+        }
     }
 
     @Test
@@ -175,8 +207,8 @@ class ReportContentProjectorTest {
         )
 
         assertEquals(first.semanticFingerprint, repeated.semanticFingerprint)
-        assertEquals("bf723b08cf75fa0357666cec63af223d566fb2984c5aacd6638636159bce6e9a", first.semanticFingerprint)
-        assertEquals("bc92f38d2685c048ee07b1582f9b8e9d67a30bde684a438a2861f85d954cc662", tenant.semanticFingerprint)
+        assertEquals("d76654d9e71acf0a4f602d164ad173721dec30a6a4f93551c3a5ebe8e6d56dde", first.semanticFingerprint)
+        assertEquals("08e06bc473142dd361f01a324b2895484e6f8c87d9381d3741831ffb812cabd3", tenant.semanticFingerprint)
         mutations.forEach { (name, changed) ->
             assertNotEquals(
                 first.semanticFingerprint,

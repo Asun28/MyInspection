@@ -44,13 +44,13 @@ internal object ReportContentProjectionBuilder {
             if (room.items.isEmpty() && roomPhotos.isEmpty()) return@mapNotNull null
             ReportContentRoom(
                 id = room.id,
-                label = room.label,
+                label = room.label.printed(),
                 photos = roomPhotos,
                 items = immutable(room.items.map { item ->
                     ReportContentItem(
                         id = item.id,
                         stableId = item.snapshot.stableId,
-                        label = item.label,
+                        label = item.label.printed(),
                         status = item.snapshot.status,
                         note = item.snapshot.note,
                         wearOrDamage = item.snapshot.wearOrDamage.takeIf { audience == Audience.LANDLORD },
@@ -59,7 +59,8 @@ internal object ReportContentProjectionBuilder {
                 }),
             )
         })
-        val remediations = immutable(report.remediations.takeIf { audience == Audience.LANDLORD }.orEmpty())
+        val remediations = immutable(report.remediations.takeIf { audience == Audience.LANDLORD }.orEmpty()
+            .map { it.copy(text = it.text.printed()) })
         val summary = ReportContentSummary(
             roomStatusCounts = immutable(rooms.flatMap { room ->
                 room.items.map { it.status }.distinct().map { status ->
@@ -100,15 +101,18 @@ internal object ReportContentProjectionBuilder {
             origin = if (provenance == null) ReportOrigin.NATIVE else ReportOrigin.LEGACY_DOCX_IMPORT,
             nativeIntegrity = NativeIntegrity(sha256Hex(canonicalJson(report.canonical))),
             importProvenance = provenance,
-            statusDefinitions = immutable(report.statusDefinitions),
+            statusDefinitions = immutable(report.statusDefinitions
+                .map { it.copy(label = it.label.printed(), description = it.description.printed()) }),
             summary = summary,
             rooms = rooms,
             supplements = immutable(report.supplements),
             remediations = remediations,
-            disclaimer = REPORT_DISCLAIMER,
-            tenantAgreement = TENANT_AGREEMENT.takeIf { audience == Audience.TENANT },
+            disclaimer = REPORT_DISCLAIMER.printed(),
+            tenantAgreement = TENANT_AGREEMENT.printed().takeIf { audience == Audience.TENANT },
         )
     }
+
+    private fun BilingualText.printed() = BilingualText(text(REPORT_LANGUAGE))
 
     private fun photoContent(photo: ReportPhoto) = ReportContentPhoto(
         id = photo.id,
@@ -180,6 +184,8 @@ internal object ReportContentProjectionBuilder {
     private fun <T> immutable(values: List<T>): List<T> = Collections.unmodifiableList(ArrayList(values))
 
     private val SHA256 = Regex("[0-9a-f]{64}")
+    /** The language of each report. A translation into another one is neither printed nor in the semantic fingerprint. */
+    private const val REPORT_LANGUAGE = "en"
     private val TENANT_AGREEMENT = BilingualText("Tenant agreement / signature", "租客同意 / 签名")
 }
 
@@ -252,4 +258,4 @@ private fun ReportContentPhoto.toJson() = buildJsonObject {
     put("captured_at", capturedAt); put("privacy", privacy)
 }
 
-private fun BilingualText.toJson() = buildJsonObject { put("en", en); put("zh", zh) }
+private fun BilingualText.toJson() = buildJsonObject { put("en", en) }

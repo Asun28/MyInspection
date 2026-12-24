@@ -25,8 +25,6 @@ class ReportText(val en: String, translations: Map<String, String> = emptyMap())
     /** The text in the language [tag], or the English text where there is no translation. */
     fun text(tag: String): String = translations[tag] ?: en
 
-    val zh: String get() = text("zh")
-
     override fun equals(other: Any?) = other is ReportText && other.en == en && other.translations == translations
     override fun hashCode() = 31 * en.hashCode() + translations.hashCode()
     override fun toString() = "ReportText(en=$en, translations=$translations)"
