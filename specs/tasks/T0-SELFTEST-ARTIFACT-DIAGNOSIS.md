@@ -1,7 +1,7 @@
 ---
 id: T0-SELFTEST-ARTIFACT-DIAGNOSIS
 title: Selftest checks t26 and close-std give a child pwsh 20 s to start, and 17ib, t27 and the review path check print the facts of a failed review artifact
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
