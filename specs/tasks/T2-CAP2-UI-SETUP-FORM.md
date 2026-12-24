@@ -80,9 +80,10 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 | A2 | InspectionSetupTest `an unknown property, a missing template and a failed read give no setup` | pass |
 | A3 | InspectionSetupTest `a start passes the choices on and opens the new draft or the one that exists, and a failure opens nothing` | pass |
 | A4 | The same test as A3 | pass |
-| A5 | InspectionSetupTest `one start runs at a time, a failed one can run again, and an opened draft ends it` | pass |
+| A5 | InspectionSetupTest `one start runs at a time, a failed or thrown one counts and can run again, a cancelled one does not count, and an opened draft ends it` | pass |
 | A6 | The `dod_command` on the test commit 1a1aa698: 4 tests completed, 3 failed, each at an assertion: the tests of A1, A3 with A4, and A5 | exit 1 |
-| Size | 119 changed lines outside this card file, all added, of 120 | pass |
+| Repair of R3 decision 1, F1 | The `dod_command` on the test commit e8875300, which adds a start that throws: 1 of 4 tests failed, the test of A5, `expected [[false, 2, new, 3]] but found [[true, 1, null, 2]]`. The page stayed locked. With the repair it passes | exit 1, then pass |
+| Size | 120 changed lines outside this card file, all added, of 120 | pass |
 
 The test of A2 passed on the test commit, because its stub gives null for each read. Mutants M1, M4, G1, G2 and G3 show that it can fail.
 After the test commit the test of A1 changed once: it now names the photo choice that it expects. Before that, mutant M2 failed only the test of A3. The changed test also fails with the `readSetup` of the test commit.
@@ -107,5 +108,8 @@ Mutants on the implementation, each on its own copy of the class and its test. T
 | G4 a start that throws ends in the caller | A4 |
 | G5 an unavailable core gives an id | A4 |
 | G6 a good start counts as a failure | A5 |
+| G7 a start that throws ends the page | A5 |
+| G8 a cancelled start counts as a failure | A5 |
+| G9 only a start that ends normally frees the page | A5 |
 
-Guard sweep. `readSetup`: G1, G2, M4 and G3. `startIn`: M7, G4 and G5. `run`: M8, M9, M10 and G6.
+Guard sweep. `readSetup`: G1, G2, M4 and G3. `startIn`: M7, G4 and G5. `run`: M8, M9, M10, G6, G7, G8 and G9.
