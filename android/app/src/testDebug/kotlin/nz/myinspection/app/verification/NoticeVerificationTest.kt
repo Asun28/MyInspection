@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import nz.myinspection.app.feature.notice.NoticeUiStatus
+import nz.myinspection.app.feature.notice.earlierDeliveryTexts
 import nz.myinspection.app.feature.notice.recordedDeliveryText
 import nz.myinspection.core.compliance.ComplianceReasonKey.NOTICE_TOO_SHORT
 import nz.myinspection.core.compliance.ComplianceReasonKey.OUTSIDE_VISIT_WINDOW
@@ -58,6 +59,15 @@ class NoticeVerificationTest {
         assertEquals(NoticeUiStatus.COPIED to true, copied.status to copied.shareBoundaryAcknowledged)
         assertNull(copied.deliveryMethod)
         assertNull(copied.deliveryTime)
+    }
+
+    @Test
+    fun `Notice corrected passes and keeps the failed first record`() {
+        val corrected = noticeStates.getValue("Notice corrected")
+        assertEquals(NoticeUiStatus.RECORDED to true, corrected.status to corrected.validationPassed)
+        assertEquals("Delivery: Letter, 21 Dec 2026, 14:00", recordedDeliveryText(corrected, FixtureClock.zone))
+        val earlier = "Earlier record: Text message (SMS), 22 Dec 2026, 09:00. Compliance: Fail. Corrected: 22 Dec 2026, 10:00."
+        assertEquals(listOf(earlier), earlierDeliveryTexts(corrected, FixtureClock.zone))
     }
 
     @Test
