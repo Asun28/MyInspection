@@ -171,7 +171,7 @@ data class ScheduleUiState(
     val pending: PendingReminder?,
     val submission: ScheduleSubmission?,
     val navigating: Boolean,
-    val reminderFailed: Boolean,
+    val failure: ReminderRegistrationOutcome?,
 )
 
 /** What happened, as the reducer is told about it. */
@@ -253,7 +253,7 @@ object ScheduleReducer {
         pending = null,
         submission = null,
         navigating = false,
-        reminderFailed = false,
+        failure = null,
     )
 
     /** Projects each occurrence onto the row kind its own advice names. */
@@ -371,7 +371,7 @@ object ScheduleReducer {
                 state.copy(
                     pending = state.pending?.takeUnless { it.isOccurrence(event.occurrenceId) },
                     submission = null,
-                    reminderFailed = false,
+                    failure = null,
                 ),
                 emptyList(),
             )
@@ -383,7 +383,7 @@ object ScheduleReducer {
                 state.copy(
                     pending = state.pending?.takeUnless { it.isOccurrence(event.occurrenceId) },
                     submission = settling.copy(settled = true),
-                    reminderFailed = true,
+                    failure = event.cause.outcome,
                 ),
                 emptyList(),
             )
@@ -430,7 +430,7 @@ class SchedulePresenter(
         if (sdkInt < REQUIRES_PERMISSION_SDK) {
             return
         }
-        if (readPermission() && !state.reminderFailed) {
+        if (readPermission() && state.failure == null) {
             state.pending?.let(::submit)
         }
     }
@@ -575,7 +575,7 @@ data class ScheduleSecondaryAction(
  */
 data class ScheduleFeedbackBanner(
     val content: List<ScheduleContentValue>,
-    val recovery: ScheduleSecondaryAction,
+    val recovery: ScheduleSecondaryAction?,
 )
 
 /**
@@ -685,7 +685,7 @@ object SchedulePresentation {
 
     /** The failed-registration banner above the screen it leaves readable, or none. Its one recovery is Retry. */
     fun failureBannerOf(state: ScheduleUiState): ScheduleFeedbackBanner? =
-        ScheduleActionSlot.RETRY.takeIf { state.reminderFailed }?.let { slot ->
+        ScheduleActionSlot.RETRY.takeIf { state.failure != null }?.let { slot ->
             ScheduleFeedbackBanner(
                 content = listOf(ScheduleContentValue.Message(ERROR_MESSAGE)),
                 recovery = ScheduleSecondaryAction(slot, nameOf(slot)),
