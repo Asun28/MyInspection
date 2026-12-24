@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-FINALIZED-READ
 title: FinalizedReports reads one finalized inspection as report input and refuses rows that do not give its data hash
-status: todo
+status: merged
 depends_on: [T3-REPORT-ROOMS-READ]
 parallelizable_with: []
 allow_paths:
@@ -60,40 +60,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of FinalizedReportsTest passes.
-
-## Attempt evidence
-"DoD" is the `dod_command` of this card. All tests are in `FinalizedReportsTest`.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | T1 `a finalized inspection is read in one transaction and projects with its stored data hash and no import source` | Pass. Mutants M7, M8 and M10 fail it. |
-| A2 | T2 `supplements come in chain order, and an imported inspection carries the values of its receipt`; T1 for the null import source | Pass. Mutants M5, M6 and M9 fail T2. |
-| A3 | T3 `a draft, a deleted row and an unknown id give null` | Pass. Mutants M3 and M4 fail it. |
-| A4 | T4 `rows or supplements changed behind the finalize are refused` | Pass. Mutants M1 and M2 fail it. |
-| A5 | DoD on the test commit 79cb44c7, which holds the stub | Exit 1: 4 tests, 3 failed (T1, T2, T4), each on an assertion. T3 passes, because the stub returns null. The messages are below. |
-
-T1 also records the transaction of each query of the read, because R1 asks for one transaction and no acceptance item checks it.
-
-Messages of the RED run:
-```text
-T1 java.lang.AssertionError: actual value is null expected object to not be null
-T2 java.lang.AssertionError: actual value is null expected object to not be null
-T4 java.lang.AssertionError: Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully with the result: <null>.
-```
-
-The DoD on ddabd50f exits 0: 4 tests, 0 failed, 0 skipped.
-
-Mutants of ddabd50f, one Gradle run, beside an unchanged copy that passed 4 of 4 tests. M1 to M6 are the `hygiene` list.
-
-| Mutant | Failing test | Message |
-|---|---|---|
-| M1 the data hash check goes | T4 | `Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully` |
-| M2 the chain check goes | T4 | the same message as M1 |
-| M3 a deleted inspection is read | T3 | `actual value is not null` |
-| M4 a draft is read | T3 | `the rows of <id> do not give its data_hash` |
-| M5 the supplements come in reverse order | T2 | the supplements differ from S1 `first`, S2 `second` |
-| M6 the manifest and mapping hashes are swapped | T2 | the receipt values differ |
-| M7 the read opens no transaction | T1 | `actual value is null` |
-| M8 the glossary is the one of another inspection type | T1 | `report glossary must exactly cover the ROUTINE status domain` |
-| M9 the import source is always null | T2 | `actual value is null` |
-| M10 the first room is missing | T1 | `report items do not match canonical snapshot` |
