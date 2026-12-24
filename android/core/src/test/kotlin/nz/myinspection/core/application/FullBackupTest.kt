@@ -55,7 +55,7 @@ class FullBackupTest {
         assertFailsWith<IllegalStateException> { run() }; assertFalse(data.files.staging.exists())
     }
 
-    private class MemoryStore : ArchiveStore {
+    internal class MemoryStore : ArchiveStore {
         var bytes = ByteArray(0); var writes = 0; var damage = false; var during = {}
         override fun <T> write(target: ArchiveIdentity, producer: (OutputStream) -> T): WrittenArchive<T> {
             writes++; during()
