@@ -60,6 +60,7 @@ The way back comes first, so that no card merges code that can begin a swap and 
 ## Not proven
 - The power cut itself. The fixture shows that each rename is synced before the next step, also after a restart.
 - If a rename in the live folders fails for good because the disk is damaged, the app stays closed with both sets of data whole. It never chooses the new data by itself.
+- IF a power cut falls between the two syncs of one move and the file system keeps both names, THEN each later start returns PENDING. The app stays closed with the old data whole. This comes from `SwapDisk.move`, which is merged. A follow-up card comes before T5-RESTORE-SWAP.
 
 ## Order
 T5-RESTORE-SWAP-DISK, T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-REQUEST, T5-RESTORE-SWAP-CHECK, T5-RESTORE-SWAP. Only the last one makes the app call the swap.
@@ -85,8 +86,8 @@ IF a review repair takes the count above 150, THEN the lane stops before ship an
 ## Attempt evidence
 | Item | Proof in `RestoreBackTest` | Result |
 |---|---|---|
-| A1 | `a start puts the old data back from each state that a swap can leave` | Pass. M3, M4, M6, M9, M12, G1, G2, G3, G7, G10 and G11 fail it. |
-| A2 | `the way back can end or fail at each operation, and the next start finishes it` | Pass. M1 to M8, M10, M12, G2, G4, G6, G8, G9 and G11 fail it. |
+| A1 | `a start puts the old data back from each state that a swap can leave` | Pass. M3, M4, M5, M6, M7, M8, M9, M12, G1, G2, G3, G6, G7, G8, G10, G11, R1, R2, R5 and R8 fail it. |
+| A2 | `the way back can end or fail at each operation, and the next start finishes it` | Pass. M1, M2, M3, M4, M5, M6, M7, M8, M10, M12, G2, G4, G6, G9, G11, R1, R3, R4, R6, R7 and R8 fail it. |
 | A3 | `after the end the new data stays, and a failed deletion does not keep the app closed` | Pass. M1, M2, M11, G2, G5 and G11 fail it. |
 | A4 | The `dod_command` on the test commit 0626e723, where `run` of the stub returns COMPLETED and does nothing | Exit 1, 5 tests, 3 failed, each on an assertion. The 2 tests of `SwapDiskTest` passed. |
 
@@ -100,8 +101,13 @@ they asked for `filesStay` also when a nested file was deleted before its failur
 0626e723 corrects that expectation and brings the stub back for the RED run. 7e45fde2 brings the same implementation again. The `dod_command` on 7e45fde2 ended with exit code 0.
 a36880ac adds to A1 that the journal folder and its parent have no sync yet when the start begins. G7 and G10 passed all tests before it, and fail A1 with it. No RED run with the stub was made on a36880ac.
 
-Mutants, each with its own copy of the main file and of the test class. The unchanged copy passed its 3 tests in each run. M1 to M12 are the mutants of the `hygiene` line, in its order. They and G1 to G11 ran on 7e45fde2. G7 and G10 ran again on a36880ac.
-- G1 no look for the journal folder; G2 no look for `run`; G3 a sync of absent folders too; G4 the first failed deletion stops the others; G5 an end folder that cannot be listed gives PENDING; G11 the end folder is deleted too.
-- No sync, before the way back goes on, of: G6 the parent of the live database; G7 the parent of the journal; G8 `run`; G9 `run/old`; G10 the journal.
+R3 decision 1 blocked 7dff677a with one finding, F1. If a process ended between a rename and its sync, the next start could sync the folder that the file left before the folder that got it.
+96c9b4a3 repairs it: `syncLastRename` finds the direction of the last rename and syncs the folder that got the file first. A1 and A2 now also check this order after each rename of the swap and of the way back.
+With the order of 7dff677a in the repaired code (R1), A1 and A2 fail. No RED run with the stub was made on these test lines.
 
-Size by `git diff --numstat`, the card file not counted: 119 lines, main file 54 and test file 65.
+Mutants, all in one Gradle run on 96c9b4a3, each with its own copy of the main file and of the test class. The unchanged copy passed its 3 tests, and each mutant failed a test. M1 to M12 are the mutants of the `hygiene` line, in its order.
+- G1 no look for the journal folder; G2 no look for `run`; G3 a sync of absent folders too; G4 the first failed deletion stops the others; G5 an end folder that cannot be listed gives PENDING; G11 the end folder is deleted too.
+- Left out of the folders to sync: G6 the parent of the live database; G7 the parent of the journal; G8 `run`; G9 `run/old`; G10 the journal.
+- R1 the order of 7dff677a; R2 `old` never first; R3 `old` always first; R4 `run` never first; R5 `run` always first; R6 no look at the live place for the direction; R7 only the database, not its side files, tells that files went to `run`; R8 only the media tells the direction.
+
+Size by `git diff --numstat` against the merge base, the card file not counted: 135 lines, main file 63 and test file 72.
