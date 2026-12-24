@@ -236,7 +236,16 @@ class CapturePageTest {
         page.rate("r1", "wall", "FAIR"); page.ask(OpenNote("r1", "wall")); answers[2].complete(false); page.keepRecorded()
         assertEquals(listOf<Any?>("r0", true), listOf(page.note?.roomId, isStored.value))
         page.rate("r0", "wall", "FAIR"); stored = null; answers[3].complete(false); page.keepRecorded(); assertFalse(isStored.value)
-        stored = before; page.reread(); assertTrue(isStored.value)
+        stored = before.copy(rooms = before.rooms.map { it.copy(items = it.items + it.items[0].copy(stableId = "door")) }); page.reread(); assertTrue(isStored.value)
+        page.ask(OpenNote("r0", "door")); assertEquals("door", page.note?.stored?.stableId)
+    }
+
+    @Test
+    fun `text whose stored answer is unclear stays after a rating that was given up, and the next request stores it with the status of a new read`() = with(Run()) {
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); page.rate("r0", "wall", "FAIR"); stored = null; answers[0].complete(false); page.keepRecorded()
+        assertEquals(listOf<Any?>(1, null, "Gone"), listOf(saved.size, page.failed, page.note?.text))
+        stored = draft("A crack", status = "FAIR"); page.ask(KeepNote)
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "FAIR", "Gone")), last())
     }
 
     @Test
