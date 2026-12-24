@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-INSPECTION-COUNT
 title: The result of a verified full backup holds the number of inspections of its snapshot
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -65,23 +65,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two packages passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `FullBackupTest`: `a verified backup opens with the password, holds every file, counts the inspections and has a receipt` | Pass: the result holds 3. Mutants M1 to M4 fail it. |
-| A2 | `FullBackupTest`: `a file that stays is reported beside the result, and it stops the next backup` | Pass: the result holds 1. |
-| A3 | The `dod_command` on 01678cc8 | Exit 0, 115 tests, 0 failed, 0 skipped. |
-| A4 | The `dod_command` on the test commit 1a1d8f4f, whose `takeSnapshot` gives `Ready` the number 0 | Exit 1, 115 tests, 2 failed: the tests of A1 and A2, each on an assertion. |
-
-The messages of the RED run (`java.lang.AssertionError`), without the receipt id:
-- A1: `the draft of the photo and two of three others expected [[FullBackupRun(result=Verified(.., inspections=3), filesStay=false)]] but found [[FullBackupRun(result=Verified(.., inspections=0), filesStay=false)]]`
-- A2: `expected [[FullBackupRun(result=Verified(.., inspections=1), filesStay=true)]] but found [[FullBackupRun(result=Verified(.., inspections=0), filesStay=true)]]`
-
-Mutants of `DataSnapshot.kt` on 01678cc8, each alone in one Gradle run of `FullBackupTest`. The unchanged file passed its 4 tests. In place of `numbers.inspections`:
-- M1 the number of properties: A1 fails, 1 for 3.
-- M2 the number of templates: A1 fails, 1 for 3.
-- M3 the number of photo files: A1 fails, 1 for 3.
-- M4 the number of all files: A1 fails, 2 for 3, and A2 fails, 2 for 1.
-
-The change adds no guard. Size by `git diff --numstat`, the card file not counted: 30 lines, 16 added and 14 deleted.
