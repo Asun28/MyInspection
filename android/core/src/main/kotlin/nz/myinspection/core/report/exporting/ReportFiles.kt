@@ -1,6 +1,7 @@
 package nz.myinspection.core.report.exporting
 
 import java.io.File
+import java.io.OutputStream
 import nz.myinspection.core.media.NoFollowLeafDeletion
 import nz.myinspection.core.media.StreamDigest
 import nz.myinspection.core.media.StreamDigests
@@ -8,6 +9,13 @@ import nz.myinspection.core.report.pdf.PdfArtifactPaths
 
 /** The PDF report files under the private storage [root]. It reads and writes no database. */
 internal class ReportFiles(private val root: File) {
+    /** Stub: it creates the folder and writes straight to the target. */
+    fun write(relPath: String, write: (OutputStream) -> Unit): StreamDigest {
+        val target = File(root, relPath)
+        target.parentFile.mkdirs()
+        return StreamDigests.writeAndClose(target.outputStream(), write)
+    }
+
     /** Whether the file at [relPath] exists and has exactly the bytes of [digest]. A read error propagates. */
     fun holds(relPath: String, digest: StreamDigest): Boolean {
         val file = resolve(relPath)
