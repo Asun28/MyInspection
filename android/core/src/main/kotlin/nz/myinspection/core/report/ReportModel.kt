@@ -1,5 +1,6 @@
 package nz.myinspection.core.report
 
+import java.util.Collections
 import nz.myinspection.core.model.InspectionItemSnapshot
 import nz.myinspection.core.model.InspectionSnapshot
 import nz.myinspection.core.model.PhotoSnapshot
@@ -8,20 +9,31 @@ enum class Audience { LANDLORD, TENANT }
 
 enum class Urgency { LOW, MEDIUM, HIGH }
 
-data class BilingualText(val en: String, val zh: String) {
-    init {
-        require(en.isNotBlank() && zh.isNotBlank()) { "bilingual text requires both en and zh" }
-    }
-}
-
-/** Stub for the RED run: it keeps no translation, gives an empty text and refuses nothing. */
+/** A fixed text of a report: English always, and a translation under its language tag where there is one. */
 class ReportText(val en: String, translations: Map<String, String> = emptyMap()) {
     constructor(en: String, zh: String) : this(en, mapOf("zh" to zh))
 
-    val translations: Map<String, String> = translations.filterKeys { false }
+    val translations: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(translations))
 
-    fun text(tag: String): String = tag.take(0)
+    init {
+        require(en.isNotBlank()) { "report text requires English" }
+        require(this.translations.none { (tag, text) -> tag.isBlank() || tag == "en" || text.isBlank() }) {
+            "a translation requires a text and a language tag other than en"
+        }
+    }
+
+    /** The text in the language [tag], or the English text where there is no translation. */
+    fun text(tag: String): String = translations[tag] ?: en
+
+    val zh: String get() = text("zh")
+
+    override fun equals(other: Any?) = other is ReportText && other.en == en && other.translations == translations
+    override fun hashCode() = 31 * en.hashCode() + translations.hashCode()
+    override fun toString() = "ReportText(en=$en, translations=$translations)"
 }
+
+/** The earlier name of [ReportText], for the call sites that still use it. New code writes [ReportText]. */
+typealias BilingualText = ReportText
 
 data class ReportPhoto(
     val id: String,
