@@ -109,3 +109,48 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, every test of the package passes, and the node check prints [DOD-PASS] BackupService.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `BackupServiceTest` in the `dod_command` with `--rerun` on 1374e16e | Exit 0, 16 tests of the package, 0 failed, 0 skipped. Mutants M1 to M7 fail the test. |
+| A2 | The node check in the same run | `[DOD-PASS] BackupService`. Six changed manifests fail it, listed below. |
+| A3 | The device check below, with the debug APK of 1374e16e | All five rows Met. |
+| A4 | `BackupService.kt` in the diff, for the reviewer | The channel and the title come from `BackupTexts`. The file sets no other text on the notification. The tap has an explicit intent for `MainActivity` with `FLAG_IMMUTABLE`. |
+| A5 | `BackupService.kt` in the diff, for the reviewer | `working` guards `startForeground`. The other branch and the `catch` call `stopSelf(startId)`. `onTimeout` calls `stopSelf()`. `during` makes the lock and both intents inside the lambdas for `between`. |
+| A6 | The `dod_command` on the test commit d28f0576 | Exit 1, 16 tests, 1 failed: `BackupServiceTest`, `java.lang.AssertionError: expected [[before 0, before 1, work, after 0, after 1]] but found [[work]]`. |
+
+### Device check
+One run on 2026-12-24 from 13:39 to 13:48 UTC, on emulator-5580 with API 35. The APK of 1374e16e has the sha256 `6e13f26df54a48f68cd3b4e5b8f9e4dc178e1831fe0d2a3233e015244ca22fd4`. The installed file had the same hash.
+The command output and the captures are in `ui-verify/T5-BACKUP-SERVICE/rows1/`, outside every checkout.
+
+| Row | Observed | Verdict |
+|---|---|---|
+| leave | Second 6: `isForeground=true`, `types=0x00000001`, `PARTIAL_WAKE_LOCK 'MyInspection:backup'`, pid 3389. After Home, `am kill` at second 17 and sleep (`mWakefulness=Asleep`): the same service state, lock and pid. The log reached `second 90 of 90` and `end` from pid 3389. Then neither the service nor the lock was listed | Met |
+| control | Pid 4039. No service and no lock at second 9 and after leaving. After `am kill`, `pidof` was empty, and the last line was `second 24 of 90` | Met |
+| notification | The drawer shows `Backup in progress` with a moving bar and no other text of the app: `notification-drawer.png`, sha256 `6ee41ae887ca3c986ccd898145c90b8b4a66aca8b0a7682f595cdac8bd628744`. After the tap: `topResumedActivity` is `nz.myinspection.app/.MainActivity`, `notification-tap.png`, sha256 `c2fcdcbe1cb60e987a57452c06156a24e9122e125c3178ddeb27aaffdd1b0c9a` | Met |
+| refused | `POST_NOTIFICATIONS: granted=false`. No question: `refused-no-question.png`, sha256 `cb6362ef81fa267a8f69c5ecf7748c04767110cfc0f7181cd5cb3e01361d2cfc`. No notification of the app: `refused-drawer.png`, sha256 `ad95b30746e2bd00c7692f997587de748140090844830b35de7b976e55a4656b`. Protected at second 5 and after leaving. The log reached `end` from the first pid, 4740 | Met |
+| limit | The value was `null`, then 20000. Protected at second 5. Android wrote `FGS (dataSync) timed out`, then pid 5007 wrote `The time of the service is over.` No line `did not stop within its timeout`. After the wait the service was not listed, and pid 5007 was alive. The value was deleted again and read `null` | Met |
+
+### Mutants
+Mutants of `BackupService.kt` on 1374e16e, all in one Gradle run, each in a copy of its own. The unchanged copy passed. Each mutant failed `BackupServiceTest` on an assertion:
+- M1 a refused step stops the work.
+- M2 a SecurityException stops the work.
+- M3 failed work leaves the service.
+- M4 the service never stops.
+- M5 the work starts first.
+- M6 the exception of the work is swallowed.
+- M7 an IllegalStateException stops the work.
+
+The node check ran on changed copies of the merged release manifest of 1374e16e. The unchanged copy passed. Each changed copy ended with exit 1 and its own line:
+- Another type, and a second type beside dataSync: `BackupService is not of the type dataSync only`.
+- An exported service: `BackupService is exported`.
+- No permission for the type: `missing permission FOREGROUND_SERVICE_DATA_SYNC`.
+- An added INTERNET permission: `the app asks for INTERNET`.
+- The probe in the manifest: `the release holds the probe`.
+
+### Guards without a mutant
+- `if (working)`: no JVM test reaches it. In the same device run, root started the service while no work ran. It was not listed 5 s later. The log does not prove that Android delivered that start.
+- The `catch` around `startForeground`: no run made Android refuse that call. The reviewer reads it in the diff (A5).
+
+Size by `git diff --numstat`, the card file not counted: 107 lines added, 0 deleted.
