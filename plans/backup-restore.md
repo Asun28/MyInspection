@@ -45,9 +45,11 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-SWAP-FORWARD | A start that finds a confirmed restore replaces the live data once, or puts every old file back | T5-RESTORE-SWAP-BACK, T5-RESTORE-UNPACK | Registered |
 | T5-RESTORE-SWAP-REQUEST | One rename confirms a restore. A second request is refused until the first has ended | T5-RESTORE-SWAP-FORWARD | Registered |
 | T5-RESTORE-SWAP-CHECK | The swap checks the restored database and its photos in the live place | T5-RESTORE-SWAP-REQUEST, T5-BACKUP-ARCHIVED-PHOTOS | Registered |
+| T5-RESTORE-REPORT-RECEIPTS | A restore deletes the report receipts in the restored database, so that a report can be made again. It merges before the Restore page | T5-RESTORE-SWAP-CHECK | Registered |
 | T5-RESTORE-SWAP | The app ends an open restore at its start, before it opens the database | T5-RESTORE-SWAP-CHECK, T2-CAP2-DB-KEEP-DAMAGED-FILE | Registered |
+| T5-RESTORE-REMINDERS | A planned reminder shows only if the data of the app still holds its inspection with the same due date. It merges before the Restore page | - | Registered |
 
-T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE, T5-BACKUP-ARCHIVED-PHOTOS, T5-BACKUP-CLEANUP-GUARD and the five T5-RESTORE-SWAP cards with a suffix.
+T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
 
 ## Cards that follow, not drafted yet
 - **Composition**: one `FullBackup` for the process, and the commands for the pages. T5-RESTORE-SWAP brings the recovery task. The staging folder of a backup is `staging/backup`, never `staging` itself, because the report import keeps its markers there.
@@ -62,7 +64,6 @@ T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE
   For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup.
   It unpacks into `staging/restore`. Before it asks for the swap it stops new writes and waits until each write that began has ended, the photo files outside the write gate included. `ApplicationAssembly.retire()` does not wait, so this card adds that. A later write would be lost.
   It ends the process after the answer STANDS. After the restart it shows the end of the swap: restored, not restored, or too little space. It takes the end and `filesStay` from the swap that the recovery task made. If there is no end, nothing was restored, and it says so. Then it calls `forgetEnd`.
-- **T5-RESTORE-REPORT-RECEIPTS**: waits for a ruling of the owner. The receipts come back with the database, and the PDFs do not. See Risks. The card merges before the Restore page.
 - **Archived photos**: T5-BACKUP-ARCHIVED-PHOTOS leaves them out of a new backup. The Backup page names the older backup that holds them; its card brings the query. Both merge before T5-LOCAL-MEDIA-RETENTION starts.
 - **T5-BACKUP-SNAPSHOT-REFERENCE**: the private snapshot reference that T5-PROPERTY-SNAPSHOT-CLOSURE expects from T5-BACKUP-IO. T5-BACKUP-IO closes only after it.
 - **T5-BACKUP-IO** keeps the automatic backup into a folder with the saved password.
@@ -80,6 +81,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - Ruling: a photo that T5-LOCAL-MEDIA-RETENTION archived stays out of a new backup, and the Backup page names the older backup that holds it.
 - Settings are not in a backup of this version: the photo quality, the capture defaults and the record of the reminders shown. They stay as they are on the phone that restores, so a new phone has their first values.
 - Ruling: settings and report PDFs stay out of a backup, and the Backup page says so.
+- Ruling: after a restore the app deletes the report receipts in the unpacked database, so that a report can be made again. Old report PDFs on the phone stay, and the backup file keeps its receipts (T5-RESTORE-REPORT-RECEIPTS).
 - The app never deletes the document of a manual backup. The picker cannot prove that this run created it or that no other program holds it. Ruling: the page names the unfinished file, and the user deletes it. This differs from ADR-0006, section 4, which asks the app to try the delete first.
 - The app writes only into a document that gives no byte when it looks, so it does not destroy an older backup that the user picked. It cannot stop another program that writes at the same time, and it cannot see content that the provider hides.
 - The code lies in `core.application`, because it needs the one database of `ApplicationAssembly`.
@@ -118,19 +120,21 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/core/src/main/kotlin/nz/myinspection/core/application/DatabaseCheck.kt (T5-BACKUP-DATABASE-CHECK, T5-BACKUP-CHECK-STORAGE)
 - android/core/src/main/kotlin/nz/myinspection/core/application/FullBackup.kt (T5-BACKUP-FULL-RUN)
 - android/core/src/main/kotlin/nz/myinspection/core/application/SwapDisk.kt (T5-RESTORE-SWAP-DISK)
-- android/core/src/main/kotlin/nz/myinspection/core/application/RestoreSwap.kt (T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-REQUEST, T5-RESTORE-SWAP-CHECK)
+- android/core/src/main/kotlin/nz/myinspection/core/application/RestoreSwap.kt (T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-REQUEST, T5-RESTORE-SWAP-CHECK, T5-RESTORE-REPORT-RECEIPTS)
 - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/ (T5-RESTORE-SWAP)
+- android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ReminderWorker.kt (T5-RESTORE-REMINDERS)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
 
 ## Risks
+- After a restore, an inspection with archived photos has no report receipt. Its report can be made again only when its photos are back from the older backup. An old PDF stays on the phone, but the app does not open it. The owner sees this before T5-LOCAL-MEDIA-RETENTION starts.
 - An app version without T2-CAP2-DB-KEEP-DAMAGED-FILE deletes a damaged database file (issue #773), and a later open creates an empty one. No check can see that loss afterwards: an empty database is also the state of a new user. A backup of it goes into another document than an older backup, within the two limits of the empty check above.
 - T5-BACKUP-ASSET-PATHS-SQL changes a frozen path. The owner approved one exact text. If another text is necessary, the card stops until the owner rules again, and so do T5-BACKUP-SNAPSHOT, T5-BACKUP-DATABASE-CHECK, T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN and T5-BACKUP-DOCUMENT.
 - No card of this plan has run on Android. The two pages take that evidence.
 - `BackupWriter` accepts two paths that differ only in case, and a restore refuses them on a file system that ignores case. The ids of the app are lower case. The card that connects the camera to `CameraPhotoIngestPipeline` (wave 2b of `plans/capture-2.md`) must take the photo id from `Uuid7Generator` too.
 - After T5-LOCAL-MEDIA-RETENTION archives a photo, its row stays active without a file. Then T5-BACKUP-SNAPSHOT refuses every later backup. So T5-BACKUP-ARCHIVED-PHOTOS merges before that card starts, and so does the name of the older backup on the page.
-- Report PDFs are not in a v1 package, but their receipts are in the database. After a restore on a phone without the PDFs, `ReportPublisher` answers `ReceiptTaken` for each audience and quality that was exported before the backup. So the app cannot make that report again.
-  `cleanupEligible` also counts these receipts, so it accepts the archive of photos although no report file is on the phone. The owner decides between the deletion of the report receipts in a restore and a publisher that writes a lost file again.
-- Reminders that are planned in WorkManager stay after a restore. One can show for a property that the backup does not hold.
+- Report PDFs are not in a v1 package, but their receipts are in the database. After a restore without T5-RESTORE-REPORT-RECEIPTS, on a phone without the PDFs, `ReportPublisher` answers `ReceiptTaken` for each audience and quality that was exported before the backup. So the app cannot make that report again.
+  `cleanupEligible` also counts these receipts, so it accepts the archive of photos although no report file is on the phone. That card merges before the Restore page.
+- Reminders that are planned in WorkManager stay after a restore. Without T5-RESTORE-REMINDERS one can show for a property that the backup does not hold.
 
 ## Proof
 - Each card: its unit tests, a RED run first, and its R4 mutants.

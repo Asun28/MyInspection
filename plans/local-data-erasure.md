@@ -18,7 +18,7 @@ Rulings of the owner, 2026-12-24:
 
 Rulings under a delegation of the owner, 2026-12-25 (New Zealand time): the section Points for the owner holds them. The owner can still choose another way until the last card merges.
 
-## Inventory on d12236e3
+## Inventory on 117f122a
 `A` is `android/app/src/main/kotlin/nz/myinspection/app`, and `C` is `android/core/src/main/kotlin/nz/myinspection/core`. The storage names are those of Android, below the data folder of the app.
 
 The main app reaches the code of these today:
@@ -28,8 +28,9 @@ The main app reaches the code of these today:
 | `databases/myinspection.db` with `-journal`, `-wal`, `-shm` | all records | A/media/PhotoRuntimeStorage.kt:16, A/platform/composition/AppDatabaseDriver.kt:11 |
 | `files/media` | photos, later audio, `.pending` markers and `.tmp` files | A/media/PhotoRuntimeStorage.kt:19, A/media/MediaFileStore.kt:109, C/media/PendingPhotoLease.kt:99, C/media/StreamFileStager.kt:39 |
 | preferences `media_settings` | photo quality | A/feature/settings/media/PhotoQualitySettings.kt:34, :39 |
+| preferences `capture_defaults` | settings of a capture | A/feature/settings/defaults/CaptureDefaultsStore.kt:23, :26 |
 | `no_backup/androidx.work.workdb` with side files, the preferences `androidx.work.util.preferences` and `androidx.work.util.id`, jobs of Android, and before Android 11 one alarm | the cleanup job | A/media/PhotoOrphanCleanupScheduler.kt:22 |
-| the list of recent apps | a picture of the last screen, the ids of the open pages, and the text of a form that is not saved yet, such as the address of a new property | A/navigation/AppHost.kt, A/feature/property/PropertyCreateScreen.kt:38 |
+| the list of recent apps | a picture of the last screen, the ids of the open pages, and the text of a form that is not saved yet, such as the address of a new property or the choices for a new inspection | A/navigation/AppHost.kt, A/feature/property/PropertyCreateScreen.kt:38, A/feature/inspection/InspectionSetupScreen.kt:24 |
 | the log of Android | codes and random ids, no text of the user | A/media/PhotoOrphanCleanupWorker.kt:102, A/feature/schedule/ReminderDiagnostics.kt:96 |
 | `files/profileInstalled` and one more file of the library profileinstaller | no private data | library |
 
@@ -39,7 +40,6 @@ The code of these exists, but the main app does not call it yet:
 |---|---|---|
 | preferences `reminder-receipts-v1`, and one job for each reminder | planned reminders with the id of the property | A/feature/schedule/ReminderReceiptStore.kt:282, :416, A/feature/schedule/ReminderScheduler.kt:792 |
 | notifications, and the channel `inspection-reminders` with the name `Inspection reminders` | the type of the inspection, and in the tap the id of the property | A/feature/schedule/ReminderWorker.kt:332, :355 |
-| preferences `capture_defaults` | settings of a capture | A/feature/settings/defaults/CaptureDefaultsStore.kt:23, :26 |
 | preferences `last_backup` | the document name, the time and the counts of the last backup | A/feature/backup/BackupDetails.kt:38, :45 |
 | the clipboard of Android | the text of a notice, after a tap on Copy notice | A/feature/notice/NoticeScreens.kt:548 |
 | `no_backup/secret-envelope` and keys in the Android Keystore | the saved backup password and the key of the remediation provider, encrypted | A/platform/LocalSecretEnvelopeStore.kt:100, A/platform/AndroidSecretKeys.kt:26, :48 |
@@ -63,7 +63,7 @@ A document that the user saved through the file picker of Android is outside of 
 | Cut off in the middle | the next start repeats the call, with a marker | the next start goes on, with a marker and a test for each place | nobody notices |
 | The word ERASE | yes | yes | the app can ask for it before it opens the page. Android asks only its own question |
 | Check of the result | none. Android does not report a file that it could not delete | the app can look at each place | none |
-| Cards | 5, the page included | about 10, the page included | 3 or 4 |
+| Cards | 6, the page included | about 10, the page included | 3 or 4 |
 
 **Ruled: way 1.** The risk of way 2 is a place that somebody forgets, and private data then stays on the phone. Way 1 has no list to forget.
 
@@ -76,10 +76,10 @@ Read in the source of Android at the tags `android-8.0.0_r1` and `android15-rele
 5. Then it empties the folders of the app on the mounted external storage: `Android/data` and `Android/media`.
 6. Then it deletes the keys of the app in the Keystore. Android 8 does step 6 before step 5.
 
-The activity service removes the permissions for documents, the notifications, the jobs and the alarms at the same time. No order between these and steps 3 to 6 is certain.
+The activity service removes the permissions for documents, the notifications, the jobs and the alarms at the same time. No order between these and steps 3 to 6 is certain. Android 8 removes the alarms, and maybe the jobs, only after step 6. No alarm survives a restart of the phone.
 
 It does not cover:
-- **The clipboard.** A copied notice stays until the user copies something else. Newer versions of Android empty the clipboard after one hour.
+- **The clipboard.** A copied notice can stay there, and in the clipboard history of the keyboard. Newer versions of Android can empty the clipboard after a time. That is a setting of the phone, so the app does not count on it.
 - **The notification history,** if the user switched it on in Android. It can show the type of an inspection until Android removes old entries. It shows no address.
 - **The log of Android.** The app writes only codes and ids there.
 - **The settings of the notification channel.** They hold no private data.
@@ -110,7 +110,7 @@ The erasure is the first startup recovery task, before the restore. So a restore
 
 ## What the user sees
 - Settings ends with `Danger zone` and the row `Delete all local data`.
-- The page lists what is deleted and what is not deleted. It shows the last verified backup, says that a backup holds neither settings nor report PDFs, and offers `Back up current data`.
+- The page lists what is deleted and what is not deleted. It shows the last verified backup, or says that nobody can bring the records back without one. It says that a backup holds neither settings nor report PDFs, and it offers `Back up current data`.
 - It says that the app closes, and that nobody can undo the deletion.
 - The button works only after `ERASE`, and not while a backup runs. An end of the app would leave an unfinished backup document, and after the erasure nothing could name it for the user.
 - While the deletion runs there is no way back. If it did not start, the page says so and works again.
@@ -126,8 +126,9 @@ It does not see a second file in a folder or a store that is listed already, als
 |---|---|---|---|
 | T5-ERASURE-PLACES | The tested list of the places | - | 120 |
 | T5-ERASURE-RULES | The texts of the page, and when it allows the deletion | - | 120 |
-| T5-ERASURE-RUN | The marker, the call and the repeat at the start | T5-ERASURE-PLACES | 120 |
-| T5-ERASURE-DOCS | Four documents describe way 1 | T5-ERASURE-RUN | 14 |
+| T5-ERASURE-RUN | The marker and the call | T5-ERASURE-PLACES | 120 |
+| T5-ERASURE-RESUME | The repeat at the start, and the device check with one file in each place | T5-ERASURE-RUN | 120 |
+| T5-ERASURE-DOCS | Four documents describe way 1 | T5-ERASURE-RESUME | 14 |
 | T5-LOCAL-DATA-ERASURE | The page, its row on Settings, and the check on the emulator | all above, and the Backup page | 120 |
 
 The page comes after the Backup page of `plans/backup-page.md`, because it offers a backup first. No release, and no build for the phone of the owner, shows the Backup page or this page before a restore works in the app.
@@ -135,11 +136,11 @@ IF the owner chooses another way, THEN the first card stays, and a drafter repla
 
 ## Points for the owner
 All four were ruled on 2026-12-25 (New Zealand time), under a delegation of the owner.
-1. Ruled: way 1. The device check of T5-ERASURE-RUN puts one made-up file in each place and shows that all are empty afterwards. A file that stays there would open this point again.
+1. Ruled: way 1. The device check of T5-ERASURE-RESUME puts one made-up file in each place and shows that all are empty afterwards. A file that stays there would open this point again.
 2. Ruled: the marker, with the repeat at the start. Without it, a restart of the phone in the middle can leave photos that no page shows.
    The removal of the marker counts only if it is proven. Only one deletion starts at a time in the process.
 3. Ruled: the page says that a copied notice can stay on the clipboard and in the clipboard history of the keyboard. The app never reads the clipboard, so it cannot know whose text is there. If it emptied the clipboard, it could delete a text of another app.
-4. Ruled: the texts of T5-ERASURE-RULES, T5-ERASURE-RUN and T5-LOCAL-DATA-ERASURE, as their tables hold them. Before the page card starts, its drafter compares each row Deleted with what the app holds then.
+4. Ruled: the texts of T5-ERASURE-RULES, T5-ERASURE-RESUME and T5-LOCAL-DATA-ERASURE, as their tables hold them. Before the page card starts, its drafter compares each row Deleted with what the app holds then.
 
 ## Differences from the old card
 | Old card | Now | Why |
@@ -149,7 +150,7 @@ All four were ruled on 2026-12-25 (New Zealand time), under a delegation of the 
 | States VERIFYING and COMPLETE, and a jump to the first run | the app closes, and the user opens it again | Android ends the app |
 | `Back up current data` without a limit | the page names what a backup does not hold | ruling |
 | `.mibk` files outside stay | the page also names other files outside, a copied notice, and the two folders where a backup does not stay | ruling |
-| One card for four folders | five cards of at most 120 lines | limit of the owner |
+| One card for four folders | six cards of at most 120 lines | limit of the owner |
 
 ## Risks
 - A marker that is there by mistake deletes everything. Only `EraseAllData.start` writes it, after the confirmation. If the write fails or Android refuses, the app removes the marker.
@@ -163,5 +164,5 @@ All four were ruled on 2026-12-25 (New Zealand time), under a delegation of the 
 
 ## Proof
 - Each code card: its JVM tests, a RED run first, and the mutants of the card. No test deletes anything outside of a temporary folder.
-- T5-ERASURE-RUN: on the emulator, a marker made with `run-as` makes the next start delete the data, with one made-up file in each place of storage.
+- T5-ERASURE-RESUME: on the emulator, a marker made with `run-as` makes the next start delete the data, with one made-up file in each place of storage.
 - T5-LOCAL-DATA-ERASURE: on the emulator, the whole flow with a property, a photo, a setting, a reminder and a document outside.

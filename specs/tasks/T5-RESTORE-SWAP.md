@@ -9,8 +9,10 @@ allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/RestoreSwapTask.kt
   - android/app/src/test/kotlin/nz/myinspection/app/platform/composition/RestoreSwapTaskTest.kt
   - android/core/src/test/kotlin/nz/myinspection/core/media/PhotoOrphanCleanupWiringTest.kt
+  - android/app/src/testDebug/kotlin/nz/myinspection/app/platform/StoragePlacesTest.kt
   - specs/tasks/T5-RESTORE-SWAP.md
 plan_ref: plans/backup-restore.md
+sweep: "On d12236e3, git grep startupRecovery finds AppComposition.kt only. PhotoOrphanCleanupWiringTest is the one test that reads the text of that file."
 requirements:
   - R1. WHEN the app composes, AppComposition shall run the restore swap on the live database and the live media folder before it opens the database.
   - R2. The swap shall use the protected folder `restore-journal`, and the folders `restore` and `backup` inside the protected folder `staging`.
@@ -57,6 +59,9 @@ It comes before the Restore page, so that a request can never exist in an app ve
 - `File.usableSpace` is 0 for a folder that does not exist. On a new phone the journal folder does not exist, and each restore would end with LOW_STORAGE.
 - The staging folders are `staging/restore` and `staging/backup`. `StagingFolder` deletes all that it finds, and `staging/report-import` holds the markers of an unfinished report import.
 - The markers stay after a restore. The import asks the open database for its receipt, and otherwise deletes only the photos that the marker names by their ids.
+
+- IF StoragePlacesTest of T5-ERASURE-PLACES is on the base of this card, THEN this card adds one line for the call of `getDatabasePath` there. Else it does not touch that file.
+- IF T5-ERASURE-RESUME is on the base, THEN the erasure stays the first task of `startupRecovery`. Else a restore could bring back data that the user deleted.
 
 ## Not proven
 - Nothing ran on Android. Only a device can show that `databases`, `files` and `no_backup` allow a rename between them, that a sync of these folders works, and that the driver opens a file by its whole path.
