@@ -1,7 +1,7 @@
 ---
 id: T2-IMPORT-SAMPLED-DECODE
 title: A photo import decodes a large source at a power of two that still covers its quality profile, and the memory check counts that picture
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -190,48 +190,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ImportBoundsTest`: `a new asset decodes at the largest power of two that still covers its profile` | Pass. Mutants S1, S2, S2b and S2c fail it. |
-| A2 | `ImportBoundsTest`: `a sampled check counts the largest need of odd edges and rejects with the source dimensions` | Pass. Mutants S3 to S7 and S7b fail it. |
-| A3 | `ImportPhotoEncodingTest`: `turned photos of 12 and 48 megapixels are checked and decoded at the same sample and a rejection names the source` | Pass. Mutants E1 to E5 fail it. |
-| A4 | `PhotoStreamingWiringTest`: `camera and import freeze the persistent profile once then bake scale and encode in that order` | Pass. Mutants P1 to P4 fail it. |
-| A5 | The `dod_command` on e3a69605 | Exit 0, 17 tests, 0 failed, 0 skipped. The diff adds three assertions to the wiring test and changes no camera line of it. It changes no older test of `ImportBoundsTest`. In `ImportPhotoEncodingTest`, two older expectations now name the sample, `decode 1/2`. |
-| A6 | `git diff --name-only` against the base | The diff holds the six code and test files of `allow_paths` and this card, so none of the four named classes. The hash, the default budget and its use in both checks are unchanged. |
-| A7 | One emulator run on e3a69605 | Exit 0, rows decode and video Met. The lines are below. |
-| A8 | The `dod_command` on the test commit 9ca66e12, where `sampleSize` returns 1 | Exit 1, 17 tests, 5 failed, each on an assertion. The names and messages are below. |
-
-### RED run (A8)
-The stub also ignores the sample in `check`, so the test of A2 fails too. The wiring of both encoders is already in the test commit, so mutants P1 to P4 prove the test of A4.
-- A1: `expected [[2, 2, 1, 1]] but found [[1, 1, 1, 1]]`
-- A2: `expected [Accepted] but found [Rejected(width=4001, height=3001, requiredBytes=107115208, budgetBytes=35087208)]`
-- A3: `the exact need of the sampled decode must pass expected [null] but found [ImportPhotoRejected: import photo rejected: Rejected(width=4000, height=3000, requiredBytes=107059200, budgetBytes=35059200)]`
-- `an accepted source is checked before decode, oriented, scaled, compressed and each bitmap is recycled`: found `decode 1/1` in place of `decode 1/2`
-- `an over-budget source is rejected before decode and an undecodable one after it, both with no output`: found `decode 1/1` in place of `decode 1/2`
-
-### Emulator run (A7)
-Serial emulator-5580, API 35, APK sha256 `364d7ea725a00bea190d63c51f648c198ea70ae81852d08807b3c86222694986`. The APK came from a scratch worktree at e3a69605 with the scenario of section Device check, which is not committed.
-
-The five lines on the screen:
-- JPEG 4000x3000 exif 6: corners BRWG, sample 2, in range true, counted true, written 1440x1920, decoded 2000x1500, needs 35059200 of 35059200
-- JPEG 8000x6000 exif 6: corners BRWG, sample 4, in range true, counted true, written 1440x1920, decoded 2000x1500, needs 35059200 of 35059200
-- JPEG 4001x3001 exif 1: corners RGBW, sample 2, in range true, counted true, written 1920x1440, decoded 2001x1501, needs 23073204 of 23074880
-- PNG 4001x3000 exif 1: corners RGBW, sample 2, in range true, counted true, written 1920x1440, decoded 2000x1500, needs 23059200 of 23059200
-- JPEG 1600x1200 exif 1: corners RGBW, sample 1, in range true, counted true, written 1600x1200, decoded 1600x1200, needs 7680000 of 7680000
-
-The output rows of the driver, which exited 0:
-
-| Row | Expected | Observed | Artifact | Result |
-|---|---|---|---|---|
-| decode | has:Last event: Import decode done, has:JPEG 4000x3000 exif 6: corners BRWG, sample 2, in range true, counted true, written 1440x1920, has:JPEG 8000x6000 exif 6: corners BRWG, sample 4, in range true, counted true, written 1440x1920, has:JPEG 4001x3001 exif 1: corners RGBW, sample 2, in range true, counted true, written 1920x14, has:PNG 4001x3000 exif 1: corners RGBW, sample 2, in range true, counted true, written 1920x14, has:JPEG 1600x1200 exif 1: corners RGBW, sample 1, in range true, counted true, written 1600x1200 | has:Last event: Import decode done=True, has:JPEG 4000x3000 exif 6: corners BRWG, sample 2, in range true, counted true, written 1440x1920=True, has:JPEG 8000x6000 exif 6: corners BRWG, sample 4, in range true, counted true, written 1440x1920=True, has:JPEG 4001x3001 exif 1: corners RGBW, sample 2, in range true, counted true, written 1920x14=True, has:PNG 4001x3000 exif 1: corners RGBW, sample 2, in range true, counted true, written 1920x14=True, has:JPEG 1600x1200 exif 1: corners RGBW, sample 1, in range true, counted true, written 1600x1200=True | decode.png sha256 `e8b1a05b146e1abb1465e5d5e6e877d9f8546baaa791bb343e2978d03fbbdd79` | Met |
-| video | finished file that lasts to the decode tap (1.1 s) | 11.2 s, recorder at decode alive, at the end gone, error:  | video.mp4 sha256 `d528012878108d466ee3a24519e589189a482a94345476080e486079f7037942` | Met |
-
-### Mutants
-S and E mutants ran in one Gradle run beside unchanged copies that passed. P mutants ran the compiled wiring test on a changed copy of the source text, beside an unchanged copy that passed.
-- `ImportBounds`: S1 the size is always 1; S2 a source of exactly twice the cap is not sampled; S2b one step too far; S2c the short edge decides; S3 the check ignores the sample; S4 it only rounds up; S5 it only rounds down; S6 no floor of one pixel; S7 a refusal names the decoded size; S7b the smallest need counts.
-- `ImportPhotoJpegEncoder`: E1 the sample is always 1; E2 the check gets no sample; E3 the check gets the decoded size; E4 the decode is at 1; E5 the check is at twice the sample.
-- `PhotoImportPipeline`: P1 the decode is at 1; P2 the check gets no sample; P3 the sample is a fixed 1; P4 the old full decode.
-
-Changed lines without the card file: 85 by `git diff --numstat`. The budget is 120.
