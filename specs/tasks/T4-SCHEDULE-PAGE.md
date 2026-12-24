@@ -107,3 +107,89 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
+
+## Attempt evidence
+The RED commit is `1e9e56c9`. The app code, the flow and the skill are in `fce6cc66`. Later commits change only this card file.
+The size is 84 changed lines by `git diff --numstat`, the card file not counted.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `a page that Schedule opens in Properties is alone over the list, and Schedule keeps its own stack` | passed |
+| A2 | The diff of `SchedulePage.kt` and `AppHost.kt`; the run with slow and failed reads below | for the reviewer |
+| A3 | The diff of `AppHost.kt`; the row `opened` below | for the reviewer |
+| A4 | Device check, part 2 | exit 0, every row Met |
+| A5 | Device check, part 1 | exit 0, every row Met |
+| A6 | The RED run below | exit 1 |
+
+GREEN with the files of `fce6cc66`, 2026-12-24T01:37Z, the tests of the DoD and the APK in one Gradle run: exit 0, 95 tests, 0 failures. `aidlc card attempt` ran the DoD again on the committed candidate.
+On `fce6cc66`, `scripts/selftest.ps1 -Only 1,7` ended with exit 0: `[SELFTEST-ONLY-PASS] gates=1,7`.
+A search of the test folders found no test outside `allow_paths` that reads `AppHost.kt` or the old text of Schedule.
+
+### RED (A6)
+At `1e9e56c9`, 2026-12-24T01:33Z, the DoD: exit 1, 95 tests, 1 failure. A1 failed on its assertion: `expected [PROPERTIES] but found [SCHEDULE]`.
+
+### Mutants and guard sweep (R4)
+One Gradle run on `fce6cc66`. The unchanged copy passed its 8 tests, and each mutant failed 1 of 8, the test of A1:
+
+| Mutant of `openInProperties` | Failed assertion |
+|---|---|
+| keeps the pages that were open in Properties | the page below is `SKELETON`, not `PROPERTIES_ROOT` |
+| does not select Properties | `expected [PROPERTIES] but found [SCHEDULE]` |
+| clears the stack of Schedule | the top of Schedule is `SCHEDULE_ROOT`, not `SKELETON` |
+
+The page adds one guard, `enabled = result?.index == attempt`. No JVM test runs Compose here, so the run with slow reads below is its proof.
+The flow adds `Counted`, `WaitSchedule` and `OwnRow`. A script of the lane ran them on 22 made-up dumps, with the lookup functions of the driver, and all 22 answers were right.
+Then it loosened 15 parts of them, one at a time. Fourteen gave a wrong answer. Without the address check, `Control` stops the script with an error for a dump without the address, so the flow cannot pass either.
+
+### Device check (A4, A5)
+Serial `emulator-5580`, headless, API 35. The candidate APK has the sha256 `598dee0d20f9b1c879ba27a867433ddc702fc4da6318f616f62a1a34a23460e2`. It was built from the files of `fce6cc66`.
+
+Part 1, 2026-12-24T01:44Z, driver exit code 0, last line `job: 0 left`:
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| root | has:Properties, has:Open the skeleton demo, seen:Add property, seen:Schedule, seen:Settings, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, seen:Add property=True, seen:Schedule=True, seen:Settings=True, no:Walking skeleton=True | root.png sha256 `72ad764d92f7f11e0999900f3c663e04a99658c51650979317cabf0e66b0a23e` | Met |
+| schedule | no:Not available in this version, no:Couldn, once:Properties, once:Settings, no:Open the skeleton demo | no:Not available in this version=True, no:Couldn=True, once:Properties=True, once:Settings=True, no:Open the skeleton demo=True | schedule.png sha256 `82cc49b0f62fa1b2f311e293539420b004ad75aaa32bd58722acf40e528f1ca7` | Met |
+| settings | seen:Photo quality, once:Photo quality, once:Properties, once:Schedule, no:Not available in this version, no:Open the skeleton demo, no:New photo quality | seen:Photo quality=True, once:Photo quality=True, once:Properties=True, once:Schedule=True, no:Not available in this version=True, no:Open the skeleton demo=True, no:New photo quality=True | settings.png sha256 `2fd16aec29884167db9cebd20500da775f5fc33953a1f2019f4e346b047e5267` | Met |
+| quality-Low | above:Photo quality|New photo quality, seen:Low, no:Schedule, no:Settings | above:Photo quality|New photo quality=True, seen:Low=True, no:Schedule=True, no:Settings=True | quality-Low.png sha256 `8078b386fc8268827cf0c61020403804873134fe38fe7182742dc953502c0661` | Met |
+| left-Low | once:Photo quality, once:Properties, once:Schedule, no:New photo quality | once:Photo quality=True, once:Properties=True, once:Schedule=True, no:New photo quality=True | left-Low.png sha256 `2fd16aec29884167db9cebd20500da775f5fc33953a1f2019f4e346b047e5267` | Met |
+| quality-Medium | above:Photo quality|New photo quality, seen:Medium, no:Schedule, no:Settings | above:Photo quality|New photo quality=True, seen:Medium=True, no:Schedule=True, no:Settings=True | quality-Medium.png sha256 `56c54d5f9c4d185aef3aba4e7e38b040c827d35f70b461b32b92db6e3f48269a` | Met |
+| left-Medium | once:Photo quality, once:Properties, once:Schedule, no:New photo quality | once:Photo quality=True, once:Properties=True, once:Schedule=True, no:New photo quality=True | left-Medium.png sha256 `2fd16aec29884167db9cebd20500da775f5fc33953a1f2019f4e346b047e5267` | Met |
+| demo | has:Skeleton demo, has:Walking skeleton, no:Open the skeleton demo, no:Schedule, no:Settings | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True, no:Schedule=True, no:Settings=True | demo.png sha256 `c22f360a34094105c0a154859583267810333841338a47f66da08ce99ae4c4f0` | Met |
+| back | has:Properties, has:Open the skeleton demo, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `527ebcfc17275de118d7de96fc8900b786a98c088249dadc9a701a0fb2b53c36` | Met |
+| base | has:Walking skeleton, has:Address, has:Start inspection, no:Export PDF | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `c22f360a34094105c0a154859583267810333841338a47f66da08ce99ae4c4f0` | Met |
+| visible | seen:Skeleton demo, seen:Walking skeleton, seen:Address | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `c22f360a34094105c0a154859583267810333841338a47f66da08ce99ae4c4f0` | Met |
+| step-1 | has:1 Example Street, has:Started , has:Item, has:Take photo, off:Export PDF | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `d6d04ea4eea1da85e3a11550ee2b52422bd534da23707edbbff4187ac3b023c5` | Met |
+| negative | on:Export PDF must exit 1 | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `d6d04ea4eea1da85e3a11550ee2b52422bd534da23707edbbff4187ac3b023c5` | Met |
+| step-2 | has:Sample wall, off:Export PDF | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `2f5c3e402bf626828d344f496dada8cfe5a3b894fe276ee26b1d17f782b47aae` | Met |
+| step-3 | has:Sample wall, on:Export PDF | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `95ac32f77f50a314df83ce06551aa98b3e250954af8d133cdc2fba1f6caf84cc` | Met |
+| video | finished file that lasts to the step-3 tap (151.9 s) | 159.9 s, recorder at step-3 alive, at the end gone, error:  | video.mp4 sha256 `851ac2b778e33fd0f8522d067239da78b34d9ec46ea880ed16bf5c19f5048558` | Met |
+
+Part 2, 2026-12-24T01:38Z, driver exit code 0, last line `job: 0 left`:
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| form | above:Add property|Cancel, above:Address|Occupancy, above:Occupancy|Boarding house status, seen:Save property, no:Schedule, no:Enter the address | above:Add property|Cancel=True, above:Address|Occupancy=True, above:Occupancy|Boarding house status=True, seen:Save property=True, no:Schedule=True, no:Enter the address=True | form.png sha256 `963349bf36a52e086370beaa6dae3c696d93b2a2f6fa06381cd4ac3f614c17d3` | Met |
+| invalid | seen:Enter the address of the property., seen:Choose who lives in the property., seen:Choose whether the property is a boarding house. | seen:Enter the address of the property.=True, seen:Choose who lives in the property.=True, seen:Choose whether the property is a boarding house.=True | invalid.png sha256 `ff5f4043fb5aa720e2308e2af08e93254177841be6803ba8cf806dc84dcc2356` | Met |
+| ask | seen:Discard your answers?, seen:This property is not saved., seen:Cancel | seen:Discard your answers?=True, seen:This property is not saved.=True, seen:Cancel=True | ask.png sha256 `d98419a7f77d2245604f9812e475be07e5592c59909ff5ec64d4e2c0cc138c20` | Met |
+| again | seen:Address, no:Wrong, no:Enter the address | seen:Address=True, no:Wrong=True, no:Enter the address=True | again.png sha256 `785848499eea32e41643a4c7342170b7d7e42946d778e566e3b3643b28deb5f5` | Met |
+| dialog | seen:Discard your answers?, seen:Cancel, seen:Discard answers | seen:Discard your answers?=True, seen:Cancel=True, seen:Discard answers=True | dialog.png sha256 `75116fbaa83f367525100f2c030c513c56857032cfcba2525c3dd62d66278efe` | Met |
+| large | seen:1 Rimu Road 349407197, seen:Cancel, seen:Save property | seen:1 Rimu Road 349407197=True, seen:Cancel=True, seen:Save property=True | large.png sha256 `a00fb05bd278e3cd6cb50338410a2d47756638cb7407ff31d472672d4521efb0` | Met |
+| saved | once:1 Rimu Road 349407197, seen:Rental, seen:Add property, no:Save property | once:1 Rimu Road 349407197=True, seen:Rental=True, seen:Add property=True, no:Save property=True | saved.png sha256 `488551e2b5c603508420af70311c1521555c563bf93628e013b63166b6e3d1ee` | Met |
+| hub | above:Property|1 Rimu Road 349407197, seen:Rental, seen:Not a boarding house, seen:Inspections are not available in this version., seen:Schedule, no:Open property | above:Property|1 Rimu Road 349407197=True, seen:Rental=True, seen:Not a boarding house=True, seen:Inspections are not available in this version.=True, seen:Schedule=True, no:Open property=True | hub.png sha256 `ac562d99baf0e1d5d6843937f7e73c5d7623f9fc488ba9d829798833c38a299c` | Met |
+| list | seen:1 Rimu Road 349407197, seen:Open property, seen:Add property, no:Inspections are not | seen:1 Rimu Road 349407197=True, seen:Open property=True, seen:Add property=True, no:Inspections are not=True | list.png sha256 `bd8c929863f94ad3d9bfe5137d0d3c867de23d65149f39387f2222d63cb1c0c8` | Met |
+| schedule-row | seen:1 Rimu Road 349407197, no:Not available in this version, no:Open property | seen:1 Rimu Road 349407197=True, no:Not available in this version=True, no:Open property=True | schedule-row.png sha256 `9f2c356c5633d3664984d7bb78619231e2478eb185da09b1362d12121f524ec3` | Met |
+| opened | above:Property|1 Rimu Road 349407197, seen:Rental, seen:Schedule, no:Routine | above:Property|1 Rimu Road 349407197=True, seen:Rental=True, seen:Schedule=True, no:Routine=True | opened.png sha256 `e927d3fcb0708986e6b54b39823c505f43ea7364778b9223931fde5ccaa87f8a` | Met |
+| returned | seen:Add property, seen:Open property, no:Routine, no:Not a boarding house | seen:Add property=True, seen:Open property=True, no:Routine=True, no:Not a boarding house=True | returned.png sha256 `73830ce908198447c8daf1b4f5fbf08fa47727222b45bc49cd101593500e2d6b` | Met |
+| video | finished file that lasts to the returned tap (143.8 s) | 147.6 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `6282688fd98cf610c5b2d4e12e3be5e8147657964cfa963f809c8d4ef958e6ad` | Met |
+
+Both recordings end before the 180 s limit, so every row stays in its part.
+Each picture was looked at. Each shows the page that its row names. Schedule showed `4 inspections listed`.
+
+### Further device runs, with flows of the lane that are not in this change
+- Slow and failed reads (R2, R3), 01:53Z, exit 0. A throwaway APK made each read take 12 s and the first two reads fail. The first read showed only the title and the bar. The failure showed its text and `Try again`, 56dp high. During the second read the text stayed and the button was disabled. The third read showed the list.
+- The candidate APK, 01:57Z, exit 2. Each row is 72dp high and as wide as the screen, with 8dp between rows, and the text starts at 16dp. A font scale of 2 created the activity again on Schedule and on the opened property, and each page stayed. In landscape the list scrolls, and it kept its place while Settings was open.
+  Two rows of this run are Not Met: `seen:Schedule` in landscape. The driver compares with the bar frames that it reads once, in portrait. The two pictures show the title clear of the bars.
+- The same flow at 01:50Z, exit 1. After its first tap, on Schedule, the page Properties stayed for ten dumps. The emulator had just shown a system dialog that did not respond, on a host at 85% CPU load. The cause is not proven. The same tap worked in the four other runs.
+
+Not shown on a device: the empty schedule, because the emulator keeps its properties, a row with a due date, TalkBack, a restart of the process, and a physical phone.
