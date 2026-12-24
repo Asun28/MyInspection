@@ -97,7 +97,7 @@ class ReportContentProjectorTest {
             },
         )
         assertEquals(
-            listOf(ReportContentPhoto("photo-room", "ph-hash-2", "imported", "1.R.1", 1_755_303_200_000L, false)),
+            listOf(ReportContentPhoto("photo-room", "ph-hash-2", "imported", "1.R.1", null, false)),
             content.allPhotos(),
         )
         assertEquals(report.supplements, content.supplements)
@@ -207,8 +207,8 @@ class ReportContentProjectorTest {
         )
 
         assertEquals(first.semanticFingerprint, repeated.semanticFingerprint)
-        assertEquals("d76654d9e71acf0a4f602d164ad173721dec30a6a4f93551c3a5ebe8e6d56dde", first.semanticFingerprint)
-        assertEquals("08e06bc473142dd361f01a324b2895484e6f8c87d9381d3741831ffb812cabd3", tenant.semanticFingerprint)
+        assertEquals("ebf1b402c629d4b008e78d564cdd595e1e119440d2f69bd5dd8002314306f874", first.semanticFingerprint)
+        assertEquals("ab3ca3483c569d133c093633309c593edf7b7284dc22474ad5ece3cdb4f5d677", tenant.semanticFingerprint)
         mutations.forEach { (name, changed) ->
             assertNotEquals(
                 first.semanticFingerprint,

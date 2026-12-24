@@ -135,7 +135,7 @@ data class ImageSlotBlock(
     val purpose: ImagePurpose,
     val reference: String,
     val source: String,
-    val capturedAt: Long,
+    val capturedAt: Long?,
     override val textRuns: List<TextRun>,
     val xMm: Int,
     val yMm: Int,

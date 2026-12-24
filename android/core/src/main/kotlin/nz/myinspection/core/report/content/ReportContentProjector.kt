@@ -11,6 +11,7 @@ import nz.myinspection.core.canon.CanonicalJson
 import nz.myinspection.core.canon.canonicalJson
 import nz.myinspection.core.canon.sha256Hex
 import nz.myinspection.core.capture.AdverseStatuses
+import nz.myinspection.core.media.PhotoSource
 import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.BilingualText
 import nz.myinspection.core.report.REPORT_DISCLAIMER
@@ -119,7 +120,7 @@ internal object ReportContentProjectionBuilder {
         contentHash = photo.snapshot.contentHash,
         source = photo.snapshot.source,
         reference = photo.reference,
-        capturedAt = photo.snapshot.exifTimeMs ?: photo.capturedAt,
+        capturedAt = photo.snapshot.exifTimeMs ?: photo.capturedAt.takeIf { photo.snapshot.source == PhotoSource.CAMERA.name },
         privacy = photo.privacy,
     )
 

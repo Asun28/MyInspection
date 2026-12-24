@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import nz.myinspection.core.model.PhotoSnapshot
 
 /**
  * The *geometry* of inline evidence and the exact caption text that gets drawn. The golden tree pins block
@@ -97,8 +98,8 @@ class ReportComposerLayoutContractTest {
     }
 
     /**
-     * Every photo carries its own provenance line: reference, source and capture instant. The instant is
-     * rendered from EXIF when the photo has one and from the collection time otherwise, and it is always a
+     * Every photo carries its own provenance line: reference, source and, when it is known, the capture instant.
+     * That is the EXIF time. Without one, a camera photo shows the time of its row and any other photo shows none. It is always a
      * fixed-offset ISO-8601 string - a renderer must never be handed raw epoch milliseconds to format.
      */
     @Test
@@ -110,16 +111,16 @@ class ReportComposerLayoutContractTest {
         assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", thumbnail.caption())
         assertEquals(1_755_303_000_000L, thumbnail.capturedAt)
 
-        // The room panorama has no EXIF, so its caption falls back to capturedAt 1_755_303_200_000.
+        // The room panorama is imported and has no EXIF, so nobody knows its time.
         val panorama = plan.slots().single { it.photoId == "photo-room" && it.purpose == ImagePurpose.INLINE }
-        assertEquals("1.R.1 · imported · 2025-08-16T12:13:20+12", panorama.caption())
+        assertEquals("1.R.1 · imported", panorama.caption())
 
         val appendix = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.APPENDIX }
         assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", appendix.caption())
 
         val expected = mapOf(
             "photo-item" to Triple("1.2.1", "camera", 1_755_303_000_000L),
-            "photo-room" to Triple("1.R.1", "imported", 1_755_303_200_000L),
+            "photo-room" to Triple("1.R.1", "imported", null),
         )
         assertEquals(4, plan.slots().size)
         expected.forEach { (photoId, provenance) ->
@@ -131,6 +132,20 @@ class ReportComposerLayoutContractTest {
                 assertEquals(provenance.third, slot.capturedAt, "$photoId ${slot.purpose} lost its capture instant")
             }
         }
+    }
+
+    @Test
+    fun `without an EXIF time only a camera photo shows the time of its row, inline and in the appendix`() {
+        fun photo(reference: String, source: String, exif: Long?, room: Boolean) =
+            ReportPhoto(reference, PhotoSnapshot("hash $reference", source, exif, room), false, reference, capturedAt = 1_801_612_800_000L)
+        val item = listOf(photo("1.2.1", "CAMERA", null, false), photo("1.2.2", "IMPORTED", null, false))
+        val room = listOf(photo("1.R.1", "IMPORTED", null, true), photo("1.R.2", "IMPORTED", 1_755_303_000_000L, true))
+        val canonical = ReportTestFixtures.canonical().copy(photos = (item + room).map { it.snapshot })
+        val slots = composer.compose(ReportTestFixtures.report(item, room, canonical), Audience.TENANT).slots()
+        for (purpose in ImagePurpose.entries) assertEquals(
+            setOf("1.2.1 · CAMERA · 2027-02-03T13:00:00+13", "1.2.2 · IMPORTED", "1.R.1 · IMPORTED", "1.R.2 · IMPORTED · 2025-08-16T12:10:00+12"),
+            slots.filter { it.purpose == purpose }.map { it.caption() }.toSet(), "$purpose",
+        )
     }
 
     /**
@@ -286,7 +301,7 @@ class ReportComposerLayoutContractTest {
     private data class MeasureRequest(val text: String, val language: TextLanguage, val style: TextStyle, val widthMm: Int)
 
     private val longCaption = "R".repeat(300) + " · camera · 2025-08-16T12:10:00+12"
-    private val roomCaption = "1.R.1 · imported · 2025-08-16T12:13:20+12"
+    private val roomCaption = "1.R.1 · imported"
     private val requestReport get() = reportWithItemReference("R".repeat(300))
 
     private val entryCases get() = mapOf(
