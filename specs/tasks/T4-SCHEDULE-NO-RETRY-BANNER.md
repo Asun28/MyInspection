@@ -148,3 +148,41 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+Commit 0ed35f68 holds the changed tests on the base code. Commit 09cbe79f adds the types with the old behaviour. The behaviour is in the commit after it. The changed files outside this card file count 112 lines.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `REQ-019 every permanent cause discards the pending and says the reminder cannot be set, without a recovery` | RED on 09cbe79f, green now |
+| A2 | The diff of `ScheduleScreen.kt`: `if (banner.recovery != null)` before the button of the banner | For the reviewer |
+| A3 | The two REQ-018 tests, `A1 retry at API 33 reads again...`, `after a retryable failure only a Retry registers again, until an admission`, `a granted resume under the failure banner registers no pending reminder` | Not changed, green |
+| A4 | `under the message without a Retry a granted resume registers the reminder that waits for the permission` | RED on 09cbe79f, green now |
+| A5 | `REQ-021 retry after a permanent failure submits nothing` | RED on 09cbe79f, green now |
+| A6 | ReminderSchedulerTest, `every retained answer reconciles, and a race to enqueued never becomes a false admission` and `a reservation that cannot be committed never reaches WorkManager` | Green, also on 09cbe79f: the scheduler does not change. The mutants N11 and N12 fail them |
+| A7 | ScheduleVerificationTest (6 tests) and NoticeScrollVerificationTest (2 tests) | The two index tests and the new scenario test RED on 09cbe79f, green now |
+| A8 | The diff of `context/DESIGN.md`: one line, the feedback-banner row | For the reviewer |
+| A9 | The `dod_command` on 0ed35f68, then on 09cbe79f | Exit code 1 both times. First the build of the tests failed on the null recovery and the missing parameter `failure`. Then 6 of 128 tests failed: those of A1, A4 and A5 on assertions, the two index tests on assertions, and the new scenario test on the missing map key |
+
+With the change, the `dod_command` with `--rerun` exits 0: 128 tests, 0 failed, 0 skipped.
+
+Mutants, all in one Gradle run. The unchanged copies passed. Each mutant failed the named test on an assertion.
+
+| Mutant | A test that failed |
+|---|---|
+| N1 a permanent failure offers Retry | A1, A4, A5 |
+| N2 a Retry call submits after it | A5 |
+| N3 no resume registers under the message without Retry | A4 |
+| N4 a resume registers under the Retry | A3 `a granted resume under the failure banner...` |
+| N5 a permanent failure keeps the old text | A1, A4, A5 |
+| N6 a retryable failure offers no Retry | A3, and others: 6 tests |
+| N7 an admission leaves the banner | A3 `after a retryable failure only a Retry...`, A4, and 1 other |
+| N8 a skipped settlement clears the banner | A5, and 2 others |
+| N9 a permanent failure shows no banner | A1, A4, A5, and 1 other |
+| N10 the scenario fails with a retryable cause | A7, the new scenario test |
+| N11 the scheduler reopens a quarantined occurrence | A6, the retained-work test, and 1 other |
+| N12 the scheduler answers RECEIPT_WRITE_UNCERTAIN without a receipt | A6, the failed first write, and 1 other |
+| N13 a failure drops the pending reminder of another occurrence | A3, A4: 4 tests |
+
+Guards: the resume guard (N3, N4), the Retry guard (N2) and the choice of the recovery and the text (N1, N5, N6) each have a mutant above. The null check in `ScheduleScreen.kt` has none, because no JVM test draws the screen. Without it the file does not compile.
+No device and no emulator ran.
