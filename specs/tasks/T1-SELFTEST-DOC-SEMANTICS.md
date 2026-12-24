@@ -199,6 +199,24 @@ Prototype of 2026-12-21 in a scratch worktree on origin/master 2c7b3571, Windows
 - Mutants M1 to M20: each fails gate 14 with its named case or check. The unchanged copy M0 passes, and the restored file matches its SHA-256.
 - Base `-Only 15` passed in 906 s and printed the 15s OK line. The prototype did not run gate 15 or region 17post; A7 runs them.
 
+Card run of 2026-12-24 (UTC), Windows 11, PowerShell 7.6. RED is 33335adc. The tested script is c588b3e5, on master 475708e3. Later commits change this card file only.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | gate 14b, 7 count and 2 probe count cases | pass: `14b fixtures: 22 cases OK` |
+| A2 | gate 14b, 8 resume cases and 1 bare merge case | pass, same line |
+| A3 | gate 14b, 4 loop cases | pass, same line |
+| A4 | gate 14 on c588b3e5 | `[GATE-RESULT] 14 PASS 778.3s` |
+| A5 | gates 1 and 7 on c588b3e5 | `[GATE-RESULT] 1 PASS 381.3s`, `[GATE-RESULT] 7 PASS 105.9s` |
+| A6 | the `dod_command` on 33335adc | exit 1: 11 of 22 cases and the call check fail |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | not run yet at this commit |
+| A8 | gate 14b, a refused second line in each document; mutants M18, M19 and M16 | pass. `Test-Count`: by reading, no test |
+
+A6 lines, each `14b fixture '<case>': expected <n> failure(s), got <m>`: count: measure word, count: wrong beside a right one, count: Chinese before the number, count: wrong after Chinese, probe count: Chinese before the number, probe count: wrong after Chinese, resume: wrap, resume: one wrapped list item, bare merge: wrapped, loop resume: wrap, loop L15: wrap. The call check: `14b: gate 15s(r) no longer calls Get-ResumeDocIssue on CLAUDE.md and the task-loop skill.` Four checks beside the cases fail too: two on letters beside a count and two on a refused line.
+Mutants: 35 loosened forms, which cover M1 to M20 and each guard, exit 1 under `-Only 14` with `SCAFFOLD_TIER_FIXTURE=1`, each with its named case or check. The unchanged text exits 0.
+They ran three at a time in scratch worktrees of c588b3e5, not one at a time in the card worktree. SHA-256 confirms each restore.
+The first card run ended in three R3 blocks on this card's own block reader. The amendment removed that reader, so its evidence does not apply.
+
 ## PR summary
 
 ### What
