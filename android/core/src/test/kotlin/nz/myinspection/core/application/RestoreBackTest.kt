@@ -54,10 +54,12 @@ class RestoreBackTest {
         endsWith(NOT_RESTORED, OLD_DATA, swap(), case)
     }
 
-    @Test fun `after the end the new data stays, and a failed deletion does not keep the app closed`(): Unit =
+    @Test fun `after the end the new data stays, and a failed deletion does not keep the app closed`() {
         everyFault({ begun(8); Files.move(run.toPath(), File(journal, "RESTORED").toPath()) }, { swap() }) { status, task, case ->
             assertEquals(statusOf(case), status, case)
             if (status == COMPLETED) assertEquals(RESTORED to ("FAIL" in case), task.end to task.filesStay, case)
             assertEquals(NEW_DATA, live(), case); endsWith(RESTORED, NEW_DATA, swap(), case)
         }
+        SwapFixture().use { phone -> phone.write(File(phone.journal, "RESTORED"), ""); val task = phone.swap(); assertEquals(COMPLETED to true, phone.start(task::run) to task.filesStay, "an end folder that cannot be listed") }
+    }
 }
