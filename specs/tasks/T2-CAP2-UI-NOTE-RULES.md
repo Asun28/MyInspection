@@ -78,3 +78,53 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | CapturePageTest `typed text is stored with the stored status before the page goes on, and a blank note as none` and `an unchanged note starts no save, also when core holds it with outer spaces` | pass |
+| A2 | CapturePageTest `typed text holds the page also when the draft or its item is gone, until the user gives it up` | pass |
+| A3 | CapturePageTest `a rating keeps the typed text, its failure is no failed note, and an item without a status has no note` | pass |
+| A4 | The diff changes no assertion of an earlier test. It changes the helper `draft` (a note can be null, and a status can be given) and the number of answers of `Run` from 4 to 5. The seven earlier tests of CapturePageTest pass | pass |
+| A5 | The `dod_command` on the test commit db4ce253: 26 tests completed, 4 failed, each at an assertion, because `note` was null. The failed tests are the four of A1 to A3. One value, `isNoteFailed` after Keep recorded, came into the test of A2 after the implementation; mutant N28 shows that it can fail | exit 1 |
+| Size | 119 changed lines outside this card file (105 added, 14 deleted), of 120 | pass |
+
+The prototype trimmed each text, so an unchanged note that core holds with outer spaces started a save. `NoteEdit.typed` now gives the stored answer for an unchanged text. The second test of A1 covers it.
+
+Order check, not committed: a throwaway test walked the orders of 23 events over the page and a small model of core with three items, one of them without a status. All orders of 9 events: 112242 distinct states, no fault. A fault is typed text or a chosen status that is gone, a step before all is stored, two calls of core at once, a wrong status or note in a save, an unneeded save, a wrong kind of failure, or a request that never ends. A failed save in this model never stored its answer, because the other case belongs to T2-CAP2-UI-NOTE-RECOVERY.
+
+Mutants on the implementation, in one Gradle run, each on its own copy of the class and its test. The unchanged copy passed, and each mutant failed a test.
+
+| Mutant | Failing test |
+| --- | --- |
+| N01 the step comes before the save | A1, A2 and A3 |
+| N02 typing leaves a step that the screen has not done yet | A1 |
+| N03 the text of the save replaces the newer text | A1, A2 and A3 |
+| N04 a blank note is stored as an empty text | A1 |
+| N05 the outer spaces stay | A1 |
+| N06 the note goes with another status | A1, A2 and A3 |
+| N07 the note of another item opens before the text is stored | A1 |
+| N08 the answer of another room counts as the stored note | A1 |
+| N09 a lost draft hides typed text | A2 |
+| N10 a lost item hides typed text | A2 |
+| N11 a save after a lost draft has no inspection id | A2 |
+| N12 keep recorded keeps the typed text of a failed note | A2 |
+| N13 a rating during the save of a note hides that the note failed | A2 |
+| N14 a rating takes the typed text | A3 |
+| N15 the old status comes back with the next note | A3 |
+| N16 a failed rating counts as a failed note | A3 |
+| N17 an item without a status opens a note | A3 |
+| N18 the answer of another item in the room counts as the stored note | A1 |
+| N19 an unchanged note with outer spaces is saved | A1 |
+| N20 a failed rating that is given up gives the step before the text is stored | A3 |
+| N21 typed text is saved without a step | A3 |
+| N22 the request for a note stays after the note has opened | A3 |
+| N23 a new step is taken during a failure | the earlier test of a failed save and its step |
+| N24 a failed save counts as the stored note | A3 |
+| N25 the next save starts during a failure | A2 |
+| N26 the first item of the room takes the place of the one asked for | the earlier test of a stored status |
+| N27 the end of a save does not go on | A1 and A2 |
+| N28 a note that was given up still counts as failed | A2 |
+
+Guard sweep. `typed`: N04, N05 and N19. `rate`: N13. `ask`: N23. `keepRecorded`: N12 and N20. `goOn`: N01, N07, N09, N10, N21, N22 and N25. The status of the item that opens: N17. `store`: N08, N18 and N24. `isNoteFailed`: N16 and N28. The end of `update`: N27.
