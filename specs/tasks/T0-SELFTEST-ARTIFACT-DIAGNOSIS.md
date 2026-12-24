@@ -8,6 +8,7 @@ allow_paths:
   - scripts/selftest.ps1
   - scripts/review.ps1
   - scripts/dod/T0-SELFTEST-ARTIFACT-DIAGNOSIS.ps1
+  - docs/rubric-detail.md
   - specs/tasks/T0-SELFTEST-ARTIFACT-DIAGNOSIS.md
 requirements:
   - R1. Gate 17t check t26 shall run its timeout mode with a 20 s reviewer budget and a stub that sleeps 300 s.
@@ -50,7 +51,7 @@ review_gate: codex {verdict:pass}
 budget: 150
 tdd: true
 hygiene: R4 mutants of scripts/review.ps1, scripts/task.ps1 and scripts/selftest.ps1, one at a time in a scratch worktree, each run through only its region of the DoD script as the section Mutants says. Each must fail with its named message. The file is restored byte for byte.
-doc_sync: None after merge.
+doc_sync: "The card PR adds one row for [R3-PATH-PROBE-ERROR] to the code table of docs/rubric-detail.md, which gate 17t(doc) requires. The commit that changes review.ps1 carries [doc-sync:none] for gate 14f, because docs/QUALITY-RUBRIC.md no longer holds that table. Nothing after merge."
 ---
 
 # T0-SELFTEST-ARTIFACT-DIAGNOSIS
@@ -99,6 +100,10 @@ Four failures in loaded full runs:
 - Child start at 54% to 65% CPU here: 0.39 s to 0.64 s for a plain pwsh script, and 0.79 s to 1.38 s with the Add-Type of close-std.
 - Loaded runs of the merged #663 cards measured single gh mock calls of up to 7.3 s, each a pwsh start. 20 s is 2.7 times that.
 - The two longer waits add about 35 s to a full run. Loaded full runs took 1000 s to 2900 s.
+
+## Amendment of 2026-12-24
+The first full selftest failed at two documentation checks that the draft had not run: 17t(doc) and 14f.
+The owner allowed the row in `docs/rubric-detail.md` and the exemption `[doc-sync:none]` on 2026-12-24. No requirement, test or limit changes.
 
 ## Overlap with other cards
 - T1-SELFTEST-DOC-SEMANTICS and T1-SELFTEST-REVIEW-CONSUMERS (todo) change gates 14a, 14b, 15s, 17z and a new 14r of `scripts/selftest.ps1`. On 5ec6c51d this card changes lines 955, 14004 to 14047, 14207 to 14216, 15800 and 16936 to 16942.
