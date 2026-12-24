@@ -20,7 +20,7 @@ requirements:
   - R7. The form and RunPassword shall print nothing, show no character of the password in their text form, and be neither Serializable nor Parcelable.
 forbid:
   - The password as a String in BackupPassword.kt, a log or print call there, or a Saver for the form
-  - A rule for the length or the strength of a password, which the owner has not settled
+  - "A rule for the length or the strength of a password: the owner ruled on 2026-12-24 that only an empty password is refused"
   - A new dependency, a composable, or a change to a frozen path
 non_goals:
   - "The two fields, their words, Show and Hide, the secure window, and hiding the entries when the app goes to the background: the password form card of the plan"
