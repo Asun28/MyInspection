@@ -59,7 +59,6 @@ internal object ReportHtmlStylesheet {
         .${HtmlClass.INTEGRITY_LABEL.cssName} { margin-block: 0.75rem; }
         .${HtmlClass.INTEGRITY_LABEL.cssName} dd { margin: 0; font-family: ui-monospace, monospace; }
         .${HtmlClass.TEXT_EN.cssName} { font-weight: 600; }
-        .${HtmlClass.TEXT_ZH.cssName} { color: var(--muted); }
         .${HtmlClass.TEXT_ORIGINAL.cssName} { white-space: pre-wrap; }
 
         @media screen and (max-width: 40rem) {
@@ -96,8 +95,6 @@ internal object ReportHtmlStylesheet {
           .${HtmlClass.EVIDENCE_GALLERY.cssName} { display: block; }
           .${HtmlClass.EVIDENCE_FIGURE.cssName} { break-inside: avoid; margin-block: 0.5rem; }
           .${HtmlClass.ITEM_ROW.cssName} { break-inside: avoid; }
-          /* Inline spans cannot prevent a page break; keep their existing block parent together. */
-          *:has(> .${HtmlClass.TEXT_EN.cssName} + .${HtmlClass.TEXT_ZH.cssName}) { break-inside: avoid; }
           .${HtmlClass.SECTION.cssName} h2, .${HtmlClass.SECTION.cssName} h3 { break-after: avoid; }
         }
     """.trimIndent()

@@ -64,10 +64,7 @@ class RemediationLabelsTest {
         assertEquals("${room.en} · Carpet", location.joinToString(""))
         assertTrue(location.size > 1, "the long location did not wrap")
         pdfTexts(report) // the PDF program builder refuses a run that leaves its page
-        val escaped = span(
-            "Bedroom &lt;2&gt; &amp; \"Annex\" ${"w".repeat(70)} · Carpet",
-            "卧室 &lt;2&gt; &amp; ${"宽".repeat(70)} · 地毯",
-        )
+        val escaped = span("Bedroom &lt;2&gt; &amp; \"Annex\" ${"w".repeat(70)} · Carpet")
         assertEquals(listOf(escaped), htmlTargets(report))
     }
 
@@ -89,7 +86,7 @@ class RemediationLabelsTest {
 
     private fun pdfLine(n: Int) = "Bedroom $n · Carpet"
 
-    private fun htmlLine(n: Int) = span("Bedroom $n · Carpet", "卧室 $n · 地毯")
+    private fun htmlLine(n: Int) = span("Bedroom $n · Carpet")
 
     /** The drawn text of each landlord remediation block, its chunks joined, in plan order. */
     private fun remediationTexts(report: ReportSnapshot): List<List<String>> =
@@ -111,6 +108,6 @@ class RemediationLabelsTest {
         Regex("<div class=\"remediation\">\n<p>(.*)</p>\n").findAll(render(report, Audience.LANDLORD))
             .map { it.groupValues[1] }.toList()
 
-    private fun span(en: String, zh: String) =
-        "<span class=\"text-en\" lang=\"en\">$en</span> <span class=\"text-zh\" lang=\"zh\">$zh</span>"
+    private fun span(en: String) =
+        "<span class=\"text-en\" lang=\"en\">$en</span>"
 }

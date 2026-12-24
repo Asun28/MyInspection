@@ -32,13 +32,12 @@ class ReportHtmlStylesheetTest {
     }
 
     @Test
-    fun `A4 print keeps each figure item and bilingual parent together`() {
+    fun `A4 print keeps each figure and item together`() {
         val print = media(Regex("@media\\s+print"), "M08 print query")
         assertEquals("A4", declarations(print, "@page")["size"], "M09 print paper changed")
         for ((selector, mutation) in listOf(
             ".evidence-figure" to "M10 figure break control",
             ".item-row" to "M11 item row break control",
-            "*:has(> .text-en + .text-zh)" to "M12 bilingual parent break control",
         )) {
             assertEquals("avoid", declarations(print, selector)["break-inside"], "$mutation removed")
         }
@@ -47,13 +46,6 @@ class ReportHtmlStylesheetTest {
         assertEquals("visible", table["overflow"], "M13 print can clip evidence")
         assertEquals("fixed", table["table-layout"], "M13 print columns can overflow A4")
         assertEquals("light", declarations(print, ".report")["color-scheme"], "M14 print inherited a dark canvas")
-
-        val html = documents().joinToString("\n")
-        assertTrue(
-            Regex("<(?:h[1-3]|p|dt|dd|th|caption)[^>]*>\\s*<span class=\"text-en\"[^>]*>[^<]*</span>\\s*" +
-                "<span class=\"text-zh\"[^>]*>[^<]*</span>").containsMatchIn(html),
-            "M12 fixture no longer exercises the bilingual parent's real markup",
-        )
     }
 
     @Test
