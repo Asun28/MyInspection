@@ -29,7 +29,7 @@ internal fun ApplicationAssembly.takeSnapshot(files: AppDataFiles, folder: File 
     val missing = absent - archived
     if (missing.isNotEmpty()) DataSnapshot.MissingFiles(missing)
     else when (checkDatabase(copy, stored.toSet(), files.open, absent.toSet())) {
-        numbers -> DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + stored.map { source(it, File(files.mediaRoot, it)) }, 0)
+        numbers -> DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + stored.map { source(it, File(files.mediaRoot, it)) }, numbers.inspections)
         DatabaseCheck.NotChecked -> DataSnapshot.Failed
         else -> DataSnapshot.DamagedDatabase
     }
