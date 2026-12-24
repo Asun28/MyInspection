@@ -24,8 +24,10 @@ fun checkDatabase(file: File, assetPaths: Set<String>, open: (File) -> SqlDriver
         val version = RandomAccessFile(file, "r").use { it.seek(USER_VERSION_OFFSET); it.readInt() }
         if (version > MyInspectionDatabase.Schema.version) return DatabaseCheck.NewerApp
         if (version < 1) return DatabaseCheck.Incomplete // The driver would create the schema in it.
-        empty = File.createTempFile("schema", ".db", file.parentFile)
-        val expected = open(empty).use { it.schema() }
+        val expected = try {
+            empty = File.createTempFile("schema", ".db", file.parentFile)
+            open(empty).use { it.schema() }
+        } catch (_: Exception) { return DatabaseCheck.NotChecked } // These two lines do not read the file, so their failure is no sign of damage.
         open(file).use { driver ->
             val db = MyInspectionDatabase(driver)
             if (driver.schema() != expected || driver.strings("PRAGMA integrity_check") != listOf("ok") ||
