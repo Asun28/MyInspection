@@ -41,7 +41,7 @@ class NoticeRecordedTest {
     }
 
     @Test
-    fun `no other status gives a line of an earlier delivery`() {
+    fun `each earlier delivery reads on a recorded notice only`() {
         val others = (NoticeUiStatus.entries - NoticeUiStatus.RECORDED).map { corrected.copy(status = it) }
         assertEquals(List(4) { emptyList<String>() }, others.map { earlierDeliveryTexts(it, zone) })
     }
