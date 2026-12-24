@@ -86,6 +86,26 @@ class ImportBoundsTest {
     }
 
     @Test
+    fun `a new asset decodes at the largest power of two that still covers its profile`() {
+        fun samples(longEdge: Int) = PhotoQualityProfile.entries.map { ImportBounds.sampleSize(3000, longEdge, it) }
+        assertEquals(listOf(2, 2, 1, 1), samples(4000))
+        assertEquals(listOf(4, 4, 2, 1), samples(8000))
+        assertEquals(listOf(1, 2, 2), listOf(3839, 3840, 3841).map { ImportBounds.sampleSize(it, 9, PhotoQualityProfile.MEDIUM) })
+        assertEquals(1, ImportBounds.sampleSize(-1, -1, PhotoQualityProfile.LOW))
+    }
+
+    @Test
+    fun `a sampled check counts the largest need of odd edges and rejects with the source dimensions`() {
+        // Turned: 2001 x 1501 twice and 1440 x 1920. Upright: 2000 x 1500 and 1920 x 1440 need more than 2001 x 1500 and 1920 x 1439.
+        for ((height, orientation, required) in listOf(Triple(3001, 6, 35_087_208L), Triple(3000, 1, 23_059_200L))) {
+            fun check(budget: Long) = ImportBounds.check(4001, height, budget, PhotoQualityProfile.MEDIUM, orientation, sampleSize = 2)
+            assertEquals(ImportBoundsResult.Accepted, check(required))
+            assertEquals(ImportBoundsResult.Rejected(4001, height, required, required - 1), check(required - 1))
+        }
+        assertEquals(ImportBoundsResult.Accepted, ImportBounds.check(8000, 1, Long.MAX_VALUE, PhotoQualityProfile.MEDIUM, 1, sampleSize = 4))
+    }
+
+    @Test
     fun `non-positive dimensions report Undecodable instead of being sized`() {
         assertEquals(
             ImportBoundsResult.Undecodable(-1, -1),

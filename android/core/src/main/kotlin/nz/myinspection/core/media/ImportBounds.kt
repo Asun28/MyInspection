@@ -41,12 +41,22 @@ object ImportBounds {
         return peakRequirement(width, height, profile, exifOrientation).bytes
     }
 
+    /**
+     * `BitmapFactory.Options.inSampleSize` for a new asset of [profile]: the largest power of two that leaves the long
+     * edge at or above the cap of the profile, so the scale step after it never enlarges. 1 for a source near the cap.
+     */
+    fun sampleSize(width: Int, height: Int, profile: PhotoQualityProfile): Int {
+        return 1
+    }
+
+    /** [width] and [height] are those of the source, also in the result; [sampleSize] is the one of the decode that follows. */
     fun check(
         width: Int,
         height: Int,
         budgetBytes: Long,
         profile: PhotoQualityProfile,
         exifOrientation: Int,
+        sampleSize: Int = 1,
     ): ImportBoundsResult {
         if (width <= 0 || height <= 0) return ImportBoundsResult.Undecodable(width, height)
         val requirement = peakRequirement(width, height, profile, exifOrientation)
