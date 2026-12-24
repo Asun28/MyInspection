@@ -3,10 +3,11 @@ package nz.myinspection.core.report.html
 /** The document's only stylesheet. Content, reading order and privacy remain the renderer's inputs. */
 internal object ReportHtmlStylesheet {
 
+    /** `anywhere` on the report lets a table column shrink to one character, so the headings and the status words use `break-word`. */
     val css: String = """
         .${HtmlClass.REPORT.cssName}, .${HtmlClass.REPORT.cssName} * { box-sizing: border-box; }
         .${HtmlClass.REPORT.cssName} {
-          --paper: #ffffff; --ink: #182b32; --muted: #415960; --line: #718a93; --wash: #edf3f4;
+          --paper: #ffffff; --ink: #182b32; --line: #718a93; --wash: #edf3f4;
           color-scheme: light; color: var(--ink); background: var(--paper);
           font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
           font-size: 100%; line-height: 1.6; overflow-wrap: anywhere;
@@ -37,6 +38,7 @@ internal object ReportHtmlStylesheet {
         .${HtmlClass.ROOM.cssName} { border-top: 1px solid var(--line); padding-top: 0.5rem; }
         .${HtmlClass.ITEM_TABLE.cssName} { display: block; overflow-x: auto; }
         .${HtmlClass.ITEM_ROW.cssName} { background: var(--paper); }
+        .${HtmlClass.ITEM_TABLE.cssName} thead th, .${HtmlClass.ITEM_STATUS.cssName} { overflow-wrap: break-word; }
         .${HtmlClass.ITEM_STATUS.cssName} {
           font-weight: 700; white-space: normal; background: var(--wash); border: 1px solid var(--line);
         }
@@ -66,19 +68,20 @@ internal object ReportHtmlStylesheet {
           .${HtmlClass.IDENTITY_FIELD.cssName} { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
           .${HtmlClass.IDENTITY_FIELD.cssName} dd { margin-bottom: 0.75rem; }
           .${HtmlClass.ITEM_TABLE.cssName} th, .${HtmlClass.ITEM_TABLE.cssName} td { padding: 0.4rem; }
+          .${HtmlClass.ITEM_STATUS.cssName} { min-width: 4rem; overflow-wrap: anywhere; }
         }
 
         @media screen and (prefers-color-scheme: dark) {
           .${HtmlClass.REPORT.cssName} {
             color-scheme: dark;
-            --paper: #182226; --ink: #edf4f5; --muted: #c0d1d5; --line: #7b979f; --wash: #25343a;
+            --paper: #182226; --ink: #edf4f5; --line: #7b979f; --wash: #25343a;
           }
         }
 
         @media (forced-colors: active) {
           .${HtmlClass.REPORT.cssName} {
             forced-color-adjust: auto;
-            --paper: Canvas; --ink: CanvasText; --muted: CanvasText; --line: CanvasText; --wash: Canvas;
+            --paper: Canvas; --ink: CanvasText; --line: CanvasText; --wash: Canvas;
           }
           .${HtmlClass.ITEM_STATUS.cssName} { border-color: CanvasText; }
         }
@@ -87,7 +90,7 @@ internal object ReportHtmlStylesheet {
           @page { size: A4; margin: 14mm; }
           .${HtmlClass.REPORT.cssName} {
             color-scheme: light;
-            --paper: #ffffff; --ink: #000000; --muted: #222222; --line: #555555; --wash: #ffffff;
+            --paper: #ffffff; --ink: #000000; --line: #555555; --wash: #ffffff;
             max-width: none; margin: 0; padding: 0;
           }
           .${HtmlClass.ITEM_TABLE.cssName} { display: table; overflow: visible; table-layout: fixed; }
