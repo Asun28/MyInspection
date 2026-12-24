@@ -19,6 +19,7 @@ class ReportRoomsTest {
     @BeforeTest fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { MyInspectionDatabase.Schema.create(it) }
         db = MyInspectionDatabase(driver)
+        sql("DROP INDEX idx_room_instance_active") // the room query has no ORDER BY, and this index hides that
         template = CaptureTestFixtures.insertRoutineTemplate(db, uuid)
         CaptureTestFixtures.insertCheckItemDef(db, uuid, template, "OLD", "KITCHEN", 9)
         sql("UPDATE check_item_def SET text_zh = 'zh ' || stable_id")
