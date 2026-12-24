@@ -9,6 +9,9 @@ interface CaptureStep
 /** Opens the note of a rated item. Core stores no note without a status. */
 data class OpenNote(val roomId: String, val stableId: String) : CaptureStep
 
+/** Stores the typed text and does nothing else. A step that waits keeps its place. */
+data object KeepNote : CaptureStep
+
 /** The open note of one item. [stored] is the answer that core last confirmed, so a lost draft cannot hide typed text. */
 data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String) {
     /** The room and the item. */
@@ -26,6 +29,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** True while a read or a save runs. */
     var isBusy by mutableStateOf(false)
         private set
+    val isSaving = false
     /** The save that core did not confirm. */
     var failed by mutableStateOf<RoomSave?>(null)
         private set
@@ -42,6 +46,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     val isNoteFailed: Boolean get() = failed != null && isNoteSave
     /** The room and the item of each failed save with an unclear result, until a read shows the status of the item: core can hold the old answer or the new one. */
     private var unsure = emptySet<Pair<String, String>>()
+    val isStored = true
     private var asked by mutableStateOf<CaptureStep?>(null)
     /** The step that the screen can do now. It goes when a save starts or the user types, and comes back when all is stored, so the screen reads it at the moment that it does the step. */
     val step: CaptureStep? get() = asked.takeIf { canLeave }
@@ -54,10 +59,11 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     fun reread() = update {}
 
     /** Stores [status] for an item of [draft] with the note that the item has there, because core replaces the note. While core can hold another one, it only reads the draft again. */
-    fun rate(roomId: String, stableId: String, status: String) {
-        if ((roomId to stableId) in unsure) return reread()
-        val item = item(roomId, stableId) ?: return
+    fun rate(roomId: String, stableId: String, status: String): Boolean {
+        if ((roomId to stableId) in unsure) { reread(); return true }
+        val item = item(roomId, stableId) ?: return true
         if (canLeave && status != item.status) answer(roomId, ItemAnswer(stableId, status, item.note), isNote = false)
+        return true
     }
 
     /** Replaces the text of [note]. A step that the screen has not done yet waits until this text is stored too. */

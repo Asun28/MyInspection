@@ -1,5 +1,6 @@
 package nz.myinspection.app.feature.inspection
 
+import androidx.compose.runtime.derivedStateOf
 import kotlin.test.*
 import kotlinx.coroutines.*
 import nz.myinspection.core.application.*
@@ -200,6 +201,54 @@ class CapturePageTest {
         page.rate("r1", "wall", "FAIR"); stored = draft("A crack"); answers[0].complete(false); page.keepRecorded()
         page.ask(OpenNote("r0", "wall")); page.ask(Step("leave")); assertEquals<CaptureStep?>(Step("leave"), page.step)
         stored = before; page.reread(); assertEquals("A crack", page.note?.stored?.note)
+    }
+
+    @Test
+    fun `typed text can be stored without a step, and a step that waits keeps its place`() = with(Run()) {
+        page.ask(OpenNote("r0", "wall")); page.type("A long crack"); assertFalse(page.isStored)
+        page.ask(KeepNote); page.type("A crack"); assertFalse(page.isStored); page.type("A long crack"); answers[0].complete(true)
+        assertEquals(listOf<Any?>(true, null, "A long crack"), listOf(page.isStored, page.step, page.note?.text))
+        page.ask(KeepNote); assertEquals(listOf<Any?>(1, null), listOf(saved.size, page.step))
+        page.rate("r1", "wall", "FAIR"); page.type("Gone"); page.ask(Step("leave")); page.ask(KeepNote); answers[1].complete(true)
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone")), last())
+        answers[2].complete(true); assertEquals(listOf<Any?>(3, Step("leave")), listOf(saved.size, page.step))
+    }
+
+    @Test
+    fun `text typed during a rating that fails is stored after the answer of the user to the failure`() = listOf(null, OpenNote("r1", "wall"), KeepNote, Step("leave")).forEach { asks ->
+        with(Run()) {
+            page.ask(OpenNote("r0", "wall")); page.rate("r1", "wall", "FAIR"); if (asks is OpenNote) page.ask(asks); page.type("Gone "); answers[0].complete(false)
+            if (asks == KeepNote) page.ask(asks)
+            assertEquals(1, saved.size)
+            if (asks == KeepNote || asks is Step) { page.retry(); answers[1].complete(true) } else page.keepRecorded()
+            if (asks is Step) { assertEquals(listOf<Any?>(2, "Gone "), listOf(saved.size, page.note?.text)); page.ask(asks) }
+            assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone")), last())
+            page.ask(OpenNote("r0", "wall")); answers[saved.lastIndex].complete(true); assertEquals("Gone ", page.note?.text)
+        }
+    }
+
+    @Test
+    fun `a note opens after its rating is stored, also by a second try, and not when the user keeps the recorded status`() = with(Run()) {
+        val isStored = derivedStateOf { page.isStored } // as the screen sees it
+        page.rate("r0", "wall", "FAIR"); page.ask(OpenNote("r0", "wall")); answers[0].complete(false)
+        assertEquals(listOf<Any?>(null, false), listOf(page.note, isStored.value))
+        page.retry(); answers[1].complete(true); assertEquals("r0", page.note?.roomId)
+        page.rate("r1", "wall", "FAIR"); page.ask(OpenNote("r1", "wall")); answers[2].complete(false); page.keepRecorded()
+        assertEquals(listOf<Any?>("r0", true), listOf(page.note?.roomId, isStored.value))
+        page.rate("r0", "wall", "FAIR"); stored = null; answers[3].complete(false); page.keepRecorded(); assertFalse(isStored.value)
+        stored = before; page.reread(); assertTrue(isStored.value)
+    }
+
+    @Test
+    fun `only a write counts as a save, and only a rating that core gets or has is taken`() = with(Run()) {
+        assertTrue(page.rate("r0", "wall", "GOOD")); reading = CompletableDeferred()
+        assertEquals(listOf(true, true, false), listOf(page.rate("r0", "wall", "FAIR"), page.isSaving, page.rate("r0", "wall", "GOOD")))
+        stored = draft("A crack", null, status = null); answers[0].complete(false); assertEquals(listOf(false, true), listOf(page.isSaving, page.isBusy))
+        reading.complete(Unit); page.keepRecorded(); assertFalse(page.rate("r0", "wall", "FAIR"))
+        with(Run()) {
+            page.rate("r0", "wall", "FAIR"); answers[0].complete(false)
+            assertEquals(listOf(true, false, false, 1), listOf(page.rate("r1", "wall", "GOOD"), page.rate("r1", "wall", "FAIR"), page.rate("r9", "wall", "GOOD"), saved.size))
+        }
     }
 
     @Test
