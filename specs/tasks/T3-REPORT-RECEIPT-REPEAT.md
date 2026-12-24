@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-RECEIPT-REPEAT
 title: ReportPublisher returns the stored report for an exact repeat, and keeps one report for each audience and quality
-status: todo
+status: merged
 depends_on: [T3-REPORT-RECEIPT-PUBLISH]
 parallelizable_with: []
 allow_paths:
@@ -61,22 +61,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ReportPublisherTest passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ReportPublisherTest`: `an exact repeat gives the stored report without a write, and each audience and quality has its own` | Pass. Mutants M1, M2 and M8 fail it. |
-| A2 | `ReportPublisherTest`: `a changed file, a lost file and a receipt that names another path each stop a repeat before a write` | Pass. Mutants M3, M4 and M9 fail it. |
-| A3 | The four tests of T3-REPORT-RECEIPT-PUBLISH | Pass. The diff changes one assertion, the last one of `a second publisher waits until the first one has stored its receipt`. Mutant M5 fails that test. The helper `publish` has two new parameters with the old values as defaults. |
-| A4 | The `dod_command` on the test commit 2cc71638, which has the code of the base | Exit 1, 6 tests, 2 failed: the test of A1 and the changed assertion of A3. The test of A2 passes there. |
-
-Both failures of the RED run have this message (`java.lang.AssertionError`):
-`Expected value to be of type <...VerifiedReportArtifact ...>, actual <class ...ReportExport$ReceiptTaken ...>.`
-
-Mutants, in one Gradle run beside an unchanged copy that passed its 6 tests. Each one fails at least one test:
-- M1 the lookup ignores the audience; M2 the lookup ignores the quality; M8 a repeat is refused.
-- M3 the file is not compared; M4 the path of the receipt is not compared; M9 the write goes on after a receipt that does not fit.
-- M5 the lock goes.
-- M6 the lookup ignores the inspection; M7 the check of the path in other receipts goes. The unchanged test `a receipt of the inspection and a receipt that names the path each stop a report before its file is replaced` fails for both.
-
-Size by `git diff --numstat`, the card file not counted: 63 lines, `ReportPublisher.kt` 21 and `ReportPublisherTest.kt` 42.
