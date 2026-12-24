@@ -110,7 +110,7 @@ class ReportComposer(
 
     /**
      * The measurer is an injected seam, so its line heights are inputs. Two pieces of this layout are fixed
-     * against them and no caller can shorten either: the report's mandatory bilingual disclaimer, which the
+     * against them and no caller can shorten either: the report's mandatory disclaimer, which the
      * projection always carries in full and which is never split across pages, and the appendix page, whose
      * picture box is a constant and whose density is two per page. A measurer at which either no longer fits
      * the body makes every report ungenerable, so it is refused here, where the message can name the styles
@@ -235,9 +235,9 @@ class ReportComposer(
         ) to counts.drop(drawnCounts)
     }
 
-    /** Draws the room label in both languages, never the room id; the cover and the summary draw the same text. */
+    /** Draws the room label, never the room id; the cover and the summary draw the same text. */
     private fun roomStatusCountRuns(count: RoomStatusCount, label: BilingualText, startY: Int = 0): List<TextRun> {
-        val text = "${label.en} / ${label.zh} · ${count.status} · ${count.count}"
+        val text = "${label.en} · ${count.status} · ${count.count}"
         return runs(text, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, startY)
     }
 
@@ -247,7 +247,7 @@ class ReportComposer(
         0,
     )
 
-    private fun coverElision(remaining: Int): String = "$CAPTION_ELISION $remaining more rows / 另有 $remaining 行见摘要"
+    private fun coverElision(remaining: Int): String = "$CAPTION_ELISION $remaining more rows"
 
     private fun measuredHeight(text: String, style: TextStyle): Int =
         measureText(text, TextLanguage.NEUTRAL, style, BODY_WIDTH_MM).let { it.lines.size * it.lineHeightMm }
@@ -263,10 +263,10 @@ class ReportComposer(
         return sized(StatusDefinitionBlock(definition.status, definition.label, definition.description, textRuns), 20)
     }
 
-    /** Draws the itemLocations label of the adverse item, room and item in both languages, never their ids. */
+    /** Draws the itemLocations label of the adverse item, never the ids of its room and item. */
     private fun summaryBlock(item: ReportContentSummaryItem, location: BilingualText): SizedBlock {
         val textRuns =
-            runs("${location.en} / ${location.zh} · ${item.status}", TextLanguage.NEUTRAL, TextStyle.BODY, 180)
+            runs("${location.en} · ${item.status}", TextLanguage.NEUTRAL, TextStyle.BODY, 180)
         return sized(SummaryItemBlock(item.itemId, item.roomId, item.status, textRuns), 16)
     }
 
@@ -389,11 +389,11 @@ class ReportComposer(
      */
     private fun provenanceBlock(provenance: LegacyImportProvenance): SizedBlock {
         val lines = buildList {
-            add("Source SHA-256 / 源文件 SHA-256: ${provenance.sourceSha256}")
-            add("Normalized manifest / 归一化清单: ${provenance.normalizedManifestSha256}")
-            add("Mapping receipt / 映射回执: ${provenance.mappingReceiptSha256}")
-            add("Extractor / 提取器: ${provenance.extractorVersion}")
-            provenance.sourceReportDate?.let { add("Source report date / 源报告日期: $it") }
+            add("Source SHA-256: ${provenance.sourceSha256}")
+            add("Normalized manifest: ${provenance.normalizedManifestSha256}")
+            add("Mapping receipt: ${provenance.mappingReceiptSha256}")
+            add("Extractor: ${provenance.extractorVersion}")
+            provenance.sourceReportDate?.let { add("Source report date: $it") }
         }
         val textRuns = buildList {
             lines.forEach { addAll(runs(it, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180, endY())) }
@@ -430,7 +430,7 @@ class ReportComposer(
     private fun remediationBlock(remediation: ReportRemediation, location: BilingualText): SizedBlock {
         val textRuns = buildList {
             addAll(bilingualRuns(remediation.text, TextStyle.BODY, 180))
-            addAll(runs("${location.en} / ${location.zh}", TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
+            addAll(runs(location.en, TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
             addAll(runs(remediation.urgency.name, TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
         }
         return sized(RemediationBlock(remediation.itemId, remediation.urgency, remediation.text, textRuns), 20)
@@ -548,8 +548,8 @@ class ReportComposer(
             it.language == TextLanguage.EN || it.language == TextLanguage.ZH
         }
         require(paired.endY() + 2 <= firstMaxHeightMm) {
-            "${content.describe()} has a bilingual pair measuring ${paired.endY() + 2}mm, " +
-                "over the ${firstMaxHeightMm}mm available; an en/zh pair is never split across pages"
+            "${content.describe()} has a fixed text measuring ${paired.endY() + 2}mm, " +
+                "over the ${firstMaxHeightMm}mm available; a fixed text is never split across pages"
         }
         require(flowing.isNotEmpty()) {
             "${content.describe()} measures ${block.heightMm}mm and carries no free text to flow onto a second page"
@@ -582,7 +582,7 @@ class ReportComposer(
     /**
      * An item row is two drawn columns: measured text on the left, evidence thumbnails on the right. A row
      * taller than the space available is cut into chunks that own **disjoint** slices of both columns, so no
-     * photograph is ever printed under two fragments of one note. The bilingual label repeats on every chunk
+     * photograph is ever printed under two fragments of one note. The label repeats on every chunk
      * because a continuation row still has to say which item its pictures belong to.
      */
     private fun splitItemRow(
@@ -595,7 +595,7 @@ class ReportComposer(
             it.language == TextLanguage.EN || it.language == TextLanguage.ZH
         }
         require(label.endY() + 2 <= firstMaxHeightMm) {
-            "item ${row.itemId} has a bilingual label measuring ${label.endY() + 2}mm, " +
+            "item ${row.itemId} has a label measuring ${label.endY() + 2}mm, " +
                 "over the ${firstMaxHeightMm}mm available"
         }
         val pendingText = ArrayDeque(flowing)
