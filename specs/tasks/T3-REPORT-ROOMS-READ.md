@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-ROOMS-READ
 title: ReportRooms reads the rooms and items of an inspection from the database as the report model
-status: todo
+status: merged
 depends_on: [T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ]
 parallelizable_with: []
 allow_paths:
@@ -64,46 +64,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ReportRoomsTest passes.
-
-## Attempt evidence
-"DoD" is the `dod_command` of this card. All tests are in `ReportRoomsTest`.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | T1 `rooms, items and photos come in template order with their names, and a room without an item and a photo is left out` | Pass. Mutants M1 to M4, M8, M13 and M16 fail it. |
-| A2 | T2 `an item with a deleted definition and a room without a declaration keep their place and their name` | Pass. Mutants M5 to M7 and M15 fail it. |
-| R1, R3 | T3 `the declarations order the rooms before the items do, deleted ones too, and a room unknown to the template is last` | Pass. Mutants M9 to M12 and M14 fail it. |
-| A3 | DoD on the test commit 387c2912, which holds the stub | Exit 1: 3 tests, 3 failed, each on an assertion. The messages are below. |
-
-T3 is an addition to the two tests that the acceptance names. Without it, a reader that ignores the room declarations passes, because the items of the fixture have the same room order.
-Commit 81648c8f came after the RED run and changes one line of the test setup. It drops the unique index of `room_instance`. The room query has no ORDER BY, and SQLite read that index in key order, so M12 and M13 passed before.
-
-Messages of the RED run:
-```text
-T1 java.lang.AssertionError: expected [[KITCHEN, Bedroom 2, Bedroom 3]] but found [[]]
-T2 java.lang.AssertionError: expected [3] but found [0]
-T3 java.lang.AssertionError: expected [[KITCHEN, Bedroom 2, Bedroom 3, ATTIC, SHED]] but found [[]]
-```
-
-Mutants of 81648c8f, one Gradle run, beside an unchanged copy that passed 3 of 3 tests. M1 to M7 are the `hygiene` list. M8 to M16 loosen the other sorts and conditions.
-
-| Mutant | Failing test | Message |
-|---|---|---|
-| M1 the rooms keep the insertion order | T1, T3 | `found [[Bedroom 3, Bedroom 2, KITCHEN]]` |
-| M2 the room number is never printed | T1, T3 | `found [[KITCHEN, Bedroom, Bedroom]]` |
-| M3 the empty room stays | T1, T2, T3 | `found [[KITCHEN, Bedroom 1, Bedroom 2, Bedroom 3]]` |
-| M4 a room with only a photo is left out | T1, T2, T3 | `found [[KITCHEN, Bedroom 2]]` |
-| M5 the items keep the order of the query | T2 | the rooms differ from the first result |
-| M6 a deleted item definition wins over an active one | T2 | the rooms differ from the first result |
-| M7 an undeclared room sorts by its key | T2 | the rooms differ from the first result |
-| M8 the room number is always printed | T1, T3 | `found [[KITCHEN 1, Bedroom 2, Bedroom 3]]` |
-| M9 a deleted room declaration does not count | T3 | `found [[Bedroom 2, Bedroom 3, KITCHEN, ATTIC, SHED]]` |
-| M10 a deleted room declaration wins over an active one | T3 | `expected [Bedroom 2] but found [KITCHEN]` |
-| M11 a room unknown to the template has no place | T3 | `found [[SHED, ATTIC, KITCHEN, Bedroom 2, Bedroom 3]]` |
-| M12 the unknown rooms keep the insertion order | T3 | `found [[KITCHEN, Bedroom 2, Bedroom 3, SHED, ATTIC]]` |
-| M13 the room number does not sort | T1, T3 | `found [[KITCHEN, Bedroom 3, Bedroom 2]]` |
-| M14 the declarations are not sorted | T3 | `expected [Bedroom 2] but found [KITCHEN]` |
-| M15 the item definitions are not sorted | T2 | the rooms differ from the first result |
-| M16 a room with only an item is left out | T1, T2, T3 | `found [[Bedroom 3]]` |
-
-No test covers an item without any definition.
