@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-RECEIPT-PUBLISH
 title: ReportPublisher stores the receipt of a verified PDF report and returns the typed VerifiedReportArtifact
-status: todo
+status: merged
 depends_on: [T3-REPORT-FILE-PUBLISH]
 parallelizable_with: []
 allow_paths:
@@ -66,26 +66,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ReportPublisherTest passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ReportPublisherTest`: `a report gets one receipt and an artifact that agree with its file` | Pass. Mutants M1 and M2 fail it. |
-| A2 | `ReportPublisherTest`: `a receipt of the inspection and a receipt that names the path each stop a report before its file is replaced` | Pass. Mutants M3 and M4 fail it. |
-| A3 | `ReportPublisherTest`: `a failed write and a closed gate store no receipt` | Pass. Mutants M5, M8 and M9 fail it. |
-| A4 | The diff: the constructor and `relPath` of `VerifiedReportArtifact` are `internal`, and `publish` runs in `synchronized(LOCK)` with one `LOCK` in the companion object. `ReportPublisherTest`: `a second publisher waits until the first one has stored its receipt` | Pass. Mutants M6 and M7 fail the test. No test covers the `internal` modifiers. |
-| A5 | The `dod_command` on the test commit a7ec2674, which holds the stub | Exit 1, 4 tests, 4 failed, each on an assertion; the messages are below. |
-
-The test of the lock is a fourth test. The card asks for three, and all four fail against the stub.
-
-Messages of the RED run (`java.lang.AssertionError` each):
-- A1, A2 and the lock: `Expected value to be of type <...VerifiedReportArtifact ...>, actual <class ...ReportExport$Unavailable ...>.`
-- A3: `Expected an exception of class java.lang.AssertionError to be thrown, but was completed successfully with the result: <Unavailable>.`
-
-Mutants, in one Gradle run beside an unchanged copy that passed its 4 tests. Each one fails exactly one test:
-- M1 the fingerprint is not in the file name; M2 the receipt holds another size.
-- M3 the check of the inspection goes; M4 the check of the path goes. Both fail because the writer is called.
-- M5 the receipt is stored outside the gate; M8 a closed gate still gives the artifact; M9 a failed write still gets a receipt.
-- M6 the lock goes; M7 each publisher has a lock of its own.
-
-Size by `git diff --numstat`, the card file not counted: 120 lines, `ReportPublisher.kt` 44 and `ReportPublisherTest.kt` 76.
