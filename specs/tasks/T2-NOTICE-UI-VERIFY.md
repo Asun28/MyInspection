@@ -25,7 +25,7 @@ requirements:
 forbid:
   - A change under android/, scripts/ other than the two flow files, .github/, .claude/hooks/, .claude/agents/, another skill, another card or CLAUDE.md, or any change to the AIDLC repository
   - A change to docs/DELIVERY-CHAINS.md other than the name verify-notice in the brace list of the skill row
-  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, a change to a device setting, or any use of the physical phone RFCW50M8MXA; real property, tenant or account data
+  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, a change to a device setting, or any use of the owner's physical phone; real property, tenant or account data
   - Committing a capture or an APK, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
 non_goals:
   - "The Schedule skill and flows: T4-SCHEDULE-UI-VERIFY"

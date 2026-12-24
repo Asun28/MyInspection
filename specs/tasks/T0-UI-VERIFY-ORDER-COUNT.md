@@ -24,7 +24,7 @@ requirements:
 forbid:
   - A change under android/, .github/, .claude/hooks/, .claude/agents/, another skill, another card or CLAUDE.md, or any change to the AIDLC repository
   - A change to scripts/ui-verify-main-screen.ps1, or a driver change beyond the three lines of section Design
-  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the physical phone RFCW50M8MXA; real property, tenant or account data
+  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the owner's physical phone; real property, tenant or account data
   - Committing a capture, an APK or the proof flow, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
 non_goals:
   - "The Schedule and Notice flows that use the new checks: T4-SCHEDULE-UI-VERIFY and T2-NOTICE-UI-VERIFY"
