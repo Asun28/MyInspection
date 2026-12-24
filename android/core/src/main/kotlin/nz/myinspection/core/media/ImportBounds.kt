@@ -41,15 +41,31 @@ object ImportBounds {
         return peakRequirement(width, height, profile, exifOrientation).bytes
     }
 
+    /**
+     * `BitmapFactory.Options.inSampleSize` for a new asset of [profile]: the largest power of two that leaves the long
+     * edge at or above the cap of the profile, so the scale step after it never enlarges. 1 for a source near the cap.
+     */
+    fun sampleSize(width: Int, height: Int, profile: PhotoQualityProfile): Int {
+        var size = 1
+        while (maxOf(width, height) / (size * 2) >= profile.maximumLongEdgePx) size *= 2
+        return size
+    }
+
+    /** [width] and [height] are those of the source, also in the result; [sampleSize] is the one of the decode that follows. */
     fun check(
         width: Int,
         height: Int,
         budgetBytes: Long,
         profile: PhotoQualityProfile,
         exifOrientation: Int,
+        sampleSize: Int = 1,
     ): ImportBoundsResult {
         if (width <= 0 || height <= 0) return ImportBoundsResult.Undecodable(width, height)
-        val requirement = peakRequirement(width, height, profile, exifOrientation)
+        // A decoder rounds an odd edge up or down, and the scaled copy follows the ratio of the edges, so the largest need counts.
+        fun decoded(edge: Int) = setOf((edge / sampleSize).coerceAtLeast(1), (edge - 1) / sampleSize + 1)
+        val requirement = decoded(width)
+            .flatMap { w -> decoded(height).map { h -> peakRequirement(w, h, profile, exifOrientation) } }
+            .maxBy { it.bytes }
         return if (requirement.saturated || requirement.bytes > budgetBytes) {
             ImportBoundsResult.Rejected(width, height, requirement.bytes, budgetBytes)
         } else {
