@@ -10,7 +10,7 @@ import nz.myinspection.core.defaults.DefaultsRead
 
 /** The setup of an inspection: what the page reads, what it starts, and that it starts once. */
 class InspectionSetupTest {
-    private val setup = InspectionSetup("b", "b Street", isRental = true, "routine", scheduledAt = 7, ADVERSE_ONLY)
+    private val setup = InspectionSetup("b", "b Street", isRental = true, "routine", scheduledAt = 7, defaultPolicy = ADVERSE_ONLY, photoPolicy = ADVERSE_ONLY)
     private val stored = DefaultsRead.Loaded(CaptureDefaults(photoPolicy = ADVERSE_ONLY))
     private val calls = mutableListOf<List<Any?>>()
 
@@ -30,7 +30,7 @@ class InspectionSetupTest {
     @Test
     fun `the setup holds its own property, the template, the time and the stored photo choice`() {
         assertEquals(setup, read("b"))
-        assertEquals(InspectionSetup("a", "a Street", isRental = false, "routine", scheduledAt = 7, ADVERSE_ONLY), read("a"))
+        assertEquals(InspectionSetup("a", "a Street", isRental = false, "routine", scheduledAt = 7, defaultPolicy = ADVERSE_ONLY, photoPolicy = ADVERSE_ONLY), read("a"))
     }
 
     @Test
