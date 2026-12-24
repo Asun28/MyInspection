@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.SqlDriver
 import java.io.File
 import java.io.RandomAccessFile
 import nz.myinspection.core.db.MyInspectionDatabase
+import nz.myinspection.core.media.archive.archivedPhotos
 
 sealed interface DatabaseCheck {
     /** This app can use the database. The numbers count the rows that are not deleted. Rooms, items, photos and notices belong to these rows. */
@@ -17,8 +18,8 @@ sealed interface DatabaseCheck {
     data object NotChecked : DatabaseCheck
 }
 
-/** Checks the copy [file] of a database against the [assetPaths] beside it. [open] opens a file as the app does: it migrates an older one and throws for a damaged one. */
-fun checkDatabase(file: File, assetPaths: Set<String>, open: (File) -> SqlDriver): DatabaseCheck {
+/** Checks the copy [file] of a database against the [assetPaths] beside it. Only the file of an archived photo can be absent. A backup knows the [absent] ones, and the copy must name exactly those. [open] opens a file as the app does: it migrates an older one and throws for a damaged one. */
+fun checkDatabase(file: File, assetPaths: Set<String>, open: (File) -> SqlDriver, absent: Set<String>? = null): DatabaseCheck {
     var empty: File? = null
     return try {
         val version = RandomAccessFile(file, "r").use { it.seek(USER_VERSION_OFFSET); it.readInt() }
@@ -30,8 +31,9 @@ fun checkDatabase(file: File, assetPaths: Set<String>, open: (File) -> SqlDriver
         } catch (_: Exception) { return DatabaseCheck.NotChecked } // These two lines do not read the file, so their failure is no sign of damage.
         open(file).use { driver ->
             val db = MyInspectionDatabase(driver)
+            val active = db.photoQueries.selectActiveAssetPaths().executeAsList().toSet(); val gone = active - assetPaths
             if (driver.schema() != expected || driver.strings("PRAGMA integrity_check") != listOf("ok") ||
-                db.photoQueries.selectActiveAssetPaths().executeAsList().toSet() != assetPaths) DatabaseCheck.Incomplete
+                !active.containsAll(assetPaths) || !db.archivedPhotos().map { it.rel_path }.toSet().containsAll(gone) || absent != null && gone != absent) DatabaseCheck.Incomplete
             else db.numbers()
         }
     } catch (_: Exception) { // Android and the JVM report a damaged file with different exceptions.

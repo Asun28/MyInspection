@@ -70,6 +70,15 @@ class DatabaseCheckTest {
         assertEquals(DatabaseCheck.Incomplete, check(damage = { it.writeBytes(it.readBytes().apply { fill(0, size - 4096) }) }), "a page that no query of the check reads")
     }
 
+    @Test fun `the file of an archived photo can be absent, and no other file`() {
+        fun state(name: String, path: String = photo) = "INSERT INTO local_asset_state VALUES ('$path', 'hash', 1, '$name', 1, 'a test')"
+        for (paths in listOf(emptySet(), setOf(photo))) assertIs<DatabaseCheck.Complete>(check(state("ARCHIVED"), paths = paths))
+        assertEquals(DatabaseCheck.Incomplete, check(state("ARCHIVED"), paths = setOf("photos/p/i/x.jpg")))
+        for (other in listOf("PRESENT", "RESTORING")) assertEquals(DatabaseCheck.Incomplete, check(state(other), paths = emptySet()), other)
+        val audio = "audio/p/i/a.m4a"
+        assertEquals(DatabaseCheck.Incomplete, check("UPDATE photo SET rel_path = '$audio'", state("ARCHIVED", audio), paths = emptySet()), "audio")
+    }
+
     @Test fun `a check that cannot make its own database says nothing about the copy`() {
         assertEquals(13, assertFailsWith<SQLException> { openOnFullDisk(File(data.root, "new.db")) }.errorCode, "SQLITE_FULL")
         val unreadable = { file: File -> if (file.length() > 0) openAsTheApp(file) else JdbcSqliteDriver("jdbc:sqlite:${file.apply { writeText("x".repeat(4096)) }.path}") }
