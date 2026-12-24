@@ -56,9 +56,9 @@ class DocumentStoreTest {
     }
 
     @Test fun `an archive that fails first gives no reason of the provider`() {
-        for (closeFails in listOf(false, true)) {
-            val document = MemoryDocument { if (closeFails && it == "close 2") full() }; val store = DocumentStore(document); val photo = FileNotFoundException("a photo")
-            assertSame(photo, assertFailsWith<FileNotFoundException> { store.write(target) { it.write(1); throw photo } })
+        for (first in listOf(FileNotFoundException("a photo"), OutOfMemoryError())) for (closeFails in listOf(false, true)) {
+            val document = MemoryDocument { if (closeFails && it == "close 2") full() }; val store = DocumentStore(document)
+            assertSame(first, assertFails { store.write(target) { it.write(1); throw first } })
             assertEquals(Triple(null, true, if (closeFails) 0 else 1), Triple(store.failure, store.attempted, document.bytes.size), "the document is closed")
         }
         val short = MemoryDocument(); val store = DocumentStore(short)
