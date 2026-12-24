@@ -36,6 +36,7 @@ class NoticeBlockerTest {
         assertEquals("Change the method or the time.", correctionBlocker(recorded, same))
         assertNull(correctionBlocker(recorded, same.copy(method = NoticeDeliveryMethod.SMS)))
         assertNull(correctionBlocker(recorded, later))
-        assertEquals("Correct the delivery time.", correctionBlocker(recorded.copy(deliveryTimeError = "In the future"), later))
+        val refused = recorded.copy(deliveryTimeError = "In the future")
+        listOf(same, later).forEach { assertEquals("Correct the delivery time.", correctionBlocker(refused, it)) }
     }
 }
