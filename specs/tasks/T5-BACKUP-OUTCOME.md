@@ -77,3 +77,21 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `BackupOutcomeTest`: `each result has its outcome, and only a verified backup is verified`, in the `dod_command` on 75d6082b | Pass. The command: exit 0, 14 tests, 0 failed, 0 skipped. Mutants M1 to M7 fail the test. |
+| A2 | `BackupOutcome.kt` in the diff, for the reviewer | `outcome()` has four `when` expressions, over `FullBackupResult`, `DataSnapshot.Problem`, `ArchiveReceiptFailure` and `DocumentFailure`. None has an `else`. The first and the last also have a `null` branch: an exception, and no reason of the provider. |
+| A3 | The `dod_command` on the test commit 983b79fe, whose `outcome()` returns INTERRUPTED | Exit 1, 14 tests, 1 failed: the test of A1, with `java.lang.AssertionError: expected [VERIFIED] but found [INTERRUPTED]`. |
+
+Mutants of `BackupOutcome.kt` on 75d6082b, all in one Gradle run, each in a copy of its own. The unchanged copy passed. Each mutant failed the test of A1 on an assertion:
+- M1 an exception is NOT_STARTED.
+- M2 a refused check (`VERIFY_READBACK_MISMATCH`) is VERIFIED.
+- M3 an incomplete receipt is CHECK_FAILED.
+- M4 a failure without a reason of the provider is PROVIDER_UNAVAILABLE.
+- M5 a full drive is PROVIDER_UNAVAILABLE.
+- M6 missing files are DATABASE_DAMAGED.
+- M7 a failed copy is DATABASE_DAMAGED.
+
+The guards of the change are the two `null` branches: M1 and M4 are their loosened forms. Size by `git diff --numstat`, the card file not counted: 66 lines added, 0 deleted.
