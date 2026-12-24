@@ -69,3 +69,23 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportingDocumentTest`: `each phase is reported before its call, with the bytes that the provider took` | Pass. Mutants M1 to M6 and M8 to M13 fail it. |
+| A2 | `ReportingDocumentTest`: `a document with content has no phase, and a failed call is not counted and keeps its reason` | Pass. Mutants M1, M2, M6, M7, M9 and M12 to M16 fail it. |
+| A3 | The `dod_command` on the test commit 3c0f5b91, whose `ReportingDocument` passes each call on and never calls `report` | Exit 1, 13 tests, 2 failed: both tests of `ReportingDocumentTest`, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `only a repeated read counts once expected [open 1, read 1, close 1, ENCRYPTING 0, open 2, write 2, WRITING 3, write 2, WRITING 4, flush 2, close 2, VERIFYING 4, open 3, read 3, close 3] but found [open 1, read 1, close 1, open 2, write 2, write 2, flush 2, close 2, open 3, read 3, close 3]`
+- A2: `expected [(ENCRYPTING 0, UNAVAILABLE)] but found [(, UNAVAILABLE)]`
+
+Mutants, in one Gradle run on 0b06d688. Each mutant had its own copy of the main file and of the test class. The unchanged copy passed its 2 tests, and each mutant failed at least one:
+- M1 ENCRYPTING after the open; M2 WRITING before the write; M3 the length of the array is counted.
+- M4 the write starts at the first byte of the array; M5 the write takes the whole array; M6 each write is reported twice.
+- M7 a single byte is not counted; M8 the count starts again for each write; M9 the first read reports VERIFYING.
+- M10 VERIFYING after the open; M11 VERIFYING without bytes; M12 the flush is lost; M13 the close is lost.
+- M14 a document that gives no stream looks open; M15 a failed write is swallowed; M16 another exception comes back.
+
+Size by `git diff --numstat`, the card file not counted: 83 lines, main file 39 and test file 44.
