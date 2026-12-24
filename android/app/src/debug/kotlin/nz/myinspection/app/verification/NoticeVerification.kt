@@ -9,6 +9,7 @@ import nz.myinspection.app.feature.notice.NoticeComposeUi
 import nz.myinspection.app.feature.notice.NoticeUiStatus
 import nz.myinspection.core.compliance.ComplianceReasonKey
 import nz.myinspection.core.notice.NoticeDeliveryMethod
+import nz.myinspection.core.notice.NoticeEarlierDelivery
 import nz.myinspection.core.notice.NoticeGeneration
 import nz.myinspection.core.notice.noticeEnteredTimeText
 import nz.myinspection.core.notice.noticeSuggestionText
@@ -44,6 +45,14 @@ private fun noticeState(status: NoticeUiStatus, block: NoticeGeneration.Blocked,
 internal val noticeStates: Map<String, NoticeComposeUi> = linkedMapOf(
     "Notice copied" to
         noticeState(NoticeUiStatus.COPIED, shortNotice, passed = true).copy(shareBoundaryAcknowledged = true),
+    // The first record failed its compliance check, and the corrected one passed.
+    "Notice corrected" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = true).copy(
+        deliveryMethod = NoticeDeliveryMethod.LETTER,
+        deliveryTime = FixtureClock.now.minus(Duration.ofHours(20)),
+        earlierDeliveries = listOf(
+            NoticeEarlierDelivery(NoticeDeliveryMethod.SMS, FixtureClock.now.minus(Duration.ofHours(1)), false, FixtureClock.now),
+        ),
+    ),
     "Notice blocked" to noticeState(NoticeUiStatus.BLOCKED, shortNotice, passed = false),
     "Notice two reasons" to noticeState(NoticeUiStatus.BLOCKED, twoReasons, passed = false),
     "Notice valid" to noticeState(NoticeUiStatus.VALID, shortNotice, passed = true),

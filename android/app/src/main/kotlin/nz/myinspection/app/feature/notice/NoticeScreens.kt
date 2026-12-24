@@ -57,6 +57,7 @@ import nz.myinspection.app.ui.theme.FieldLedgerSecondaryButton
 import nz.myinspection.core.compliance.ComplianceReasonKey
 import nz.myinspection.core.notice.NoticeCopy
 import nz.myinspection.core.notice.NoticeDeliveryMethod
+import nz.myinspection.core.notice.NoticeEarlierDelivery
 import nz.myinspection.core.notice.NoticeReasonText
 import nz.myinspection.core.notice.NoticeStatusText
 import nz.myinspection.core.notice.deliveryInstant
@@ -96,6 +97,8 @@ data class NoticeComposeUi(
     /** While [status] is RECORDED, this and [deliveryTime] hold the values of the NoticeRecord that core returned, not the form entry. */
     val deliveryMethod: NoticeDeliveryMethod? = null,
     val deliveryTime: Instant? = null,
+    /** The earlierDeliveries of the same NoticeRecord; the screen shows them only while [status] is RECORDED. */
+    val earlierDeliveries: List<NoticeEarlierDelivery> = emptyList(),
     val deliveryTimeError: String? = null,
     val isRecordingDelivery: Boolean = false,
 )
@@ -227,6 +230,7 @@ fun NoticeComposeScreen(
         if (state.status == NoticeUiStatus.RECORDED) {
             NoticeActionButton(filled = state.validationPassed != false, actions.onDone) { Text("Done") }
         }
+        earlierDeliveryTexts(state, clock.zone).forEach { Text(it) }
 
         if (
             state.fullText.isNotBlank() &&
@@ -371,7 +375,7 @@ private fun ComplianceResult(
         ListItem({ Text(copy.english) }, Modifier.fillMaxWidth(), supportingContent = { Text(copy.chinese) })
     }
     if (showCorrection) {
-        Text("The record remains unchanged. Review the inspection time before relying on this notice.")
+        Text("Review the inspection time before relying on this notice.")
         FieldLedgerPrimaryButton(
             onClick = onCorrectSchedule,
             modifier = Modifier.focusRequester(correctionFocus),
@@ -495,6 +499,13 @@ private fun statusPresentation(status: NoticeUiStatus, validationPassed: Boolean
     NoticeUiStatus.COPIED -> NoticeStatusText("✓ Copied — not sent", isError = false)
     NoticeUiStatus.RECORDED -> recordedNoticeStatus(validationPassed == true)
 }
+
+/** One line for each delivery that a correction replaced, in the given order, with its own compliance result. */
+internal fun earlierDeliveryTexts(state: NoticeComposeUi, zone: ZoneId): List<String> =
+    if (state.status != NoticeUiStatus.RECORDED) emptyList() else state.earlierDeliveries.map {
+        "Earlier record: ${it.method.label()}, ${deliveryTimeText(it.deliveredAt, zone)}. " +
+            "Compliance: ${if (it.isCompliant) "Pass" else "Fail"}. Corrected: ${deliveryTimeText(it.correctedAt, zone)}."
+    }
 
 /** Writes the text, then reports it. A recorded notice reports no copy: COPIED would open its delivery form again. */
 internal fun copyNotice(status: NoticeUiStatus, onCopy: () -> NoticeCopy?, write: (NoticeCopy) -> Unit, onCopied: () -> Unit) {
