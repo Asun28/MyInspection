@@ -93,3 +93,45 @@ The budget of 120 is the stop limit of the owner. The card file does not count.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+Base: 0374e4b8. Tests: 4d428226 and 33397026. Code: cd6738b4. Size: 54 changed lines by `git diff --numstat` (52 added, 2 deleted), the card file not counted. A later commit changes only this card file.
+33397026 gives the status test the name that the hygiene line uses. It changes no assertion.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | NoticeRecordedTest, `each earlier delivery reads its method, its time, its own result and the time of its correction, in the given order` | pass |
+| A2 | NoticeRecordedTest, `each earlier delivery reads on a recorded notice only` | pass |
+| A3 | NoticeVerificationTest, `Notice corrected passes and keeps the failed first record`; NoticeScrollVerificationTest, the test of the host index | pass |
+| A4 | `NoticeComposeScreen`: the lines come after the `Done` button and before `Notice preview`, outside `NoticeStatusBanner`. `git grep "The record remains unchanged" -- android` finds nothing | reviewer-verified |
+| A5 | Driver run on the candidate APK, table below | exit 0, every row Met |
+| A6 | `dod_command` on 4d428226, the test changes on the base | exit 1 at `:app:compileDebugUnitTestKotlin`; `NoticeRecordedTest.kt:40:42 Unresolved reference 'earlierDeliveryTexts'.` |
+
+GREEN: `dod_command` with `--rerun` on cd6738b4 exits 0 with 16 tests, 0 failed, 0 skipped.
+
+Behavioural RED: the tests of 33397026 ran against stubs. The stub line holds only the zone name and shows in every status. The stub fixture stands before `Notice copied`, failed its check and has no records. The `dod_command` exits 1 with 16 tests and 4 failures, each on an assertion:
+- `each earlier delivery reads its method, ...`: the two expected lines against the zone name.
+- `each earlier delivery reads on a recorded notice only`: expected four empty lists, found lines.
+- `the host index puts Notice scroll between the Schedule scenarios and the four Notice scenarios`: the wrong place of `Notice corrected`.
+- `Notice corrected passes and keeps the failed first record`: expected `(RECORDED, true)`, found `(RECORDED, false)`.
+
+Device: headless emulator, serial emulator-5580, API 35. APK of cd6738b4, sha256 `b42baf1386be3b9c754d36008d2674046ab8a9e2943c06eca44105282ba70aea`.
+
+| Row | Checks | Result |
+|---|---|---|
+| corrected | the 6 checks of section Device check, all True | Met, corrected.png `d02c1da3641a0b5429a7551e4c5e7214473b5d35938481f0724f233d9b44df49` |
+| recorded | the 4 checks of section Device check, all True | Met, recorded.png `0f619f861a7e89c7cc5228de7499a4a7a2e5a0ae46aef0fc2c780b3d335fddaf` |
+| video | 25.3 s, lasts to the `recorded` tap at 17.7 s | Met, video.mp4 `3e6486e9b0eb529693c400d4a59bdcc4a0324ac8b5da23ddb4cc5965e01e3a8f` |
+| exit code | | 0 |
+
+The whole line on the device: `Earlier record: Text message (SMS), 22 Dec 2026, 09:00. Compliance: Fail. Corrected: 22 Dec 2026, 10:00.`
+This was run 2. Run 1 used the flow of the card as written, on the same APK: both rows were Met, but the video row was Unverified and the exit code was 2, because the driver needs a `Mark` before the last tap.
+Two steps were added to the flow, and no row or check was dropped: `Mark 'recorded'` before `Tap 'Notice recorded'`, and a line that prints the whole text. The lane looked at the pictures of both runs.
+`Notice corrected` is a new entry, so it has no picture from the base. Not run on a device: TalkBack, a large font, and more than one earlier record.
+
+Mutants on cd6738b4, all in one Gradle run. The unchanged copies passed.
+- `each earlier delivery reads on a recorded notice only` fails on: the lines show in every status.
+- `each earlier delivery reads its method, ...` fails on: the result reversed; the correction time is the delivery time; the correction time in UTC; the order reversed.
+- `Notice corrected passes and keeps the failed first record` fails on: a passed first record; a current record that failed.
+
+Guard sweep: the change adds one guard, `status != RECORDED` in `earlierDeliveryTexts`. Without it, `each earlier delivery reads on a recorded notice only` fails. With DRAFT in place of RECORDED, both `each earlier delivery reads` tests fail.
