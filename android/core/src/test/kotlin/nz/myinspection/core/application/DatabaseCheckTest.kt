@@ -33,9 +33,11 @@ class DatabaseCheckTest {
         val numbers = DatabaseCheck.Complete(properties = 2, tenancies = 1, inspections = 2, templates = 2)
         assertEquals(numbers, check(paths = both))
         assertEquals(numbers, check("DROP TABLE notice_delivery_correction", "PRAGMA user_version = 7", paths = both))
-        assertEquals(numbers, check("ALTER TABLE photo DROP COLUMN item_stable_id", "ALTER TABLE photo ADD COLUMN item_stable_id TEXT", "ANALYZE", paths = both),
-            "a column that a migration added last, and the statistics of SQLite")
-        assertEquals(DatabaseCheck.Complete(0, 1, 2, 0), check("UPDATE template_version SET deleted_at = 1", "UPDATE property SET deleted_at = 1", paths = both))
+        assertEquals(numbers, check("ALTER TABLE photo DROP COLUMN exif_time_ms", "ALTER TABLE photo ADD COLUMN exif_time_ms INTEGER", "ANALYZE", paths = both),
+            "columns in another order, and the statistics of SQLite")
+        val noTemplate = "UPDATE template_version SET deleted_at = 1"
+        assertEquals(numbers.copy(templates = 0), check(noTemplate, paths = both))
+        assertEquals(numbers.copy(templates = 0, properties = 0), check(noTemplate, "UPDATE property SET deleted_at = 1", paths = both))
     }
 
     @Test fun `a database that lacks a part of the schema or has another part is refused`() {
