@@ -94,3 +94,26 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the report packages passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerGoldenTest`: `the cover states the finalized time, the audience, the template and the photo scope in the words of the HTML` | Pass. Mutants M1 to M5, M7 and M8 fail it. |
+| A2 | `ReportHtmlStreamTest`: `renderTo and render give the bytes of the base for each audience, photo scope, missing picture and bound` | Pass with the four digests of section Digests. The lane derived them again from the old documents, without application code, and got the same values. Mutants M1, M3, M5 and M6 fail it. |
+| A3 | `ReportContentProjectorTest`, unchanged | 9 of 9 pass. Mutant M6 fails `golden fingerprints and named mutations cover the complete semantic contract`. |
+| A4 | The `dod_command` on bcfae0da | Exit 0. 441 tests, 0 failed, 0 skipped: 435 of the report packages and 6 end-to-end tests. |
+| A5 | The `dod_command` on the test commit a3cc70d8, which changes only the two test files | Exit 1. 441 tests, 2 failed: the tests of A1 and A2, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `LANDLORD, private photos false: the cover does not state the four facts: ... Template: tpl-routine-v3 v3 · Photo scope: EXCLUDEDTENANCY-42 ...`
+- A2: `case 0 expected [[b89187c60183f5db, b89187c60183f5db]] but found [[d6e32a9d0f813855, d6e32a9d0f813855]]`
+
+Mutants on bcfae0da. The change adds no guard, so each mutant is a wrong text:
+- `ReportContent.kt`: M1 the two values are exchanged.
+- `ReportComposer.kt`: M2 the PDF prints the code name. M4 it keeps the label Photo scope. M7 and M8 it prints both labels, M7 on the line of the scope and M8 on the line before it.
+- `ReportHtmlRenderer.kt`: M3 the HTML prints the code name. M5 it keeps the label Photo scope.
+- `ReportContentProjector.kt`: M6 the fingerprint takes the words.
+
+M1 and M6 each ran alone with the `dod_command`, because other production code uses their files. The others ran as copies, with a green control in each run.
+
+Size by `git diff --numstat`, the card file not counted: 19 lines, 11 added and 8 deleted.
