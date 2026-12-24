@@ -96,3 +96,25 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+The owner approved the texts of the table on 2026-12-24 ("yes to all"). The owner also approved that the first version has no cancel of a running backup and no notification with the result. No text of the table changed.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `BackupTextsTest`: `each outcome has its text and its one recovery`, in the `dod_command` with `--rerun` on a03c16f5 | Pass. The command: exit 0, 15 tests, 0 failed, 0 skipped. Mutants M1, M2 and M7 fail the test. |
+| A2 | `BackupTextsTest`: `each phase has the word of the design, and what stays is named`, in the same run | Pass. Mutants M3 to M6 fail the test. |
+| A3 | `BackupTexts.kt` in the diff, for the reviewer | The file has three `when` expressions, over `BackupPhase` and two times over `BackupOutcome`. None has an `else`. |
+| A4 | `BackupTexts.kt` in the diff, for the reviewer | `phase`, `outcome` and `recovery` take only their enum. Only `unfinished` takes a value of the run, the name of the document. |
+| A5 | The `dod_command` on the test commit a9e0c9af, whose three functions return an empty text | Exit 1, 15 tests, 2 failed: both tests of `BackupTextsTest`, each with a `java.lang.AssertionError`. |
+
+Mutants of `BackupTexts.kt` on a03c16f5, all in one Gradle run, each in a copy of its own. The unchanged copy passed. Each mutant failed its named test on an assertion:
+- M1 a verified backup has a recovery (A1).
+- M2 a full folder says Try again (A1).
+- M3 two phases have the same word (A2).
+- M4 the name of the document is lost (A2).
+- M5 a missing name reads null (A2).
+- M6 a blank name is shown (A2).
+- M7 a damaged database has the text of a failed check (A1).
+
+The guards of the change are the checks for a missing and for a blank name: M5 and M6 are their loosened forms. Size by `git diff --numstat`, the card file not counted: 82 lines added, 0 deleted.
