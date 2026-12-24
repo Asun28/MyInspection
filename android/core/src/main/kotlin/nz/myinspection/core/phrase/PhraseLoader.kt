@@ -109,7 +109,6 @@ object PhraseLoader {
             val label = "phrase[$index]"
 
             if (phrase.en.isBlank()) errors += "$label: en is blank"
-            if (phrase.zh.isBlank()) errors += "$label: zh is blank"
             if (phrase.sort == null) errors += "$label: sort is missing"
             if (phrase.category !in PhraseDomains.CATEGORIES) errors += "$label: unknown category ${phrase.category}"
 

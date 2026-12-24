@@ -25,12 +25,13 @@ data class PhraseLibrary(
 @Serializable
 data class Phrase(
     val en: String = "",
+    /** May be blank (owner ruling, 2026-12-24). */
     val zh: String = "",
     /** 六选一封闭域，见 [PhraseDomains.CATEGORIES]。 */
     val category: String = "",
     /**
      * 同分类内的显示序（`phrase_entry.sort`，DB 层显式列，见该表 `ORDER BY sort ASC, id ASC` 注释）。
-     * 必填字段，但**可空**——同 [en]/[zh] 用空串标记"漏抄"不同，`Int` 没有天然的"空"值，`0` 本身
+     * 必填字段，但**可空**——同 [en] 用空串标记"漏抄"不同，`Int` 没有天然的"空"值，`0` 本身
      * 就是合法的排序位，无法用来区分"作者真写了 0"和"作者漏写这个键"。故用 `null` 当漏抄信号，
      * 由 [PhraseLoader.validate] 显式判定并点名（"sort is missing"），而不是让漏写静默退化成 0
      * 参与排序——那样的错位只会在真实排序结果里表现为"这条莫名排到最前"，没人会往漏字段上想。
