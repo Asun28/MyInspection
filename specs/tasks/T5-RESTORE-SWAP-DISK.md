@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-SWAP-DISK
 title: The file operations of a restore swap, each of which can fail or be the last one of a process in a test
-status: todo
+status: merged
 depends_on: [T5-RESTORE-UNPACK]
 parallelizable_with: []
 allow_paths:
@@ -75,24 +75,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `SwapDiskTest`: `a move renames a file or a folder and syncs its new folder, then its old one` | Pass. Mutants M2, M3, M4, M6 and M9 fail it. |
-| A2 | `SwapDiskTest`: `a move replaces nothing, and a file whose existence cannot be read stops it` | Pass. Mutants M1, M5, M7 and M8 fail it. |
-| A3 | The `dod_command` on the test commit 4e8172a4. Its `SwapDisk` is a stub: `present` asks `File.exists`, and `move` does nothing | Exit 1, 2 tests, 2 failed, each on an assertion. |
-
-The messages of the RED run (`java.lang.AssertionError`):
-- A1: `expected [[rename myinspection.db, sync old, sync databases, rename media, sync old, sync files, rename run, sync restore-journal]] but found [[]]`
-- A2: `myinspection.db. Expected an exception of class java.io.IOException to be thrown, but was completed successfully.`
-
-The `dod_command` on 587002d4 ended with exit code 0: 2 tests, 0 failed, 0 skipped.
-
-Mutants, in one Gradle run on 587002d4. Each mutant had its own copy of the main file and of the test class. The unchanged copy passed its 2 tests. M1 to M8 are the 8 mutants of the `hygiene` line:
-- M1 no look at the target; M2 no sync of the new folder; M3 no sync of the old folder; M4 the old folder is synced first.
-- M5 an unreadable file counts as absent; M6 `moveIfPresent` does not look at the source; M7 `move` accepts an absent source; M8 a link to an absent folder counts as absent.
-- M9 a move inside one folder syncs it twice.
-- M10, a rename without ATOMIC_MOVE, fails no test, also in a run of its own. On one file system with an absent target both forms give the same result. "Not proven" names this limit.
-
-Size by `git diff --numstat`, the card file not counted: 110 lines, main file 27 and test file 83.
