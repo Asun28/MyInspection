@@ -7574,10 +7574,11 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
   $failsBefore14 = $script:FailCount; $tool14 = Join-Path $PSScriptRoot 'check-doc-form.ps1'; $bad14 = Join-Path ([IO.Path]::GetTempPath()) "docform_$PID.md"
   $out14 = & pwsh -NoProfile -File $tool14 @docs14 2>&1 | Out-String
   if ($LASTEXITCODE -ne 0 -or $out14 -notlike "*DOC-FORM-PASS? $($docs14.Count) file*") { Fail "14b: a document holds an unknown Markdown form. Fix the line, then run: pwsh -NoProfile -File scripts/check-doc-form.ps1 <file>`n$out14" }
-  Set-Content -LiteralPath $bad14 -Value "a`n* b"
+  Set-Content -LiteralPath $bad14 -Value "a`n* $('b' * 90)"
   $out14 = & pwsh -NoProfile -File $tool14 $bad14 $docs14[0] 2>&1 | Out-String
-  if ($LASTEXITCODE -ne 1 -or $out14 -notlike "*docform_$PID.md:2: write a list item*") { Fail "14b: check-doc-form.ps1 passed a file with a refused line, or did not name the line. $out14" }
+  if ($LASTEXITCODE -ne 1 -or $out14 -notlike "*docform_$PID.md:2: write a list item*Found: ? $('b' * 78)[`r`n]*") { Fail "14b: check-doc-form.ps1 passed a file with a refused line, or did not name the line. $out14" }
   Remove-Item -LiteralPath $bad14
+  $null = & pwsh -NoProfile -File $tool14 $bad14; if ($LASTEXITCODE -ne 1) { Fail "14b: check-doc-form.ps1 with a missing file exited $LASTEXITCODE, expected 1." }
   $null = & pwsh -NoProfile -File $tool14; if ($LASTEXITCODE -ne 2) { Fail "14b: check-doc-form.ps1 without a file exited $LASTEXITCODE, expected 2." }
   $h = '[SHIP-MANUAL-RESUME]'; $t = 'fresh R3 workflow/run-attempt/PR/jobs'
   # Accepted forms: the number of blocks in a text. Refused forms: the line and a word of the form to write instead.
@@ -7594,7 +7595,13 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
       @("``````h`````` t", 'text:1:*column 1'), @("---`n  h`n---", 'text:2:*front matter'), @("---`nh: x`n- t`n---", 'text:3:*front matter'), @("h`n| t |`n|---|", 'text:2:*table'), @("| h |`n| t |", 'text:1:*table'), @("| h |`n|---|`n| t", 'text:3:*table'),
       @(">  h", 'text:1:*one level'), @("h`n    > t", 'text:2:*one level'), @("[h\]t]: x", 'text:1:*link'),
       @("> h`n$([char]0x662). t", 1), @("- h`n$([char]0xff12). t", 1), @("|h|t\|`n|---|`n|x|", 'text:1:*table'), @("| h |", 'text:1:*table'), @("| h |`n|---|`n| t | x |", 'text:3:*as many cells'), @("h$([char]0x85)t", 'text:1:*control'), @("<sub> h", 'text:1:*<sub>'), @("``````ps`nh`n```````t`nt", 2), @("# h`n---$([char]0x200b)", 2))
-  foreach ($form in $forms14) {
+  # Edges of the same forms, one for each bound of the script that no case above reaches.
+  $edges14 = @(
+      @("```````n    ```````n`````n`````` x`n``````", 3), @("h [t]: x", 1), @("---`nh$([char]0x203f): x`n---", 'text:2:*front matter'), @("---`nh:x`n---", 'text:2:*front matter'), @("---`nh: x`n`n---", 'text:3:*front matter'),
+      @("1234567890. h", 'text:1:*numbered'), @("h`n`n----", 'text:3:*rule'), @("___", 'text:1:*rule'), @(" <!-- h -->", 'text:1:*comment'), @("- h`n  # t", 'text:2:*heading'), @("# ", 'text:1:*heading'), @("h`n ``````", 'text:2:*put code'),
+      @(" | h |`n|---|", 'text:1:*table'), @("| h |`n|---| x", 'text:1:*table'), @("| h |`n|:|", 'text:1:*table'), @("- h`n| t |`n|---|", 'text:2:*table'), @("[h\`nt]: x", 'text:2:*link'))
+  $edges14 += foreach ($code in 0, 31, 127, 159) { , @("h$([char]$code)t", 'text:1:*control') }
+  foreach ($form in $forms14 + $edges14) {
     $got = try { @(Get-DocBlock $form[0]).Count } catch { "$_" }
     if ($got -notlike $(if ($form[1] -is [int]) { $form[1] } else { "*DOC-FORM?*$($form[1])*" })) { Fail "14b form '$($form[0].Replace("`n", '\n'))': expected $($form[1]), got $got" }
   }
