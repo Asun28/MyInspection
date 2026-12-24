@@ -10,7 +10,8 @@ import nz.myinspection.core.report.ReportSupplement
 import nz.myinspection.core.report.StatusDefinition
 import nz.myinspection.core.report.reportTime
 
-enum class PrivatePhotoScope { EXCLUDED, EXPLICITLY_INCLUDED }
+/** Whether a report may hold private photos. Both formats print [words] after `Private photos`. The fingerprint holds the name. */
+enum class PrivatePhotoScope(val words: String) { EXCLUDED("left out"), EXPLICITLY_INCLUDED("allowed") }
 
 /** Format-neutral origin label. It does not alter the native data-hash claim. */
 enum class ReportOrigin { NATIVE, LEGACY_DOCX_IMPORT }

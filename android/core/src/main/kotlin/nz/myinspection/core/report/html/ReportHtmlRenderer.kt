@@ -295,7 +295,7 @@ class ReportHtmlRenderer(
             integrityField("Native data hash", "原生数据哈希", content.nativeIntegrity.dataHash)
             integrityField("Semantic fingerprint", "语义指纹", content.semanticFingerprint)
             integrityField("Content contract version", "内容合同版本", content.contractVersion.toString())
-            integrityField("Photo scope", "照片范围", content.privatePhotoScope.name)
+            integrityField("Private photos", "私密照片", content.privatePhotoScope.words)
             integrityField("Origin", "来源", content.origin.name)
             line("</dl>")
             line("</footer>")
