@@ -24,6 +24,7 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 - T4-SCHEDULE-RETRYABLE-RETRY: also android/app/src/debug/kotlin/nz/myinspection/app/verification/ScheduleVerification.kt. In ScheduleScreen.kt only the click of a row (#775)
 - T4-SCHEDULE-NO-RETRY-BANNER: also ScheduleVerification.kt, three more test files and one line of context/DESIGN.md
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: ScheduleScreen.kt and UiVerificationActivity.kt
+- T4-SCHEDULE-BUTTON-SIZE: ScheduleScreen.kt, and one comment in ScheduleModels.kt
 - T4-SCHEDULE-FIRST-INSPECTION: ScheduleModels.kt, ScheduleUiTest.kt, scripts/ui-verify-main-screen.ps1 and .claude/skills/verify-main-screen/SKILL.md
 
 ## Order of work
@@ -32,6 +33,7 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 3. T4-SCHEDULE-NO-RETRY-BANNER (#753): after a permanent failure the banner says that the reminder cannot be set and holds no Retry. It merges after T5-CLEAR-CONTACT-FIXTURE and before T4-SCHEDULE-UI-VERIFY.
 4. T4-SCHEDULE-LAYOUT-HOST-EDGE (#767, #768): the gutter, the list rows and the gaps of context/DESIGN.md, and the edge-to-edge call of the debug host. It waits for no card above and merges before T4-SCHEDULE-UI-VERIFY.
 5. T4-SCHEDULE-FIRST-INSPECTION (#775): a row says `First inspection` where its type has no earlier inspection. It merges after T4-SCHEDULE-UI-VERIFY.
+6. T4-SCHEDULE-BUTTON-SIZE: the three actions of the screen become shared buttons of at least 56dp. It merges after T4-SCHEDULE-FIRST-INSPECTION.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -42,6 +44,7 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 | T4-SCHEDULE-NO-RETRY-BANNER | MUST | A message without a Retry after a permanent failure | T4-SCHEDULE-RETRYABLE-RETRY, T5-CLEAR-CONTACT-FIXTURE | W3 | 120 |
 | T4-SCHEDULE-LAYOUT-HOST-EDGE | MUST | A gutter of 16dp, one list row for each inspection, and a readable status bar in the debug host | T0-UI-VERIFY-HOST-THEME | W2 | 120 |
 | T4-SCHEDULE-FIRST-INSPECTION | MUST | The words `First inspection` in a row without an earlier inspection of its type (#775) | T4-SCHEDULE-UI-VERIFY | W4 | 120 |
+| T4-SCHEDULE-BUTTON-SIZE | SHOULD | Actions of at least 56dp and full width, with their words | T4-SCHEDULE-UI-VERIFY, T4-SCHEDULE-FIRST-INSPECTION | W5 | 120 |
 
 ## T4-SCHEDULE-LIST-WITH-RETRY (#623)
 - Decision: a persistent, non-blocking failure banner sits above the current filtered list or its empty state.
@@ -78,13 +81,19 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 - A row that is due keeps its date and its days, and gets no further words. An Ingoing or Exit row that follows an earlier one has no recurrence and gets none.
 - No row of the flows of verify-schedule changes. Part 2 of the main screen flow asks for the words in the row of the new property.
 
+## T4-SCHEDULE-BUTTON-SIZE
+- `context/DESIGN.md` asks for 56dp for a primary action and for a text label on `button-primary` and `button-secondary`.
+- T2-NOTICE-TOUCH-SIZE (plans/notice-follow-ups.md) did the same for the Notice screens and left these actions open.
+- The owner ruled on 2026-12-24: the three buttons keep their words and do not become symbols. So no flow row changes.
+
 ## Risks
-- T4-SCHEDULE-UI-SYMBOL-CHROME (todo) lists the same three files. It also replaces the dp values of T4-SCHEDULE-LAYOUT-HOST-EDGE with its typed token values (its REQ-032). Commit 9d6f96c1 changed row 1 of its glyph table from the `RETRY` slot of the `Error` state to the Retry of the failure banner.
+- T4-SCHEDULE-UI-SYMBOL-CHROME is superseded by T4-SCHEDULE-FIRST-INSPECTION and T4-SCHEDULE-BUTTON-SIZE. Its section Superseded says which requirement is met, dropped or open.
 
 ## Proof
 - T4-SCHEDULE-LIST-WITH-RETRY: ScheduleUiTest on the JVM, a RED run first, and the R4 mutants of the card.
 - T4-SCHEDULE-RETRYABLE-RETRY: ScheduleUiTest and ScheduleVerificationTest on the JVM, a source check of the row, a RED run first, and the mutants of the card.
 - T4-SCHEDULE-NO-RETRY-BANNER: the same two classes, ReminderSchedulerTest and NoticeScrollVerificationTest on the JVM, a RED run first, and the mutants of the card.
+- T4-SCHEDULE-BUTTON-SIZE: a source check with its mutants, the unchanged JVM tests, and one flow of its own at normal and at 200% text on emulator-5580.
 - T4-SCHEDULE-FIRST-INSPECTION: ScheduleUiTest on the JVM, a RED run first, the mutants of the card, and the flows of verify-main-screen and verify-schedule on emulator-5580.
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: a source check with one part for each issue and its mutants, the unchanged JVM tests, and two flows on emulator-5580. They measure the gutter, the rows and the gaps, and the clock against the paper in light and in dark mode.
-- ScheduleScreen.kt stays compile-only evidence on the JVM: no test runs Compose. Only the debug host calls it, and T4-SCHEDULE-UI-VERIFY drives the host on the emulator.
+- ScheduleScreen.kt stays compile-only evidence on the JVM: no test runs Compose. The page `SchedulePage` and the debug host call it, and T4-SCHEDULE-UI-VERIFY drives the host on the emulator.

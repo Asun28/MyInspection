@@ -35,7 +35,7 @@ dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no
 dod_exit: 0
 dod_assert: RestoreBackTest passes on real files - a start gives the old data back from each state of an unfinished swap, and also after an end or a failure at each operation of the way back. With the stub of A4 the command exits 1.
 review_gate: codex {verdict:pass}
-budget: 120
+budget: 150
 hygiene: R4 mutants, each must fail a named test - a failure opens the app (A2); a failure is final (A2); the live database always counts as new (A1); the live media always count as new (A1); the database moves before its side files (A2); one side file is forgotten (A1); no sync before the way back goes on (A2); the parent of the live media is not synced (A2); the way back begins without the old folder (A1); no sync of the end (A2); a failed deletion is not told (A3); the old media stay away (A1)
 doc_sync: None after merge.
 ---
@@ -73,8 +73,9 @@ Runs of 2026-12-24 with the Kotlin 2.4.10 compiler and TestNG on Windows, withou
 
 ## Size estimate
 A prototype changes 116 lines by `git diff --numstat`, added/deleted: `RestoreSwap.kt` 54/0, `RestoreBackTest.kt` 62/0.
-The budget of 120 is the stop limit of the owner. The card file does not count.
-IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
+The repair of the first R3 finding (the order of the syncs after an interrupted rename) takes the count to about 135.
+The budget of 150 is the stop limit, by a ruling of 2026-12-24 under the delegation of the owner. The card file does not count.
+IF a review repair takes the count above 150, THEN the lane stops before ship and reports.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.

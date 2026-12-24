@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-OUTCOME
 title: Each result of a document backup has one outcome, and only a verified backup has the outcome VERIFIED
-status: todo
+status: merged
 depends_on: [T5-BACKUP-INSPECTION-COUNT]
 parallelizable_with: []
 allow_paths:

@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-ROOMS-READ
 title: ReportRooms reads the rooms and items of an inspection from the database as the report model
-status: todo
+status: merged
 depends_on: [T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ]
 parallelizable_with: []
 allow_paths:

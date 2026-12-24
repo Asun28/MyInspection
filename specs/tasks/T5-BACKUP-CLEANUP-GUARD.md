@@ -90,3 +90,28 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the named packages and classes passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `PhotoCleanupDuringBackupTest`: `until the archive is written a cleanup changes nothing and asks for another run, and the read-back does not hold it` | Pass. Mutants M1, M3, M4, M9, M11 and M12 fail it. |
+| A2 | `PhotoCleanupDuringBackupTest`: `a backup waits for the cleanup that runs before it reads the database` | Pass. Mutants M1, M2, M8 and M10 fail it. |
+| A3 | `PhotoCleanupDuringBackupTest`: `a cleanup runs again after each way a backup ends, and before a failed document is closed` | Pass. Mutants M4, M5, M6, M7, M10 and M13 fail it. |
+| A4 | The `dod_command` on 76c068ee | Exit 0. Core: 370 tests, 0 failed, 4 skipped. App: 15 tests, 0 failed. Gradle took the app result from the run on 3a9e8c6a, because only a core test changed after it. |
+| A5 | The `dod_command` on the test commit 079d9229, with the guard and the RETRY report and no user of either | Exit 1. Core: 370 tests, 2 failed: the tests of A1 and A2, each on an assertion. App: 15 tests, 0 failed. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `expected [([[RETRY, true, 1]], [[SUCCESS, false, 0]])] but found [([[SUCCESS, false, 0], [RETRY, false, 0]], [])]`
+- A2: `expected [[SUCCESS, 0, [cleanup, backup]]] but found [[SUCCESS, 1, [backup, cleanup]]]`
+
+After the RED run, the test of A3 got three lines: a cleanup that throws gives the permit back. The test commit does not hold them. Mutant M13 shows that they can fail.
+
+Guard sweep, one mutant for each defect. The unchanged files passed their 3 tests in the same runs.
+- `FullBackup.kt`: M1 the backup takes no guard. M2 it takes the guard after the snapshot. M3 it frees the guard before the write. M4 it frees it with the receipt. M5 it frees it early only after a success.
+- `ApplicationAssembly.kt`: M6 a failure keeps the guard. M7 the guard is freed twice. M8 the backup does not wait for a cleanup.
+- `PhotoCleanup.kt`: M9 the cleanup waits for the backup, and the wait of 20 seconds of the test fails. M10 the cleanup keeps the guard. M12 the draft step runs during a backup. M13 a cleanup that throws keeps the guard.
+- `PhotoOrphanCleanupRunner.kt`: M11 a cleanup that did not run says SUCCESS.
+
+M1 to M12 ran on 3a9e8c6a, before the three lines. M13 is not in the `hygiene` list. It ran on 76c068ee. M6, M7, M8 and M11 ran alone, because other production code calls their files. They had no control run of their own. The DoD run on 3a9e8c6a passed the same tests.
+
+Size by `git diff --numstat`, the card file not counted: 113 lines, 105 added and 8 deleted.
