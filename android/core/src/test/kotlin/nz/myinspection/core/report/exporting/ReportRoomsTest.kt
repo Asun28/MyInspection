@@ -62,6 +62,8 @@ class ReportRoomsTest {
         assertEquals(before, rooms())
         sql("DELETE FROM template_room_def")
         assertEquals(before, rooms())
+        sql("UPDATE check_item_def SET deleted_at = CASE stable_id WHEN 'BED-WALL-01' THEN 1 END WHERE stable_id != 'KIT-ROOM-01'")
+        assertEquals(before, rooms())
     }
 
     @Test
