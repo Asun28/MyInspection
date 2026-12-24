@@ -53,6 +53,16 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `a page that Schedule opens in Properties is alone over the list, and Schedule keeps its own stack`() {
+        val opened = AppNavigation().push(demo).select(SCHEDULE).push(demo).openInProperties(other)
+        assertEquals(PROPERTIES, opened.selected)
+        assertEquals(other, opened.top)
+        assertEquals(RouteEntry(AppPage.PROPERTIES_ROOT), opened.pop().top)
+        assertEquals(demo, opened.select(SCHEDULE).top)
+        assertEquals(opened, opened.openInProperties(other))
+    }
+
+    @Test
     fun `a covered page keeps its key and a closed page loses it`() {
         val one = AppNavigation().push(demo)
         val two = one.push(other)
