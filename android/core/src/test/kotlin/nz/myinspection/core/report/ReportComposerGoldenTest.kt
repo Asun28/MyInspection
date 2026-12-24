@@ -190,7 +190,7 @@ class ReportComposerGoldenTest {
         assertFalse(landlord.contents().any { it is TenantAgreementBlock })
         assertFalse(tenant.contents().any { it is RemediationBlock })
         assertTrue(tenant.contents().any { it is TenantAgreementBlock })
-        assertTrue(tenant.contents().any { it is DisclaimerBlock && it.text == REPORT_DISCLAIMER })
+        assertTrue(tenant.contents().any { it is DisclaimerBlock && it.text == BilingualText(REPORT_DISCLAIMER.en) })
         assertTrue(tenant.contents().filterIsInstance<ItemRowBlock>().all { it.wearOrDamage == null })
         assertTrue(
             tenant.contents().filterIsInstance<ItemRowBlock>().flatMap { it.textRuns }
@@ -282,10 +282,11 @@ class ReportComposerGoldenTest {
     @Test
     fun `bilingual text is one indivisible block rather than separate language rows`() {
         val plan = composer.compose(ReportTestFixtures.report(), Audience.LANDLORD)
-        val bilingual = plan.contents().flatMap { it.bilingualText() }
+        // The composer writes the section titles. Each other text comes from the content, which holds no translation.
+        val (titles, fixed) = plan.contents().partition { it is SectionTitleBlock }.toList().map { blocks -> blocks.flatMap { it.bilingualText() } }
 
-        assertTrue(bilingual.isNotEmpty())
-        assertTrue(bilingual.all { it.en.isNotBlank() && it.zh.isNotBlank() })
+        assertTrue(titles.isNotEmpty() && titles.all { it.en.isNotBlank() && !it.translations["zh"].isNullOrBlank() })
+        assertTrue(fixed.isNotEmpty() && fixed.all { it.en.isNotBlank() && it.translations.isEmpty() }, "a translation reached the plan")
         plan.pages.flatMap { it.blocks }.forEach { placed ->
             val block = placed.content as? TextBearingBlock ?: return@forEach
             assertTrue(block.textRuns.isNotEmpty(), "${block::class.simpleName} must contain renderer-ready measured runs")
