@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-SNAPSHOT-CHECK
 title: takeSnapshot refuses a copy that is not complete or that holds other numbers than the live database
-status: todo
+status: merged
 depends_on: [T5-BACKUP-DATABASE-CHECK]
 parallelizable_with: []
 allow_paths:
@@ -79,40 +79,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two classes passes.
-
-## Attempt evidence
-Runs of 2026-12-24 by the orch lane (session 03bae268, goal g-20261224013149-5dc494), on base 63f3fa68, Windows with JDK 17.
-
-| Step | Result |
-| --- | --- |
-| RED on 013dd1fd: `takeSnapshot` with `open` that does not call `checkDatabase` | DoD exit 1 in 122 s: 5 tests, 3 failed on their assertions |
-| GREEN on 1260e050: the two classes of the DoD, `FullBackupTest` and `DatabaseCheckTest` in one run | exit 0: 12 tests, 0 failed. The attempt runs the exact DoD |
-
-The failed tests of the RED. Each expected `DamagedDatabase` and found `Ready`:
-- Fewer test, at `property`: `a copy with fewer properties, tenancies, inspections or templates than the live database is refused`.
-- New database test, at `templates: 0`: `a new database in the place of the copy is refused, also if it has a template`.
-- Live test, at `notice_delivery_correction`: `a live database without a template and a property gives a snapshot, and one that lacks a table does not`.
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | Fewer test: Ready without a change, then each of the four tables | pass |
-| A2 | New database test: a new database with 0 and with 1 template | pass |
-| A3 | Live test: Ready without templates and properties, then three lost tables | pass |
-| A4 | `copyDatabase`: one `transactionWithResult` block reads the paths and the numbers, then copies the file | for the reviewer |
-| A5 | The RED row above | exit 1 |
-
-Mutants and guard sweep on 1260e050, each on its own copy, in one run. The control passed 5 of 5. "Not counted" leaves the number out of the comparison in `DataSnapshot.kt`.
-
-| Mutant | Killed by |
-| --- | --- |
-| M1 the snapshot is not checked | all three tests |
-| M2 the numbers are not compared | fewer test and new database test |
-| M3 the properties are not counted | fewer test, and new database test with 1 template |
-| M4 the tenancies are not counted | fewer test |
-| M5 the inspections are not counted | fewer test |
-| M6 the templates are not counted | fewer test |
-| G1 a failed read of the live database leaves the function as an exception | live test: no such table `tenancy` |
-
-- The prototype threw an SQLite exception if the live database lacked a counted table. `copyDatabase` now returns null, and the result is `DamagedDatabase` (A3).
-- `checkDatabase` also returns `Incomplete` if it cannot create its comparison database, for example on a full disk. R2 makes that `DamagedDatabase`.
-- Size by `git diff --numstat`, added/deleted: `DataSnapshot.kt` 14/8, `DataSnapshotTest.kt` 1/1, `SnapshotCheckTest.kt` 43/0. That is 67 lines of the budget of 120.
