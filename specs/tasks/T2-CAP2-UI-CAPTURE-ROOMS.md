@@ -51,7 +51,7 @@ acceptance:
   - "A3 [R9] CommandSurfaceTest reaches CaptureReads and its results with no banned type, and AppCompositionTest reaches CaptureReads through compose without SQL (dod)."
   - "A4 [R1][R2][R7] AppHost pops the setup before it pushes the inspection, passes the id of the draft on, and closes the inspection with one pop. The property page shows Continue inspection or Start inspection, never both (reviewer-verified against the diff)."
   - "A5 [R3][R4][R5][R6][R8] The page keeps the id of the chosen room with rememberSaveable. The strip and the two room buttons change only that id. Each room has its own scroll position. Room names, status words and missing evidence come from CaptureState.kt. The read runs on Dispatchers.IO, and Try again runs it again. Each room segment uses roomInstanceId as its stable focus key and exposes Role.Tab (reviewer-verified against the diff)."
-  - "A6 [R1][R2][R3][R4][R5][R6][R7] Attempt evidence holds part 3 of section Device check on the candidate APK: exit 0, with the rows capture, room, draft, resume, left and list Met. The first departure uses Save and exit and the second one system Back. The flow also stops with an error when the heading does not name the expected room: after the start, after Next room, after the new font scale, after Previous room and after Continue inspection. Its picture of the row capture shows a count of missing ratings and photos (reviewer-verified against the diff)."
+  - "A6 [R1][R2][R3][R4][R5][R6][R7] Attempt evidence holds part 3 of section Device check, and part 4 where the flow is split, on the candidate APK: each part exits 0, and the rows capture, room, draft, resume, left and list are Met in one of the two. The first departure uses Save and exit and the second one system Back. The flow also stops with an error when the heading does not name the expected room: after the start, after Next room, after the new font scale, after Previous room and after Continue inspection. Its picture of the row capture shows a count of missing ratings and photos (reviewer-verified against the diff)."
   - "A7 Attempt evidence holds part 1 and part 2 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
   - "A8 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed tests, the member of AppServices and a state that gives the id of the property in the place of the id of the draft. A1 fails on its assertion."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" --continue :core:test --tests "nz.myinspection.core.application.CommandSurfaceTest" --tests "nz.myinspection.core.application.CaptureReadsTest" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.property.*" --tests "nz.myinspection.app.feature.inspection.*" --tests "nz.myinspection.app.navigation.*" --tests "nz.myinspection.app.platform.composition.AppCompositionTest"
@@ -67,7 +67,7 @@ doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-ma
 
 ## Deliverable
 The page `INSPECTION_CAPTURE` with its rooms, and the resume of a draft (issue #706, second half of screen fix 2 and first part of screen fix 3).
-New: `CaptureScreen.kt` and `AppServices.captureReads`. Changed: the property page, the setup page, `AppHost` and part 3 of the flow.
+New: `CaptureScreen.kt` and `AppServices.captureReads`. Changed: the property page, the setup page, `AppHost` and part 3 of the flow, with a part 4 where the rows do not fit into one recording.
 
 ## Why
 The owner asked on 2026-12-12 to save an inspection as a draft. Issue #706, fix 2, asks to continue that draft, and fix 3 needs a page for its items.
@@ -93,6 +93,7 @@ The meta-layer changes of this card are the skill and the flow script only. So t
 
 The drafter ran no emulator, so a changed row is untested. The lane may correct a step or a wait of a flow. It does not drop a row or weaken a check.
 A recording ends after 180 s. IF part 3 takes longer, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+On 5616082f the last tap of part 3 comes at 131 s, before the rows of this card. So a part 4 is to be expected. Each run of part 3 also leaves one more draft at the top of the list.
 
 ## Order
 - T2-CAP2-UI-SETUP merges before; both change `AppHost.kt`, `PropertiesState.kt`, `PropertyHubScreen.kt` and the flow.
