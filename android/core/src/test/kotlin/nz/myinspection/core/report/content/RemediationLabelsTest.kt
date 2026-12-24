@@ -61,7 +61,7 @@ class RemediationLabelsTest {
         val drawn = remediationTexts(report).single()
         val location = drawn.subList(61, drawn.lastIndex)
         assertEquals("e".repeat(3_660), drawn.take(61).joinToString(""))
-        assertEquals("${room.en} · Carpet / ${room.zh} · 地毯", location.joinToString(""))
+        assertEquals("${room.en} · Carpet", location.joinToString(""))
         assertTrue(location.size > 1, "the long location did not wrap")
         pdfTexts(report) // the PDF program builder refuses a run that leaves its page
         val escaped = span(
@@ -87,7 +87,7 @@ class RemediationLabelsTest {
         return base.copy(canonical = canonical, rooms = rooms, remediations = fixes.toList())
     }
 
-    private fun pdfLine(n: Int) = "Bedroom $n · Carpet / 卧室 $n · 地毯"
+    private fun pdfLine(n: Int) = "Bedroom $n · Carpet"
 
     private fun htmlLine(n: Int) = span("Bedroom $n · Carpet", "卧室 $n · 地毯")
 

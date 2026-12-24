@@ -1,6 +1,7 @@
 package nz.myinspection.core.report
 
 import nz.myinspection.core.model.PhotoSnapshot
+import nz.myinspection.core.report.content.LegacyImportProvenance
 import nz.myinspection.core.report.pdf.PdfExportQuality
 import nz.myinspection.core.report.pdf.PdfRenderProgramBuilder
 import nz.myinspection.core.report.pdf.PdfTextOp
@@ -241,20 +242,18 @@ class ReportComposerPaginationTest {
     }
 
     /**
-     * 双语成对不拆页. Fixed text is drawn in English only, and its runs are kept in one
-     * chunk. When those runs alone are taller than a page there is no honest layout, so the composer refuses
-     * instead of laying the two halves on different pages.
+     * A fixed text is kept in one chunk. When it is taller than a page, the composer refuses it.
      */
     @Test
-    fun `a bilingual pair taller than the body is refused rather than split across pages`() {
+    fun `a fixed text taller than the body is refused rather than split across pages`() {
         val base = ReportTestFixtures.report()
         val huge = BilingualText("Repair the carpet. ".repeat(260), "修复地毯。".repeat(260))
         val report = base.copy(remediations = listOf(ReportRemediation("item-poor", Urgency.HIGH, huge)))
 
         val failure = assertFailsWith<IllegalArgumentException> { composer.compose(report, Audience.LANDLORD) }
         assertTrue(
-            failure.message!!.contains("an en/zh pair is never split across pages"),
-            "expected the bilingual-pair refusal, got: ${failure.message}",
+            failure.message!!.contains("a fixed text is never split across pages"),
+            "expected the fixed-text refusal, got: ${failure.message}",
         )
         assertTrue(
             failure.message!!.contains("remediation for item-poor"),
@@ -263,8 +262,17 @@ class ReportComposerPaginationTest {
     }
 
     @Test
+    fun `an item label taller than the body is refused as a label`() {
+        val base = ReportTestFixtures.report()
+        val huge = BilingualText("Carpet. ".repeat(600), "地毯。".repeat(600))
+        val labels = base.copy(rooms = base.rooms.map { room -> room.copy(items = room.items.map { it.copy(label = huge) }) })
+        val refused = assertFailsWith<IllegalArgumentException> { composer.compose(labels, Audience.LANDLORD) }
+        assertTrue(refused.message!!.contains(" has a label measuring"), "expected the label refusal, got: ${refused.message}")
+    }
+
+    @Test
     fun `an individually oversized summary line is refused rather than placed beyond the body`() {
-        val oversizedSummary = "Kitchen / Lounge · Rug / 厨房 / 客厅 · 地毯 2 · POOR"
+        val oversizedSummary = "Kitchen / Lounge · Rug · POOR"
         val contentDependent = TextMeasurer { text, language, style, widthMm ->
             ReportTestFixtures.measured(text, language, style, widthMm).let { measured ->
                 if (text == oversizedSummary) measured.copy(lineHeightMm = 258) else measured
@@ -536,7 +544,7 @@ class ReportComposerPaginationTest {
      */
     @Test
     fun `the cover and the summary draw every room status row once, in order`() {
-        val countRow = Regex("Room \\d+ / 房间 \\d+ · [A-Z]+ · \\d+")
+        val countRow = Regex("Room \\d+ · [A-Z]+ · \\d+")
         val reports = listOf(
             manyRoomReport(rooms = 50, poorRooms = setOf(2)),
             manyRoomReport(rooms = 60),
@@ -548,12 +556,12 @@ class ReportComposerPaginationTest {
                 val drawn = plan.drawnText()
                 val rows = drawn.filter { countRow.matches(it.second) }
                 val case = "${report.rooms.size} rooms, $audience"
-                val expected = report.rooms.map { "${it.label.en} / ${it.label.zh} · ${it.items.single().snapshot.status} · 1" }
+                val expected = report.rooms.map { "${it.label.en} · ${it.items.single().snapshot.status} · 1" }
                 assertEquals(expected, rows.map { it.second }, "$case: a row is missing, repeated or out of order")
                 val onCover = rows.count { it.first == 1 }
                 val left = expected.size - onCover
                 assertEquals(
-                    if (left > 0) listOf("… $left more rows / 另有 $left 行见摘要") else emptyList(),
+                    if (left > 0) listOf("… $left more rows") else emptyList(),
                     drawn.filter { it.first == 1 && it.second.startsWith("…") }.map { it.second },
                     "$case: the cover marker does not count the rows left out",
                 )
@@ -563,7 +571,7 @@ class ReportComposerPaginationTest {
                 val rooms = plan.pages.first { page -> page.blocks.any { it.content is RoomTitleBlock } }.number
                 assertTrue(rows.drop(onCover).all { it.first in summary until rooms }, "$case: a row left the summary")
                 val adverse = report.rooms.filter { it.items.single().snapshot.status == "POOR" }
-                    .map { "${it.label.en} · Wall / ${it.label.zh} · 墙面 · POOR" }
+                    .map { "${it.label.en} · Wall · POOR" }
                 val texts = drawn.map { it.second }
                 assertEquals(adverse, texts.filter { it in adverse }, "$case: the adverse summary rows changed")
                 assertTrue(adverse.all { texts.indexOf(it) > texts.lastIndexOf(expected.last()) }, case)
@@ -587,18 +595,37 @@ class ReportComposerPaginationTest {
         )
     }
 
+    @Test
+    fun `a report draws Chinese only in the texts that the user typed`() {
+        val source = LegacyImportProvenance("a".repeat(64), "b".repeat(64), "c".repeat(64), "extractor-1", "2026-03-01")
+        val report = manyRoomReport(rooms = 70, poorRooms = setOf(2))
+            .copy(remediations = listOf(ReportRemediation("item-2", Urgency.HIGH, BilingualText("Repaint", "重新粉刷"))))
+        for (audience in Audience.entries) {
+            val plan = composer.compose(ReportContentAdapter().adapt(report, audience, ReportOptions(), source))
+            val fixed = plan.pages.flatMap { it.blocks }.flatMap { (it.content as? TextBearingBlock)?.textRuns.orEmpty() }
+                .filter { it.language != TextLanguage.ORIGINAL }.map { it.text }
+            assertTrue(fixed.any { it.startsWith("… ") }, "the fixture lost the marker: $audience")
+            assertEquals(emptyList(), fixed.filter { Regex("\\p{IsHan}").containsMatchIn(it) }, "$audience")
+            assertEquals(
+                listOf("Source SHA-256: " + "a".repeat(64), "Normalized manifest: " + "b".repeat(64), "Mapping receipt: " + "c".repeat(64),
+                    "Extractor: extractor-1", "Source report date: 2026-03-01").flatMap { it.chunked(60) },
+                plan.pages.flatMap { it.blocks }.mapNotNull { it.content as? ProvenanceBlock }.single().textRuns.map { it.text },
+            )
+        }
+    }
+
     /** Issue 625. A room status row and a summary row draw the labels of their own room and item, not the ids. */
     @Test
-    fun `summary rows draw the bilingual labels of their own room and item, never the ids`() {
+    fun `summary rows draw the labels of their own room and item, never the ids`() {
         for (poor in 1..2) for (audience in Audience.entries) {
             val texts = composer.compose(manyRoomReport(rooms = 2, poorRooms = setOf(poor)), audience)
                 .drawnText().map { it.second }
             val status = { room: Int -> if (room == poor) "POOR" else "GOOD" }
             assertEquals(
                 listOf(
-                    "Room 1 / 房间 1 · ${status(1)} · 1",
-                    "Room 2 / 房间 2 · ${status(2)} · 1",
-                    "Room $poor · Wall / 房间 $poor · 墙面 · POOR",
+                    "Room 1 · ${status(1)} · 1",
+                    "Room 2 · ${status(2)} · 1",
+                    "Room $poor · Wall · POOR",
                 ),
                 texts.filter { it.startsWith("Room") && " · " in it },
                 "POOR in room $poor, $audience",

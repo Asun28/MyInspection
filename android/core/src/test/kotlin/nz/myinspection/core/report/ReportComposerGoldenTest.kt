@@ -154,7 +154,7 @@ class ReportComposerGoldenTest {
         val summer = report.copy(canonical = report.canonical.copy(scheduledAt = 1_797_883_200_000L))
         val visit = composer.compose(summer, Audience.LANDLORD).contents().filterIsInstance<CoverBlock>().single().textRuns.map { it.text }
         assertTrue("ROUTINE · 2026-12-22T09:00:00+13" in visit, "the cover does not state the day of the visit: $visit")
-        assertTrue(drawn.contains("Kitchen / Lounge / 厨房 / 客厅 · GOOD · 1"), "the room breakdown is not drawn: $drawn")
+        assertTrue(drawn.contains("Kitchen / Lounge · GOOD · 1"), "the room breakdown is not drawn: $drawn")
 
         val rawEpochs = buildSet {
             add(report.canonical.scheduledAt.toString())

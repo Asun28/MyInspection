@@ -293,7 +293,7 @@ class ReportComposerLayoutContractTest {
         "initial disclaimer" to MeasureRequest(REPORT_DISCLAIMER.en, TextLanguage.EN, TextStyle.CAPTION, 180),
         "initial appendix title" to MeasureRequest("Photo appendix", TextLanguage.EN, TextStyle.TITLE, 180),
         "ordinary" to MeasureRequest("12 Aroha Ave, Auckland", TextLanguage.ORIGINAL, TextStyle.TITLE, 180),
-        "reserve" to MeasureRequest("… 2 more rows / 另有 2 行见摘要", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
+        "reserve" to MeasureRequest("… 2 more rows", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
         "thumbnail rejected candidate" to MeasureRequest("R".repeat(13) + "…", TextLanguage.NEUTRAL, TextStyle.CAPTION, 40),
         "thumbnail successful candidate" to MeasureRequest("R".repeat(12) + "…", TextLanguage.NEUTRAL, TextStyle.CAPTION, 40),
         "appendix item original" to MeasureRequest(longCaption, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
