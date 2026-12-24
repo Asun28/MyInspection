@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nz.myinspection.app.feature.inspection.*
 import nz.myinspection.app.feature.property.PropertiesScreen
 import nz.myinspection.app.feature.property.PropertyCreateScreen
 import nz.myinspection.app.feature.property.PropertyHubScreen
@@ -33,11 +34,13 @@ import nz.myinspection.app.feature.property.readProperties
 import nz.myinspection.app.feature.property.readProperty
 import nz.myinspection.app.feature.schedule.SchedulePage
 import nz.myinspection.app.feature.schedule.readSchedule
+import nz.myinspection.app.feature.settings.defaults.CaptureDefaultsStore
 import nz.myinspection.app.feature.settings.media.PhotoQualityPreferenceStore
 import nz.myinspection.app.feature.settings.media.PhotoQualitySettingsSection
 import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.skeleton.SkeletonScreen
 import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
+import nz.myinspection.core.application.TemplateCatalog
 
 private val navigationSaver = listSaver<AppNavigation, String>(save = { it.save() }, restore = { AppNavigation.restore(it) })
 
@@ -57,6 +60,7 @@ fun AppHost(services: AppServices) {
 
     BackHandler(enabled = navigation.canPop) { go(navigation.pop()) }
     val (page, id) = navigation.top
+    val context = LocalContext.current.applicationContext
     Column {
         pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
             Column(Modifier.weight(1f)) {
@@ -68,7 +72,9 @@ fun AppHost(services: AppServices) {
                         PropertiesScreen({ withContext(Dispatchers.IO) { readProperties(services.properties, services.drafts::activeDraft) } }) { go(navigation.push(RouteEntry(AppPage.PROPERTY_HUB, it))) }
                     }
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
-                    AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id, services.drafts::activeDraft) } }
+                    AppPage.PROPERTY_HUB -> PropertyHubScreen({ withContext(Dispatchers.IO) { readProperty(services.properties, id, services.drafts::activeDraft) } }) { go(navigation.push(RouteEntry(AppPage.INSPECTION_SETUP, id))) }
+                    AppPage.INSPECTION_SETUP -> InspectionSetupScreen({ withContext(Dispatchers.IO) { readSetup(services.properties, id, (services.templates as? TemplateCatalog.Ready)?.routineV2Id, { CaptureDefaultsStore.from(context).read() }, System.currentTimeMillis()) } },
+                        { withContext(Dispatchers.IO) { it.startIn(services.drafts, tenancyId = null) } }) { go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
