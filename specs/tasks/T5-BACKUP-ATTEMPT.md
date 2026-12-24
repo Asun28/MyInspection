@@ -7,6 +7,7 @@ parallelizable_with: []
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/feature/backup/BackupAttempt.kt
   - android/app/src/test/kotlin/nz/myinspection/app/feature/backup/BackupAttemptTest.kt
+  - android/app/src/testDebug/kotlin/nz/myinspection/app/platform/StoragePlacesTest.kt
   - specs/tasks/T5-BACKUP-ATTEMPT.md
 plan_ref: plans/backup-page.md
 sweep: "On 98fc4d52, git grep getSharedPreferences under android/app/src/main finds four stores, each with a file of its own: ReminderReceiptStore.kt, CaptureDefaultsStore.kt, PhotoQualitySettings.kt and BackupDetails.kt. None uses the name latest_backup_attempt."
@@ -58,7 +59,8 @@ A backup goes on when the user leaves the app. If it fails there and Android end
 - The file holds a time, the document name, the outcome and two flags. It holds no address of the document, no path and no password.
 - The user can put an address or a name of a person into the document name. So the text form of an attempt leaves every value out.
 - The file stays in the private storage of the app. `allowBackup` is false, and both rule files exclude the preferences.
-- The next attempt replaces the file. T5-LOCAL-DATA-ERASURE must delete `latest_backup_attempt` too, by name or with all preferences files.
+- The next attempt replaces the file. The erasure of `plans/local-data-erasure.md` must reach `latest_backup_attempt` too.
+- IF StoragePlacesTest of T5-ERASURE-PLACES is on the base of this card, THEN this card adds one line for its store there. Else it does not touch that file.
 
 ## Not proven
 - The tests play the preferences file with a map on the desktop JVM. No test ends a process in the middle of a write.
