@@ -4,6 +4,7 @@ import nz.myinspection.core.phrase.PhraseTestFixtures.library
 import nz.myinspection.core.phrase.PhraseTestFixtures.phrase
 import nz.myinspection.core.phrase.PhraseTestFixtures.smallLibrary
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import java.nio.charset.CharacterCodingException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,8 +57,7 @@ class PhraseLoaderTest {
 
     @Test
     fun `an unknown field is rejected rather than silently ignored`() {
-        // 大小写拼错的键（Zh）：若被忽略，zh 取空默认值，只会看到一句"zh is blank"，
-        // 看不出真正病因是键名拼错。
+        // A misspelt key (Zh) that is ignored would lose the Chinese text without any message.
         val typo = """{"en":"Fair wear and tear","Zh":"正常损耗","category":"wear","sort":0}"""
 
         assertFailsWith<SerializationException> { load(library(phrases = listOf(typo))) }
@@ -77,7 +77,17 @@ class PhraseLoaderTest {
     @Test
     fun `a blank required field is rejected and the error names the phrase by position`() {
         assertEquals(listOf("phrase[0]: en is blank"), errorsOf(library(phrases = listOf(phrase(en = "")))))
-        assertEquals(listOf("phrase[0]: zh is blank"), errorsOf(library(phrases = listOf(phrase(zh = "")))))
+        val blank = phrase(en = "", zh = "")
+        for (item in listOf(blank, blank.replace("\"en\":\"\",", ""))) assertEquals(listOf("phrase[0]: en is blank"), errorsOf(library(phrases = listOf(item))))
+    }
+
+    @Test
+    fun `a phrase without Chinese text is accepted`() {
+        val blank = library(phrases = listOf(phrase(zh = "")))
+        for (json in listOf(blank, blank.replace("\"zh\":\"\",", ""))) {
+            assertEquals(emptyList(), PhraseLoader.validate(Json.decodeFromString<PhraseLibrary>(json)))
+            assertEquals("", load(json).library.phrases.single().zh)
+        }
     }
 
     @Test
@@ -189,7 +199,6 @@ class PhraseLoaderTest {
                 phrase(en = "Fair wear and tear", shortcut = "\"FWT\""),
                 phrase(
                     en = "Fair wear and tear",
-                    zh = "",
                     category = "wearx",
                     sort = null,
                     appliesToStatuses = """["EXCELLENT"]""",
@@ -200,7 +209,6 @@ class PhraseLoaderTest {
 
         assertEquals(
             listOf(
-                "phrase[1]: zh is blank",
                 "phrase[1]: sort is missing",
                 "phrase[1]: unknown category wearx",
                 "phrase[1]: status EXCELLENT is not a recognized rating value",

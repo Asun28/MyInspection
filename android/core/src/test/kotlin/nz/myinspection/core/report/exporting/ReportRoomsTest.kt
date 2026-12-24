@@ -55,6 +55,13 @@ class ReportRoomsTest {
     }
 
     @Test
+    fun `an item without Chinese text is read with its English name`() {
+        sql("UPDATE check_item_def SET text_zh = '' WHERE stable_id = 'KIT-BENCH-01'")
+        val label = runCatching { rooms().first().items[1].label }.getOrNull()
+        assertEquals("KIT-BENCH-01" to emptyMap(), label?.let { it.en to it.translations })
+    }
+
+    @Test
     fun `an item with a deleted definition and a room without a declaration keep their place and their name`() {
         val before = rooms()
         assertEquals(3, before.size)

@@ -43,7 +43,7 @@ class RoutineContentTest {
     @Test
     fun `routine-v1 json passes full engine validation`() {
         // loadRoutine() 本身即断言：validate() 非空清单会在这里 fail，带着全部错误文案
-        // （含 stableId 唯一性、双语非空——engine 已判定，本类不另开重复用例）。
+        // （含 stableId 唯一性、英文非空——engine 已判定，本类不另开重复用例）。
         loadRoutine()
     }
 
