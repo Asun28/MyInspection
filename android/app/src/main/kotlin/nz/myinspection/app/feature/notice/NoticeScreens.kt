@@ -82,6 +82,9 @@ data class NoticeListItemUi(
     val validationPassed: Boolean? = null,
 )
 
+/** The method and the time that the user enters to replace the recorded ones. It starts with the recorded values. */
+data class NoticeCorrectionUi(val method: NoticeDeliveryMethod, val time: Instant)
+
 data class NoticeComposeUi(
     val status: NoticeUiStatus = NoticeUiStatus.DRAFT,
     val recipientName: String = "",
@@ -99,6 +102,8 @@ data class NoticeComposeUi(
     val deliveryTime: Instant? = null,
     /** The earlierDeliveries of the same NoticeRecord; the screen shows them only while [status] is RECORDED. */
     val earlierDeliveries: List<NoticeEarlierDelivery> = emptyList(),
+    /** Not null while the user corrects a recorded delivery. The time error and the busy flag then belong to this form. */
+    val correction: NoticeCorrectionUi? = null,
     val deliveryTimeError: String? = null,
     val isRecordingDelivery: Boolean = false,
 )
@@ -115,6 +120,9 @@ data class NoticeComposeActions(
     val onRecordDelivery: (NoticeDeliveryMethod, Instant) -> Unit,
     val onCorrectSchedule: () -> Unit,
     val onDone: () -> Unit,
+    val onCorrectDelivery: () -> Unit,
+    val onCancelCorrection: () -> Unit,
+    val onSaveCorrection: (NoticeDeliveryMethod, Instant) -> Unit,
 )
 
 /** Stateless route content; navigation and database lifetime stay with the owning app shell. */
@@ -173,7 +181,8 @@ fun NoticeComposeScreen(
     val copyFocus = remember { FocusRequester() }
     val methodFocus = remember { FocusRequester() }
 
-    LaunchedEffect(state.status, state.shareBoundaryAcknowledged) {
+    val correcting = state.correction != null
+    LaunchedEffect(state.status, state.shareBoundaryAcknowledged, correcting) {
         when (state.status) {
             NoticeUiStatus.DRAFT -> recipientFocus.requestFocus()
             NoticeUiStatus.BLOCKED -> correctionFocus.requestFocus()
@@ -181,7 +190,7 @@ fun NoticeComposeScreen(
                 if (state.shareBoundaryAcknowledged) copyFocus.requestFocus() else boundaryFocus.requestFocus()
             }
             NoticeUiStatus.COPIED -> methodFocus.requestFocus()
-            NoticeUiStatus.RECORDED -> statusFocus.requestFocus()
+            NoticeUiStatus.RECORDED -> if (correcting) methodFocus.requestFocus() else statusFocus.requestFocus()
         }
     }
 
@@ -223,12 +232,17 @@ fun NoticeComposeScreen(
             reasonKeys = state.reasonKeys,
             enteredTime = state.enteredTime.takeIf { state.status == NoticeUiStatus.BLOCKED },
             suggestion = state.suggestion.takeIf { state.status == NoticeUiStatus.BLOCKED },
-            showCorrection = state.status == NoticeUiStatus.BLOCKED || state.validationPassed == false,
+            showCorrection = !correcting && (state.status == NoticeUiStatus.BLOCKED || state.validationPassed == false),
             correctionFocus = correctionFocus,
             onCorrectSchedule = actions.onCorrectSchedule,
         )
-        if (state.status == NoticeUiStatus.RECORDED) {
+        state.correction?.let {
+            val entered = state.copy(deliveryMethod = it.method, deliveryTime = it.time)
+            DeliveryForm(entered, actions, clock, methodFocus, correctionBlocker(state, it))
+        }
+        if (state.status == NoticeUiStatus.RECORDED && !correcting) {
             NoticeActionButton(filled = state.validationPassed != false, actions.onDone) { Text("Done") }
+            FieldLedgerSecondaryButton(actions.onCorrectDelivery) { Text("Correct delivery") }
         }
         earlierDeliveryTexts(state, clock.zone).forEach { Text(it) }
 
@@ -275,7 +289,7 @@ fun NoticeComposeScreen(
 
             if (state.status == NoticeUiStatus.COPIED) {
                 Text("Copied. MyInspection has not sent the notice.")
-                DeliveryForm(state = state, actions = actions, clock = clock, methodFocus = methodFocus)
+                DeliveryForm(state, actions, clock, methodFocus, recordDeliveryBlocker(state))
             }
         }
     }
@@ -391,9 +405,11 @@ private fun DeliveryForm(
     actions: NoticeComposeActions,
     clock: Clock,
     methodFocus: FocusRequester,
+    blocker: String?,
 ) {
-    Text("Record delivery", style = MaterialTheme.typography.titleMedium)
-    Text("Do this only after you have sent the notice yourself.")
+    val correcting = state.correction != null
+    Text(if (correcting) "Correct delivery" else "Record delivery", style = MaterialTheme.typography.titleMedium)
+    Text(if (correcting) "The earlier record stays with this notice." else "Do this only after you have sent the notice yourself.")
     Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
         NoticeDeliveryMethod.entries.forEachIndexed { index, method ->
             FieldLedgerRadioRow(
@@ -405,14 +421,15 @@ private fun DeliveryForm(
         }
     }
     DeliveryTimeField(state = state, clock = clock, onPick = actions.onDeliveryTimeChange)
-    val blocker = recordDeliveryBlocker(state)
     blocker?.let { Text(it) }
+    val save = if (correcting) actions.onSaveCorrection else actions.onRecordDelivery
     FieldLedgerPrimaryButton(
-        onClick = { actions.onRecordDelivery(checkNotNull(state.deliveryMethod), checkNotNull(state.deliveryTime)) },
+        onClick = { save(checkNotNull(state.deliveryMethod), checkNotNull(state.deliveryTime)) },
         enabled = !state.isRecordingDelivery && blocker == null,
     ) {
-        Text(if (state.isRecordingDelivery) "Recording…" else "Record delivery")
+        Text(if (state.isRecordingDelivery) "Recording…" else if (correcting) "Save correction" else "Record delivery")
     }
+    if (correcting) FieldLedgerSecondaryButton(actions.onCancelCorrection, enabled = !state.isRecordingDelivery) { Text("Cancel") }
 }
 
 /** A read-only field under one button that takes the tap, the Enter key and the screen reader action. */
@@ -440,16 +457,19 @@ private fun DeliveryTimeField(state: NoticeComposeUi, clock: Clock, onPick: (Ins
             },
         )
     }
-    if (picking) DeliveryTimePicker(clock, onPick = { picking = false; onPick(it) }, onDismiss = { picking = false })
+    if (picking) {
+        val start = state.correction?.time ?: clock.instant()
+        DeliveryTimePicker(start, clock.zone, onPick = { picking = false; onPick(it) }, onDismiss = { picking = false })
+    }
 }
 
-/** The date, then the time. Both start at now, and neither offers a typed input mode, so no keyboard opens. */
+/** The date, then the time. Both start at [start], and neither offers a typed input mode, so no keyboard opens. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeliveryTimePicker(clock: Clock, onPick: (Instant) -> Unit, onDismiss: () -> Unit) {
-    val now = remember { clock.instant().atZone(clock.zone) }
-    val date = rememberDatePickerState(now.toLocalDate())
-    val time = rememberTimePickerState(now.hour, now.minute)
+private fun DeliveryTimePicker(start: Instant, zone: ZoneId, onPick: (Instant) -> Unit, onDismiss: () -> Unit) {
+    val shown = remember { start.atZone(zone) }
+    val date = rememberDatePickerState(shown.toLocalDate())
+    val time = rememberTimePickerState(shown.hour, shown.minute)
     var dateChosen by rememberSaveable { mutableStateOf(false) }
     val day = date.getSelectedDate()
     val cancel = @Composable { TextButton(onDismiss) { Text("Cancel") } }
@@ -458,7 +478,7 @@ private fun DeliveryTimePicker(clock: Clock, onPick: (Instant) -> Unit, onDismis
         val scroll = Modifier.verticalScroll(rememberScrollState())
         DatePickerDialog(onDismiss, next, dismissButton = cancel) { DatePicker(date, scroll, showModeToggle = false) }
     } else {
-        val pick = { onPick(deliveryInstant(day, time.hour, time.minute, clock.zone)) }
+        val pick = { onPick(deliveryInstant(day, time.hour, time.minute, zone)) }
         val set = @Composable { TextButton(pick) { Text("Set delivery time") } }
         TimePickerDialog(onDismiss, set, { Text("Delivery time") }, dismissButton = cancel) { TimePicker(time) }
     }
@@ -476,6 +496,13 @@ internal fun recordDeliveryBlocker(state: NoticeComposeUi): String? = when {
     state.deliveryMethod == null -> "Choose the delivery method."
     state.deliveryTime == null -> "Add the delivery time."
     state.deliveryTimeError != null -> "Correct the delivery time."
+    else -> null
+}
+
+/** The input that Save correction needs next, or null when it needs none. */
+internal fun correctionBlocker(state: NoticeComposeUi, correction: NoticeCorrectionUi): String? = when {
+    state.deliveryTimeError != null -> "Correct the delivery time."
+    correction.method == state.deliveryMethod && correction.time == state.deliveryTime -> "Change the method or the time."
     else -> null
 }
 
