@@ -1,5 +1,6 @@
 package nz.myinspection.app.feature.backup
 
+import kotlin.concurrent.thread
 import kotlin.test.*
 
 class OneRunTest {
@@ -25,6 +26,18 @@ class OneRunTest {
         assertEquals(listOf(true, false, 0), listOf(isClosed(second), isClosed(first), calls))
         held()
         assertTrue(isClosed(first))
+    }
+
+    @Test fun `a refused start on another thread overwrites nothing after a new run took the same password`() {
+        val array = CharArray(1 shl 24) { 'x' }; val same = RunPassword(array); val blocks = mutableListOf<() -> Unit>(); var changed: Boolean? = null
+        val one = OneRun({ blocks += it }, { it() })
+        assertTrue(one.start(password(), {}, {}, {}))
+        val refused = thread { one.start(same, {}, {}, {}) }
+        while (array[0] == 'x' && refused.isAlive) Thread.yield() // From here the refused start needs some time for the rest of the long array.
+        blocks[0]()
+        assertTrue(one.start(same, {}, { val before = array.last(); refused.join(); changed = before != array.last() }, {}))
+        blocks[1]()
+        assertEquals(false, changed)
     }
 
     @Test fun `a run that fails at any point closes its password, ends once and lets a new one start`() {
