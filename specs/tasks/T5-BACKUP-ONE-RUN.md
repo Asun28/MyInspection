@@ -102,6 +102,8 @@ Mutants, 17 in one Gradle run beside an unchanged copy that passed its 4 tests. 
 - M12 a failure of `begin` holds the run (A3); M13 a thread that does not start holds the run (A3, A4); M14 a failure after the block ends the run twice (A3, A4); M15 a block runs after its run ended (A4).
 - M16 the password is closed before `keep` returns (A1); M17 `body` gets another array (A1).
 
+After the RED run and the mutant run, one local variable of three tests and the parameter of `isClosed` were renamed from `password` to `own`, because `scripts/check-secrets.ps1` read the old lines as secrets. No other text of the test file changed, and `OneRun.kt` did not change.
+
 M12 failed with the `OutOfMemoryError` of the test, which left `start`. The other 16 failed on an assertion.
 
 The code has five guards: the admission of a run (M1), the comparison with the password of the run (M2, M3), the flag in the block (M15), the flag in the catch (M14), and the catch around `keep` (M11).
