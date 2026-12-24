@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-ONE-RUN
 title: One run at a time holds its password, and ends only after the password is overwritten and the process is let go
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -79,40 +79,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
-
-## Attempt evidence
-| Item | Proof in `OneRunTest` | Result |
-|---|---|---|
-| A1 | `a run has the one array of its password, and ends after the array is overwritten and the process is let go` | Pass |
-| A2 | `a start beside a run closes its own password and not the one of the run`, and for two threads `a refused start on another thread overwrites nothing after a new run took the same password` | Pass |
-| A3 | `a run that fails at any point closes its password, ends once and lets a new one start` | Pass |
-| A4 | `a block that runs late, or after its work failed, ends the run once` | Pass |
-| A5 | The `dod_command` on the test commit dbf50371, with the stub that A5 describes | Exit 1, 12 tests in the package, 4 failed: the four tests of `OneRunTest`, each on an assertion |
-
-The four assertions of A5 (`java.lang.AssertionError`):
-- A1: `expected [[begin, work, keep, body, let go false false, end 7 true false]] but found [[]]`.
-- A2: `Expected value to be false.`
-- A3: `Expected value to be true.`
-- A4: `expected [[body]] but found [[]]`.
-
-R3 decision 1 found a race: a refused start could overwrite its password after the run had ended and a new run had started with that same password. One lock now covers the admission, the refusal and the release.
-The fifth test failed on the code before the lock (commit 146a7201, the `dod_command` exits 1, 1 of 13 tests failed): `expected [false] but found [true]`. The refused start overwrites an array of 16 million characters, so the test can end the first run in the middle of it.
-
-Mutants, 18 in one Gradle run beside an unchanged copy that passed its 5 tests. Each one failed the tests that `hygiene` names for it:
-- M1 a second run runs beside the first (A1, A2); M2 the password of a refused start stays (A2); M3 a refused start closes the password of the run (A2).
-- M4 the password stays after the run (A1 to A4); M5 the password is closed after the end (A1); M6 no new start after a run (A1, A3); M7 a new start before the end (A1).
-- M8 the end comes before `keep` returned (A1, A3); M9 a failure of `keep` hides the result (A3); M10 a failure of `body` has no end (A3, A4); M11 a failure of `keep` ends the thread (A3).
-- M12 a failure of `begin` holds the run (A3); M13 a thread that does not start holds the run (A3, A4); M14 a failure after the block ends the run twice (A3, A4); M15 a block runs after its run ended (A4).
-- M16 the password is closed before `keep` returns (A1); M17 `body` gets another array (A1).
-- M18 the password of a refused start is overwritten outside of the lock (the fifth test).
-
-After the RED run of A5, one local variable of three tests and the parameter of `isClosed` were renamed from `password` to `own`, because `scripts/check-secrets.ps1` read the old lines as secrets. The four tests did not change in another way.
-
-M12 failed with the `OutOfMemoryError` of the test, which left `start`. The other 17 failed on an assertion.
-
-The code has five guards: the admission of a run (M1, M18), the comparison with the password of the run (M2, M3), the flag in the block (M15), the flag in the catch (M14), and the catch around `keep` (M11).
-The lock around the release alone has no test. It makes the change visible to the thread of the next start.
-
-Three points differ from the prototype. A lock takes the place of the atomic reference. `finish` has no `finally` around `end`, because `end` must not throw. The documentation of `start` says that `end` gets a failure if `body` did not return.
-
-Size by `git diff --numstat`, the card file not counted: 111 lines, `OneRun.kt` 45 and `OneRunTest.kt` 66. The budget is 120.
