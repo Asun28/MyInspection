@@ -7,7 +7,7 @@ import nz.myinspection.core.media.archive.*
 
 class DocumentBackupTest {
     private val files = AppDataFiles(File("a"), File("b"), File("c")) { error("not opened") }
-    private val verified = FullBackupRun(FullBackupResult.Verified("r"), filesStay = false)
+    private val verified = FullBackupRun(FullBackupResult.Verified("r", 1), filesStay = false)
     private fun failed(why: ArchiveReceiptFailure) = FullBackupRun(FullBackupResult.Failed(why), filesStay = true)
     private val full = { throw IOException("write failed: ENOSPC (No space left on device)") }
 

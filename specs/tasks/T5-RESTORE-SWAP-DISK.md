@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-SWAP-DISK
 title: The file operations of a restore swap, each of which can fail or be the last one of a process in a test
-status: todo
+status: merged
 depends_on: [T5-RESTORE-UNPACK]
 parallelizable_with: []
 allow_paths:

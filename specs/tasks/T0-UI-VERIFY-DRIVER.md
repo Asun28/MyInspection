@@ -23,7 +23,7 @@ requirements:
 forbid:
   - A change under android/, .github/, .claude/hooks/, .claude/agents/, another skill, another card or CLAUDE.md, or any change to the AIDLC repository
   - A driver behaviour beyond the inputs, Negative and Mark of section Design; a finding against other driver code becomes a follow-up issue
-  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the physical phone RFCW50M8MXA; real property, tenant or account data
+  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the owner's physical phone; real property, tenant or account data
   - Committing a capture or an APK, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
 non_goals:
   - "The debug host activity, the Schedule and Notice fixtures and their verify skills: cards 2 to 6 of the issue 656 solution"

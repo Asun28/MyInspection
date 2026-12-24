@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import nz.myinspection.core.report.content.ReportContentProjector
+import nz.myinspection.core.report.html.ReportHtmlRenderer
 
 /**
  * Production break under test: without the report model/composer there is no deterministic layout tree,
@@ -177,6 +179,31 @@ class ReportComposerGoldenTest {
                         "raw epoch $epoch reached ${block::class.simpleName}: ${run.text}",
                     )
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `the cover states the finalized time, the audience, the template and the photo scope in the words of the HTML`() {
+        for (audience in Audience.entries) for (private in listOf(false, true)) {
+            val content = ReportContentProjector().project(ReportTestFixtures.report(), audience, ReportOptions(private))
+            val cover = composer.compose(content).contents().filterIsInstance<CoverBlock>().single()
+            val html = ReportHtmlRenderer({ _, _ -> null }).render(content)
+            val reader = if (audience == Audience.LANDLORD) "LANDLORD" else "TENANT"
+            val scope = if (private) "EXPLICITLY_INCLUDED" else "EXCLUDED"
+            val case = "$audience, private photos $private"
+
+            // The tenancy reference follows the two lines, so a longer value fails too. A line can wrap.
+            val drawn = cover.textRuns.joinToString("") { it.text }
+            val lines = "Finalized: 2025-08-16T14:00:00+12 · Audience: $reader" +
+                "Template: tpl-routine-v3 v3 · Photo scope: ${scope}TENANCY-42"
+            assertTrue(lines in drawn, "$case: the cover does not state the four facts: $drawn")
+            val facts = listOf(
+                "Finalized" to "2025-08-16T14:00:00+12", "Audience" to reader,
+                "Template" to "tpl-routine-v3 v3", "Photo scope" to scope,
+            )
+            for ((label, value) in facts) {
+                assertTrue(">$label</span></dt>\n<dd>$value</dd>" in html, "$case: the HTML words $label differently")
             }
         }
     }

@@ -8,7 +8,7 @@
 
 **实体手机（2026-09-08 验收，各表右栏全部出自这台机器与这个 APK）**
 
-- 设备：三星 Galaxy A34 5G，`SM-A346E`，Android 13 / API 33，USB 序列号 `RFCW50M8MXA`。
+- 设备：三星 Galaxy A34 5G，`SM-A346E`，Android 13 / API 33，USB 序列号不记录（所有者的手机）。
 - Build fingerprint：`samsung/a34xdxx/a34x:13/TP1A.220624.014/A346EXXU4AWG8:user/release-keys`
   ——**零售 `user/release-keys` 机器**，而非模拟器的 `userdebug/dev-keys`；API 33 亦低于模拟器的 35，故非重复覆盖。
 - 受测 debug APK：17,401,647 bytes，SHA-256 `593ff461c2ee56ac6b95bb6cfc245a8ef046db52ebf08251e936072122118cca`

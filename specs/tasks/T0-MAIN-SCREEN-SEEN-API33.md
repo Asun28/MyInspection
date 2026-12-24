@@ -10,9 +10,9 @@ allow_paths:
 requirements:
   - R1. The driver's Rect function shall read signed integers from a node's bounds.
   - R2. IF a found node's bounds have zero or negative width or height, or do not lie inside the bounds of the first node of the same dump, THEN the driver's seen check shall be false.
-  - R3. WHEN MainActivity has settled on the phone with serial RFCW50M8MXA (API 33), the title Walking skeleton and the label Address shall each have positive area inside the bounds of the first dump node and overlap no visible status bar or navigation bar frame from dumpsys window of the same run, and the dump shall hold no android:id/action_bar_container node.
+  - R3. WHEN MainActivity has settled on the phone of the owner (API 33), the title Walking skeleton and the label Address shall each have positive area inside the bounds of the first dump node and overlap no visible status bar or navigation bar frame from dumpsys window of the same run, and the dump shall hold no android:id/action_bar_container node.
   - R4. WHILE the on-screen keyboard is open for the Address field on that phone, the Address field and the Start inspection control shall lie above the top of the visible keyboard frame from dumpsys window of the same run.
-  - R5. The phone run shall use made-up data, shall name serial RFCW50M8MXA in every adb call, shall keep every capture outside the repository and every worktree, shall not uninstall the app or clear its data, shall not stop an adb server it did not start, and shall end with every process it started stopped by pid and named.
+  - R5. The phone run shall use made-up data, shall name the serial of the owner's phone in every adb call, shall keep every capture outside the repository and every worktree, shall not uninstall the app or clear its data, shall not stop an adb server it did not start, and shall end with every process it started stopped by pid and named.
 forbid:
   - A change under android/, scripts/, .github/, .claude/agents/, .claude/hooks/ or CLAUDE.md, or any change to the AIDLC repository; a finding against app code becomes a follow-up issue
   - Moving Theme.MyInspection from the application element to MainActivity (issue 513 item 1; see Decisions)
@@ -36,7 +36,7 @@ review_gate: codex {verdict:pass}
 budget: 12
 tdd: true
 hygiene: R4 mutants in a scratch copy of SKILL.md, each must make the DoD exit 1 - drop the minus sign from the Rect pattern (Neg); drop the positive-width condition (Zero); drop the positive-height condition (Flat, Flip); drop the root-bounds condition (Off); drop the Covered term (Under). Restore the file and compare its SHA-256 with the committed one before the next mutant.
-sweep: "verify-main-screen is the only file that defines Rect, Check and Covered; ui-verify (generic) and no other skill call them. aidlc cards impact on 9e50de5e (2026-12-09) lists no test file and one open card that declares .claude/skills/verify-main-screen/SKILL.md: T2-CAPTURE-UI (todo, nine unmet dependencies), which rewrites the screen and the flow; it keeps the seen rule. T1-APP-ASSET-DEVICE-PROBE also installs the debug APK on RFCW50M8MXA, so the two phone runs must not overlap."
+sweep: "verify-main-screen is the only file that defines Rect, Check and Covered; ui-verify (generic) and no other skill call them. aidlc cards impact on 9e50de5e (2026-12-09) lists no test file and one open card that declares .claude/skills/verify-main-screen/SKILL.md: T2-CAPTURE-UI (todo, nine unmet dependencies), which rewrites the screen and the flow; it keeps the seen rule. T1-APP-ASSET-DEVICE-PROBE also installs the debug APK on the owner's phone, so the two phone runs must not overlap."
 doc_sync: None after merge. The aidlc loop does not run post-merge.ps1 r5 or update docs/TASK-BOARD.md. The Sync commit of verify-main-screen stays, because this card changes no covered file.
 ---
 
@@ -65,7 +65,7 @@ asked on 2026-12-09 to finish open issues through the aidlc loop, decided per ca
    `enableEdgeToEdge()` and `safeDrawingPadding()`. Other levels stay uncovered.
 
 ## Facts read on 2026-12-09
-- `adb -s RFCW50M8MXA shell getprop ro.build.version.sdk` prints 33 (Android 13); `wm size` prints 1080x2340.
+- `adb -s <the owner's phone> shell getprop ro.build.version.sdk` prints 33 (Android 13); `wm size` prints 1080x2340.
   The app `nz.myinspection.app` is installed. An adb server (`adb -L tcp:5037 fork-server server`, started
   2026-12-09 09:17) already runs; this card did not start it.
 - On API 33, `dumpsys window` prints the bars as
@@ -77,7 +77,7 @@ asked on 2026-12-09 to finish open issues through the aidlc loop, decided per ca
 - `MainActivity` calls `enableEdgeToEdge()` and pads its root `Box` with `safeDrawingPadding()`.
 
 ## Phone run (A3, A4)
-Run it only when no other card uses the phone. Use `C:\Android\platform-tools\adb.exe` with `-s RFCW50M8MXA` on every
+Run it only when no other card uses the phone. Use `C:\Android\platform-tools\adb.exe` with `-s <the owner's phone>` on every
 call. If an adb server already runs, use it and leave it running; if none runs, the first call starts one, and the
 run stops it by pid at the end. If the phone is locked or asleep, stop and ask the owner.
 1. Build in the worktree: `cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:assembleDebug`.
@@ -147,7 +147,7 @@ The Drive section states the new rule. Not covered points to this card's phone r
 | A3 phone-visible | dump, `dumpsys window`, screencap after three settled dumps | Met. Status bar `[0,0][1080,75]`, navigation bar `[0,2205][1080,2340]`, root `[0,0][1080,2130]`. Title `[45,120][528,203]` and Address `[90,306][278,380]`: positive, inside the root, no bar overlap. No `action_bar_container`. |
 | A3 phone-keyboard | tap on the Address control, wait 2 s, dump, `dumpsys window`, screencap | Met. Visible `ITYPE_IME` frame `[0,1332][1080,2340]`, top 1332. Address control `[45,237][1035,425]` and Start inspection control `[45,459][490,594]` lie above it. |
 | A3 phone-end | flow: `1 Example Street`, Start inspection, Item, `Sample wall`, the first condition | Met. Fresh dumps show each typed string (`typed-address.xml`, `typed-item.xml`). The clickable Export PDF control `[45,1188][400,1323]` has `enabled=true`. |
-| A4 | runner log `phone-run.log`, `phone-processes.tsv`, `build-processes.tsv` | Serial RFCW50M8MXA, API 33, SM-A346E. Built and installed APK sha256 `ced7665ba7babc92e92f358e00ddde074bd19eca926b132e3b54a1a74803dbe8` (equal). adb server before and after: pid 32160, started 09:17:07, not started by this run. `git ls-files` lists no capture or APK. |
+| A4 | runner log `phone-run.log`, `phone-processes.tsv`, `build-processes.tsv` | Serial of the owner's phone, API 33, SM-A346E. Built and installed APK sha256 `ced7665ba7babc92e92f358e00ddde074bd19eca926b132e3b54a1a74803dbe8` (equal). adb server before and after: pid 32160, started 09:17:07, not started by this run. `git ls-files` lists no capture or APK. |
 | A5 | diff of `.claude/skills/verify-main-screen/SKILL.md` | Drive states the rule; Not covered points to this card. |
 
 Capture directory (outside the repository and every worktree):

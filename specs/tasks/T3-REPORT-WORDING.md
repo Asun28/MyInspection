@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-WORDING
 title: ReportWording gives the English room names and the status glossary that a report prints
-status: todo
+status: merged
 depends_on: [T3-REPORT-TEXT-TYPE]
 parallelizable_with: []
 allow_paths:

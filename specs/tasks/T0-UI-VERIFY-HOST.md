@@ -25,7 +25,7 @@ forbid:
   - A change under android/app/src/main/, android/core/, android/gradle/, scripts/, .claude/, .github/, another card or CLAUDE.md, a change to android/app/build.gradle.kts, or any change to the AIDLC repository
   - A new dependency or version; a database, a file write, WorkManager, a notification or a network call in the host
   - A Schedule or Notice scenario, a launcher intent filter, or a link to the host from MainActivity or SkeletonScreen
-  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the physical phone RFCW50M8MXA; real property, tenant or account data
+  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the owner's physical phone; real property, tenant or account data
   - Committing a capture, an APK or the host flow file, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
 non_goals:
   - "The Schedule and Notice scenarios, their fixed instant and their verify skills: cards 3 to 6 of the plan"

@@ -1,7 +1,7 @@
 ---
 id: T4-SCHEDULE-UI-VERIFY
 title: The verify-schedule skill drives the Schedule scenarios of the debug host on the emulator in two short flows
-status: todo
+status: merged
 depends_on: [T0-UI-VERIFY-ORDER-COUNT, T4-SCHEDULE-VERIFY-FIXTURES, T0-UI-VERIFY-XPATH-LITERAL, T5-CLEAR-CONTACT-FIXTURE, T4-SCHEDULE-RETRYABLE-RETRY, T4-SCHEDULE-NO-RETRY-BANNER, T4-SCHEDULE-LAYOUT-HOST-EDGE]
 parallelizable_with: []
 allow_paths:
@@ -24,7 +24,7 @@ requirements:
 forbid:
   - A change under android/, scripts/ other than the two flow files, .github/, .claude/hooks/, .claude/agents/, another skill, another card or CLAUDE.md, or any change to the AIDLC repository
   - A change to docs/DELIVERY-CHAINS.md other than the name verify-schedule in the brace list of the skill row
-  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the physical phone RFCW50M8MXA; real property, tenant or account data
+  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, or any use of the owner's physical phone; real property, tenant or account data
   - Committing a capture or an APK, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
 non_goals:
   - "The Notice skill and flows: T2-NOTICE-UI-VERIFY"
@@ -151,33 +151,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   It writes a parse and lint harness to a new directory under the system temporary directory, and deletes it. It needs PSScriptAnalyzer, which this host has (1.25.0).
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-A new skill, `verify-schedule`, drives the Schedule scenarios of the debug host on the emulator in two flows.
-
-### Why / Intent
-GitHub issue 656, card 5 of 6. No device check covered the Schedule screen, because the app could not open it.
-
-### How / Behaviour
-Flow 1 checks the rows in order, two routes, the empty state and Back. Flow 2 checks that both banners and the message without a Retry precede the rows, Retry twice and recovery. Each flow holds a negative check that must fail.
-
-### System impact
-One skill, two flow scripts and one index row. No app code, workflow or hook changes.
-
-### Security
-No secrets or real data. The fixtures hold made-up rows, and no fake port registers work or opens settings.
-
-### Tests and review
-The DoD pins the skill, its coverage, the index row and every flow step. Two emulator runs exit 0 well inside the recorder limit. R3 reviews the candidate.
-
-### Risk
-Low. The change adds files that only a verify run reads.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-The skill states its coverage, launch, both flows and cleanup. `docs/DELIVERY-CHAINS.md` indexes it.
-
-## Attempt evidence

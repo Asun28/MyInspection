@@ -170,6 +170,12 @@ class ReportComposer(
                     endY(),
                 ),
             )
+            // The labels and values of the HTML report.
+            listOf(
+                "Finalized: ${reportTime(identity.finalizedAt)} · Audience: ${content.audience.name}",
+                "Template: ${identity.templateId} v${identity.templateVersion} · " +
+                    "Photo scope: ${content.privatePhotoScope.name}",
+            ).forEach { addAll(runs(it, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, endY())) }
             identity.tenancyReference?.let {
                 addAll(runs(it, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, endY()))
             }

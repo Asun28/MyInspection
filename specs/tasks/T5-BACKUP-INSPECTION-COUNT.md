@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-INSPECTION-COUNT
 title: The result of a verified full backup holds the number of inspections of its snapshot
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:

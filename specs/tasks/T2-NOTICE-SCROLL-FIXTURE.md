@@ -23,7 +23,7 @@ forbid:
   - A change under android/app/src/main/, android/core/, android/gradle/, scripts/, .claude/, .github/ or docs/, a change to the debug manifest, a build file, NoticeVerification.kt, ScheduleVerification.kt, their tests, another card or CLAUDE.md, or any change to the AIDLC repository
   - A change to NoticeComposeScreen, NoticeComposeUi, NoticeService, the copy helpers, a scenario of cards 3 and 4, or the driver
   - A new dependency or version; a database, a file write, a clipboard write, a share intent, a notification or a network call in a fixture
-  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, a change to a device setting, or any use of the physical phone RFCW50M8MXA
+  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, a change to a device setting, or any use of the owner's physical phone
   - Committing a capture, the device check flow or an APK, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
   - Real property, tenant or account data
 non_goals:
