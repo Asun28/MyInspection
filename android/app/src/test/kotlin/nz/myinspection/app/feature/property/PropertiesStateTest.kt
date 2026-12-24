@@ -28,11 +28,13 @@ class PropertiesStateTest {
     }
 
     @Test
-    fun `a route reads its own property, and an unknown id or a failed read is a failure`() {
+    fun `a route reads its own property with its draft, and an unknown id or a failed read is a failure`() {
         val records = listOf("a", "b").map { PropertySummary(it, "$it Street", PropertyKind.OWNER_OCCUPIED, boardingHouse = true) }
-        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1])), readProperty(store { records }, "b"))
-        assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { records }, "c"))
-        assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { throw IllegalStateException("disk") }, "b"))
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1]), setOf("b")), readProperty(store { records }, "b") { id -> "draft of $id" })
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1])), readProperty(store { records }, "b") { id -> "draft".takeIf { id == "a" } })
+        assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { records }, "c") { null })
+        assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { throw IllegalStateException("disk") }, "b") { null })
+        assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { records }, "b") { throw IllegalStateException("disk") })
     }
 
     @Test

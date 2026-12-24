@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-PDF-COVER-FACTS
 title: The PDF cover states the finalized time, the audience, the template and the photo scope in the words of the HTML
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:

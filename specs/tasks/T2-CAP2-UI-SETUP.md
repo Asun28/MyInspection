@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-SETUP
 title: Start inspection on the property page opens the page New inspection, which starts a Routine draft with the chosen photo policy
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-PROPERTY-DRAFT-FIRST, T2-CAP2-UI-SETUP-FORM]
 parallelizable_with: []
 allow_paths:

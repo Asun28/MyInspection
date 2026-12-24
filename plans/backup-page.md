@@ -59,6 +59,7 @@ The first three are merged. T5-BACKUP-INSPECTION-COUNT, T5-BACKUP-PHASES and T5-
 4. **Password form**: the two fields in a secure window, paste, Show and Hide, and `There is no password recovery`. It waits for T5-BACKUP-PASSWORD and card 3.
    The form lives in `remember` only, without a Saver or a route argument. The page hides the entries when the app goes to the background and clears them when the user leaves. The device check shows empty entries after the activity was made again.
 5. **Action**: `ACTION_CREATE_DOCUMENT` with the date and the time in the file name, the start, the phases and the result with its recovery. It waits for card 4.
+   It refuses a destination inside `Android/media/nz.myinspection.app` or `Android/data/nz.myinspection.app`, before it writes, and says why: Android empties both folders when the user deletes all local data or removes the app. Ruled on 2026-12-25 under a delegation of the owner. The card finds out for which document providers the app can see the folder, and names the others.
    After a failure before the app tries to open the document for writing, the attempt is not unfinished, and the document stays as it was: empty, or with the content that it had. This card settles what the page says about an empty one.
    It takes the device evidence: a local folder and a USB drive in flight mode, a cloud provider that is offline, removed access, a full drive, an interrupted write, and the last verified backup after a failure.
 
