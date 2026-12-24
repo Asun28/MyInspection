@@ -250,6 +250,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - android/app/src/main/kotlin/nz/myinspection/app/MainActivity.kt, AppRoot.kt (new), navigation/AppNavigation.kt (new), navigation/AppHost.kt (new), navigation/FieldLedgerNavigationBar.kt (new), and in feature/property/ PropertiesScreen.kt, PropertiesState.kt, PropertyForm.kt (new), with one new test class for each file that holds no composable
 - The second screen set adds PropertySave.kt, PropertyExit.kt, PropertyCreateScreen.kt and PropertyHubScreen.kt in feature/property/, ui/theme/FieldLedgerAlertDialog.kt, PropertySaveTest.kt and PropertyExitTest.kt. It changes AppRoot.kt, ui/theme/FieldLedgerControls.kt and files of the first set.
 - specs/tasks/T2-CAP2-SVC-CAPTURE-READ.md, T2-CAP2-UI-SETUP-FORM.md, T2-CAP2-UI-SETUP.md, T2-CAP2-UI-CAPTURE-STATE.md, T2-CAP2-UI-STATUS-SAVE.md, T2-CAP2-UI-CAPTURE-ROOMS.md (new, third screen set of issue #706)
+- specs/tasks/T2-CAP2-UI-BACK-ARROW.md (new). It adds FieldLedgerTopAppBar.kt and changes AppHost.kt, AppNavigation.kt, PhotoQualitySettings.kt, AppNavigationTest.kt and the flow and skill verify-main-screen.
 - specs/tasks/T2-CAP2-UI-SETTINGS.md (new). It changes AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt and the flow and skill verify-main-screen.
 - The third screen set adds CaptureReads.kt and CaptureReadsTest.kt in `:core`, and in feature/inspection/ InspectionSetup.kt, InspectionSetupScreen.kt, CaptureState.kt, CapturePage.kt and CaptureScreen.kt, with one new test class for each file that holds no composable. It changes InspectionRepository.kt, the two AppComposition files, CommandSurfaceTest.kt and files of the first two sets.
 - specs/tasks/T2-CAP2-UI-PLACE-RULES.md (new, fourth screen set of issue #706)
@@ -385,7 +386,7 @@ The second set, of the same date, holds the rest of fix 1a. Its prototypes stand
 The page `Add property` with all its parts exceeds 120 lines, so it is split by control. T2-CAP2-UI-PROPERTY-SAVE and T2-CAP2-UI-PROPERTY-CONTROLS add parts that no page shows yet. T2-CAP2-UI-PROPERTY-CREATE then adds the whole page, so no merge shows a part of it.
 Fix 1a stays open until T2-CAP2-UI-PROPERTY-DRAFT-FIRST has merged.
 No release shows the empty property list before T2-CAP2-UI-PROPERTY-CREATE has merged. No release shows the page of a property before Review with `Finish inspection` (fix 8) has merged, because an inspection that a user starts cannot be finished before that.
-One later card gives all pages their top bar, the page transitions, the focus on the heading after a push and the focus on the trigger after a pop. It is not registered.
+T2-CAP2-UI-BACK-ARROW gives the pages `Photo quality`, `Property` and `Skeleton demo` their Back arrow. One later card gives all pages the rest of the top bar, the page transitions, the focus on the heading after a push and the focus on the trigger after a pop. It is not registered.
 The third set, of 2026-12-24, holds screen fix 2 and the first part of screen fix 3. Its prototypes stand on 5ab15e5f, the candidates of the two running property cards and the prototypes of the four waiting ones:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
@@ -433,13 +434,14 @@ The order after this set, not registered:
 2. Review with `Finish inspection` (fix 8, issue #771). Core needs a room photo for each room with a panorama item, under both photo choices, and each room of the present template has one. So nothing can be finished before step 1. T2-CAP2-UI-REVIEW-RULES and T2-CAP2-UI-FINISH-RULES hold the rules of the page. `Fix` of a row uses the focus of T2-CAP2-UI-GAP-JUMP, so that card merges before the page.
    A draft without a gap can still be refused. Finalize also checks for a room without its record and for a status that the type or the item does not allow, and it does not count a photo that names only the id of its item. Finalize stays the authority, and the page shows its refusal after the confirmation. A follow-up card in `:core`, not registered, adds one read that gives the same answer as finalize (`CompletenessPort`). The page then takes its missing items from that read.
 3. The photo run (fix 4), `Past inspections` and `Discard draft` (fix 5), and compare (fix 6). The Defaults page (fix 7) can come at any time.
-One card beside the sets, of 2026-12-24:
+Two cards beside the sets, of 2026-12-24:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
 |---|---|---|---|---|
 | T2-CAP2-UI-SETTINGS | - | Settings with its first row, `Photo quality`, and the page behind it. The row and the page say `Photo and PDF quality` when a PDF choice exists (ruling of the owner, 2026-12-24) | T2-CAP2-UI-BAR | 120 (39) |
+| T2-CAP2-UI-BACK-ARROW | - | A Back arrow with the name of the page below on three pages, and one title on `Photo quality` | T4-SCHEDULE-FIRST-INSPECTION | 120 (104) |
 
-It can start at once. It changes `AppHost.kt` and `AppNavigation.kt`, so it runs beside no card of the sets that changes one of them. The Defaults page (fix 7) and the Backup page each add their own row to Settings.
+T2-CAP2-UI-SETTINGS has merged. Both change `AppHost.kt` and `AppNavigation.kt`, so each runs beside no card of the sets that changes one of them. The Defaults page (fix 7) and the Backup page each add their own row to Settings.
 The Schedule page is in `plans/schedule-notice-ui-verification.md` (T4-SCHEDULE-PAGE).
 Screen fixes 4 to 7 and the page of fix 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the four sets replace neither in full.
 

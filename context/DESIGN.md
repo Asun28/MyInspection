@@ -240,9 +240,9 @@ components:
     minTarget: "{interaction.minTouchTarget}"
     states: [INACTIVE, ACTIVE, PRESSED, FOCUSED, DISABLED]
   top-app-bar:
-    compose: TopAppBar
+    compose: Row
     codeName: FieldLedgerTopAppBar
-    height: 64px
+    height: auto
     actionsMax: 2
     states: [DEFAULT, SCROLLED]
   room-progress-strip:
@@ -911,7 +911,7 @@ Setup never exposes raw IDs, enum names, or an empty dropdown. Dates use the dev
 
 ### Top app bar contract
 
-All app-bar titles are start-aligned. v1 has no centered-title variant, Home icon, hamburger icon, or persistent Save action. Autosave state is rendered by `SaveStateIndicator`; it is never represented as a toolbar button.
+All app-bar titles are start-aligned. v1 has no centered-title variant, Home icon, hamburger icon, or persistent Save action. Autosave state is rendered by `SaveStateIndicator`; it is never represented as a toolbar button. `FieldLedgerTopAppBar` has no fixed height. It is a `Row` that grows with its title, so that large text is not cut, and not the Material `TopAppBar` (owner ruling, 2026-12-24).
 
 | Page type | Bar | Leading action | Title | Trailing actions | Primary action placement |
 | --- | --- | --- | --- | --- | --- |
@@ -1710,7 +1710,7 @@ Admission never overrides a stricter component contract: where a component row o
 | `alert-dialog` | title, concrete consequence, cancel, confirm | `OPEN / CONFIRMING / ERROR / CLOSED` | Scrim never dismisses; Cancel owns initial focus; error retains the dialog and exact recovery | `paneTitle` equals title; completion or cancel restores the trigger | `AlertDialog` |
 | `navigation-bar` | 3 destinations, icon, label, active indicator | `PROPERTIES / SCHEDULE / SETTINGS`; `ACTIVE / INACTIVE / DISABLED` | Exactly three labelled destinations; hidden on setup, capture, review, and camera routes | `selectableGroup()` + `isTraversalGroup=true`; no Role; selected destination exposes `selected=true`; Pop restores its prior focus key | `NavigationBar` |
 | `navigation-destination` | icon, label, active indicator, 48dp target | `INACTIVE / ACTIVE / PRESSED / FOCUSED / DISABLED` | Activation switches to one existing root stack and never creates duplicate destinations | Role `tab`; label and selected state are exposed together | `NavigationBarItem` |
-| `top-app-bar` | Back, title, up to 2 actions, overflow | `DEFAULT / SCROLLED` | More than 2 actions move into overflow; destructive actions remain separated from routine actions | Title has heading semantics; Back label is `Back to {parent}` except where the top app bar contract declares another name for that page type, which it does once, for `STREAM_CAPTURE` | `TopAppBar` |
+| `top-app-bar` | Back, title, up to 2 actions, overflow | `DEFAULT / SCROLLED` | More than 2 actions move into overflow; destructive actions remain separated from routine actions | Title has heading semantics; Back label is `Back to {parent}` except where the top app bar contract declares another name for that page type, which it does once, for `STREAM_CAPTURE` | `Row` |
 | `room-progress-strip` | Previous, labelled room segments, next | `READY / SCROLLING / FOCUSED` | Current room is centered; previous/next controls exist whenever another room exists | `selectableGroup()` + `isTraversalGroup=true`; no Role; each room announces `{label}, {complete}/{total}, current|not current`, and a blocked room also announces that it is blocked | `LazyRow` + buttons |
 | `room-progress-segment` | Room label, completion count, state mark | `INCOMPLETE / COMPLETE / CURRENT / BLOCKED` | Tap changes room after a save barrier; swipe is never the only control | Role `tab`; stable focus key uses `roomInstanceId` | `FilterChip` |
 | `missing-evidence-strip` | icon, exact count copy, jump action | `HIDDEN / VISIBLE / FOCUSED` | Hidden only when `missingTotal=0`; first gap resolves by room order → item sort → `STATUS, PHOTO, NOTE` | One button node; focus moves to the missing control | `Surface` |
