@@ -5,8 +5,7 @@ import kotlin.test.*
 import kotlinx.coroutines.*
 import nz.myinspection.core.application.*
 import nz.myinspection.core.capture.ItemPhotoPolicy.*
-import nz.myinspection.core.defaults.CaptureDefaults
-import nz.myinspection.core.defaults.DefaultsRead
+import nz.myinspection.core.defaults.*
 
 /** The setup of an inspection: what the page reads, what it starts, and that it starts once. */
 class InspectionSetupTest {
@@ -52,8 +51,8 @@ class InspectionSetupTest {
     }
 
     @Test
-    fun `one start runs at a time, a failed one can run again, and an opened draft ends it`() {
-        val answers = List(2) { CompletableDeferred<String?>() }
+    fun `one start runs at a time, a failed or thrown one counts and can run again, a cancelled one does not count, and an opened draft ends it`() {
+        val answers = List(3) { CompletableDeferred<String?>() }
         val started = mutableListOf<InspectionSetup>()
         val start = InspectionStart(CoroutineScope(Dispatchers.Unconfined)) { started += it; answers[started.size - 1].await() }
         repeat(2) { start.run(setup) }
@@ -61,8 +60,12 @@ class InspectionSetupTest {
         answers[0].complete(null)
         assertEquals(listOf(false, 1, null), listOf(start.isRunning, start.failures, start.inspectionId))
         start.run(setup)
-        answers[1].complete("new")
+        answers[1].completeExceptionally(IllegalStateException("disk"))
         start.run(setup)
-        assertEquals(listOf(false, 1, "new", 2), listOf(start.isRunning, start.failures, start.inspectionId, started.size))
+        answers[2].complete("new")
+        start.run(setup)
+        assertEquals(listOf(false, 2, "new", 3), listOf(start.isRunning, start.failures, start.inspectionId, started.size))
+        val cancelled = CoroutineScope(Dispatchers.Unconfined).let { page -> InspectionStart(page) { awaitCancellation() }.also { it.run(setup); page.cancel() } }
+        assertEquals(listOf(false, 0), listOf(cancelled.isRunning, cancelled.failures))
     }
 }
