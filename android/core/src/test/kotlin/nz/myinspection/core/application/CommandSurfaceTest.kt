@@ -32,7 +32,7 @@ class CommandSurfaceTest {
     private val assemble = ApplicationAssembly.Companion::class.java.getMethod("assemble", List::class.java,
         Function0::class.java, ClockMs::class.java, Uuid7Generator::class.java)
 
-    /** The JVM facades of the top-level extensions roomSaver(), finalizer(), drafts(), history(), photoRun(), properties() and discardedDraftPhotos(); a moved facade fails the lookup. */
+    /** The JVM facades of the top-level extensions roomSaver(), finalizer(), drafts(), history(), photoRun(), properties(), discardedDraftPhotos() and captureReads(); a moved facade fails the lookup. */
     private val roomSaveKt = Class.forName("nz.myinspection.core.application.RoomSaveKt")
         .also { it.getMethod("roomSaver", ApplicationAssembly::class.java) }
     private val inspectionFinalizeKt = Class.forName("nz.myinspection.core.application.InspectionFinalizeKt")
@@ -47,11 +47,13 @@ class CommandSurfaceTest {
         .also { it.getMethod("properties", ApplicationAssembly::class.java) }
     private val discardedDraftPhotosKt = Class.forName("nz.myinspection.core.application.DiscardedDraftPhotosKt")
         .also { it.getMethod("discardedDraftPhotos", ApplicationAssembly::class.java) }
+    private val captureReadsKt = Class.forName("nz.myinspection.core.application.CaptureReadsKt")
+        .also { it.getMethod("captureReads", ApplicationAssembly::class.java) }
 
     private val roots = listOf(ApplicationAssembly::class.java, AssemblyResult::class.java, RoomSaver::class.java,
         RoomSave::class.java, ItemAnswer::class.java, SaveOutcome::class.java, SaveRejection::class.java,
         InspectionFinalizer::class.java, FinalizeCommandOutcome::class.java, FinalizeOutcome::class.java,
-        roomSaveKt, inspectionFinalizeKt, draftsKt, historyKt, photoRunKt, propertiesKt, discardedDraftPhotosKt)
+        roomSaveKt, inspectionFinalizeKt, draftsKt, historyKt, photoRunKt, propertiesKt, discardedDraftPhotosKt, captureReadsKt)
 
     /** Every class that [type] names: raw types, generic arguments, wildcard bounds and array components. */
     private fun classesOf(type: Type): List<Class<*>> = when (type) {
@@ -96,7 +98,7 @@ class CommandSurfaceTest {
             FinalizeOutcome.RejectedIncomplete::class.java, CompletenessResult::class.java, roomSaveKt, inspectionFinalizeKt,
             Drafts::class.java, DraftStart.Started::class.java, History::class.java, EarlierPane::class.java,
             PhotoRun::class.java, PhotoWrite.Done::class.java, Properties::class.java, PropertyCreation.Created::class.java,
-            PropertySummary::class.java, DiscardedDraftPhotos::class.java)
+            PropertySummary::class.java, DiscardedDraftPhotos::class.java, CaptureReads::class.java, CaptureItem::class.java)
         assertTrue(walked.containsAll(reached), "walk stopped early: missing ${reached - walked}")
     }
 

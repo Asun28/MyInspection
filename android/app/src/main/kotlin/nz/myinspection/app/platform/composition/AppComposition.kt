@@ -15,6 +15,7 @@ class AppServices internal constructor(
     val history: History,
     val photoRun: PhotoRun,
     val properties: Properties,
+    val captureReads: CaptureReads,
 )
 
 sealed interface CompositionResult {
@@ -55,6 +56,7 @@ object AppComposition {
                     history(readable),
                     photoRun(),
                     properties(),
+                    captureReads(),
                 ), photoCleanup())
             }
         }

@@ -24,13 +24,13 @@ class PropertiesStateTest {
     fun `the properties with an active draft come first, and each group keeps the order of core`() {
         val (none, late, early) = listOf("a", "c", "b").map { PropertySummary(it, "$it Street", PropertyKind.RENTAL, boardingHouse = false) }
         val read = readProperties(store { listOf(none, late, early) }) { id -> "draft of $id".takeIf { id != "a" } }
-        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(late, early, none), drafts = setOf("c", "b")), read)
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(late, early, none), drafts = mapOf("c" to "draft of c", "b" to "draft of b")), read)
     }
 
     @Test
     fun `a route reads its own property with its draft, and an unknown id or a failed read is a failure`() {
         val records = listOf("a", "b").map { PropertySummary(it, "$it Street", PropertyKind.OWNER_OCCUPIED, boardingHouse = true) }
-        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1]), setOf("b")), readProperty(store { records }, "b") { id -> "draft of $id" })
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1]), mapOf("b" to "draft of b")), readProperty(store { records }, "b") { id -> "draft of $id" })
         assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1])), readProperty(store { records }, "b") { id -> "draft".takeIf { id == "a" } })
         assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { records }, "c") { null })
         assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { throw IllegalStateException("disk") }, "b") { null })

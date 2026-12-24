@@ -8,14 +8,15 @@ import nz.myinspection.core.application.PropertySummary
 sealed interface PropertiesState {
     data object Loading : PropertiesState
     data object Failed : PropertiesState
-    /** [drafts] holds the ids of the properties with an active draft. */
-    data class Loaded(val properties: List<PropertySummary>, val drafts: Set<String> = emptySet()) : PropertiesState
+    /** [drafts] holds the id of the active draft for the id of each property that has one. */
+    data class Loaded(val properties: List<PropertySummary>, val drafts: Map<String, String> = emptyMap()) : PropertiesState
 }
 
 /** Reads the active properties: first those for which [activeDraft] gives a draft, each group in the order of core. Blocking: call it off the main thread. */
 fun readProperties(properties: Properties, activeDraft: (String) -> String?): PropertiesState = try {
-    val (withDraft, others) = properties.all().partition { activeDraft(it.id) != null }
-    PropertiesState.Loaded(withDraft + others, withDraft.map { it.id }.toSet())
+    val all = properties.all()
+    val drafts = all.mapNotNull { property -> activeDraft(property.id)?.let { property.id to it } }.toMap()
+    PropertiesState.Loaded(all.sortedBy { it.id !in drafts }, drafts)
 } catch (e: Exception) {
     PropertiesState.Failed
 }
