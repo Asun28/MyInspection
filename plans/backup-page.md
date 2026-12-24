@@ -21,17 +21,20 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 ## Files that change
 - T5-BACKUP-STATUS: core/application/BackupStatus.kt and BackupStatusTest.kt
 - T5-BACKUP-PASSWORD adds feature/backup/BackupPassword.kt and BackupPasswordTest.kt
+- T5-BACKUP-LAST-DETAILS adds feature/backup/BackupDetails.kt and BackupDetailsStoreTest.kt
 
 ## Order of work
 | Card | Result | depends_on | Budget (prototype) |
 |---|---|---|---|
 | T5-BACKUP-STATUS | The last verified backup of all app data, with its times and its number of photo files | - | 120 (81) |
 | T5-BACKUP-PASSWORD | Two equal entries give the new password to one run, the form then holds nothing of it, and the end of the run overwrites it | - | 120 (115) |
+| T5-BACKUP-LAST-DETAILS | The time of the data, the number of inspections and the document name of the last backup, in a private file beside the id of its receipt | - | 120 (83) |
 
-Both can start at once, beside each other.
+Each can start at once, beside the others.
 
 ## Cards that follow, not drafted yet
-1. **Run**: the one backup run of the process, without a composable. It waits for T5-BACKUP-DOCUMENT and T5-BACKUP-CHECK-STORAGE of `plans/backup-restore.md` and for T5-BACKUP-PASSWORD.
+1. **Run**: the one backup run of the process, without a composable. It waits for T5-BACKUP-DOCUMENT, T5-BACKUP-CHECK-STORAGE and T5-BACKUP-ARCHIVED-PHOTOS of `plans/backup-restore.md`, for T5-BACKUP-PASSWORD and for T5-BACKUP-LAST-DETAILS.
+   It passes the number of inspections of the snapshot through the result of the full backup, and it writes the details after a verified backup.
    It refuses a second start and holds the password from the start to the end, a cancel included. It enters `use` at once and makes no copy of the characters.
    It names the phases from the calls of the document access, because the full backup reports none. It counts the bytes of the archive.
    It keeps the latest attempt beside the last verified backup, with one text and one recovery for each failure. It names an unfinished document and private files that stay.
