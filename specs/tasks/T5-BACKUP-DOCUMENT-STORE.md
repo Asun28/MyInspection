@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-DOCUMENT-STORE
 title: DocumentStore keeps an archive in one empty document, and its first failure has the reason
-status: todo
+status: merged
 depends_on: [T5-BACKUP-DOCUMENT-ERRORS]
 parallelizable_with: []
 allow_paths:
@@ -98,27 +98,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of both classes passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `DocumentStoreTest`: `an archive goes into an empty document and is read back from it` | Pass |
-| A2 | `DocumentStoreTest`: `a document with content is not changed, also if its close fails` | Pass. The first byte of the content is 0, so a check for a value above 0 fails. |
-| A3, A4 | `DocumentStoreTest`: `the first failure of each call has its reason and shows no file name` | Pass |
-| A5, A6 | `DocumentStoreTest`: `an archive that fails first gives no reason of the provider` | Pass. It also checks that the document is closed after an `OutOfMemoryError`. |
-| A7 | The `dod_command` on the test commit 6fad5318, whose `DocumentStore` writes into memory and reads back nothing | Exit 1. All 4 tests of `DocumentStoreTest` failed on an assertion, and the 3 tests of `DocumentAccessTest` passed. |
-
-The failures of A7:
-- `an archive goes into an empty document and is read back from it`: `expected [data!] but found []`.
-- `a document with content is not changed, also if its close fails`: an IOException was expected, but `expected [data!] but found []` came.
-- `the first failure of each call has its reason and shows no file name`: `open 1`, an IOException was expected, but `expected [data!] but found []` came.
-- `an archive that fails first gives no reason of the provider`: `expected [(null, true, 1)] but found [(null, false, 0)]`.
-
-Mutants, 23 in one Gradle run with two unchanged copies that passed. Each one failed the test of its item:
-- A1: the write or the read back opens another URI (two mutants); a finished archive is not closed; a flush is not passed on.
-- A2: a document with content is written; a first byte of 0 counts as no content; the last reason replaces the first.
-- A3: `attempted` is set only after the open; a failed open for writing, open for reading, write, flush, close of the write, read of one byte, read, or close of the read has no reason (eight mutants); the exception of the provider goes on as the cause; only an IOException of the provider is caught.
-- A4: a missing stream has no reason.
-- A5: a close after a failed archive gives a reason; the document stays open after a failed archive; it is closed only after an `Exception`, not after an `Error`; the failed close replaces the first exception.
-
-Changed lines by `git diff --numstat`: 119, all added (`DocumentStore.kt` 49, `DocumentStoreTest.kt` 68, `DocumentAccess.kt` 2). The budget is 120.
