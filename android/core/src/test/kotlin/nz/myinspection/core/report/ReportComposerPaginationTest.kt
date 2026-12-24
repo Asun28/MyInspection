@@ -1,6 +1,7 @@
 package nz.myinspection.core.report
 
 import nz.myinspection.core.model.PhotoSnapshot
+import nz.myinspection.core.report.content.LegacyImportProvenance
 import nz.myinspection.core.report.pdf.PdfExportQuality
 import nz.myinspection.core.report.pdf.PdfRenderProgramBuilder
 import nz.myinspection.core.report.pdf.PdfTextOp
@@ -209,7 +210,7 @@ class ReportComposerPaginationTest {
     /**
      * The field case behind the split: a POOR carpet with six photos and a long dictated note. Both columns
      * have to be partitioned at once - the note must read once end to end, and each photograph must appear
-     * once. The bilingual label repeats on every chunk, because a continuation row still has to say which
+     * once. The item label repeats on every chunk, because a continuation row still has to say which
      * item its pictures belong to.
      */
     @Test
@@ -231,30 +232,28 @@ class ReportComposerPaginationTest {
         )
         chunks.forEachIndexed { index, chunk ->
             assertEquals(
-                listOf("Carpet", "地毯"),
+                listOf("Carpet"),
                 chunk.textRuns.filter { it.language == TextLanguage.EN || it.language == TextLanguage.ZH }
                     .map { it.text },
-                "chunk $index does not carry the item's bilingual label",
+                "chunk $index does not carry the item's label",
             )
         }
         plan.assertNothingOverflows()
     }
 
     /**
-     * 双语成对不拆页. Fixed text is emitted as an en run followed by a zh run, and the pair is kept in one
-     * chunk. When the pair alone is taller than a page there is no honest layout, so the composer refuses
-     * instead of laying the two halves on different pages.
+     * A fixed text is kept in one chunk. When it is taller than a page, the composer refuses it.
      */
     @Test
-    fun `a bilingual pair taller than the body is refused rather than split across pages`() {
+    fun `a fixed text taller than the body is refused rather than split across pages`() {
         val base = ReportTestFixtures.report()
         val huge = BilingualText("Repair the carpet. ".repeat(260), "修复地毯。".repeat(260))
         val report = base.copy(remediations = listOf(ReportRemediation("item-poor", Urgency.HIGH, huge)))
 
         val failure = assertFailsWith<IllegalArgumentException> { composer.compose(report, Audience.LANDLORD) }
         assertTrue(
-            failure.message!!.contains("an en/zh pair is never split across pages"),
-            "expected the bilingual-pair refusal, got: ${failure.message}",
+            failure.message!!.contains("a fixed text is never split across pages"),
+            "expected the fixed-text refusal, got: ${failure.message}",
         )
         assertTrue(
             failure.message!!.contains("remediation for item-poor"),
@@ -263,8 +262,17 @@ class ReportComposerPaginationTest {
     }
 
     @Test
+    fun `an item label taller than the body is refused as a label`() {
+        val base = ReportTestFixtures.report()
+        val huge = BilingualText("Carpet. ".repeat(600), "地毯。".repeat(600))
+        val labels = base.copy(rooms = base.rooms.map { room -> room.copy(items = room.items.map { it.copy(label = huge) }) })
+        val refused = assertFailsWith<IllegalArgumentException> { composer.compose(labels, Audience.LANDLORD) }
+        assertTrue(refused.message!!.contains(" has a label measuring"), "expected the label refusal, got: ${refused.message}")
+    }
+
+    @Test
     fun `an individually oversized summary line is refused rather than placed beyond the body`() {
-        val oversizedSummary = "Kitchen / Lounge · Rug / 厨房 / 客厅 · 地毯 2 · POOR"
+        val oversizedSummary = "Kitchen / Lounge · Rug · POOR"
         val contentDependent = TextMeasurer { text, language, style, widthMm ->
             ReportTestFixtures.measured(text, language, style, widthMm).let { measured ->
                 if (text == oversizedSummary) measured.copy(lineHeightMm = 258) else measured
@@ -321,13 +329,13 @@ class ReportComposerPaginationTest {
      */
     @Test
     fun `a line height that cannot hold the fixed disclaimer is refused, naming the style and the value`() {
-        val tallTypography = ReportTestFixtures.typographyOf(titleMm = 60, bodyMm = 60, captionMm = 60)
+        val tallTypography = ReportTestFixtures.typographyOf(titleMm = 65, bodyMm = 65, captionMm = 65)
         val tall = ReportComposer(ReportTestFixtures.measurerOf(tallTypography), tallTypography)
 
         val failure = assertFailsWith<IllegalArgumentException> {
             tall.compose(ReportTestFixtures.report(), Audience.LANDLORD)
         }
-        listOf("60mm", "CAPTION", "disclaimer").forEach {
+        listOf("65mm", "CAPTION", "disclaimer").forEach {
             assertTrue(failure.message!!.contains(it), "the refusal never mentions '$it': ${failure.message}")
         }
         // The same report composes at the ordinary line height, so the fixture is not otherwise broken.
@@ -381,7 +389,7 @@ class ReportComposerPaginationTest {
      * appendix page with - at the door, where the message can name both styles and both measured values.
      *
      * A title line taller than a caption line is the ordinary case for a Paint-backed measurer and is the
-     * shape the uniform fake cannot express: at TITLE 6 / CAPTION 4 an appendix page measures 258 mm, one
+     * shape the uniform fake cannot express: at TITLE 12 / CAPTION 4 an appendix page measures 258 mm, one
      * millimetre over the body, and every report with a photograph in it becomes ungenerable.
      */
     @Test
@@ -389,14 +397,14 @@ class ReportComposerPaginationTest {
         val cases = listOf(
             // 14mm title + 2 x (108 + 3 x 4 + 2) = 258mm.
             Triple(
-                ReportTestFixtures.typographyOf(titleMm = 6, bodyMm = 4, captionMm = 4),
-                listOf("6mm TITLE", "4mm CAPTION", "258mm", "257mm"),
+                ReportTestFixtures.typographyOf(titleMm = 12, bodyMm = 4, captionMm = 4),
+                listOf("12mm TITLE", "4mm CAPTION", "258mm", "257mm"),
                 "a taller heading than caption",
             ),
-            // 18mm title + 2 x (108 + 3 x 8 + 2) = 286mm.
+            // 10mm title + 2 x (108 + 3 x 8 + 2) = 278mm.
             Triple(
                 ReportTestFixtures.typographyOf(titleMm = 8, bodyMm = 8, captionMm = 8),
-                listOf("8mm TITLE", "8mm CAPTION", "286mm", "257mm"),
+                listOf("8mm TITLE", "8mm CAPTION", "278mm", "257mm"),
                 "a uniformly taller line",
             ),
         )
@@ -415,21 +423,21 @@ class ReportComposerPaginationTest {
         }
         // One millimetre either side of the bound: 12mm title + 244mm = 256mm still composes, so the guard
         // is measuring the appendix page rather than rejecting every non-uniform measurer it is handed.
-        val typography = ReportTestFixtures.typographyOf(titleMm = 5, bodyMm = 4, captionMm = 4)
+        val typography = ReportTestFixtures.typographyOf(titleMm = 10, bodyMm = 4, captionMm = 4)
         ReportComposer(ReportTestFixtures.measurerOf(typography), typography)
             .compose(ReportTestFixtures.report(), Audience.LANDLORD)
     }
 
     /**
      * The blocks a page must carry together are placed as one indivisible group, so a room opening that
-     * cannot fit one page fails loudly instead of stranding the heading. A 2,760-character label makes the
+     * cannot fit one page fails loudly instead of stranding the heading. A 2,820-character label makes the
      * heading 190 mm on its own: with a 50 mm panorama that leaves 17 mm, under the 18 mm an item row can
      * ever shrink to, so the group is 258 mm and cannot be placed at all.
      */
     @Test
     fun `a room opening too tall for one page fails loudly instead of stranding its heading`() {
         val base = ReportTestFixtures.report()
-        val huge = BilingualText("e".repeat(2_760), "房")
+        val huge = ReportText("e".repeat(2_820))
         val report = base.copy(rooms = base.rooms.map { it.copy(label = huge) })
 
         val failure = assertFailsWith<IllegalArgumentException>(message = "the oversized room opening was placed") {
@@ -536,7 +544,7 @@ class ReportComposerPaginationTest {
      */
     @Test
     fun `the cover and the summary draw every room status row once, in order`() {
-        val countRow = Regex("Room \\d+ / 房间 \\d+ · [A-Z]+ · \\d+")
+        val countRow = Regex("Room \\d+ · [A-Z]+ · \\d+")
         val reports = listOf(
             manyRoomReport(rooms = 50, poorRooms = setOf(2)),
             manyRoomReport(rooms = 60),
@@ -548,12 +556,12 @@ class ReportComposerPaginationTest {
                 val drawn = plan.drawnText()
                 val rows = drawn.filter { countRow.matches(it.second) }
                 val case = "${report.rooms.size} rooms, $audience"
-                val expected = report.rooms.map { "${it.label.en} / ${it.label.zh} · ${it.items.single().snapshot.status} · 1" }
+                val expected = report.rooms.map { "${it.label.en} · ${it.items.single().snapshot.status} · 1" }
                 assertEquals(expected, rows.map { it.second }, "$case: a row is missing, repeated or out of order")
                 val onCover = rows.count { it.first == 1 }
                 val left = expected.size - onCover
                 assertEquals(
-                    if (left > 0) listOf("… $left more rows / 另有 $left 行见摘要") else emptyList(),
+                    if (left > 0) listOf("… $left more rows") else emptyList(),
                     drawn.filter { it.first == 1 && it.second.startsWith("…") }.map { it.second },
                     "$case: the cover marker does not count the rows left out",
                 )
@@ -563,7 +571,7 @@ class ReportComposerPaginationTest {
                 val rooms = plan.pages.first { page -> page.blocks.any { it.content is RoomTitleBlock } }.number
                 assertTrue(rows.drop(onCover).all { it.first in summary until rooms }, "$case: a row left the summary")
                 val adverse = report.rooms.filter { it.items.single().snapshot.status == "POOR" }
-                    .map { "${it.label.en} · Wall / ${it.label.zh} · 墙面 · POOR" }
+                    .map { "${it.label.en} · Wall · POOR" }
                 val texts = drawn.map { it.second }
                 assertEquals(adverse, texts.filter { it in adverse }, "$case: the adverse summary rows changed")
                 assertTrue(adverse.all { texts.indexOf(it) > texts.lastIndexOf(expected.last()) }, case)
@@ -579,26 +587,45 @@ class ReportComposerPaginationTest {
                 "50 rooms, LANDLORD: 50 on the cover, []",
                 "50 rooms, TENANT: 50 on the cover, []",
                 "60 rooms, LANDLORD: 56 on the cover, [3]",
-                "60 rooms, TENANT: 58 on the cover, [3]",
+                "60 rooms, TENANT: 57 on the cover, [3]",
                 "200 rooms, LANDLORD: 56 on the cover, [3, 4, 5, 6]",
-                "200 rooms, TENANT: 58 on the cover, [3, 4, 5, 6]",
+                "200 rooms, TENANT: 57 on the cover, [3, 4, 5, 6]",
             ),
             spread,
         )
     }
 
+    @Test
+    fun `a report draws Chinese only in the texts that the user typed`() {
+        val source = LegacyImportProvenance("a".repeat(64), "b".repeat(64), "c".repeat(64), "extractor-1", "2026-03-01")
+        val report = manyRoomReport(rooms = 70, poorRooms = setOf(2))
+            .copy(remediations = listOf(ReportRemediation("item-2", Urgency.HIGH, BilingualText("Repaint", "重新粉刷"))))
+        for (audience in Audience.entries) {
+            val plan = composer.compose(ReportContentAdapter().adapt(report, audience, ReportOptions(), source))
+            val fixed = plan.pages.flatMap { it.blocks }.flatMap { (it.content as? TextBearingBlock)?.textRuns.orEmpty() }
+                .filter { it.language != TextLanguage.ORIGINAL }.map { it.text }
+            assertTrue(fixed.any { it.startsWith("… ") }, "the fixture lost the marker: $audience")
+            assertEquals(emptyList(), fixed.filter { Regex("\\p{IsHan}").containsMatchIn(it) }, "$audience")
+            assertEquals(
+                listOf("Source SHA-256: " + "a".repeat(64), "Normalized manifest: " + "b".repeat(64), "Mapping receipt: " + "c".repeat(64),
+                    "Extractor: extractor-1", "Source report date: 2026-03-01").flatMap { it.chunked(60) },
+                plan.pages.flatMap { it.blocks }.mapNotNull { it.content as? ProvenanceBlock }.single().textRuns.map { it.text },
+            )
+        }
+    }
+
     /** Issue 625. A room status row and a summary row draw the labels of their own room and item, not the ids. */
     @Test
-    fun `summary rows draw the bilingual labels of their own room and item, never the ids`() {
+    fun `summary rows draw the labels of their own room and item, never the ids`() {
         for (poor in 1..2) for (audience in Audience.entries) {
             val texts = composer.compose(manyRoomReport(rooms = 2, poorRooms = setOf(poor)), audience)
                 .drawnText().map { it.second }
             val status = { room: Int -> if (room == poor) "POOR" else "GOOD" }
             assertEquals(
                 listOf(
-                    "Room 1 / 房间 1 · ${status(1)} · 1",
-                    "Room 2 / 房间 2 · ${status(2)} · 1",
-                    "Room $poor · Wall / 房间 $poor · 墙面 · POOR",
+                    "Room 1 · ${status(1)} · 1",
+                    "Room 2 · ${status(2)} · 1",
+                    "Room $poor · Wall · POOR",
                 ),
                 texts.filter { it.startsWith("Room") && " · " in it },
                 "POOR in room $poor, $audience",
@@ -858,7 +885,7 @@ class ReportComposerPaginationTest {
 
     /**
      * The injected measurer decides how tall a row is. A 1,600-character note wraps to 36 lines in the
-     * 135 mm text column, which with the label and status lines is 39 runs of 4 mm: 158 mm, taller than
+     * 135 mm text column, which with the label and status lines is 38 runs of 4 mm: 154 mm, taller than
      * both the 18 mm minimum and the 54 mm thumbnail column beside it.
      */
     @Test
@@ -877,7 +904,7 @@ class ReportComposerPaginationTest {
             .single { (it.content as? ItemRowBlock)?.itemId == "item-poor" }
         val block = row.content as ItemRowBlock
 
-        assertEquals(158, row.heightMm)
+        assertEquals(154, row.heightMm)
         assertEquals(36, block.textRuns.count { it.language == TextLanguage.ORIGINAL })
         assertEquals(54, block.thumbnails.single().heightMm, "the row is taller than its picture column")
         assertTrue(row.yMm + row.heightMm <= 272)
@@ -1028,8 +1055,7 @@ class ReportComposerPaginationTest {
             previousEnd + heading.heightMm + firstRow.heightMm > 272,
             "heading and row both fitted, so grouping is not what moved them",
         )
-        val runs = (heading.content as RoomTitleBlock).textRuns
-        assertTrue(runs.any { it.language == TextLanguage.EN } && runs.any { it.language == TextLanguage.ZH })
+        assertEquals(listOf(TextLanguage.EN), (heading.content as RoomTitleBlock).textRuns.map { it.language })
     }
 
     /* R4 remote: M1 produced the named successful-compose AssertionError; M2 produced [246, 246, 38].
@@ -1040,7 +1066,7 @@ class ReportComposerPaginationTest {
         val base = ReportTestFixtures.report()
         val room = base.rooms.single()
         val poor = room.items.single { it.id == "item-poor" }
-        val hugeLabel = BilingualText("e".repeat(23 * 60), "房".repeat(23 * 60))
+        val hugeLabel = ReportText("e".repeat(46 * 60))
         val report = base.copy(
             canonical = base.canonical.copy(items = listOf(poor.snapshot)),
             rooms = listOf(room.copy(label = hugeLabel, items = listOf(poor))),
@@ -1064,13 +1090,15 @@ class ReportComposerPaginationTest {
      */
     @Test
     fun `a section title is grouped with the first chunk of an oversized first block`() {
-        // 61 bilingual runs of 4 mm = 244 mm: under the 247 mm a title leaves, over it once the urgency
+        // 61 runs of 4 mm = 244 mm: under the 247 mm a title leaves, over it once the urgency
         // line is added, so the block splits into exactly two chunks.
         val base = ReportTestFixtures.report()
-        val long = BilingualText("e".repeat(1_860), "修".repeat(1_800))
+        val long = ReportText("e".repeat(3_660))
         val report = base.copy(remediations = listOf(ReportRemediation("item-poor", Urgency.HIGH, long)))
 
-        val plan = composer.compose(report, Audience.LANDLORD)
+        val result = runCatching { composer.compose(report, Audience.LANDLORD) }
+        assertTrue(result.isSuccess, "the long remediation was refused: ${result.exceptionOrNull()}")
+        val plan = result.getOrThrow()
         val titlePage = plan.pages.single { page ->
             page.blocks.any { (it.content as? SectionTitleBlock)?.key == "closing" }
         }
@@ -1080,7 +1108,7 @@ class ReportComposerPaginationTest {
         assertEquals(2, chunks.size, "the fixture must split the first closing block in two")
         assertEquals(listOf(246, 20), chunks.map { it.heightMm })
         val firstLanguages = (chunks.first().content as RemediationBlock).textRuns.map { it.language }
-        assertTrue(TextLanguage.EN in firstLanguages && TextLanguage.ZH in firstLanguages)
+        assertTrue(TextLanguage.EN in firstLanguages && TextLanguage.ZH !in firstLanguages)
         chunks.drop(1).forEachIndexed { index, chunk ->
             val languages = (chunk.content as RemediationBlock).textRuns.map { it.language }
             assertTrue(
@@ -1137,8 +1165,8 @@ class ReportComposerPaginationTest {
     @Test
     fun `tenant disclaimer and agreement move as one final-page tail at the residual boundary`() {
         // 53 BODY lines plus the one-line reference make a 218 mm supplement. After the 10 mm closing
-        // heading it ends at 243 mm, leaving 29 mm: enough for the 26 mm disclaimer alone, but not the
-        // 50 mm disclaimer+agreement tail. Independent placement strands the agreement on a disclaimer-free page.
+        // heading it ends at 243 mm, leaving 29 mm: enough for the 24 mm disclaimer alone, but not the
+        // 48 mm disclaimer+agreement tail. Independent placement strands the agreement on a disclaimer-free page.
         val report = ReportTestFixtures.report().copy(
             remediations = emptyList(),
             supplements = listOf(ReportSupplement("BOUNDARY", "x".repeat(53 * 60))),

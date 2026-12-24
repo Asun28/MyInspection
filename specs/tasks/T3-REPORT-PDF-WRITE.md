@@ -1,0 +1,62 @@
+---
+id: T3-REPORT-PDF-WRITE
+title: PdfReportWriter composes a projected report, builds the print program and writes the PDF to a stream
+status: merged
+depends_on: []
+parallelizable_with: []
+allow_paths:
+  - android/app/src/main/kotlin/nz/myinspection/app/export/pdf/PdfReportWriter.kt
+  - android/app/src/test/kotlin/nz/myinspection/app/export/pdf/PdfReportWriterTest.kt
+  - specs/tasks/T3-REPORT-PDF-WRITE.md
+plan_ref: plans/report-export-core.md
+requirements:
+  - R1. WHEN write gets a ReportContent, a quality and a stream, PdfReportWriter shall write the composed report at that quality into the stream and leave the stream open.
+  - R2. PdfReportWriter shall open only photos that the content holds, each through the path that the caller gives for its id.
+  - R3. IF a photo does not open, THEN write shall fail, close the document and write no byte to the stream.
+forbid:
+  - A decision about audience or privacy
+  - A read of the database, a receipt or a file path of the report
+  - A change to the composer, the program builder or the executor
+non_goals:
+  - "The photo stream of the media root and the report font (later card 2 of the plan wires both)"
+  - "The size of the PDF (issue 686)"
+  - "A name or another personal detail that a user typed into a note: the report prints the note"
+  - "The HTML writer"
+acceptance:
+  - "A1 [R1][R2] PdfReportWriterTest - over the real composer, program builder and executor, the tenant output holds the address, the note, the shown picture and its reference, and holds neither the damage mark, the remediation nor the private photo; only the shown photo was opened (dod)."
+  - "A2 [R1] PdfReportWriterTest - the landlord output of the same report holds the remediation, the HIGH output asks for other picture pixels than the LOW one, each write closes its document once, and the stream stays open (dod)."
+  - "A3 [R3] PdfReportWriterTest - a photo that throws FileNotFoundException fails the write, the stream holds no byte, and the document is closed (dod)."
+  - "A4 RED first - the test commit holds a stub that writes nothing. The DoD exits 1, and both tests fail on their assertions; Attempt evidence holds the output."
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.export.pdf.PdfReportWriterTest"
+dod_exit: 0
+dod_assert: PdfReportWriterTest passes with a one-line text measurer and a recording document in place of the Android classes. With the stub the command exits 1.
+review_gate: codex {verdict:pass}
+budget: 120
+hygiene: R4 mutants, each must fail a named test - the document gets the photo id in place of its path (A1); the quality is always LOW (A2); the stream is closed (A2); a photo that does not open is skipped (A3)
+doc_sync: None after merge.
+---
+
+# T3-REPORT-PDF-WRITE
+
+## Deliverable
+The step from `ReportContent` to PDF bytes in `:app`.
+
+## Why
+The composer, the program builder, the text measurer and the Android document exist and are tested one by one. No product code joins them.
+
+## Design notes
+- The measurer, the document factory and the photo opener are constructor parameters, so the test runs on the JVM without an emulator.
+- A real file from `PdfDocument` was checked on a phone in T3-PDF-DEVICE-ACCEPTANCE. This card changes none of those classes.
+
+## Order
+- Needs no other card and shares no file with one. Later card 2 of the plan wires it.
+
+## Size estimate
+A prototype changes 98 lines: `PdfReportWriter.kt` 23 and `PdfReportWriterTest.kt` 75.
+The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card file not counted; the budget is that limit.
+IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+- Command: the `dod_command` of the front matter, run from the card worktree root.
+- Expected exit code: 0
+- Assertion: the Gradle run ends with exit code 0, and every test of PdfReportWriterTest passes.

@@ -1,7 +1,7 @@
 ---
 id: T1-CONTRAST-ON-PRIVACY-SLOT
 title: The Compose status colors hold onPrivacy, the DESIGN.md on-privacy value of each theme, and scripts/check-contrast.py compares it as every other color token
-status: todo
+status: merged
 depends_on: [T0-CONTRAST-CI-CONTRACT]
 parallelizable_with: []
 allow_paths:

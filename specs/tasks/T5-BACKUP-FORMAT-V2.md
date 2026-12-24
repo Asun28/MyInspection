@@ -35,4 +35,4 @@ version_review: this card = the version review
 
 本卡 `version_review` 是按 ADR-0006 登记评审职责，不等于用户已经批准具体字节布局。ADR 路径 0010 为本计划预留；开工时若已被占用，先改卡到下一空号，禁止覆盖既有 ADR。
 
-版本评审须盘点执行时 schema 的全部表，显式补齐 ADR-0006 之后新增表的 include/exclude、引用和回执处理规则（例如 template_room_def、property_room_config、归档回执相关表）；当前未决定的规则标待澄清，未关闭不能开始闭包实现。不得自行丢弃新表或导出目的地秘密。
+版本评审须盘点执行时 schema 的全部表，显式补齐 ADR-0006 之后新增表的 include/exclude、引用和回执处理规则（例如 template_room_def、property_room_config、notice_delivery_correction、归档回执相关表）；当前未决定的规则标待澄清，未关闭不能开始闭包实现。不得自行丢弃新表或导出目的地秘密。

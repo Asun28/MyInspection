@@ -14,9 +14,8 @@ HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 NUMBER = r"[0-9]+(?:\.[0-9]+)?"
 COMPOSITE = re.compile(r"alphaCompositeSrgb\(([\w.-]+), (" + NUMBER + r"), (#[0-9A-Fa-f]{6})\)")
 COLOR = r"(?:Color\(0xFF[0-9A-F]{6}\)|Color\.White)"
-# The privacy FieldLedgerStatusColor holds three tokens as container, content and rail. No Compose slot holds on-privacy.
+# The privacy FieldLedgerStatusColor holds three tokens as container, content and rail.
 PRIVACY = {"privacy-container": 0, "on-privacy-container": 1, "privacy": 2}
-NO_SLOT = ("on-privacy",)
 # A component color field names a role of colors in both themes, and its ground field is backgroundColor unless listed here.
 THEMES, GROUND = {"colors": ("colors", "dark-colors")}, {"boundaryColor": "boundaryAdjacentColor"}
 
@@ -39,6 +38,7 @@ def luminance(value):
 
 def compose(source, theme):
     # Read the theme's color scheme and status colors as role -> hex values, and list each declaration or line it cannot read.
+    # The status colors line onPrivacy holds one color, which joins the scheme roles that a token reads by its camelCase name.
     scheme, status, unread = {}, {}, []
     for kind, call, roles, form in (("ColorScheme", theme.lower() + "ColorScheme", scheme, COLOR),
                                     ("StatusColors", "FieldLedgerStatusColors", status,
@@ -52,8 +52,10 @@ def compose(source, theme):
             unread.append(f"fieldLedger{theme}{kind}")
             continue
         for line in block[1].splitlines():
-            if found := re.fullmatch(rf"    (\w+) = ({form}),", line):
-                roles[found[1]] = ["#" + (value or "FFFFFF") for value in re.findall(r"0xFF(\w{6})|White", found[2])]
+            slot = kind == "StatusColors" and line.startswith("    onPrivacy = ")
+            found = re.fullmatch(rf"    (\w+) = ({COLOR if slot else form}),", line)
+            if found and (slot or found[1] != "onPrivacy"):
+                (scheme if slot else roles)[found[1]] = ["#" + (value or "FFFFFF") for value in re.findall(r"0xFF(\w{6})|White", found[2])]
             elif line.strip():
                 unread.append(line.strip())
     return scheme, status, unread
@@ -153,7 +155,7 @@ def main(path=DESIGN, theme=THEME):
         findings += [f"THEME_OFF_PALETTE {label}.{role} {v}" for role, vs in [*scheme.items(), *status.items()]
                      for v in vs if v not in palette]
         for token, value in tokens.get(key, {}).items():
-            if token in NO_SLOT or not HEX.fullmatch(value):
+            if not HEX.fullmatch(value):
                 continue
             camel = re.sub(r"-(\w)", lambda m: m[1].upper(), token)
             if not (values := status.get("privacy", [])[PRIVACY[token]:] if token in PRIVACY else scheme.get(camel, [])):

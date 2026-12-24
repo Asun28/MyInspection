@@ -78,6 +78,10 @@ class PhotoStreamingWiringTest {
             "orientation",
             orientationReadBeforeBudget = true,
         )
+        val sampled = imported.substringAfter("val sample = ImportBounds.sampleSize(bounds.outWidth, bounds.outHeight, qualityProfile)", "")
+        assertTrue(sampled.substringBefore(".rejectionOrNull()").contains("sampleSize = sample,"), "import must budget the sample that it decodes")
+        assertTrue(sampled.contains("AndroidBitmapOps.decode(tempFile, sample)"), "import must decode at the sample that its budget counted")
+        assertEquals(1, occurrences(imported, "BitmapFactory.decode"), "the bounds read is the only other decode of import")
     }
 
     @Test

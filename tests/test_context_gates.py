@@ -1,5 +1,6 @@
 """Exercise the same offline command as CI in real, isolated Git repositories."""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,45 @@ class ContextGates(unittest.TestCase):
         self.check("docs/references/sub/README.md", rejected=True)
         self.check("docs/references/uv-llmsXtxt", rejected=True)
         self.check("docs/references/uv-llms.txt.md", rejected=True)
+
+    def test_agent_skill_targets(self):
+        agent = ".claude/agents/any.md"
+        tracked, absent, local = (f".claude/skills/{name}.md" for name in ("tdd/SKILL", "absent/docs/a", "local/SKILL"))
+        self.check(tracked)
+        self.check("docs/notes.md", absent)
+        self.check(".claude/agents/notes.txt", absent)
+        self.check(agent, f"Use `git`, `{tracked}` and\n`{tracked}`: the .claude/skills directory.")
+        (self.root / local).parent.mkdir()
+        (self.root / local).touch()
+        for missing in ([absent], [local], [absent, local]):
+            with self.subTest(missing=missing):
+                text = f"Read `{tracked}`.\nRead " + " and ".join(f"`{path}`" for path in missing)
+                self.assertEqual(
+                    self.check(agent, text, rejected=True),
+                    f"{agent}: write a skill only as `<path>`, alone in backticks, where git tracks the path "
+                    f"or it starts with ~/.claude/skills/; wrong: {', '.join(f"line 2 '{path}'" for path in missing)}\n")
+        # Each line names a tracked skill, so only its form is wrong.
+        self.check_lines(agent, [form.replace("PATH", tracked) for form in (
+            "PATH", "Read PATH.", "*PATH*", "**PATH**", "[PATH][skill]", "[x](PATH)", "读PATH文件", "`PATH", "PATH`",
+            "` PATH`", "`PATH `", "``PATH``", "`a` PATH `b`", "`cat PATH`", "`PATH PATH`", "`PATH~`", "`PATH..template`",
+            "`PATH${suffix}`", "`PATH.template`", "`PATH/<file>.md`", "`PATHé`", "`PATH:12`", "`PATH#top`", "`fooPATH`",
+            "`./PATH`", "```\nPATH\n```")])
+
+    def test_conditional_external_skill(self):
+        agent = ".claude/agents/sub/any.md"
+        self.check(agent, "If it is installed, read `~/.claude/skills/absent/SKILL.md`.")
+        self.check_lines(agent, [
+            "~/.claude/skills/absent/SKILL.md", "`cat ~/.claude/skills/absent/SKILL.md`",
+            "`/home/me/.claude/skills/absent/SKILL.md`", "`C:/Users/me/.claude/skills/absent/SKILL.md`",
+            "`.claude/skills/verify-<surface>/SKILL.md`", "`.claude/skills/absent/<file>.md`"])
+        both = "~/.claude/skills/absent/SKILL.md .claude/skills/absent/SKILL.md"
+        self.assertIn(f"wrong: line 1 '{both}'\n", self.check(agent, f"`{both}`", rejected=True))
+
+    def check_lines(self, path, lines):
+        """Expect the checker to name every line that mentions a skill path."""
+        lines = "\n".join(lines).split("\n")
+        named = re.findall(r"line (\d+) ", self.check(path, "\n".join(lines), rejected=True))
+        self.assertEqual(named, [str(n) for n, line in enumerate(lines, 1) if ".claude/skills/" in line])
 
     def test_nested_templates(self):
         for text in (

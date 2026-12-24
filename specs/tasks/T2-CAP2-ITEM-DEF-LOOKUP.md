@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-ITEM-DEF-LOOKUP
 title: One item definition lookup reads one check_item_def row through a new point query, so a Routine v2 GENERAL save reads 18 rows
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:

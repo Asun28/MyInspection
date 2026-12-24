@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.AssetManager
 import app.cash.sqldelight.db.SqlDriver
 import java.io.File
+import java.lang.reflect.Proxy
 import java.nio.file.Path
 import kotlin.test.*
 import nz.myinspection.core.application.*
@@ -17,7 +18,8 @@ class AppCompositionTest {
             override fun run() = RecoveryStatus.PENDING
         }
         val result = AppComposition.compose(listOf(pending), { fail("the database opened during maintenance") },
-            TemplateAssetSource { fail("an asset opened during maintenance") })
+            TemplateAssetSource { fail("an asset opened during maintenance") },
+            readable = { fail("a photo read during maintenance") })
         assertEquals(CompositionResult.Maintenance("restore-journal"), result)
     }
 
@@ -32,8 +34,44 @@ class AppCompositionTest {
             cls.constructors.forEach { seen += it.parameterTypes }
             cls.fields.forEach { seen += it.type }
         }
-        val services = listOf(RoomSaver::class.java, InspectionFinalizer::class.java, TemplateCatalog::class.java)
+        val services = listOf(RoomSaver::class.java, InspectionFinalizer::class.java, TemplateCatalog::class.java,
+            Drafts::class.java, History::class.java,
+            PhotoRun::class.java,
+            Properties::class.java,
+        )
         assertTrue(seen.containsAll(services + AppServices::class.java), "the walk missed the services: $seen")
         assertEquals(emptyList(), seen.filter { type -> banned.any { it.isAssignableFrom(type) } })
     }
+
+    private class DatabaseCalled(call: String) : AssertionError("the database was called: $call")
+
+    /** Composes on a database whose driver throws [DatabaseCalled] on any call, with no template asset and a photo port that fails on any call. */
+    private fun composeReady() = assertIs<CompositionResult.Ready>(AppComposition.compose(emptyList(), {
+        MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
+            throw DatabaseCalled(m.name) } as SqlDriver)
+    }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }))
+
+    @Test
+    fun `compose builds Drafts, History, PhotoRun and Properties without SQL, and the process keeps one Ready composition`() {
+        val ready = composeReady()
+        assertIs<Drafts>(ready.services.drafts)
+        assertIs<History>(ready.services.history)
+        assertIs<PhotoRun>(ready.services.photoRun)
+        assertIs<Properties>(ready.services.properties)
+        var composed = 0
+        assertIs<CompositionResult.Maintenance>(AppComposition.forProcess { composed++; CompositionResult.Maintenance("journal") })
+        assertSame(ready, AppComposition.forProcess { composed++; ready })
+        assertSame(ready, AppComposition.forProcess { composed++; composeReady() })
+        assertEquals(2, composed)
+    }
+
+    @Test
+    fun `compose calls no database for the photo cleanup, and a run of it reaches the database of the composition`() {
+        val cleanup = composeReady().photoCleanup
+        assertFailsWith<DatabaseCalled> { cleanup.run(File("no-such-media-root"), { fail("a file was deleted") }) {} }
+    }
+
+    @Test
+    fun `no method of AppServices returns a PhotoCleanup`() = assertEquals(emptyList(),
+        AppServices::class.java.methods.filter { PhotoCleanup::class.java.isAssignableFrom(it.returnType) })
 }

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import nz.myinspection.core.model.PhotoSnapshot
 
 /**
  * The *geometry* of inline evidence and the exact caption text that gets drawn. The golden tree pins block
@@ -97,8 +98,8 @@ class ReportComposerLayoutContractTest {
     }
 
     /**
-     * Every photo carries its own provenance line: reference, source and capture instant. The instant is
-     * rendered from EXIF when the photo has one and from the collection time otherwise, and it is always a
+     * Every photo carries its own provenance line: reference, source and, when it is known, the capture instant.
+     * That is the EXIF time. Without one, a camera photo shows the time of its row and any other photo shows none. It is always a
      * fixed-offset ISO-8601 string - a renderer must never be handed raw epoch milliseconds to format.
      */
     @Test
@@ -107,19 +108,19 @@ class ReportComposerLayoutContractTest {
 
         // exifTimeMs 1_755_303_000_000 == 2025-08-16T00:10:00Z; the capture time wins over the import time.
         val thumbnail = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.INLINE }
-        assertEquals("1.2.1 · camera · 2025-08-16T00:10:00Z", thumbnail.caption())
+        assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", thumbnail.caption())
         assertEquals(1_755_303_000_000L, thumbnail.capturedAt)
 
-        // The room panorama has no EXIF, so its caption falls back to capturedAt 1_755_303_200_000.
+        // The room panorama is imported and has no EXIF, so nobody knows its time.
         val panorama = plan.slots().single { it.photoId == "photo-room" && it.purpose == ImagePurpose.INLINE }
-        assertEquals("1.R.1 · imported · 2025-08-16T00:13:20Z", panorama.caption())
+        assertEquals("1.R.1 · imported", panorama.caption())
 
         val appendix = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.APPENDIX }
-        assertEquals("1.2.1 · camera · 2025-08-16T00:10:00Z", appendix.caption())
+        assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", appendix.caption())
 
         val expected = mapOf(
             "photo-item" to Triple("1.2.1", "camera", 1_755_303_000_000L),
-            "photo-room" to Triple("1.R.1", "imported", 1_755_303_200_000L),
+            "photo-room" to Triple("1.R.1", "imported", null),
         )
         assertEquals(4, plan.slots().size)
         expected.forEach { (photoId, provenance) ->
@@ -131,6 +132,20 @@ class ReportComposerLayoutContractTest {
                 assertEquals(provenance.third, slot.capturedAt, "$photoId ${slot.purpose} lost its capture instant")
             }
         }
+    }
+
+    @Test
+    fun `without an EXIF time only a camera photo shows the time of its row, inline and in the appendix`() {
+        fun photo(reference: String, source: String, exif: Long?, room: Boolean) =
+            ReportPhoto(reference, PhotoSnapshot("hash $reference", source, exif, room), false, reference, capturedAt = 1_801_612_800_000L)
+        val item = listOf(photo("1.2.1", "CAMERA", null, false), photo("1.2.2", "IMPORTED", null, false))
+        val room = listOf(photo("1.R.1", "IMPORTED", null, true), photo("1.R.2", "IMPORTED", 1_755_303_000_000L, true))
+        val canonical = ReportTestFixtures.canonical().copy(photos = (item + room).map { it.snapshot })
+        val slots = composer.compose(ReportTestFixtures.report(item, room, canonical), Audience.TENANT).slots()
+        for (purpose in ImagePurpose.entries) assertEquals(
+            setOf("1.2.1 · CAMERA · 2027-02-03T13:00:00+13", "1.2.2 · IMPORTED", "1.R.1 · IMPORTED", "1.R.2 · IMPORTED · 2025-08-16T12:10:00+12"),
+            slots.filter { it.purpose == purpose }.map { it.caption() }.toSet(), "$purpose",
+        )
     }
 
     /**
@@ -285,15 +300,15 @@ class ReportComposerLayoutContractTest {
 
     private data class MeasureRequest(val text: String, val language: TextLanguage, val style: TextStyle, val widthMm: Int)
 
-    private val longCaption = "R".repeat(300) + " · camera · 2025-08-16T00:10:00Z"
-    private val roomCaption = "1.R.1 · imported · 2025-08-16T00:13:20Z"
+    private val longCaption = "R".repeat(300) + " · camera · 2025-08-16T12:10:00+12"
+    private val roomCaption = "1.R.1 · imported"
     private val requestReport get() = reportWithItemReference("R".repeat(300))
 
     private val entryCases get() = mapOf(
-        "initial disclaimer ZH" to MeasureRequest(REPORT_DISCLAIMER.zh, TextLanguage.ZH, TextStyle.CAPTION, 180),
-        "initial appendix ZH" to MeasureRequest("照片附录", TextLanguage.ZH, TextStyle.TITLE, 180),
+        "initial disclaimer" to MeasureRequest(REPORT_DISCLAIMER.en, TextLanguage.EN, TextStyle.CAPTION, 180),
+        "initial appendix title" to MeasureRequest("Photo appendix", TextLanguage.EN, TextStyle.TITLE, 180),
         "ordinary" to MeasureRequest("12 Aroha Ave, Auckland", TextLanguage.ORIGINAL, TextStyle.TITLE, 180),
-        "reserve" to MeasureRequest("… 2 more rows / 另有 2 行见摘要", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
+        "reserve" to MeasureRequest("… 2 more rows", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
         "thumbnail rejected candidate" to MeasureRequest("R".repeat(13) + "…", TextLanguage.NEUTRAL, TextStyle.CAPTION, 40),
         "thumbnail successful candidate" to MeasureRequest("R".repeat(12) + "…", TextLanguage.NEUTRAL, TextStyle.CAPTION, 40),
         "appendix item original" to MeasureRequest(longCaption, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
@@ -352,10 +367,10 @@ class ReportComposerLayoutContractTest {
     }
 
     @Test
-    fun `initial disclaimer validates ZH after valid EN`() = assertRejectedAt("initial disclaimer ZH")
+    fun `initial disclaimer validates its own metric`() = assertRejectedAt("initial disclaimer")
 
     @Test
-    fun `initial appendix title validates after valid disclaimer and EN title`() = assertRejectedAt("initial appendix ZH")
+    fun `initial appendix title validates after valid disclaimer`() = assertRejectedAt("initial appendix title")
 
     @Test
     fun `ordinary request validates its own metric`() = assertRejectedAt("ordinary")
@@ -380,10 +395,7 @@ class ReportComposerLayoutContractTest {
     fun `known fixture requests keep their independent language at every entry`() {
         val trace = successfulRequestTrace()
         val expected = entryCases.values + listOf(
-            MeasureRequest(REPORT_DISCLAIMER.en, TextLanguage.EN, TextStyle.CAPTION, 180),
-            MeasureRequest("Photo appendix", TextLanguage.EN, TextStyle.TITLE, 180),
             MeasureRequest("Wall paint", TextLanguage.EN, TextStyle.BODY, 180),
-            MeasureRequest("墙面油漆", TextLanguage.ZH, TextStyle.BODY, 180),
             MeasureRequest("墙面有刮痕，需重新粉刷", TextLanguage.ORIGINAL, TextStyle.BODY, 135),
             MeasureRequest("TENANCY-42", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
             MeasureRequest(roomCaption, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
@@ -497,7 +509,7 @@ class ReportComposerLayoutContractTest {
             .filter { it.purpose == ImagePurpose.APPENDIX }
         assertEquals(2, appendixSlots.size)
         assertTrue(appendixSlots.all { it.imageHeightMm == 108 })
-        assertEquals(256, appendixPages.single().blocks.filter { it.content !is FooterBlock }.sumOf { it.heightMm })
+        assertEquals(254, appendixPages.single().blocks.filter { it.content !is FooterBlock }.sumOf { it.heightMm })
         assertTrue(
             appendixSlots.all { it.textRuns.size == 3 },
             "the selected default profile cannot place its maximum three-line appendix slots",
@@ -505,7 +517,7 @@ class ReportComposerLayoutContractTest {
     }
 
     @Test
-    fun `composer forwards every language to the measurer and carries its accepted snapshot`() {
+    fun `composer forwards every language but Chinese to the measurer and carries its accepted snapshot`() {
         val expected = mutableMapOf<MeasureRequest, TextMetricSnapshot>()
         val composer = ReportComposer(
             TextMeasurer { text, language, style, widthMm ->
@@ -522,7 +534,7 @@ class ReportComposerLayoutContractTest {
             smallTypography,
         )
         val plan = composer.compose(ReportTestFixtures.report(), Audience.LANDLORD)
-        assertTrue(TextLanguage.entries.all { language -> expected.keys.any { it.language == language } })
+        assertEquals(TextLanguage.entries.toSet() - TextLanguage.ZH, expected.keys.map { it.language }.toSet())
         val runs = plan.pages.flatMap { it.blocks }.flatMap { (it.content as? TextBearingBlock)?.textRuns.orEmpty() } +
             plan.pages.flatMap { it.blocks }.flatMap { (it.content as? ItemRowBlock)?.thumbnails.orEmpty() }.flatMap { it.textRuns }
         assertTrue(runs.isNotEmpty())

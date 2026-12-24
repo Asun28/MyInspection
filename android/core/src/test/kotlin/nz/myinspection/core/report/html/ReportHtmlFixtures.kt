@@ -100,7 +100,7 @@ internal object ReportHtmlFixtures {
             StatusDefinition("POOR", BilingualText("Poor", "较差"), BilingualText("Attention is needed", "需要处理")),
             StatusDefinition("NOT_APPLICABLE", BilingualText("Not applicable", "不适用"), BilingualText("N/A here", "此处不适用")),
         ),
-        supplements = listOf(ReportSupplement("S1", "Follow-up inspection requested.")),
+        supplements = listOf(ReportSupplement("S1", "Follow-up inspection requested. 需要复查")),
         remediations = listOf(
             ReportRemediation("item-poor", Urgency.HIGH, BilingualText(REMEDIATION_SENTINEL, "修复地毯")),
         ),

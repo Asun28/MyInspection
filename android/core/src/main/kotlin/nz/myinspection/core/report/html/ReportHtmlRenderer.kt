@@ -1,9 +1,6 @@
 package nz.myinspection.core.report.html
 
 import java.security.MessageDigest
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.util.Base64
 import nz.myinspection.core.report.BilingualText
 import nz.myinspection.core.report.content.LegacyImportProvenance
@@ -11,6 +8,7 @@ import nz.myinspection.core.report.content.ReportContent
 import nz.myinspection.core.report.content.ReportContentItem
 import nz.myinspection.core.report.content.ReportContentPhoto
 import nz.myinspection.core.report.content.ReportContentRoom
+import nz.myinspection.core.report.reportTime
 
 /**
  * Serializes the shared semantic report into one self-contained HTML file.
@@ -78,8 +76,8 @@ class ReportHtmlRenderer(
             line("<h1>${original(identity.propertyAddress)}</h1>")
             line("<dl class=\"${HtmlClass.IDENTITY_FIELD.cssName}\">")
             field("Inspection type", "巡检类型", identity.inspectionType)
-            field("Scheduled", "计划时间", isoUtc(identity.scheduledAt))
-            field("Finalized", "定稿时间", isoUtc(identity.finalizedAt))
+            field("Scheduled", "计划时间", reportTime(identity.scheduledAt))
+            field("Finalized", "定稿时间", reportTime(identity.finalizedAt))
             identity.tenancyReference?.let { field("Tenancy reference", "租约编号", it) }
             field("Template", "模板", "${identity.templateId} v${identity.templateVersion}")
             field("Audience", "受众", content.audience.name)
@@ -185,7 +183,7 @@ class ReportHtmlRenderer(
         /**
          * A figure is emitted whether or not its picture could be embedded: dropping it would silently
          * renumber evidence the reader may be holding the PDF of. An unreadable file costs the picture and
-         * nothing else — number, source and capture time still appear, and so does a statement that the
+         * nothing else — number, source and any known capture time still appear, and so does a statement that the
          * picture is missing rather than absent from the inspection.
          */
         private fun figure(photo: ReportContentPhoto, alt: String) {
@@ -207,7 +205,7 @@ class ReportHtmlRenderer(
             }
             line(
                 "<figcaption class=\"${HtmlClass.EVIDENCE_CAPTION.cssName}\">" +
-                    "${text("${photo.reference} · ${photo.source} · ${isoUtc(photo.capturedAt)}")}</figcaption>",
+                    "${text(photo.caption)}</figcaption>",
             )
             line("</figure>")
         }
@@ -329,12 +327,6 @@ class ReportHtmlRenderer(
     }
 
     internal companion object {
-        /** The spelling the PDF footer and cover use, so one inspection reads the same in both formats. */
-        private val ISO_UTC: DateTimeFormatter =
-            DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss'Z'").withZone(ZoneOffset.UTC)
-
-        fun isoUtc(epochMillis: Long): String = ISO_UTC.format(Instant.ofEpochMilli(epochMillis))
-
         /**
          * `docs/SECURITY.md` requires the report to deny network, navigation and active content *by
          * policy*, not merely by the renderer emitting none. Everything is denied, then two things are
@@ -353,12 +345,11 @@ class ReportHtmlRenderer(
 
         fun attribute(value: String) = HtmlEscaping.attribute(value)
 
-        fun bilingual(value: BilingualText) = bilingual(value.en, value.zh)
+        fun bilingual(en: String, zh: String) = bilingual(BilingualText(en, zh))
 
-        /** Template text is bilingual by construction, so each half can be tagged with the language it is. */
-        fun bilingual(en: String, zh: String) =
-            "<span class=\"${HtmlClass.TEXT_EN.cssName}\" lang=\"en\">${text(en)}</span> " +
-                "<span class=\"${HtmlClass.TEXT_ZH.cssName}\" lang=\"zh\">${text(zh)}</span>"
+        /** A fixed text prints in English only (owner ruling of 2026-12-24); its translations stay for a later language. */
+        fun bilingual(value: BilingualText) =
+            "<span class=\"${HtmlClass.TEXT_EN.cssName}\" lang=\"en\">${text(value.en)}</span>"
 
         /**
          * Free text keeps the language it was dictated in, and this renderer does not know what that is -

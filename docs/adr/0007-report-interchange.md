@@ -85,6 +85,8 @@ Implementation record (2026-09-17 NZ): `T3-DOCX-REPORT-EXTRACTOR` is remotely de
 
 One immutable `ReportContent` is created after audience/photo filtering. It carries ordered identity, glossary, rooms/items/statuses/notes, reviewed photos, supplements, disclaimer, tenant agreement and separately labelled provenance—never Android, URI/path, A4 geometry, pagination or renderer fields. PDF `DocumentPlan` is layout-only; renderers cannot query, refilter or reintroduce removed bytes. The A4 layout engine reaches that content only through `ReportContentAdapter`, and its layout entry point accepts no audience and no photo option, so re-deciding either downstream is unrepresentable rather than merely forbidden. The layout restates the native `data_hash` it was given and never recomputes one from filtered content; import provenance is drawn under its own heading, never as native integrity.
 
+Report language (2026-12-24): the owner ruled in the orchestrating session that a report prints English only. This replaces the bilingual report requirement that the records below name. A fixed text has a required English value and optional translations by language tag. The projection settles the language of the content, as it settles audience and privacy. A translation that is not printed is not part of `ReportContent` or of its semantic fingerprint. Each renderer prints its own headings in the same language. A missing translation prints English. Free text keeps its own language. The native `data_hash` holds no label text, so it does not change. The cards and the way to add a language are in [report-language.md](../../plans/report-language.md).
+
 Integrity labels remain distinct:
 
 - native `data_hash`: unchanged finalized native-evidence claim;

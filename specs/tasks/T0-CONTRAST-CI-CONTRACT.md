@@ -1,7 +1,7 @@
 ---
 id: T0-CONTRAST-CI-CONTRACT
 title: context/DESIGN.md states the contrast coverage that scripts/check-contrast.py measures and names each finding code it reports
-status: todo
+status: merged
 depends_on: [T1-CONTRAST-PAIR-COVERAGE]
 parallelizable_with: []
 allow_paths:

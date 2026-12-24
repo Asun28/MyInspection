@@ -32,13 +32,27 @@ class ReportHtmlStylesheetTest {
     }
 
     @Test
-    fun `A4 print keeps each figure item and bilingual parent together`() {
+    fun `headings and status words keep their words, and on a phone the status column has room for a short one`() {
+        for (selector in listOf(".item-table thead th", ".item-status")) {
+            assertEquals("break-word", declarations(css, selector)["overflow-wrap"], "$selector lets its column shrink to one character")
+        }
+        val narrow = declarations(media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*40rem\\)"), "width query"), ".item-status")
+        assertEquals("4rem" to "anywhere", narrow["min-width"] to narrow["overflow-wrap"], "a long status takes the width of the item column")
+    }
+
+    @Test
+    fun `a rule reads each colour of the palettes`() {
+        val declared = Regex("(--[a-z]+):").findAll(css).map { it.groupValues[1] }.toSet()
+        assertEquals(declared, Regex("var\\((--[a-z]+)\\)").findAll(css).map { it.groupValues[1] }.toSet())
+    }
+
+    @Test
+    fun `A4 print keeps each figure and item together`() {
         val print = media(Regex("@media\\s+print"), "M08 print query")
         assertEquals("A4", declarations(print, "@page")["size"], "M09 print paper changed")
         for ((selector, mutation) in listOf(
             ".evidence-figure" to "M10 figure break control",
             ".item-row" to "M11 item row break control",
-            "*:has(> .text-en + .text-zh)" to "M12 bilingual parent break control",
         )) {
             assertEquals("avoid", declarations(print, selector)["break-inside"], "$mutation removed")
         }
@@ -47,13 +61,6 @@ class ReportHtmlStylesheetTest {
         assertEquals("visible", table["overflow"], "M13 print can clip evidence")
         assertEquals("fixed", table["table-layout"], "M13 print columns can overflow A4")
         assertEquals("light", declarations(print, ".report")["color-scheme"], "M14 print inherited a dark canvas")
-
-        val html = documents().joinToString("\n")
-        assertTrue(
-            Regex("<(?:h[1-3]|p|dt|dd|th|caption)[^>]*>\\s*<span class=\"text-en\"[^>]*>[^<]*</span>\\s*" +
-                "<span class=\"text-zh\"[^>]*>[^<]*</span>").containsMatchIn(html),
-            "M12 fixture no longer exercises the bilingual parent's real markup",
-        )
     }
 
     @Test
@@ -69,7 +76,6 @@ class ReportHtmlStylesheetTest {
         for ((property, expected) in mapOf(
             "--paper" to "#182226",
             "--ink" to "#edf4f5",
-            "--muted" to "#c0d1d5",
             "--line" to "#7b979f",
             "--wash" to "#25343a",
         )) {
@@ -83,7 +89,6 @@ class ReportHtmlStylesheetTest {
         for ((property, expected) in mapOf(
             "--paper" to "Canvas",
             "--ink" to "CanvasText",
-            "--muted" to "CanvasText",
             "--line" to "CanvasText",
             "--wash" to "Canvas",
         )) {

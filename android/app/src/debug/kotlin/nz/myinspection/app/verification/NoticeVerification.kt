@@ -1,11 +1,16 @@
 package nz.myinspection.app.verification
 
+import java.time.Clock
 import java.time.Duration
+import nz.myinspection.app.feature.notice.NoticeCenterScreen
 import nz.myinspection.app.feature.notice.NoticeComposeActions
 import nz.myinspection.app.feature.notice.NoticeComposeScreen
 import nz.myinspection.app.feature.notice.NoticeComposeUi
+import nz.myinspection.app.feature.notice.NoticeCorrectionUi
 import nz.myinspection.app.feature.notice.NoticeUiStatus
 import nz.myinspection.core.compliance.ComplianceReasonKey
+import nz.myinspection.core.notice.NoticeDeliveryMethod
+import nz.myinspection.core.notice.NoticeEarlierDelivery
 import nz.myinspection.core.notice.NoticeGeneration
 import nz.myinspection.core.notice.noticeEnteredTimeText
 import nz.myinspection.core.notice.noticeSuggestionText
@@ -39,10 +44,26 @@ private fun noticeState(status: NoticeUiStatus, block: NoticeGeneration.Blocked,
 
 /** Each Notice scenario by name, in index order. */
 internal val noticeStates: Map<String, NoticeComposeUi> = linkedMapOf(
+    "Notice copied" to
+        noticeState(NoticeUiStatus.COPIED, shortNotice, passed = true).copy(shareBoundaryAcknowledged = true),
+    // The first record failed its compliance check, and the corrected one passed.
+    "Notice corrected" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = true).copy(
+        deliveryMethod = NoticeDeliveryMethod.LETTER,
+        deliveryTime = FixtureClock.now.minus(Duration.ofHours(20)),
+        earlierDeliveries = listOf(
+            NoticeEarlierDelivery(NoticeDeliveryMethod.SMS, FixtureClock.now.minus(Duration.ofHours(1)), false, FixtureClock.now),
+        ),
+    ),
+    "Notice correcting" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = false).copy(
+        deliveryMethod = NoticeDeliveryMethod.EMAIL,
+        deliveryTime = FixtureClock.now,
+        correction = NoticeCorrectionUi(NoticeDeliveryMethod.LETTER, FixtureClock.now),
+    ),
     "Notice blocked" to noticeState(NoticeUiStatus.BLOCKED, shortNotice, passed = false),
     "Notice two reasons" to noticeState(NoticeUiStatus.BLOCKED, twoReasons, passed = false),
     "Notice valid" to noticeState(NoticeUiStatus.VALID, shortNotice, passed = true),
-    "Notice recorded" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = false),
+    "Notice recorded" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = false)
+        .copy(deliveryMethod = NoticeDeliveryMethod.EMAIL, deliveryTime = FixtureClock.now),
 )
 
 /** Every action only reports its name. Copy returns no notice, so the screen writes no clipboard. */
@@ -54,11 +75,19 @@ internal fun noticeActions(report: (String) -> Unit) = NoticeComposeActions(
     onCopy = { report("Copy notice"); null },
     onCopied = { report("Copied") },
     onDeliveryMethodChange = { report("Delivery method $it") },
-    onDeliveryTimeChange = { report("Delivery time") },
+    onDeliveryTimeChange = { report("Delivery time $it") },
     onRecordDelivery = { _, _ -> report("Record delivery") },
     onCorrectSchedule = { report("Review inspection time") },
+    onDone = { report("Done") },
+    onCorrectDelivery = { report("Correct delivery") },
+    onCancelCorrection = { report("Cancel") },
+    onSaveCorrection = { method, time -> report("Save correction $method $time") },
 )
 
-internal val noticeScenarios = noticeStates.map { (name, state) ->
-    UiVerificationScenario(name) { report -> NoticeComposeScreen(state, noticeActions(report)) }
+private val noticeCenter = UiVerificationScenario("Notice center") { report ->
+    NoticeCenterScreen(emptyList(), onNewNotice = { report("New notice") }, onOpenNotice = { report("Open notice") })
+}
+
+internal val noticeScenarios = listOf(noticeCenter) + noticeStates.map { (name, state) ->
+    UiVerificationScenario(name) { NoticeComposeScreen(state, noticeActions(it), Clock.fixed(FixtureClock.now, FixtureClock.zone)) }
 }

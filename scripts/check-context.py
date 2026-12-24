@@ -1,4 +1,4 @@
-"""Check tracked paths and direct declarations without running Gradle."""
+"""Check tracked paths, direct declarations and agent skill references without running Gradle."""
 
 import re
 import subprocess
@@ -13,6 +13,9 @@ aidlc.config.json aidlc.ops.example.json bands.yaml init-scaffold.ps1 pyproject.
 ROOT_DIRS = set("""
 .claude .github android backend configs context data docs evals frontend intent plans prompts scripts specs tests
 """.split())
+
+# An agent definition may hold this text only in a code span that is a tracked path or starts with "~/" and this text.
+SKILLS = ".claude/skills/"
 
 # Keep quoted text in one token so a literal or comment cannot supply an import.
 TOKEN = re.compile(
@@ -119,7 +122,7 @@ def references_app(path):
     return False
 
 
-def violation(path):
+def violation(path, tracked):
     top, slash, _ = path.partition("/")
     if top not in (ROOT_DIRS if slash else ROOT_FILES):
         return "unexpected root entry"
@@ -133,13 +136,27 @@ def violation(path):
         for keyword, name, dot in zip(parts, parts[1:], parts[2:]):
             if keyword == "import" and name.strip("`") in {"android", "androidx"} and dot == ".":
                 return "Android import in JVM core"
+    if path.startswith(".claude/agents/") and path.endswith(".md"):
+        wrong = []
+        for number, line in enumerate(Path(path).read_text(encoding="utf-8-sig").split("\n"), 1):
+            pieces = line.split("`")
+            for i, text in enumerate(pieces):
+                # Every second piece is a code span. The last piece has no closing backtick.
+                span = i % 2 and i < len(pieces) - 1
+                home = text.startswith("~/" + SKILLS) and text.count(SKILLS) == 1
+                if SKILLS in text and not (span and (text in tracked or home)):
+                    wrong.append(f"line {number} {text!a}")
+        if wrong:
+            return ("write a skill only as `<path>`, alone in backticks, where git tracks the path "
+                    f"or it starts with ~/{SKILLS}; wrong: {', '.join(wrong)}")
 
 
 def main():
     paths = subprocess.check_output(["git", "ls-files", "-z"], encoding="utf-8").split("\0")
+    tracked = set(paths)
     errors = 0
     for path in paths[:-1]:
-        if reason := violation(path):
+        if reason := violation(path, tracked):
             print(f"{path}: {reason}", file=sys.stderr)
             errors += 1
     print(f"Checked {len(paths) - 1} tracked paths, {errors} context violations.")

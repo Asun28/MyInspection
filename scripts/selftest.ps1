@@ -66,8 +66,8 @@
        目录**里真正覆盖「非 git 仓优雅跳过」路径（该路径此前长期零覆盖，TD63 item12）；下游 git 仓同样真扫
        追踪/工作树（见 docs/SECURITY.md）。
    14. 计数一致性：从 triage.ps1 机数探针数、从本脚本 Step 'N/M' 机数闸总数 M，反查相关 docs 里的计数字面量吻合
-       （14a/14b 与 15s(r) 按 Markdown 块判定：提及 triage / selftest 的块只许出现真值，换行与量词「个/道」不改变结论；issue #604）
        （探针数 → docs/LOOP-ENGINEERING.md + .claude/skills/triage/SKILL.md；闸数 → CLAUDE.md + TEMPLATE-README.md）——治本防计数漂移复发。
+       14b 另跑 check-doc-form.ps1：14a/14b/15s(r) 读的文档只许用登记的 Markdown 形式，否则报文件、行号与应写的形式（issue #604）。
        14e 另断言「执行边界」节 CLAUDE.md ↔ CLAUDE.template.md 逐字同步 + 必备红线锚点在场（人工同步要求机检化），
        及模板「## 硬边界」节内的「敏感面无人值守不动（FrozenPaths）」基线在场（节内定位，移出该节即 FAIL）。
        14o（T211/TD206）：变异登记表到代码的绑定——specs/mutations/ 下每一枚的锚都须经**生产匹配器**
@@ -933,40 +933,8 @@ function Get-SelftestPs1List {
 }
 # $initExts：原闸 5 区内（init 会做 token 替换的扩展名清单），闸 8 冒烟也用。
 $initExts = @('.md', '.json', '.yml', '.yaml', '.toml', '.example')
-
-# Issue #604: gates 14a, 14b and 15s(r) judge a document fact within one Markdown block, so a line wrap keeps
-# the verdict. A block is one heading line, list item, table row or paragraph.
-# Each source line is a block, and so is each paragraph that the bundled Markdown parser confirms. $cuts drops a paragraph whose
-# span is stale after a table or link definition. $marks keeps text with a line like a list item, row, fence or underline line-bound.
-function Get-DocBlock([string]$Text) {
-  $Text -split '[\r\n]+'
-  $nodes = @([Markdig.Syntax.MarkdownObjectExtensions]::Descendants((ConvertFrom-Markdown -InputObject "$Text`n" -ErrorAction Stop).Tokens))
-  $cuts = @($nodes | Where-Object { ($_ -is [Markdig.Extensions.Tables.Table] -or $_ -is [Markdig.Syntax.LinkReferenceDefinition]) -and $_.Span.Length -gt 0 } | ForEach-Object { $_.Span.Start })
-  $marks = '(?m)^[ \t|:-]*[|:][ \t|:-]*\r?$|^\s*(\||~{3}|=+\s*$|([-+*]|\d+[.)])(\s|$))'
-  foreach ($span in @($nodes | Where-Object { $_ -is [Markdig.Syntax.ParagraphBlock] } | ForEach-Object { $_.Span })) {
-    $block = $Text.Substring($span.Start, $span.Length) -replace '(?m)^\s*(>\s?)+'
-    if ($block -notmatch $marks -and -not @($cuts -ge $span.Start -le $span.End).Count) { $block }
-  }
-}
-# True when one block holds every phrase in order. Whitespace counts neither in the block nor in a phrase.
-function Test-DocClause([string]$Text, [string[]]$Phrases) {
-  $clause = ($Phrases | ForEach-Object { [regex]::Escape($_ -replace '\s') }) -join '.*'
-  @(Get-DocBlock $Text | Where-Object { ($_ -replace '\s') -match $clause }).Count -gt 0
-}
-# Returns '' when the blocks that name the anchor publish only the true count, else the counts found, or 'none'.
-function Get-DocCountIssue([string]$Text, [int]$Truth, [string]$Anchor, [string]$Unit) {
-  $counts = @(Get-DocBlock $Text | Where-Object { $_ -match $Anchor } |
-    Select-String -AllMatches "(?<![A-Za-z0-9_.])([0-9]+)\s*[个道]?\s*($Unit)" | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value })
-  if ($counts.Count -eq 0) { return 'none' }
-  if (@($counts | Where-Object { $_ -ne "$Truth" }).Count -gt 0) { return $counts -join ', ' }
-  ''
-}
-function Get-ResumeDocIssue([string]$Claude, [string]$Loop) {
-  if (-not (Test-DocClause $Claude '[SHIP-MANUAL-RESUME]', 'fresh R3', 'workflow/run-attempt/PR/jobs')) { '闸15s(r)：CLAUDE 范围恢复入口未声明最终交付须按 [SHIP-MANUAL-RESUME] 进入 fresh 精确身份 ship。' }
-  elseif (Test-DocClause $Claude '合并配 `gh pr merge') { '闸15s(r)：CLAUDE 仍把裸 gh pr merge 当手工恢复的最终交付。' }
-  if (-not (Test-DocClause $Loop '[SHIP-MANUAL-RESUME]', 'fresh 重跑同一 ship', 'workflow/run-attempt/PR/jobs')) { '闸15s(r)：task-loop 未把 -NoAutoMerge 后续定义为 fresh protected ship。' }
-  elseif (-not (Test-DocClause $Loop '同一次连续 ship 内只跑一次', 'fresh 受保护 ship，须重新评审')) { '闸15s(r)：task-loop 的 L15 指针仍会被读成禁止暂停后 fresh ship 重评审。' }
-}
+# Issue #604: Get-DocBlock returns the Markdown blocks of a text, or throws at the first line outside the accepted forms.
+. (Join-Path $PSScriptRoot 'check-doc-form.ps1')
 
 # T44-W6FIXTURES
 function New-InitSmokeCopy([string]$LeafName) {
@@ -988,6 +956,21 @@ function New-ReviewFixtureRepo([string]$RepoPath, [string]$Branch) {
   & git -C $RepoPath -c user.email='s@l' -c user.name='s' checkout -q -b $Branch
 }
 
+# Issue #663: the facts a review-artifact failure message needs to name its cause after a loaded run.
+function Get-SelftestPathState([string]$Path) {
+  try {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue -ErrorVariable getErr
+    if (-not $item) { $e = if ($getErr) { $getErr[0].Exception.GetBaseException() }; return $(if ((-not $e) -or $e -is [System.Management.Automation.ItemNotFoundException]) { 'state=missing' } else { "state=lookup-error $($e.GetType().Name) 0x$('{0:X8}' -f $e.HResult)" }) }
+    $state = "attrs=$($item.Attributes) link=$($item.LinkType) target=$($item.Target)"
+    if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { return "state=reparse $state" }
+    if ($item.PSIsContainer) { return "state=directory $state" }
+    try { [System.IO.File]::Open($Path, 'Open', 'ReadWrite', 'None').Dispose(); $open = 'ok' }
+    catch { $e = $_.Exception.GetBaseException(); $open = "0x$('{0:X8}' -f $e.HResult) $($e.Message)" }
+    "state=file $state len=$($item.Length) open=$open"
+  } catch { "state=unknown $($_.Exception.GetType().Name)" }
+}
+function Get-SelftestStatusLines([string]$Output) { @($Output -split '\r?\n' | Where-Object { $_ -match '^\s*\[R3-' } | ForEach-Object { $_.Trim() }) -join ' | ' }
+
 # T45-W7SHIPCARD
 function New-ShipFixtureCard([string]$Root, [string]$Id, [string]$Title, [string]$DodLine) {
   @('---', "id: $Id", "title: $Title", 'status: todo',
@@ -996,8 +979,17 @@ function New-ShipFixtureCard([string]$Root, [string]$Id, [string]$Title, [string
   & git -C $Root add specs/tasks/$Id.md *> $null
   & git -C $Root commit -q -m "fixture card $Id" *> $null
   # -TakeOver: 15r starts several cards in one fixture repo (see the gate 15 note, T0-LIVE-WORK-GUARD).
-  & pwsh -NoProfile -File (Join-Path $Root 'scripts/task.ps1') -TaskId $Id -Phase start -TakeOver *> $null
+  Invoke-FixtureStart $Root $Id -TakeOver
   return (Join-Path $Root "wt/$Id")
+}
+
+# T0-SELFTEST-START-OUTPUT (issue #723): every fixture start that must succeed runs here. The child's output is kept, and
+# printed only when the start exits non-zero or leaves no worktree. The caller reads $LASTEXITCODE and judges as before.
+function Invoke-FixtureStart([string]$Root, [string]$Id, [string]$Worktree = (Join-Path $Root "wt/$Id"), [switch]$TakeOver) {
+  $startArgs = @('-NoProfile', '-File', (Join-Path $Root 'scripts/task.ps1'), '-TaskId', $Id, '-Phase', 'start') + @(if ($TakeOver) { '-TakeOver' })
+  $startOut = & pwsh @startArgs 2>&1 | Out-String
+  $built = Test-Path $Worktree
+  if ($LASTEXITCODE -ne 0 -or -not $built) { Write-Warning "[FIXTURE-START] task.ps1 -Phase start of $Id exited $LASTEXITCODE, worktree built=$built ($Worktree). Its output:`n$startOut" }
 }
 
 # T233: neutralise ONLY the personal-account guard in a ship fixture, by APPENDING a no-op override to the
@@ -7592,82 +7584,55 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
     'TEMPLATE-README.md'       = $gateCount
     'docs/DELIVERY-CHAINS.md'  = $gateCount
   }
+  # Issue #604: a document that 14a, 14b or 15s(r) reads holds only the Markdown forms that Get-DocBlock reads correctly.
+  $docs14 = @(@($probeDocs.Keys) + @($gateDocs.Keys) + '.claude/skills/task-loop/SKILL.md' | ForEach-Object { Join-Path $RepoRoot $_ } | Where-Object { Test-Path $_ })
+  $failsBefore14 = $script:FailCount; $tool14 = Join-Path $PSScriptRoot 'check-doc-form.ps1'; $bad14 = Join-Path ([IO.Path]::GetTempPath()) "docform_$PID.md"
+  $out14 = & pwsh -NoProfile -File $tool14 @docs14 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 0 -or $out14 -notlike "*DOC-FORM-PASS? $($docs14.Count) file*") { Fail "14b: a document holds an unknown Markdown form. Fix the line, then run: pwsh -NoProfile -File scripts/check-doc-form.ps1 <file>`n$out14" }
+  Set-Content -LiteralPath $bad14 -Value "a`n* $('b' * 90)"
+  $out14 = & pwsh -NoProfile -File $tool14 $bad14 $docs14[0] 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 1 -or $out14 -notlike "*docform_$PID.md:2: write a list item*Found: ? $('b' * 78)[`r`n]*") { Fail "14b: check-doc-form.ps1 passed a file with a refused line, or did not name the line. $out14" }
+  Remove-Item -LiteralPath $bad14
+  $null = & pwsh -NoProfile -File $tool14 $bad14; if ($LASTEXITCODE -ne 1) { Fail "14b: check-doc-form.ps1 with a missing file exited $LASTEXITCODE, expected 1." }
+  $null = & pwsh -NoProfile -File $tool14; if ($LASTEXITCODE -ne 2) { Fail "14b: check-doc-form.ps1 without a file exited $LASTEXITCODE, expected 2." }
+  $h = '[SHIP-MANUAL-RESUME]'; $t = 'fresh R3 workflow/run-attempt/PR/jobs'
+  # Accepted forms: the number of blocks in a text. Refused forms: the line and a word of the form to write instead.
+  $forms14 = @(
+      @("h`n  t", 1), @("- h`n  t`nt", 1), @("1. h`n   t", 1), @("> h`n> t`nt`n> t", 1), @("- a`n  > h`n  > t", 2), @("<sub>h`nt</sub>", 1), @("---`nh: >-`n  t`n---", 1), @("h | x`nt", 1), @("h`n`nt", 2), @("# h`nt", 2),
+      @("h`n## t", 2), @("- h`n   - t", 2), @("h`n- t", 2), @("- h`n1. t`n2. t", 3), @("h`n> t", 2), @("> h`n- t", 2), @("- h`n> t", 2), @("| h | x |`n|:--|--:|`n| t | x |", 3), @("<!-- h -->`nt", 2),
+      @("``````ps`nh`n`tt`n   `````````nt", 3), @("h`n`n---`nt", 2), @("---`nh: x`nt: y`n---`nt", 3), @("h`r`nt", 1), @("h`r`rt", 2),
+      @("$h | x`n--- | ---`n$t", 'text:2:*"---"'), @("> $h`n>> $t", 'text:2:*one level'), @("selftest 17 gates`n| 16 gates", 'text:2:*table'), @("selftest`n| 17 gates", 'text:2:*table'),
+      @("h`n| t |", 'text:2:*table'), @("| h |`n`n", 'text:1:*table'), @("| h | t |`n|---|", 'text:1:*table'), @("| h |`n|---|`nt", 'text:3:*blank line'), @("h`n===", 'text:2:*heading'), @("h`n---", 'text:2:*heading'), @("***", 'text:1:*rule'),
+      @("* h", 'text:1:*"- text"'), @("h`n+", 'text:2:*"- text"'), @("    - h", 'text:1:*"- text"'), @("- # h", 'text:1:*heading'), @("- h`n  2. t", 'text:2:*numbered'), @("1) h", 'text:1:*numbered'), @("h`n2. t", 'text:2:*paragraph'),
+      @("> h`n  > t", 'text:2:*indent'), @("- h`n`n  t", 'text:3:*column 1'), @("    h", 'text:1:*column 1'), @("~~~", 'text:1:*code'), @("h`n  ``````", 'text:2:*code'), @("``````", 'text:1:*close*``````'), @("---`nh: t", 'text:2:*close*---'),
+      @("---`n- h`n---", 'text:2:*front matter'), @("<div>", 'text:1:*comment'), @("<!-- h`nt -->", 'text:1:*comment'), @("${h}: x", 'text:1:*link'), @("[h`nt]: x", 'text:2:*link'), @("h`tt", 'text:1:*tab'),
+      @("| h \| x |`n|---|", 2), @("h`n:--", 'text:2:*table'), @("h`n#", 'text:2:*heading'), @("####### h", 'text:1:*heading'), @("- - h", 'text:1:*"- text"'), @("-  h", 'text:1:*"- text"'), @("h`n1.", 'text:2:*numbered'), @("<sub>`nt", 'text:1:*comment'),
+      @("``````h`````` t", 'text:1:*column 1'), @("---`n  h`n---", 'text:2:*front matter'), @("---`nh: x`n- t`n---", 'text:3:*front matter'), @("h`n| t |`n|---|", 'text:2:*table'), @("| h |`n| t |", 'text:1:*table'), @("| h |`n|---|`n| t", 'text:3:*table'),
+      @(">  h", 'text:1:*one level'), @("h`n    > t", 'text:2:*one level'), @("[h\]t]: x", 'text:1:*link'),
+      @("> h`n$([char]0x662). t", 1), @("- h`n$([char]0xff12). t", 1), @("|h|t\|`n|---|`n|x|", 'text:1:*table'), @("| h |", 'text:1:*table'), @("| h |`n|---|`n| t | x |", 'text:3:*as many cells'), @("h$([char]0x85)t", 'text:1:*control'), @("<sub> h", 'text:1:*<sub>'), @("``````ps`nh`n```````t`nt", 2), @("# h`n---$([char]0x200b)", 2))
+  # Edges of the same forms, one for each bound of the script that no case above reaches.
+  $edges14 = @(
+      @("```````n    ```````n`````n`````` x`n``````", 3), @("h [t]: x", 1), @("---`nh$([char]0x203f): x`n---", 'text:2:*front matter'), @("---`nh:x`n---", 'text:2:*front matter'), @("---`nh: x`n`n---", 'text:3:*front matter'),
+      @("1234567890. h", 'text:1:*numbered'), @("h`n`n----", 'text:3:*rule'), @("___", 'text:1:*rule'), @(" <!-- h -->", 'text:1:*comment'), @("- h`n  # t", 'text:2:*heading'), @("# ", 'text:1:*heading'), @("h`n ``````", 'text:2:*put code'),
+      @(" | h |`n|---|", 'text:1:*table'), @("| h |`n|---| x", 'text:1:*table'), @("| h |`n|:|", 'text:1:*table'), @("- h`n| t |`n|---|", 'text:2:*table'), @("[h\`nt]: x", 'text:2:*link'))
+  $edges14 += foreach ($code in 0, 31, 127, 159) { , @("h$([char]$code)t", 'text:1:*control') }
+  foreach ($form in $forms14 + $edges14) {
+    $got = try { @(Get-DocBlock $form[0]).Count } catch { "$_" }
+    if ($got -notlike $(if ($form[1] -is [int]) { $form[1] } else { "*DOC-FORM?*$($form[1])*" })) { Fail "14b form '$($form[0].Replace("`n", '\n'))': expected $($form[1]), got $got" }
+  }
+  if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b document forms: $($forms14.Count) cases OK, $($docs14.Count) documents OK" -ForegroundColor Green }
   # TD98/TD137: $reads is the fix instruction — the offending .md is already named dynamically by $relPath, so the
   # caller only supplies which sub-gate read it and which -Only id re-checks it. Never hardcode a file list here.
-  function Test-Count($relPath, $n, $rule, $reads) {
+  function Test-Count($relPath, $n, $unit, $reads) {
     $p = Join-Path $RepoRoot $relPath
     if (-not (Test-Path $p)) { Write-Host "  $relPath 不存在，跳过。" -ForegroundColor DarkGray; return }
-    $counts = Get-DocCountIssue (Get-Content $p -Raw) $n @rule
-    if ($counts) { Fail "$relPath 缺正确的计数字面量「$n $($rule[1])」或另有不同计数（真相源 = $n；在提及 $($rule[0]) 的块中读到：$counts；计数漂移，请同步）。$reads" }
+    $raw = Get-Content $p -Raw
+    if ($raw -notmatch "\b$n\s*$unit") { Fail "$relPath 缺正确的计数字面量「$n $unit」（真相源 = $n；计数漂移，请同步）。$reads" }
   }
   $reads14a = ' [DOC-GATE-READS 14a] this gate reads the probe-count literal in the .md named above; re-check with: selftest.ps1 -Only 14'
   $reads14b = ' [DOC-GATE-READS 14b] this gate reads the gate-count literal in the .md named above; re-check with: selftest.ps1 -Only 14'
-  $probeRule = 'triage', '探针'  # anchor and unit: a count is read only in a block that names the anchor
-  $gateRule = 'selftest', '闸|gates'
-  foreach ($k in $probeDocs.Keys) { Test-Count $k $probeDocs[$k] $probeRule $reads14a }
-  foreach ($k in $gateDocs.Keys)  { Test-Count $k $gateDocs[$k] $gateRule $reads14b }
-  # Issue #604 fixtures. Case = name, expected failures, text, then old/new pairs. An edit that changes nothing fails.
-  $claude14 = Get-Content (Join-Path $RepoRoot 'CLAUDE.md') -Raw
-  $loop14 = Get-Content (Join-Path $RepoRoot '.claude/skills/task-loop/SKILL.md') -Raw
-  $probe14 = Get-Content (Join-Path $RepoRoot 'docs/LOOP-ENGINEERING.md') -Raw
-  $zh = "$gateCount 闸"; $en = "$gateCount gates"; $pr = "$probeCount 探针"; $ci = 'workflow/run-attempt/PR/jobs'
-  $cases14 = @(
-    @('count: measure word', 0, $claude14, $zh, "$gateCount 个闸", $en, 'gates'),
-    @('count: wrap', 0, $claude14, $zh, "$gateCount`n  闸", $en, 'gates'),
-    @('count: wrong', 1, $claude14, $zh, "$($gateCount - 1) 闸"),
-    @('count: wrong beside a right one', 1, $claude14, $en, "$($gateCount - 1) gates"),
-    @('count: missing', 1, $claude14, $zh, '', $en, ''),
-    @('count: Chinese before the number', 0, $claude14, $zh, "共${gateCount}道闸", $en, 'gates'),
-    @('count: wrong after Chinese', 1, $claude14, $en, "$en; 共$($gateCount - 1)闸"),
-    @('probe count: Chinese before the number', 0, $probe14, $pr, "共${probeCount}个探针"),
-    @('probe count: wrong after Chinese', 1, $probe14, $pr, "$pr，共$($probeCount - 1)探针"),
-    @('resume: wrap', 0, $claude14, 'fresh R3', "fresh`n  R3"),
-    @('resume: no fresh R3', 1, $claude14, 'fresh R3', 'R3'),
-    @('resume: no CI identity', 1, $claude14, $ci, 'CI'),
-    @('resume: split block', 1, $claude14, 'fresh R3', "`n`n  fresh R3"),
-    @('resume: one wrapped list item', 0, "- [SHIP-MANUAL-RESUME]`n  fresh R3 $ci"),
-    @('resume: heading then paragraph', 1, "# [SHIP-MANUAL-RESUME]`nfresh R3 $ci"),
-    @('resume: two list items', 1, "1) [SHIP-MANUAL-RESUME]`n2) fresh R3 $ci"),
-    @('resume: wrong order', 1, $claude14, 'fresh R3', 'R3', $ci, "$ci fresh R3"),
-    @('bare merge: wrapped', 1, $claude14, '- **Scope check**', "- 合并配`n  ``gh pr merge``。`n- **Scope check**"),
-    @('loop resume: wrap', 0, $loop14, 'fresh 重跑同一 ship', "fresh 重跑`n  同一 ship"),
-    @('loop resume: missing', 1, $loop14, 'fresh 重跑同一 ship', '重跑同一 ship'),
-    @('loop L15: wrap', 0, $loop14, '受保护', "受`n  保护"),
-    @('loop L15: missing', 1, $loop14, '须重新评审', '无须评审'))
-  $failsBefore14 = $script:FailCount
-  foreach ($case in $cases14) {
-    $name, $want, $text = $case[0..2]
-    for ($i = 3; $i -lt $case.Count; $i += 2) {
-      $edited = $text.Replace($case[$i], $case[$i + 1])
-      if ($edited -ceq $text) { Fail "14b fixture '$name': the edit of '$($case[$i])' changed nothing." }
-      $text = $edited
-    }
-    $issues = @(switch -Wildcard ($name) {
-      'count:*' { Get-DocCountIssue $text $gateCount @gateRule }
-      'probe count:*' { Get-DocCountIssue $text $probeCount @probeRule }
-      'loop *' { Get-ResumeDocIssue $claude14 $text }
-      default { Get-ResumeDocIssue $text $loop14 }
-    }) | Where-Object { $_ }
-    if (@($issues).Count -ne $want) { Fail "14b fixture '$name': expected $want failure(s), got $(@($issues).Count): $($issues -join ' | ')" }
-  }
-  if (Get-DocCountIssue "selftest v16 gates, 3.16 gates, _16 gates, $en" $gateCount @gateRule) { Fail '14b: a number after an ASCII letter, dot or underscore was read as a gate count.' }
-  # Each separator ends a block, so the clause around it fails. The first is the case of R3 decision 1.
-  $h = '[SHIP-MANUAL-RESUME]'; $t = "fresh R3 $ci"; $clause14 = $h, 'fresh R3', $ci
-  foreach ($gap in " | note`n--- | ---`n", " | note`n:--- | ---:`n", " | note`n|:---|---:|`n", "`n| ", "`n===`n", "`n---`n", "`n***`n", "`n```````n", "`n~~~`n", "`n#`n", "`n+`n", "`n> ", "`n<div>`n", "`n<!-- x -->`n") {
-    if (Test-DocClause "[SHIP-MANUAL-RESUME]${gap}fresh R3 | $ci" $clause14) { Fail "14b: a clause split by '$($gap.Replace("`n", '\n'))' passed as one block." }
-  }
-  foreach ($split in "> [SHIP-MANUAL-RESUME]`n>`n> fresh R3 $ci", "a | b`n- | -`n[SHIP-MANUAL-RESUME] | c`nfresh R3 | $ci", "[SHIP-MANUAL-RESUME]`nfresh R3 | $ci`n--- | ---",
-    "> $h`n>> $t", "- > $h`n  >> $t", ">> $h`n2. $t", "    $h`n    $t", "- # $h`n  $t", "$h | n`n--- | ---`n$t", "${h}: http://x`n$t", "1. $h`n    ~~~`n$t", "1. $h`n    ===`n$t", ">> $h`n2) $t", "$h`n:--`n$t", "$h | n`r`n--- | ---`r`n$t", "`n[a]: x`n+- `r`nT") {
-    if (Test-DocClause $split $clause14) { Fail "14b: a clause split across blocks passed: $($split.Replace("`n", '\n'))" }
-  }
-  foreach ($whole in "- [SHIP-MANUAL-RESUME] a|b`n  fresh R3 $ci", "a | b`n--- | ---`n# c`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci", "> [SHIP-MANUAL-RESUME]`n> fresh`n> R3 $ci", "a`n---`n[SHIP-MANUAL-RESUME]`nfresh R3 $ci",
-    "- > $h`n  > fresh`n  > R3 $ci", "| $h | $t |`n|---|---|", "$h`n$t`n`n# c") {
-    if (-not (Test-DocClause $whole $clause14)) { Fail "14b: a wrapped clause in one block failed: $($whole.Replace("`n", '\n'))" }
-  }
-  if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b fixtures: $($cases14.Count) cases OK" -ForegroundColor Green }
-  # Gate 15 cannot report its own deleted call, so gate 14 reads the call line.
-  $call14 = 'foreach ($issue in Get-ResumeDocIssue *CLAUDE.md*.claude/skills/task-loop/SKILL.md*) { Fail $issue }'
-  if (-not (Get-Content $PSCommandPath | Where-Object { $_.Trim() -like $call14 })) { Fail '14b: gate 15s(r) no longer calls Get-ResumeDocIssue on CLAUDE.md and the task-loop skill.' }
+  foreach ($k in $probeDocs.Keys) { Test-Count $k $probeDocs[$k] '探针' $reads14a }
+  foreach ($k in $gateDocs.Keys)  { Test-Count $k $gateDocs[$k] '闸' $reads14b }
   if (-not $fail) { Write-Host "  计数一致：探针 $probeCount（triage.ps1）/ 闸 $gateCount（selftest.ps1），docs 字面量吻合" }
 }
 
@@ -9125,7 +9090,7 @@ if (-not $git) {
     & git -C $e2e add -- specs/tasks/T0-SMOKE.md *> $null
     & git -C $e2e -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'register the e2e smoke card on the base branch' *> $null
     # 真跑 start：**不传 -Base**，强制走 task.ps1 的当前分支自动探测（正是 L38 的回归点）。
-    & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start *> $null
+    Invoke-FixtureStart $e2e T0-SMOKE
     $startExit = $LASTEXITCODE
     $wtDir = Join-Path $e2e 'wt/T0-SMOKE'
     if ($startExit -ne 0) { Fail "task.ps1 -Phase start 非零退出（$startExit）——真跑工作流失败（worktree 基线分支硬编码 main？见 L38）。" }
@@ -9157,7 +9122,7 @@ if (-not $git) {
           $lrCfgText = [regex]::Replace($lrCfgBefore, "ReviewGate\s*=\s*'[^']*'", "ReviewGate = 'required'")
           $lrCfgText = [regex]::Replace($lrCfgText, "ReviewCommand\s*=\s*'[^']*'", "ReviewCommand = ''")
           Set-Content $lrCfg $lrCfgText -NoNewline -Encoding utf8
-          & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $lrId -Phase start *> $null
+          Invoke-FixtureStart $e2e $lrId
           $lrWt = Join-Path $e2e "wt/$lrId"
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path $lrWt)) { Fail "15b' setup: required-review worktree was not created (exit $LASTEXITCODE)." }
           else {
@@ -9185,7 +9150,9 @@ exit $LASTEXITCODE
           }
         } finally { Set-Content $lrCfg $lrCfgBefore -NoNewline -Encoding utf8 }
       }
+      else { Write-Warning "[CHECKS-SKIPPED] 15b' did not run: an earlier check failed." }
     }
+    else { Write-Warning "[CHECKS-SKIPPED] 15b, 15b' did not run: an earlier check failed or the T0-SMOKE worktree is missing." }
 
     # 15c/15d. ship 两道确定性闸的种子缺陷覆盖（17 系模式：enforcer 喂已知坏输入须 BLOCK 且写效果账本——
     #   账本（_local/effectiveness-ledger.jsonl，由 Add-CatchRecord 落）无记录会被 HARNESS-REVIEW 读作死闸）。
@@ -9274,10 +9241,10 @@ exit $LASTEXITCODE
         # T0-LIVE-WORK-GUARD: gate 15 starts several fixture cards that all declare README.md while its earlier
         # steps leave README.md edits in other fixture worktrees, which task.ps1 start reads as another session's
         # work ([START-LIVE-WORK]). The starts in 15a and 15b' stay plain; every later start in this $e2e fixture passes -TakeOver.
-        & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $cbId -Phase start -TakeOver *> $null
+        Invoke-FixtureStart $e2e $cbId -TakeOver
         $cbWt = Join-Path $e2e "wt/$cbId"
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path $cbWt)) {
-          Fail "闸15w 前置：seeded budget card $cbId 的 -Phase start 未建出 worktree（$cbWt）——ship 侧预算闸无法被驱动，本段四例全部落空。"
+          Fail "闸15w 前置：seeded budget card $cbId 的 -Phase start 未建出 worktree（$cbWt）——ship 侧预算闸无法被驱动，15w1、15w2、15w3、15w4 全部落空。"
         }
         else {
           Set-Content (Join-Path $cbWt 'README.md') $cbBig -Encoding utf8
@@ -9309,7 +9276,7 @@ exit $LASTEXITCODE
             $cbNone = 'T0-BUDGETNONE'
             Write-CbCard $e2e $cbNone ''
             Publish-CbCard $cbNone 'register a card that declares no budget at all'
-            & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $cbNone -Phase start -TakeOver *> $null
+            Invoke-FixtureStart $e2e $cbNone -TakeOver
             $cbWtNone = Join-Path $e2e "wt/$cbNone"
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path $cbWtNone)) { Fail "闸15w4 前置：无预算卡 $cbNone 的 -Phase start 未建出 worktree（$cbWtNone）。" }
             else {
@@ -9322,6 +9289,7 @@ exit $LASTEXITCODE
           }
         }
       }
+      else { Write-Warning '[CHECKS-SKIPPED] 15w1, 15w2, 15w3, 15w4 did not run: an earlier check failed.' }
 
       # 15g9（TD69/L95 · codex R3 纠偏 Dimension #6）：`-Phase red` 前置 check-cards——若危险 dod_command（嵌套
       #   pwsh -Command + 内插 $）在 start 后被编入卡片，red 相须在**跑 dod、铸 RED 证据之前**即被 check-cards 拒。
@@ -9333,7 +9301,7 @@ exit $LASTEXITCODE
       @('---', "id: $hazId", 'title: seeded red-phase preflight hazard', 'status: todo',
         'dod_command: "pwsh -NoProfile -File scripts/check-cards.ps1"', 'allow_paths:', '  - README.md', '---') -join "`n" |
         Set-Content $hazCard -Encoding utf8
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId $hazId -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e $hazId -TakeOver
       $hazWt = Join-Path $e2e "wt/$hazId"
       if ($LASTEXITCODE -ne 0 -or -not (Test-Path $hazWt)) { Fail "闸15g9 前置：合法卡 $hazId -Phase start 未建出 worktree——无法测 red 相前置闸。" }
       else {
@@ -9376,7 +9344,7 @@ exit $LASTEXITCODE
 
       # h3 正路径（无回归）：重建干净 worktree（h2 已删 worktree+分支）→ 无 -Force cleanup 须成功（exit 0、worktree 拆除）。
       #   证守卫不误伤日常正路径——每次 merge 后对干净树 cleanup 都走这条，守卫误拒即等于破坏收尾链。
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       if (-not (Test-Path $wtDir)) { Fail '闸15h3：重建 worktree 失败（task start 未产出 worktree）——无法验证 cleanup 正路径。' }
       else {
         & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase cleanup *> $null
@@ -9395,7 +9363,7 @@ exit $LASTEXITCODE
       #   (a) 正路径：ship -Local 成功铸凭据（tip 绑定）→ 干净 cleanup 须删分支**并注销凭据**（单次性）；
       #   (b) tip 前移：ship 铸凭据后分支又添新提交 → cleanup（无 -Force）须**保留**分支（旧凭据不授权删新状态，R3 #17）。
       $tokFile = Join-Path (Join-Path (Join-Path $e2e '.git') 'scaffold-merged') 'T0-SMOKE'
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       Set-Content (Join-Path $wtDir 'README.md') 'h4a probe' -Encoding utf8
       & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase ship -Local -SkipRed *> $null
       if ($LASTEXITCODE -ne 0) { Fail '闸15h4(a)：夹具 ship -Local 未过（无法铸凭据）——前置搭建失败。' }
@@ -9410,7 +9378,7 @@ exit $LASTEXITCODE
         elseif (Test-Path $tokFile) { Fail '闸15h4(a)：分支已删但凭据未注销（单次性失效——残留凭据可再授权一次同名分支删除，R3 #9）。' }
         else { Write-Host '  15h4(a) 凭据正路径 OK（tip 匹配 → 删分支 + 注销凭据）' -ForegroundColor Green }
       }
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       Set-Content (Join-Path $wtDir 'README.md') 'h4b probe' -Encoding utf8
       & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase ship -Local -SkipRed *> $null
       if ($LASTEXITCODE -ne 0) { Fail '闸15h4(b)：夹具第二次 ship -Local 未过——前置搭建失败。' }
@@ -9456,7 +9424,7 @@ exit $LASTEXITCODE
       if (-not $hadOrigin15h4) { & git -C $e2e remote add origin (Join-Path $e2e 'fake-origin.git') 2>$null }
       $oldPath15h4 = $env:Path
       # (d) MERGED + headRefOid 匹配 → CAS 删除
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       $h4dTip = "$(& git -C $e2e rev-parse T0-SMOKE 2>$null)".Trim()
       Set-Content (Join-Path $ghStub15h4 'gh.ps1') "Write-Output '{""state"":""MERGED"",""headRefOid"":""$h4dTip""}'" -Encoding ascii
       $env:Path = "$ghStub15h4$([IO.Path]::PathSeparator)$oldPath15h4"
@@ -9469,7 +9437,7 @@ exit $LASTEXITCODE
       elseif ($h4dBranchAlive) { Fail '闸15h4(d)：gh 报 MERGED 且 headRefOid==分支 tip，但分支未被删除——在线补验正路径回归（-NoAutoMerge/他机合并收尾链破坏）。' }
       else { Write-Host '  15h4(d) 在线补验匹配删除 OK（stub gh：MERGED + headRefOid==tip → CAS 删）' -ForegroundColor Green }
       # (e) MERGED 但 headRefOid 不匹配 → 保留
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       Set-Content (Join-Path $ghStub15h4 'gh.ps1') "Write-Output '{""state"":""MERGED"",""headRefOid"":""0000000000000000000000000000000000000000""}'" -Encoding ascii
       $env:Path = "$ghStub15h4$([IO.Path]::PathSeparator)$oldPath15h4"
       & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase cleanup *> $null
@@ -9541,7 +9509,7 @@ exit $LASTEXITCODE
       $cardDiag15h5 = 'T0-SMOKE.md'
       # Mint a worktree, a branch and a merge credential; returns $true when the setup really happened.
       function Initialize-CardlessFixture15h5 ([string]$Probe) {
-        & pwsh -NoProfile -File $task15h5 -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+        Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
         if (-not (Test-Path $wtDir)) { Fail "[15H5-SETUP] 闸15h5($Probe)：-Phase start 未产出 worktree——前置搭建失败，不是对无卡路径的裁决。"; return $false }
         Set-Content (Join-Path $wtDir 'README.md') "15h5 $Probe probe" -Encoding utf8
         & pwsh -NoProfile -File $task15h5 -TaskId T0-SMOKE -Phase ship -Local -SkipRed *> $null
@@ -9611,7 +9579,7 @@ exit $LASTEXITCODE
       $h5cOk = $true
       Restore-CardlessFixture15h5
       # (c1) red and ship, WITH a worktree in place, so neither can refuse for want of one.
-      & pwsh -NoProfile -File $task15h5 -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       if (-not (Test-Path $wtDir)) { Fail '[15H5-SETUP] 闸15h5(c)：-Phase start 未产出 worktree——无法在「worktree 在场」的前提下追问 red / ship。'; $h5cOk = $false }
       else {
         $h5cBaseBefore = "$(& git -C $e2e rev-parse master 2>$null)".Trim()
@@ -9644,7 +9612,7 @@ exit $LASTEXITCODE
       #       不补这一步，未加守卫时 task.ps1 会先在「任务卡不存在」处抛，走不到 base==TaskId 那条链。
       #   (b) -SkipRed——历史参数（RED 证据闸已随 T68 拆除，现为兼容 no-op；保留传参不影响行为）。
       #   哨兵取 ASCII `L86`（同 TD50-BADID 手法，免中文断言在异构控制台产假 FAIL · L17）。
-      & pwsh -NoProfile -File (Join-Path $e2e 'scripts/task.ps1') -TaskId T0-SMOKE -Phase start -TakeOver *> $null
+      Invoke-FixtureStart $e2e T0-SMOKE -TakeOver
       if (-not (Test-Path $wtDir)) { Fail '闸15m：重建 worktree 失败（task start 未产出 worktree）——无法验证 base==TaskId 守卫。' }
       else {
         # (a) 把卡片提交到分支上（$e2e 的仓级 user.email/name 已配，worktree 提交继承之）。
@@ -9685,6 +9653,7 @@ exit $LASTEXITCODE
         }
       }
     }
+    else { Write-Warning '[CHECKS-SKIPPED] 15c, 15d, 15g4, 15g(T68), 15w1, 15w2, 15w3, 15w4, 15g9, 15h1, 15h2, 15h3, 15h4, 15h5, 15m did not run: an earlier check failed or the T0-SMOKE worktree is missing.' }
     # 15lw. task.ps1 start against work another session holds (T0-LIVE-WORK-START A1, A2), with the real task.ps1 and
     #   live-work.ps1 in this fixture: (a) a start whose card declares a path another fixture worktree has
     #   uncommitted stops with [START-LIVE-WORK], prints that worktree's [LIVE-WORK-OVERLAP] line and builds nothing;
@@ -9752,6 +9721,7 @@ exit $LASTEXITCODE
       & git -C $e2e branch -D lw-other lw-gone $lwId *> $null
       if ($lwOk) { Write-Host '  15lw start vs live work OK: overlap stops and -TakeOver continues, both printing the overlap line; an existing worktree is refused with the whole uncommitted=<n> newest=<UTC> line, clean and with an edit (kept); a probe failure or exit 5 stops even with -TakeOver; -TakeOver has a help line [15LW-OK]' -ForegroundColor Green }
     }
+    else { Write-Warning '[CHECKS-SKIPPED] 15lw did not run: an earlier check failed.' }
   } finally {
     Set-Location $RepoRoot
     & git -C $e2e worktree prune 2>$null
@@ -10732,7 +10702,7 @@ if (-not $gitI) {
     & git -C $pf -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $pf -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'pf base' *> $null
     & git -C $pf push -q -u origin master
-    & pwsh -NoProfile -File (Join-Path $pf 'scripts/task.ps1') -TaskId T0-PUSHFAIL -Phase start *> $null
+    Invoke-FixtureStart $pf T0-PUSHFAIL
     $pfWt = Join-Path $pf 'wt/T0-PUSHFAIL'
     if (-not (Test-Path $pfWt)) { Fail '闸15i：fixture start 未产出 worktree——无法验证 push-fail abort（前置失败）。' }
     else {
@@ -10821,9 +10791,9 @@ if (-not $gitD2) {
       Set-Content (Join-Path $sd2 'specs/tasks/T0-SCOPESEED.md') -Encoding utf8
     & git -C $sd2 -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $sd2 -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'sd2 base' *> $null
-    & pwsh -NoProfile -File (Join-Path $sd2 'scripts/task.ps1') -TaskId T0-SCOPESEED -Phase start *> $null
+    Invoke-FixtureStart $sd2 T0-SCOPESEED
     $sd2Wt = Join-Path $sd2 'wt/T0-SCOPESEED'
-    if (-not (Test-Path $sd2Wt)) { Fail '闸15d2：fixture start 未产出 worktree——无法验证范围闸段级匹配（前置失败）。' }
+    if (-not (Test-Path $sd2Wt)) { Fail '闸15d2：fixture start 未产出 worktree——无法验证范围闸段级匹配（前置失败），15d3 与 15d4 也未运行。' }
     else {
       New-Item -ItemType Directory -Force (Join-Path $sd2Wt 'docs2') | Out-Null
       Set-Content (Join-Path $sd2Wt 'docs2/oob.md') '15d2 假阳性放行陷阱：allow docs/ 不该匹配 docs2/' -Encoding utf8
@@ -10955,6 +10925,7 @@ if (-not $gitD2) {
 
         if (-not $fail) { Write-Host '  15d4 [SHIP-SCOPE-CARD-BINDING] OK: the scope gate takes allow_paths from the base ref (a), the widening-on-base repair it names really ships (b), and a card missing from that ref fails closed under its own sentinel (c)' -ForegroundColor Green }
       }
+      else { Write-Warning '[CHECKS-SKIPPED] 15d4 did not run: an earlier check failed.' }
     }
   } finally {
     Set-Location $RepoRoot
@@ -11251,7 +11222,12 @@ if (-not $gitS) {
     if (-not $rcvLastResort) { Fail '闸15s(r)：无法定位手工最后手段的可执行块。' }
     elseif ($rcvLastResort -match '(?m)^>\s*(?:pwsh .*review\.ps1|gh pr checks|gh pr merge)\b') { Fail '闸15s(r)：手工最后手段仍暴露 review/checks/merge 裸命令，绕过 task ship 的完整精确 CI 身份与终局快照。' }
     elseif ($rcvLastResort -match '(?m)^>\s*pwsh -NoProfile -File scripts\\task\.ps1 .* -NoAutoMerge\b') { Fail '闸15s(r)：最终交付接续仍带 -NoAutoMerge，只会再次暂停而不会进入共享合并腿。' }
-    foreach ($issue in Get-ResumeDocIssue (Get-Content (Join-Path $RepoRoot 'CLAUDE.md') -Raw) (Get-Content (Join-Path $RepoRoot '.claude/skills/task-loop/SKILL.md') -Raw)) { Fail $issue }
+    $rcvClaude = Get-Content (Join-Path $RepoRoot 'CLAUDE.md') -Raw
+    $rcvLoop = Get-Content (Join-Path $RepoRoot '.claude/skills/task-loop/SKILL.md') -Raw
+    if ($rcvClaude -notmatch '\[SHIP-MANUAL-RESUME\].*fresh R3.*workflow/run-attempt/PR/jobs') { Fail '闸15s(r)：CLAUDE 范围恢复入口未声明最终交付须按 [SHIP-MANUAL-RESUME] 进入 fresh 精确身份 ship。' }
+    elseif ($rcvClaude -match '合并配 `gh pr merge') { Fail '闸15s(r)：CLAUDE 仍把裸 gh pr merge 当手工恢复的最终交付。' }
+    if ($rcvLoop -notmatch '\[SHIP-MANUAL-RESUME\].*fresh 重跑同一 ship.*workflow/run-attempt/PR/jobs') { Fail '闸15s(r)：task-loop 未把 -NoAutoMerge 后续定义为 fresh protected ship。' }
+    elseif ($rcvLoop -notmatch '同一次连续 ship 内只跑一次.*fresh 受保护 ship，须重新评审') { Fail '闸15s(r)：task-loop 的 L15 指针仍会被读成禁止暂停后 fresh ship 重评审。' }
     # 那条「说明判据」的 git diff 必须是**注释掉的**：它一旦可执行就会覆盖掉范围闸的 $LASTEXITCODE（同上）。
     if ($rcvDoc -match '(?m)^>\s*git -c core\.quotepath=false') { Fail '闸15s(r)：恢复配方里那条说明用的 git diff 未被注释掉——它会执行并覆盖范围闸的 $LASTEXITCODE，令 BLOCK 被后续步骤忽略。' }
     # 收回夹具态：把分支尖端还原到进本段前存下的 sha、删掉临造的远端跟踪引用，后续 f/c 仍按原样跑
@@ -11333,7 +11309,7 @@ if (-not $gitO) {
       Set-Content (Join-Path $so 'specs/tasks/T0-LICENSESEED.md') -Encoding utf8
     & git -C $so -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $so -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'so base' *> $null
-    & pwsh -NoProfile -File (Join-Path $so 'scripts/task.ps1') -TaskId T0-LICENSESEED -Phase start *> $null
+    Invoke-FixtureStart $so T0-LICENSESEED
     $soWt = Join-Path $so 'wt/T0-LICENSESEED'
     if (-not (Test-Path $soWt)) { Fail '闸15o：fixture start 未产出 worktree——无法验证许可闸扫描根（前置失败）。' }
     else {
@@ -11400,7 +11376,7 @@ if (-not $gitJ) {
     Set-Content $cardPathJ $validBody -Encoding utf8
     & git -C $pj -c user.email='selftest@local' -c user.name='selftest' add -A 2>$null
     & git -C $pj -c user.email='selftest@local' -c user.name='selftest' commit -q -m 'cardfield base' *> $null
-    & pwsh -NoProfile -File (Join-Path $pj 'scripts/task.ps1') -TaskId T0-CARDFIELD -Phase start *> $null
+    Invoke-FixtureStart $pj T0-CARDFIELD
     $wtJ = Join-Path $pj 'wt/T0-CARDFIELD'
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $wtJ)) { Fail '闸15j/15k：fixture start 未产出 worktree——无法验证 ship 阶段卡片重解析（前置失败）。' }
     else {
@@ -14095,7 +14071,7 @@ switch ($mode) {
   'no-output'    { exit 0 }
   'malformed'    { '{"verdict":' | Set-Content -LiteralPath $env:REVIEW_OUT -Encoding utf8; exit 0 }
   'native-error' { '{"verdict":"pass","reasons":[]}' | Set-Content -LiteralPath $env:REVIEW_OUT -Encoding utf8; exit 23 }
-  'timeout'      { Start-Sleep -Seconds 30; exit 0 }
+  'timeout'      { Start-Sleep -Seconds 300; exit 0 }
   'pass'         { '{"verdict":"pass","reasons":[]}' | Set-Content -LiteralPath $env:REVIEW_OUT -Encoding utf8; exit 0 }
   default        { throw "unknown fixture mode: $mode" }
 }
@@ -14133,12 +14109,13 @@ switch ($mode) {
         Fail '闸17t(t26)：baseline setup failure occurred before reviewer invocation but spent a cap attempt or called the backend.'
         $tAllOk = $false
       }
+      # A delayed stub start reproduces the missing call of issue #663, so the timeout mode gets 20 s.
       $modes26 = @(
         @{ Mode = 'block';        Code = '';                       Budget = 0 },
         @{ Mode = 'no-output';    Code = '[R3-NO-OUTPUT]';         Budget = 0 },
         @{ Mode = 'malformed';    Code = '[R3-BAD-VERDICT-JSON]';  Budget = 0 },
         @{ Mode = 'native-error'; Code = '[R3-NONZERO-EXIT-PASS]'; Budget = 0 },
-        @{ Mode = 'timeout';      Code = '[R3-REVIEWER-TIMEOUT]';  Budget = 2 }
+        @{ Mode = 'timeout';      Code = '[R3-REVIEWER-TIMEOUT]';  Budget = 20 }
       )
       for ($mi26 = 0; $mi26 -lt $modes26.Count; $mi26++) {
         $mc26 = $modes26[$mi26]
@@ -14299,6 +14276,7 @@ exit 0
           } else { New-Item -ItemType SymbolicLink -Path $leaf27 -Target $target27 -ErrorAction Stop | Out-Null }
         }
         $before27 = Get-T27Fingerprint $targetDir27
+        $leafBefore27 = Get-SelftestPathState $leaf27
         $callsBefore27 = Get-T27CallCount
         $args27 = @('-NoProfile', '-File', (Join-Path $ts27 'scripts/review.ps1'), '-WorktreePath', $ts27, '-Base', 'master')
         if ($case27.Reset) { $args27 += '-ResetRounds' }
@@ -14307,7 +14285,7 @@ exit 0
         $after27 = Get-T27Fingerprint $targetDir27
         $callsDelta27 = (Get-T27CallCount) - $callsBefore27
         if ($exit27 -ne $case27.Exit -or $callsDelta27 -ne $case27.Calls -or $out27 -notmatch [regex]::Escape($case27.Code)) {
-          Fail "闸17t(t27:$($case27.Tag))：reparse boundary did not take the declared path (exit=$exit27/$($case27.Exit), reviewer calls=$callsDelta27/$($case27.Calls), missing code=$($case27.Code))."
+          Fail "闸17t(t27:$($case27.Tag))：reparse boundary did not take the declared path (exit=$exit27/$($case27.Exit), reviewer calls=$callsDelta27/$($case27.Calls), missing code=$($case27.Code)). Leaf before: $leafBefore27. Leaf after: $(Get-SelftestPathState $leaf27). Status lines: $(Get-SelftestStatusLines $out27). Output tail: $($out27.Substring([Math]::Max(0, $out27.Length - 400)))"
           $tAllOk = $false
         }
         if ($before27 -cne $after27) {
@@ -14897,7 +14875,7 @@ ReviewCommand = '$t = [Console]::In.ReadToEnd(); $t | Set-Content -Path ($env:RE
     & git -C $sy -c user.email='s@l' -c user.name='s' add -A 2>$null
     & git -C $sy -c user.email='s@l' -c user.name='s' commit -q -m 'seed card' *> $null
     & git -C $sy checkout -q --detach master   # 断头：symbolic-ref HEAD 会失败；本夹具无 origin、无 main 分支
-    & pwsh -NoProfile -File (Join-Path $sy 'scripts/task.ps1') -TaskId T0-DETACHED -Phase start *> $null
+    Invoke-FixtureStart $sy T0-DETACHED
     $yExit = $LASTEXITCODE
     $yWt = Join-Path $sy 'wt/T0-DETACHED'
     if ($yExit -ne 0) { Fail "种子缺陷 17y：detached HEAD（master-only、无 origin、无 main）下 task.ps1 -Phase start 非零退出（$yExit）——默认基线兜底仍硬编码 'main'（该仓无 main 分支，git worktree add -b <id> <path> main 会失败）（TD63 item4）。" }
@@ -15891,7 +15869,7 @@ exit 0
       $ibRan = Test-Path $ibReached
       $ibWantPredicate = if ($ibC.composed) { 'ReviewSkipWhen' } else { 'ReviewIntensityByTier' }
       if ($ibExit -ne 0) {
-        Fail "Gate 17ib($($ibC.id)): review.ps1 exited $ibExit - every leg of this fixture is a pass shape, so non-zero is a regression. Output tail: $ibTail"; $ibAllOk = $false
+        Fail "Gate 17ib($($ibC.id)): review.ps1 exited $ibExit - every leg of this fixture is a pass shape, so non-zero is a regression. Status lines: $(Get-SelftestStatusLines $ibOut). Verdict file: $(Get-SelftestPathState (Join-Path $ibh ".review/$($ibC.id).json")). Output tail: $ibTail"; $ibAllOk = $false
       }
       elseif ($ibC.composed -and ($ibOut -match [regex]::Escape('[R3-INTENSITY]'))) {
         Fail "Gate 17ib($($ibC.id)): a markdown-only tier-0 diff printed [R3-INTENSITY], so intensity resolution ran on a diff the CONTENT router had already decided. The precedence documented in TEMPLATE-README.md and docs/QUALITY-RUBRIC.md says ReviewSkipWhen answers first and this dial never sees such a diff - if that changed, the docs are now wrong about which knob an operator must turn. Output tail: $ibTail"; $ibAllOk = $false
@@ -16124,7 +16102,7 @@ exit 0
       & git -C $r8Repo add -A
       & git -C $r8Repo commit -q -m base
       & git -C $r8Repo push -q -u origin master
-      & pwsh -NoProfile -File (Join-Path $r8Repo 'scripts/task.ps1') -TaskId T11-R3-BASELINE -Phase start *> $null
+      Invoke-FixtureStart $r8Repo T11-R3-BASELINE (Join-Path $r8WtRoot 'T11-R3-BASELINE')
       $r8Wt = Join-Path $r8WtRoot 'T11-R3-BASELINE'
       if ($LASTEXITCODE -ne 0 -or -not (Test-Path $r8Wt)) { Fail '闸17aa(8) setup：task start 未建出 T11 worktree。' }
       else {
@@ -16674,7 +16652,7 @@ if ($env:GH_MOCK_ROOT) {
       # 保证 start（及其后任一腿）绝不触碰真实 gh、也不继承上一场景的 shim/mock 状态（每场景全隔离，卡硬约束）。
       $env:PATH = "$shim$([IO.Path]::PathSeparator)$rmSavedPath"
       $env:GH_MOCK_ROOT = $root; $env:GH_MOCK_WT = $null; $env:GH_MOCK_MERGE_FAIL = $null; $env:GH_MOCK_CI_MODE = $null
-      & pwsh -NoProfile -File (Join-Path $repo 'scripts/task.ps1') -TaskId T0-REMOTEMX -Phase start *> $null
+      Invoke-FixtureStart $repo T0-REMOTEMX (Join-Path $wtRoot 'T0-REMOTEMX')
       $wt = Join-Path $wtRoot 'T0-REMOTEMX'
       @{ Root = $root; Repo = $repo; Origin = $origin; Shim = $shim; Wt = $wt; Ok = ($LASTEXITCODE -eq 0 -and (Test-Path $wt)) }
     }
@@ -17027,13 +17005,15 @@ public static class DeadlineInheritProbe {
 
             # 故障注入令 TerminateJobObject 不生效：根 wait 与 stream wait 必须共用 deadline+一份 2s grace。
             if (-not $dlProblem) {
-              $closeStd = Join-Path $dlRoot 'close-std.ps1'; $closed = Join-Path $dlRoot 'std-closed'
-              Set-Content $closeStd 'param($M);Add-Type ''using System;using System.Runtime.InteropServices;public static class CS{[DllImport("kernel32")]public static extern IntPtr GetStdHandle(int n);[DllImport("kernel32")]public static extern bool CloseHandle(IntPtr h);}'';[CS]::CloseHandle([CS]::GetStdHandle(-11))|Out-Null;[CS]::CloseHandle([CS]::GetStdHandle(-12))|Out-Null;Set-Content $M yes;Start-Sleep -Seconds 20' -Encoding utf8
+              # A delayed child start reproduces the missing marker of issue #663, so the child gets 20 s to write it.
+              $csDeadline = 20; $closeStd = Join-Path $dlRoot 'close-std.ps1'; $closed = Join-Path $dlRoot 'std-closed'
+              Set-Content $closeStd 'param($M);Add-Type ''using System;using System.Runtime.InteropServices;public static class CS{[DllImport("kernel32")]public static extern IntPtr GetStdHandle(int n);[DllImport("kernel32")]public static extern bool CloseHandle(IntPtr h);}'';[CS]::CloseHandle([CS]::GetStdHandle(-11))|Out-Null;[CS]::CloseHandle([CS]::GetStdHandle(-12))|Out-Null;Set-Content $M yes;Start-Sleep -Seconds 120' -Encoding utf8
               $env:SCAFFOLD_CI_CONTAINMENT_FAULT = 'terminate-job'; $sw = [Diagnostics.Stopwatch]::StartNew(); $msg = ''
-              try { [void](Invoke-ExternalBeforeDeadline -Command $closeStd -Arguments @($closed) -Deadline ([DateTimeOffset]::UtcNow.AddSeconds(3)) -WorkingDirectory $dlRoot) }
+              try { [void](Invoke-ExternalBeforeDeadline -Command $closeStd -Arguments @($closed) -Deadline ([DateTimeOffset]::UtcNow.AddSeconds($csDeadline)) -WorkingDirectory $dlRoot) }
               catch { $msg = $_.Exception.ToString() }; $sw.Stop()
               if ($msg -cnotmatch '\[CI-GATE-CONTAINMENT\] stage=terminate-job\b') { $dlProblem = '清理失败未显式 fail-closed' }
-              elseif (-not (Test-Path $closed) -or $sw.Elapsed.TotalSeconds -lt 4.5 -or $sw.Elapsed.TotalSeconds -ge 6.3) { $dlProblem = "root wait 未与已关闭的 streams 共用 deadline+1×grace（$([Math]::Round($sw.Elapsed.TotalSeconds,2))s）" }
+              elseif (-not (Test-Path $closed)) { $dlProblem = "close-std.ps1 left no marker by the time Invoke-ExternalBeforeDeadline returned ($([Math]::Round($sw.Elapsed.TotalSeconds,2))s, deadline ${csDeadline}s)" }
+              elseif ($sw.Elapsed.TotalSeconds -lt $csDeadline + 1.5 -or $sw.Elapsed.TotalSeconds -ge $csDeadline + 3.3) { $dlProblem = "root wait 未与已关闭的 streams 共用 deadline+1×grace（$([Math]::Round($sw.Elapsed.TotalSeconds,2))s）" }
               else {
                 $pm = [regex]::Match($msg,'\bpid=(\d+)\b'); $gone = $pm.Success -and (& $waitGone ([int]$pm.Groups[1].Value))
                 if (-not $gone) { if($pm.Success){Stop-Process -Id ([int]$pm.Groups[1].Value) -Force -ErrorAction SilentlyContinue}; $dlProblem = 'TerminateJobObject 失败后 Job-close 未杀净 root' }

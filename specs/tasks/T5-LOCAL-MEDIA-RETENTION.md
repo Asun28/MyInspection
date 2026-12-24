@@ -5,12 +5,17 @@ depends_on: [T5-BACKUP-IO, T3-PDF-RENDERER, T3-HISTORY-COMPARE, T5-MEDIA-ARCHIVE
 status: todo
 branch: T5-LOCAL-MEDIA-RETENTION
 worktree: C:\wt\T5-LOCAL-MEDIA-RETENTION
-plan_ref: context/DESIGN.md#offline-and-data-protection-experience
+plan_ref: plans/local-media-retention.md
+sweep: "On 043542c2, core/media/archive contains MediaArchiveLedger and VerifiedArchiveReceiptService with their tests. The app settings/media package contains PhotoQualitySettings. The app archive executor, settings integration and corresponding tests need the remaining allowed paths."
 acceptance:
   - "A1 settings offer 1/3/5/10/Always retention with a 30-day grace period and explain the selected policy before planning"
   - "A2 cleanup preflight shows counts, bytes, destination risk, and protected refs before any confirmation is enabled"
   - "A3 explicit confirmation starts deletion with visible progress, interruption-safe recovery, and no false archived state"
   - "A4 archive and restore recheck hash/size and never delete DB/PDF/backup/cloud assets or their authority records"
+  - "A5 an otherwise eligible IMPORTED photo whose content_hash (source bytes) differs from the SHA-256 of its stored file passes archive eligibility and can be archived and restored when stored evidence binds those hashes and A6-A8 hold. With the same exact receipt but missing or conflicting binding evidence, eligibility returns HASH_MISMATCH and the local file stays"
+  - "A6 the receipt entry of that photo matches the path, the hash of the stored file and the byte size exactly; an entry with the source hash, another size or another path is refused"
+  - "A7 two active photos on one path with different content_hash values are refused with HASH_MISMATCH, also when both are IMPORTED and a full receipt covers the path; a path that photos of several properties share needs a full receipt or one receipt for each property"
+  - "A8 no source is exempt from the comparison of each active owner in MediaArchiveLedger (24b5178f L168), and the test `conflicting active hashes fail closed even under a full receipt` stays unchanged"
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/media/archive/
   - android/core/src/test/kotlin/nz/myinspection/core/media/archive/
@@ -21,6 +26,7 @@ allow_paths:
 forbid:
   - 删除 inspection/photo/report/hash 行、PDF、音频或任何云端/SAF 目标文件
   - 未经预览确认自动删除本机照片；把 Google Photos 状态当归档回执
+  - A change under android/core/src/main/sqldelight/ (frozen path) before the owner's version review; if A5 needs SQL, the owner reviews that version first and this card names the review
 non_goals:
   - 后台无人值守自动清理；云账号/同步/云端删除；重压 finalized 照片；联系人保留策略（T5-RETENTION）
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q :core:test --tests "nz.myinspection.core.media.archive.*" && cmd /c android\gradlew.bat -p android --offline --no-daemon -q :app:assembleDebug

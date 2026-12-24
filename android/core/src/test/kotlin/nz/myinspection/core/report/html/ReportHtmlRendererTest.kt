@@ -8,6 +8,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import nz.myinspection.core.report.Audience
+import nz.myinspection.core.report.ReportTestFixtures
+import nz.myinspection.core.report.content.ReportContentProjector
 
 /**
  * A1-A4 for the self-contained report document. Every assertion reads the produced string: the
@@ -23,7 +25,7 @@ class ReportHtmlRendererTest {
      * calling the production styleHash to build the expectation would keep agreeing with it even if it
      * switched digest algorithm, while every browser rejected the stylesheet as unhashed (L165).
      */
-    private val STYLE_SHA256 = "MZ05nAH8fuT4Lu/aytsoYjjVidAd+aWJAu13gI6D6/c="
+    private val STYLE_SHA256 = "6cw+0h8DF3WSwfrjzfK6+eHQJInclkv+gZOy1uG0bIs="
 
     // ---- A1: structure ------------------------------------------------------------------------------
 
@@ -36,7 +38,7 @@ class ReportHtmlRendererTest {
         val bytes = first.toByteArray(Charsets.UTF_8)
         assertTrue(bytes.contentEquals(renderer.render(content).toByteArray(Charsets.UTF_8)))
         assertEquals(first, String(bytes, Charsets.UTF_8))
-        assertContains(String(bytes, Charsets.UTF_8), "厨房")
+        assertContains(String(bytes, Charsets.UTF_8), "需要复查")
         assertTrue(first.startsWith("<!DOCTYPE html>\n<html lang=\"en\">"), first.take(80))
         assertContains(first, "<meta charset=\"utf-8\">")
         assertContains(first, "<title>ROUTINE · 12 Aroha Ave &amp; Lane</title>")
@@ -81,28 +83,43 @@ class ReportHtmlRendererTest {
     @Test
     fun `identity timestamps are spelled as the composer spells them`() {
         val html = renderer.render(ReportHtmlFixtures.content())
-        assertContains(html, "2025-08-16T00:00:00Z")
-        assertContains(html, "2025-08-16T02:00:00Z")
-        assertContains(html, "2025-08-16T00:10:00Z")
+        assertContains(html, "2025-08-16T12:00:00+12")
+        assertContains(html, "2025-08-16T14:00:00+12")
+        assertContains(html, "2025-08-16T12:10:00+12")
         assertContains(html, "12 Aroha Ave &amp; Lane")
         // Exact: an identity value and a figure caption are both element text, escaped without quotes.
         assertContains(html, "<dd>TENANCY-42 &amp; &lt;b&gt;</dd>")
         assertContains(
             html,
-            "<figcaption class=\"evidence-caption\">1.R.1 &amp; &lt;a&gt; · camera · 2025-08-16T00:16:40Z</figcaption>",
+            "<figcaption class=\"evidence-caption\">1.R.1 &amp; &lt;a&gt; · camera · 2025-08-16T12:16:40+12</figcaption>",
         )
+        val private = renderer.render(ReportHtmlFixtures.content(includePrivacyPhotos = true))
+        assertContains(private, "<figcaption class=\"evidence-caption\">${ReportHtmlFixtures.PRIVATE_PHOTO_SENTINEL} · imported</figcaption>")
+        // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
+        val summer = ReportTestFixtures.report().let { it.copy(canonical = it.canonical.copy(scheduledAt = 1_797_883_200_000L)) }
+        val visit = ReportHtmlRenderer(ReportHtmlFixtures.noImages).render(ReportContentProjector().project(summer, Audience.LANDLORD))
+        assertContains(visit, "<dd>2026-12-22T09:00:00+13</dd>")
     }
 
     @Test
-    fun `bilingual template text is language tagged and free text is not given a guessed language`() {
+    fun `template text is tagged as English and free text is not given a guessed language`() {
         val html = renderer.render(ReportHtmlFixtures.content())
         assertContains(html, "<span class=\"text-en\" lang=\"en\">Carpet</span>")
-        assertContains(html, "<span class=\"text-zh\" lang=\"zh\">地毯</span>")
         // Free text declares `lang=""` - HTML's "undetermined". Asserting the attribute is *absent*
         // would be asserting the bug: an absent lang inherits `<html lang="en">`, so a Chinese note would
         // be announced in an English voice. The effective language must be undetermined, not inherited.
         assertContains(html, "<span class=\"text-original\" lang=\"\">")
         assertEquals(0, Regex("class=\"text-original\">").findAll(html).count())
+    }
+
+    @Test
+    fun `an imported report prints Chinese only in the free text that the user typed`() {
+        for (audience in Audience.entries) {
+            val html = renderer.render(ReportHtmlFixtures.content(audience, provenance = ReportHtmlFixtures.provenance()))
+            assertContains(html, "<span class=\"text-original\" lang=\"\">Follow-up inspection requested. 需要复查</span>")
+            val fixed = html.replace(Regex("<span class=\"text-original\" lang=\"\">[^<]*</span>"), "")
+            assertEquals(emptyList(), Regex("[^<>]*\\p{IsHan}[^<>]*").findAll(fixed).map { it.value }.toList(), "$audience")
+        }
     }
 
     // ---- A2: self-containment and escaping ----------------------------------------------------------
@@ -300,7 +317,7 @@ class ReportHtmlRendererTest {
         assertContains(html, "1.2.1")
         assertContains(html, "1.R.1")
         assertContains(html, "Photograph not embedded")
-        assertContains(html, "照片未内嵌")
+        assertFalse(html.contains("照片未内嵌"))
     }
 
     @Test

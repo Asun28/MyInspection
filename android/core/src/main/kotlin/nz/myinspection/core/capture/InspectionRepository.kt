@@ -247,9 +247,9 @@ class InspectionRepository(
             val inspection = checkNotNull(db.inspectionQueries.selectById(inspectionId).executeAsOneOrNull()) {
                 "no such inspection: $inspectionId"
             }
+            // Point read on the active unique index (issue #705): one definition row, not every row of the version.
             val def = checkNotNull(
-                db.checkItemDefQueries.selectByTemplateVersion(inspection.template_version_id).executeAsList()
-                    .find { it.stable_id == stableId },
+                db.checkItemDefQueries.selectActiveByTemplateVersionAndStableId(inspection.template_version_id, stableId).executeAsOneOrNull(),
             ) { "stable_id '$stableId' not defined in template version ${inspection.template_version_id}" }
             require(stableId !in suppressedStableIds(inspection.property_id)) {
                 "stable_id '$stableId' is currently suppressed for property ${inspection.property_id}"
@@ -525,7 +525,7 @@ class InspectionRepository(
      * 四组各自独立的 SELECT 必须出自同一个数据库状态——这份快照正是 [missingPhotos]/[missingNotes] 共用
      * 的完备性依据，撕裂读会让它一半旧一半新。
      */
-    private fun loadRoomSnapshots(inspection: Inspection): List<RoomSnapshot> {
+    internal fun loadRoomSnapshots(inspection: Inspection): List<RoomSnapshot> {
         var snapshots: List<RoomSnapshot> = emptyList()
         db.transaction {
             // One override read per snapshot (issue #607): the item filter and the room plan share this set.

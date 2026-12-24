@@ -1,5 +1,6 @@
 package nz.myinspection.core.report
 
+import java.util.Collections
 import nz.myinspection.core.model.InspectionItemSnapshot
 import nz.myinspection.core.model.InspectionSnapshot
 import nz.myinspection.core.model.PhotoSnapshot
@@ -8,11 +9,29 @@ enum class Audience { LANDLORD, TENANT }
 
 enum class Urgency { LOW, MEDIUM, HIGH }
 
-data class BilingualText(val en: String, val zh: String) {
+/** A fixed text of a report: English always, and a translation under its language tag where there is one. */
+class ReportText(val en: String, translations: Map<String, String> = emptyMap()) {
+    constructor(en: String, zh: String) : this(en, mapOf("zh" to zh))
+
+    val translations: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(translations))
+
     init {
-        require(en.isNotBlank() && zh.isNotBlank()) { "bilingual text requires both en and zh" }
+        require(en.isNotBlank()) { "report text requires English" }
+        require(this.translations.none { (tag, text) -> tag.isBlank() || tag == "en" || text.isBlank() }) {
+            "a translation requires a text and a language tag other than en"
+        }
     }
+
+    /** The text in the language [tag], or the English text where there is no translation. */
+    fun text(tag: String): String = translations[tag] ?: en
+
+    override fun equals(other: Any?) = other is ReportText && other.en == en && other.translations == translations
+    override fun hashCode() = 31 * en.hashCode() + translations.hashCode()
+    override fun toString() = "ReportText(en=$en, translations=$translations)"
 }
+
+/** The earlier name of [ReportText], for the call sites that still use it. New code writes [ReportText]. */
+typealias BilingualText = ReportText
 
 data class ReportPhoto(
     val id: String,
@@ -52,7 +71,7 @@ data class ReportRemediation(
 
 /**
  * Read-only report projection layered over the frozen canonical snapshot. Presentation identifiers,
- * bilingual labels and privacy flags are deliberately outside the canonical hash domain.
+ * labels and privacy flags are deliberately outside the canonical hash domain.
  */
 data class ReportSnapshot(
     val canonical: InspectionSnapshot,
@@ -82,8 +101,8 @@ data class MeasuredText(
  *
  * Preconditions the composer relies on and checks at `compose` entry:
  * - every returned line fits `widthMm`, so the composer may draw a line without re-measuring it;
- * - `lineHeightMm` is small enough that the composer's own fixed bilingual text (the report disclaimer)
- *   still fits one page body. An en/zh pair is never split across pages, so a line height above that
+ * - `lineHeightMm` is small enough that the composer's own fixed text (the report disclaimer)
+ *   still fits one page body. A fixed text is never split across pages, so a line height above that
  *   bound makes every report ungenerable rather than merely ugly.
  */
 fun interface TextMeasurer {

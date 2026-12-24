@@ -41,7 +41,6 @@ enum class HtmlClass {
     INTEGRITY,
     INTEGRITY_LABEL,
     TEXT_EN,
-    TEXT_ZH,
     TEXT_ORIGINAL,
     ;
 

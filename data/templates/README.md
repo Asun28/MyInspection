@@ -9,7 +9,7 @@
 
 `routine-v1.json` 保留原始字节及 83 项内容，供历史巡检读取。`routine-v2.json` 保留这些项目的全部字段和相对顺序，新增 8 项 Hallway（走廊）检查及 `GEN-SUMMARY-01`（巡检摘要），合计 92 项。摘要使用普通评级和 note，进入既有巡检哈希；不生成独立摘要字段或自动评级。
 
-v2 显式声明全部 8 个房间键，只有 BEDROOM 可重复。旧版未声明 rooms 的兼容行为不变。单份模板的重复 ID、缺失翻译等仍由现有 loader 校验；本卡的字面跨版本测试负责约束内容漂移。
+v2 显式声明全部 8 个房间键，只有 BEDROOM 可重复。旧版未声明 rooms 的兼容行为不变。单份模板的重复 ID、缺失英文等仍由现有 loader 校验；本卡的字面跨版本测试负责约束内容漂移。
 
 新建和导入草稿使用已定的 Routine v2，不按已安装版本的最大数值选取，也不在缺失 v2 时回退到 v1。
 
@@ -91,7 +91,7 @@ The JSON files and JVM test resources of this directory do not by themselves pro
 | `stableId` | 模板内唯一、跨版本恒定。建议 `房间缩写-对象-序号`（`KIT-BENCH-01`），只为可读，不承载语义 |
 | `area` | 报告分区，如 `INTERIOR` / `EXTERIOR` / `GROUNDS`。非空 |
 | `room` | 模板层房间键，如 `KITCHEN` / `BEDROOM`。非空。建巡检时按物业实例化成 Bedroom 1..N |
-| `textEn` / `textZh` | 双语条目文案，两者都必填、都不得为空白。报告双语并排，缺一边就是缺一半 |
+| `textEn` / `textZh` | 条目文案。`textEn` 必填、不得为空白；`textZh` 自 `T6-CONTENT-ENGLISH-ONLY` 合并起可省略（2026-12-24 裁定）。报告只印英文；已有的中文作为数据保留，并用于匹配导入报告中的条目名 |
 | `allowedStatuses` | 该项允许的评级，非空，且必须落在本 `type` 的域内（见下） |
 | `photoRule` | `ROOM_PANORAMA` / `ADVERSE_ONLY` / `null`（无强制拍照要求） |
 
@@ -122,7 +122,7 @@ The JSON files and JVM test resources of this directory do not by themselves pro
 ## 怎么验
 
 内容卡的 DoD 直接拿引擎的校验器当闸：一次跑出**全部**问题，每条点名是哪个 `stableId` 缺什么，
-例如 `KIT-BENCH-01: textZh is blank`、`KIT-BENCH-01: status NO_ISSUE is not allowed for template type ROUTINE`。
+例如 `KIT-BENCH-01: textEn is blank`、`KIT-BENCH-01: status NO_ISSUE is not allowed for template type ROUTINE`。
 从上往下改完再跑一遍即可，不必一条一条试。
 
 > 本目录的内容默认被 `.gitignore` 排除（`data/*`），真实模板文件入库时须 `git add -f` 显式纳入。

@@ -16,7 +16,7 @@ class ImportPhotoRejected(message: String) : RuntimeException(message)
 internal interface ImportBitmapOps<B : Any> {
     fun bounds(source: File): Pair<Int, Int>
     fun orientation(source: File): Int
-    fun decode(source: File): B?
+    fun decode(source: File, sampleSize: Int): B?
     fun bake(bitmap: B, orientation: Int): B
     fun scale(bitmap: B, profile: PhotoQualityProfile): B
     fun compress(bitmap: B, profile: PhotoQualityProfile, output: OutputStream)
@@ -27,7 +27,8 @@ internal object AndroidBitmapOps : ImportBitmapOps<Bitmap> {
     override fun bounds(source: File) = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         .also { BitmapFactory.decodeFile(source.path, it) }.let { it.outWidth to it.outHeight }
     override fun orientation(source: File) = PhotoExifReader.readOrientation(source)
-    override fun decode(source: File): Bitmap? = BitmapFactory.decodeFile(source.path)
+    override fun decode(source: File, sampleSize: Int): Bitmap? =
+        BitmapFactory.decodeFile(source.path, BitmapFactory.Options().apply { inSampleSize = sampleSize })
     override fun bake(bitmap: Bitmap, orientation: Int) = PhotoOrientationBaker.bake(bitmap, orientation)
     override fun scale(bitmap: Bitmap, profile: PhotoQualityProfile) = PhotoBitmapScaler.scaleDown(bitmap, profile)
     override fun compress(bitmap: Bitmap, profile: PhotoQualityProfile, output: OutputStream) =
@@ -49,13 +50,14 @@ class ImportPhotoJpegEncoder internal constructor(
     private fun <B : Any> ImportBitmapOps<B>.encodeWith(source: File, output: OutputStream) {
         val (width, height) = bounds(source)
         val orientation = orientation(source)
-        val result = ImportBounds.check(width, height, budgetBytes(), profile, orientation)
+        val sample = ImportBounds.sampleSize(width, height, profile)
+        val result = ImportBounds.check(width, height, budgetBytes(), profile, orientation, sample)
         if (result !is ImportBoundsResult.Accepted) throw ImportPhotoRejected("import photo rejected: $result")
         var decoded: B? = null
         var baked: B? = null
         var scaled: B? = null
         try {
-            decoded = decode(source) ?: throw ImportPhotoRejected("import photo does not decode: ${width}x$height")
+            decoded = decode(source, sample) ?: throw ImportPhotoRejected("import photo does not decode: ${width}x$height")
             baked = bake(decoded, orientation)
             scaled = scale(baked, profile)
             compress(scaled, profile, output)

@@ -4,20 +4,18 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import nz.myinspection.app.ui.theme.FieldLedgerRadioRow
 import nz.myinspection.core.media.PhotoQualityProfile
 import nz.myinspection.core.media.PhotoQualityProfileSource
 
@@ -55,7 +53,7 @@ fun PhotoQualitySettingsSection(
     var selectedProfile by remember { mutableStateOf(store.snapshotForNewPhoto()) }
 
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("New photo quality", style = MaterialTheme.typography.titleLarge)
@@ -64,18 +62,14 @@ fun PhotoQualitySettingsSection(
             style = MaterialTheme.typography.bodyMedium,
         )
         for (profile in PhotoQualityProfile.entries) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            FieldLedgerRadioRow(
+                selected = profile == selectedProfile,
+                onClick = {
+                    store.updateForFuturePhotos(profile)
+                    selectedProfile = profile
+                },
             ) {
-                RadioButton(
-                    selected = profile == selectedProfile,
-                    onClick = {
-                        store.updateForFuturePhotos(profile)
-                        selectedProfile = profile
-                    },
-                )
-                Column(modifier = Modifier.padding(start = 8.dp)) {
+                Column {
                     Text(profile.label(), style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Up to ${profile.maximumLongEdgePx}px · JPEG quality ${profile.jpegQuality}",

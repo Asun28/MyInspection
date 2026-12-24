@@ -121,6 +121,8 @@ class ReminderSchedulerTest {
         val cause = fixture.register()
 
         assertEquals(RECEIPT_WRITE_UNCERTAIN, cause)
+        fixture.preferences.commitsBeforeFailure = Int.MAX_VALUE
+        assertEquals(RECEIPT_QUARANTINED, fixture.register(), "writes work again")
         assertEquals(emptyList(), fixture.query.names)
         assertEquals(emptyList(), fixture.enqueue.submissions)
     }
@@ -332,6 +334,7 @@ class ReminderSchedulerTest {
             assertEquals(case.phase, plain.phase(), label)
             assertEquals(emptyList(), plain.enqueue.submissions, label)
             assertEquals(case.settles, plain.diagnostics.records.single().cause, label)
+            if (case.settles.outcome == PERMANENT_FAILURE) assertEquals(OCCURRENCE_CLOSED, plain.register(), label)
 
             val raced = Fixture(ADMISSION_PENDING, retained = case.work)
             // The receipt reaches ENQUEUED between this query and the transition it decided on.

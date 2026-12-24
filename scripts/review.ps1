@@ -83,7 +83,8 @@ $verdictPath = Join-Path $reviewDir "$branchSafe.json"
 function Test-ScaffoldPathUnsafe([string]$Path, [string]$StopAt) {
   $probe = $Path
   while ($probe) {
-    $item = Get-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+    $item = Get-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue -ErrorVariable probeErr
+    if ((-not $item) -and $probeErr -and ($probeErr[0].Exception -isnot [System.Management.Automation.ItemNotFoundException])) { $e = $probeErr[0].Exception.GetBaseException(); Write-Host "  [R3-PATH-PROBE-ERROR] Get-Item '$probe' failed: $($e.GetType().Name) 0x$('{0:X8}' -f $e.HResult) (console only, locale-dependent: $($e.Message)). The path counts as safe, as before (issue #663)." -ForegroundColor DarkYellow }
     if ($item -and ((($item.Attributes) -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)) { return $true }
     if ($probe -eq $StopAt) { break }
     $parent = Split-Path $probe -Parent
@@ -234,7 +235,8 @@ function Write-Verdict([string]$v, [string[]]$r, [hashtable]$routedSkip, [string
   try { Set-Content -LiteralPath $verdictPath -Value $json -Encoding utf8 }
   catch {
     $script:VerdictWriteFailed = $true
-    Write-Host "  [R3-VERDICT-WRITE-FAILED] Could not write the normalized verdict to '$verdictPath'." -ForegroundColor DarkYellow
+    $writeErr = $_.Exception.GetBaseException()
+    Write-Host "  [R3-VERDICT-WRITE-FAILED] Could not write the normalized verdict to '$verdictPath': $($writeErr.GetType().Name) 0x$('{0:X8}' -f $writeErr.HResult) (console only, locale-dependent: $($writeErr.Message))." -ForegroundColor DarkYellow
   }
   # ── T153 [R3-RECORD]：gitignored 的本地脱敏评审日志 ─────────────────────────────────────────
   # `.review/` 整体被 gitignore；这里的 jsonl 只帮助当前 worktree 内诊断/对比轮次，不声称是随提交

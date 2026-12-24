@@ -30,7 +30,7 @@ class PhotoRunSave(private val db: MyInspectionDatabase, private val repository:
     private fun rateOkIfUnrated(inspectionId: String, roomInstanceId: String, stableId: String) {
         if (db.inspectionItemQueries.selectActiveByRoomAndStableId(inspectionId, roomInstanceId, stableId).executeAsOneOrNull() != null) return
         val inspection = db.inspectionQueries.selectById(inspectionId).executeAsOne()
-        val def = db.checkItemDefQueries.selectByTemplateVersion(inspection.template_version_id).executeAsList().first { it.stable_id == stableId }
+        val def = db.checkItemDefQueries.selectActiveByTemplateVersionAndStableId(inspection.template_version_id, stableId).executeAsList().first()
         val ok = okStatus(inspection.type)
         if (ok in Json.decodeFromString<List<String>>(def.allowed_statuses)) repository.setItemStatus(inspectionId, roomInstanceId, stableId, ok, null)
     }

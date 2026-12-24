@@ -1,0 +1,27 @@
+package nz.myinspection.app.feature.inspection
+
+import nz.myinspection.core.application.CaptureDraft
+
+/** One item that still needs evidence, with its ids and the words for what is missing. */
+data class ReviewRow(val roomId: String, val stableId: String, val text: String, val missing: String)
+
+/** The rows of one room, under the name of the room. */
+data class ReviewRoom(val name: String, val rows: List<ReviewRow>)
+
+/** What Review tells about a draft: its number of items, and the rooms with missing evidence. Finalize checks more, so a review without missing evidence does not promise that core finishes the draft. */
+data class InspectionReview(val total: Int, val rooms: List<ReviewRoom>) {
+    val missing: Int get() = rooms.sumOf { it.rows.size }
+    /** How many of all items have no gap, in words. */
+    val completion: String get() = "${total - missing} of $total ${if (total == 1) "item" else "items"} complete"
+    /** The label of the one action. */
+    val action: String get() = when (missing) {
+        0 -> "Finish inspection"
+        1 -> "Review 1 missing item"
+        else -> "Review $missing missing items"
+    }
+}
+
+/** The review of the draft. Only the gaps that core gives count, so a rated item without its photo has missing evidence. */
+val CaptureDraft.review: InspectionReview get() = InspectionReview(rooms.sumOf { it.items.size }, rooms.map { room ->
+    ReviewRoom(room.name, room.items.mapNotNull { item -> item.missing?.let { ReviewRow(room.progress.roomInstanceId, item.stableId, item.text, it) } })
+}.filter { it.rows.isNotEmpty() })

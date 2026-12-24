@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import java.time.Instant
 import java.time.ZoneId
+import nz.myinspection.app.ui.theme.FieldLedgerTheme
 
 /** One screen of the host. [content] draws it and passes each callback it observes to its `report` argument. */
 class UiVerificationScenario(val name: String, val content: @Composable (report: (String) -> Unit) -> Unit)
@@ -33,8 +35,8 @@ private val hostCheck = UiVerificationScenario("Host check") { report ->
     }
 }
 
-/** Cards 3 and 4 of plans/schedule-notice-ui-verification.md append their scenarios here. */
-internal val scenarios = listOf(hostCheck) + scheduleScenarios + noticeScenarios
+/** The index: Host check, then the Schedule scenarios, Retention clear, Notice scroll and the other Notice scenarios. */
+internal val scenarios = listOf(hostCheck) + scheduleScenarios + retentionScenario + noticeScrollScenario + noticeScenarios
 
 /** The one fixed instant and zone of every fixture. An object, so that no fixture file has an initialisation cycle with this one. */
 internal object FixtureClock {
@@ -43,13 +45,14 @@ internal object FixtureClock {
 }
 
 /**
- * Debug-only host of the Schedule and Notice emulator checks (issue 656). The debug manifest exports it with no launcher
+ * Debug-only host of the Schedule, Notice and Retention emulator checks (issues 656 and 708). The debug manifest exports it with no launcher
  * entry, and a caller needs android.permission.DUMP, which adb shell holds. The release APK holds none of this package.
  */
 class UiVerificationActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) { VerificationHost() } } }
+        setContent { FieldLedgerTheme { Surface(Modifier.fillMaxSize()) { VerificationHost() } } }
     }
 }
 

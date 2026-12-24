@@ -101,6 +101,7 @@ val coreMediaWiringSources = fileTree("src/main/kotlin/nz/myinspection/core/medi
 val appMediaWiringSources = fileTree("../app/src/main/kotlin/nz/myinspection/app/media") {
     include(
         "CameraPhotoIngestPipeline.kt",
+        "ImportPhotoPublishing.kt",
         "PhotoAssetCleanupExecutor.kt",
         "PhotoDirectoryDurability.kt",
         "PhotoImportPipeline.kt",
@@ -113,6 +114,8 @@ val appMediaWiringSources = fileTree("../app/src/main/kotlin/nz/myinspection/app
 }
 val otherAppWiringSources = files(
     "../app/src/main/kotlin/nz/myinspection/app/MainActivity.kt",
+    "../app/src/main/kotlin/nz/myinspection/app/platform/composition/AppComposition.kt",
+    "../app/src/main/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriver.kt",
     "../app/src/main/kotlin/nz/myinspection/app/feature/settings/media/PhotoQualitySettings.kt",
 )
 val templateContractSources = files(

@@ -1,5 +1,6 @@
 package nz.myinspection.core.media.archive
 
+import nz.myinspection.core.backup.format.BackupFormat
 import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.Uuid7Generator
@@ -135,6 +136,15 @@ class MediaArchiveLedger(
             .map { it.rel_path }
     }
 
+    /** The paths of the archived photos that a valid receipt covers. A photo without a live room and inspection is not among them, because nothing compares its hash. */
+    fun archivedPhotosWithValidReceipt(): Set<String> = db.transactionWithResult {
+        val now = clock.nowMs()
+        db.archivedPhotos().filter {
+            evaluateArchivedEligibility(ArchiveAssetIdentity(it.rel_path, it.content_hash, it.byte_size), now) == ArchiveEligibility.Eligible &&
+                db.mediaArchiveQueries.selectActiveAssetIdentitiesByPath(it.rel_path).executeAsList().isNotEmpty()
+        }.map { it.rel_path }.toSet()
+    }
+
     private fun evaluateArchivedEligibility(
         asset: ArchiveAssetIdentity,
         now: Long,
@@ -193,3 +203,7 @@ class MediaArchiveLedger(
         const val PROPERTY_SCOPE = "property"
     }
 }
+
+/** The states of the archived photos. Nothing archives audio, so a state of an audio file does not count. */
+internal fun MyInspectionDatabase.archivedPhotos() =
+    mediaArchiveQueries.selectArchivedAssetStates().executeAsList().filter { it.rel_path.startsWith(BackupFormat.PHOTOS_AREA) }

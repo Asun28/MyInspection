@@ -1,0 +1,40 @@
+package nz.myinspection.core.report.exporting
+
+import nz.myinspection.core.report.ReportText
+import nz.myinspection.core.report.StatusDefinition
+import nz.myinspection.core.template.TemplateDomains
+
+/** The printed wording that no table holds: the room names and the status glossary of a report. A text can take a translation later. */
+object ReportWording {
+    private val rooms = mapOf(
+        "LOUNGE" to ReportText("Lounge"),
+        "KITCHEN-DINING" to ReportText("Kitchen and dining"),
+        "BATHROOM" to ReportText("Bathroom"),
+        "LAUNDRY" to ReportText("Laundry"),
+        "BEDROOM" to ReportText("Bedroom"),
+        "GENERAL" to ReportText("Whole property"),
+        "EXTERIOR" to ReportText("Exterior"),
+        "HALLWAY" to ReportText("Hallway"),
+    )
+
+    private val statuses = listOf(
+        StatusDefinition("GOOD", ReportText("Good"), ReportText("No issue observed")),
+        StatusDefinition("FAIR", ReportText("Fair"), ReportText("Wear is visible")),
+        StatusDefinition("POOR", ReportText("Poor"), ReportText("Attention is needed")),
+        StatusDefinition("NO_ISSUE", ReportText("No issue"), ReportText("No issue observed")),
+        StatusDefinition("MONITOR", ReportText("Monitor"), ReportText("Check again at the next inspection")),
+        StatusDefinition("MAINTENANCE_ITEM", ReportText("Maintenance item"), ReportText("Maintenance is needed")),
+        StatusDefinition("SIGNIFICANT_DEFECT", ReportText("Significant defect"), ReportText("Attention is needed soon")),
+        StatusDefinition("NOT_APPLICABLE", ReportText("Not applicable"), ReportText("This item does not apply")),
+    ).associateBy { it.status }
+
+    /** The name of room [key], with [number] when the inspection has more than one room of that key. A key without a name prints as itself. */
+    fun room(key: String, number: Long?): ReportText {
+        val name = rooms[key] ?: ReportText(key)
+        return if (number == null) name else ReportText("${name.en} $number")
+    }
+
+    /** One definition for each status that inspection [type] allows, in the order of [TemplateDomains]. */
+    fun glossary(type: String): List<StatusDefinition> =
+        requireNotNull(TemplateDomains.allowedStatusesFor(type)) { "unknown inspection type: $type" }.map(statuses::getValue)
+}

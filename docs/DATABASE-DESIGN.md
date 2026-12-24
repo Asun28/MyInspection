@@ -24,6 +24,26 @@ The app remains single-user and offline-first. “Admin” means the device owne
 
 The diagnostics database is separate because it must be able to record a main-database failure, must never roll back a successful inspection operation, and should not reappear as stale history after restore. It lives in credential-encrypted internal/no-backup storage and has no network sender.
 
+### Journal mode of the main database (issue #710)
+
+`appDatabaseDriver` asks for `journal_mode=TRUNCATE` and `synchronous=FULL` each time it opens `myinspection.db`. The debug template probe prints the values that result.
+Measured on 2026-12-23 on a Samsung SM-A346E (API 33). One save rates one item and adds one photo row in one transaction. Each cell is p50 / p95 in ms over 736 saves.
+
+| Mode, level | New database | New database, 200 ms pause before each save | 80 inspections stored |
+| --- | --- | --- | --- |
+| Nothing set (reads back TRUNCATE, FULL) | 4.19 / 5.31 | 7.18 / 8.43 | 2.77 / 4.28 |
+| **TRUNCATE, FULL** | 4.29 / 5.40 | 7.14 / 8.50 | 2.66 / 4.14 |
+| WAL, FULL | 4.55 / 9.65 | 6.82 / 9.21 | 2.15 / 6.70 |
+| WAL, NORMAL | 1.87 / 7.13 | 4.42 / 10.55 | 1.64 / 8.20 |
+
+- Choice: WAL with FULL gives no useful gain. WAL with NORMAL is 1 to 3 ms faster at p50, but it does not sync at commit, so a power cut can remove the last saves.
+- Power loss: FULL syncs each commit before the save returns. What survives a power cut also depends on the storage hardware of the phone. No power cut was tested.
+- Files: the database is `myinspection.db` and its side files `myinspection.db-journal`, `-wal` and `-shm`. A side file can hold data that the main file does not, and an old side file can damage a new main file.
+- Backup handles `myinspection.db` only, as one consistent snapshot. A package holds no side file. ADR 0006 and the backup cards decide how the snapshot is made.
+- Restore moves all four files of the old database away together before the new `myinspection.db` takes the name and before a connection opens it.
+- Erasure deletes all four files, after every connection is closed.
+- Damage: a corruption report deletes no file (`JournalModeCallback.onCorruption`, issue #773). An open that keeps failing, or a failed query, throws to its caller.
+
 ## 3. Table lifecycle and ownership
 
 | Table | Lifecycle | Write owner | Sensitive fields / rule |
@@ -39,6 +59,7 @@ The diagnostics database is separate because it must be able to record a main-da
 | `audio` | Draft append; retained as source evidence | None yet; recording starts in V2 (planned: an audio recorder) | No generic delete path |
 | `supplement` | Append-only after finalization | `SupplementChainService` | Current chain tail + strict timestamp checked in one transaction |
 | `notice` | Immutable generated snapshot + one delivery transition | Notice use case | `full_text` and validation snapshot are intentional evidence copies |
+| `notice_delivery_correction` | Append-only after the first delivery record | Notice use case | The notice row keeps the first record; no query updates or deletes a correction |
 | `property_item_override` | Mutable active property setting | `InspectionRepository` | Reversible `suppressed`; deleted row cannot be mutated |
 | `phrase_entry` | Seed/version content | None; `PhraseLoader` reads `phrases-v1.json` into memory and writes no row | JSON status set is acceptable bounded configuration |
 
@@ -60,7 +81,7 @@ Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INT
 | Key | Primary key | Lifecycle | Tables |
 | --- | --- | --- | --- |
 | generated | `id` | yes | `audio`, `check_item_def`, `inspection`, `inspection_item`, `notice`, `photo`, `phrase_entry`, `property`, `property_item_override`, `property_room_config`, `room_instance`, `supplement`, `template_room_def`, `template_version`, `tenancy` |
-| generated | `id` | no | `report_export_receipt`, `verified_backup_receipt` |
+| generated | `id` | no | `notice_delivery_correction`, `report_export_receipt`, `verified_backup_receipt` |
 | inherited | `inspection_id` | no | `inspection_photo_policy`, `report_import_receipt` |
 | path | `rel_path` | no | `local_asset_state` |
 | composite | `receipt_id`, `rel_path` | no | `verified_backup_receipt_entry` |
@@ -77,7 +98,7 @@ Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INT
 | Draft inspection evidence | Capture/media owner | Only while inspection is DRAFT | Capture/finalizer | Any post-finalize update, including admin/support |
 | Finalization fields | Finalizer | Exactly once | History/report/verification | Manual repair or overwrite |
 | Supplement hashes | Chain service | Append only | Report/verification | Update/delete/reorder |
-| Notice delivery fields | Notice service | Exactly once | Notice/history | Second delivery overwrite |
+| Notice delivery fields | Notice service | Exactly once; a correction adds a `notice_delivery_correction` row | Notice/history | Second delivery overwrite |
 | Diagnostic event | Event recorder | Never | Local exporter | UI/raw SQL append; remote collection |
 
 SQLDelight generates callable query methods, but generation does not grant authority. Production code should receive narrow repositories/services rather than a general database handle wherever practical.
@@ -142,7 +163,7 @@ SQL checks text storage types, 64-byte lowercase hex digests (including embedded
 Import commit record (2026-12-13, cards `T3-IMPORT-COMMIT-*`, PRs 544 to 564): the commit adds no schema change and uses existing queries only.
 One transaction creates the Routine DRAFT with a preallocated inspection id, sets the status of each rated item, inserts one `photo` row per reviewed photo, then inserts the `report_import_receipt` row.
 `scheduled_at` is the source report date at 12:00 Pacific/Auckland. Targets with no reviewed status stay unrated.
-Each imported photo row stores `source = IMPORTED`, `content_hash` = the source image SHA-256 and `exif_time_ms` NULL. `privacy_flag` is 1 for `TENANT_BELONGINGS` and 0 for `NO_TENANT_BELONGINGS`.
+Each imported photo row stores `source = IMPORTED`, `content_hash` = the source image SHA-256 and `exif_time_ms` NULL. `privacy_flag` is 1 for `TENANT_BELONGINGS` and 0 for `NO_TENANT_BELONGINGS`. A photo on a `ROOM_PANORAMA` item is stored as a room photo: `inspection_item_id` and `item_stable_id` are NULL.
 `inspection_item.status` is NOT NULL, so the commit refuses a reviewed note or a photo on a target with no status, with a named code.
 Two reviewed photos with the same bytes in one room break `idx_photo_active`. The transaction then fails whole, and the committer removes the attempt.
 A receipt for the source digest makes a later commit return `SOURCE_ALREADY_IMPORTED`. Recovery uses the receipt of an inspection id to tell a committed attempt from an uncommitted one.
@@ -152,6 +173,12 @@ A receipt for the source digest makes a later commit return `SOURCE_ALREADY_IMPO
 `inspection_photo_policy` holds one immutable row per inspection created on schema v7: `ADVERSE_ONLY` or `EVERY_RATED_ITEM`.
 `createInspection` writes the row in its transaction; the report import keeps `ADVERSE_ONLY`.
 Capture and finalize read the row. An inspection with no row, created before v7, keeps `ADVERSE_ONLY`.
+
+### Schema v8 (plans/notice-follow-ups.md, delivery correction)
+
+`notice_delivery_correction` holds one immutable row per correction of a recorded delivery. `correction_no` counts from 1 for each notice.
+The row with the highest `correction_no` is the current delivery. A notice with no row was never corrected.
+A full backup copies the table with the database file. A property backup includes a row when its `notice` is in the set of ADR-0006.
 
 ## 8. Diagnostics database schema
 

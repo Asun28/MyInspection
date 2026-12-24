@@ -167,3 +167,12 @@ hasActiveReferenceToRelPath:
 SELECT EXISTS (
   SELECT 1 FROM photo WHERE rel_path = :rel_path AND deleted_at IS NULL
 );
+
+-- Each path that an active photo or audio row names, once, in path order. A full backup reads it to find the files of the app.
+-- Only the row's own deleted_at decides liveness, as in orphanedAssets. A photo of a deleted room or a discarded draft is in the
+-- list, and so is an archived photo, whose file is gone.
+selectActiveAssetPaths:
+SELECT rel_path FROM photo WHERE deleted_at IS NULL
+UNION
+SELECT rel_path FROM audio WHERE deleted_at IS NULL
+ORDER BY rel_path;

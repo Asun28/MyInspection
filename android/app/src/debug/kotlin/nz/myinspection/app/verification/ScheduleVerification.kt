@@ -16,6 +16,7 @@ internal class ScheduleFixture(
     private val publish: (ScheduleUiState) -> Unit,
     private val permitted: Boolean = true,
     private val failures: Int = 0,
+    private val failure: ReminderRegistrationCause = ReminderRegistrationCause.ENQUEUE_SUBMIT_TRANSIENT,
     private val reminder: PendingReminder? = null,
 ) {
     private var attempts = 0
@@ -26,7 +27,7 @@ internal class ScheduleFixture(
             override fun register(reminder: PendingReminder, waiter: (ReminderRegistrationCause) -> Unit) {
                 val failed = ++attempts <= failures
                 report("Registration $attempts ${if (failed) "failed" else "admitted"}")
-                waiter(if (failed) ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL else ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
+                waiter(if (failed) failure else ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
             }
         },
         routes = object : ScheduleRoutePort { override fun navigate(route: ScheduleRoute) = report("Route ${route.propertyId} ${route.inspectionType}") },
@@ -70,6 +71,9 @@ internal val scheduleFixtures: Map<String, ((String) -> Unit, (ScheduleUiState) 
     "Schedule permission" to { report, publish -> ScheduleFixture(sampleRows, report, publish, permitted = false) },
     "Schedule retry" to { report, publish ->
         ScheduleFixture(sampleRows, report, publish, failures = 2, reminder = PendingReminder(ScheduleRoute("sample-a", InspectionScheduleType.ROUTINE), dueAt))
+    },
+    "Schedule no retry" to { report, publish ->
+        ScheduleFixture(sampleRows, report, publish, failures = 1, failure = ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL, reminder = PendingReminder(ScheduleRoute("sample-a", InspectionScheduleType.ROUTINE), dueAt))
     },
 )
 

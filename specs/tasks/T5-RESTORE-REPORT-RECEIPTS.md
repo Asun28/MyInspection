@@ -1,0 +1,80 @@
+---
+id: T5-RESTORE-REPORT-RECEIPTS
+title: A restore deletes the report receipts in the restored database, so that a report can be made again
+status: todo
+depends_on: [T5-RESTORE-SWAP-CHECK]
+parallelizable_with: [T5-RESTORE-SWAP]
+allow_paths:
+  - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreSwap.kt
+  - android/core/src/test/kotlin/nz/myinspection/core/application/RestoreCheckTest.kt
+  - specs/tasks/T5-RESTORE-REPORT-RECEIPTS.md
+plan_ref: plans/backup-restore.md
+sweep: "On 5ab40d30, git grep for report_export_receipt under android/core/src/main outside the frozen folder: no hit. MediaArchiveLedger.kt and ReportPublisher.kt read and write the table through queries. No query deletes a receipt, and no trigger refuses the deletion."
+requirements:
+  - R1. WHEN the check of a restored database gives Complete, the swap shall delete each row of report_export_receipt in the live place before it ends with RESTORED.
+  - R2. IF the deletion fails or the process ends in it, THEN the old database, its side files and the old photos shall be back byte for byte.
+  - R3. The swap shall change no other row and no file of a report.
+  - R4. WHEN a report of the restored data is exported, ReportPublisher shall write its file and store a new receipt, also over a file that an earlier export left.
+forbid:
+  - A change under android/core/src/main/sqldelight/, data/templates/ or to another frozen path
+  - A change of the backup document, of the unpacked archive before the user confirms, or of ReportPublisher
+  - A deletion after RESTORED. A process that ends between the two would keep the receipts
+non_goals:
+  - "The receipts of backups and of a report import. They stay in the restored database"
+  - "The list or the deletion of old report files on the phone"
+  - "The photos of an archived inspection, which a new report needs. T5-LOCAL-MEDIA-RETENTION gets them back from the older backup"
+acceptance:
+  - "A1 [R1][R3][R4] RestoreCheckTest, a restore deletes the report receipts and no other row or file, so a report can be made again - a backup with a PDF receipt, an HTML receipt and an import receipt. After the start the table of report receipts is empty, and each other table has the rows of the backup with every value. The PDF on the phone keeps its bytes. Then ReportPublisher gives an artifact for the same report and writes its file (dod)."
+  - "A2 [R2] RestoreCheckTest, a deletion of the report receipts that fails or ends the process gives every old byte back - an error of the statement, an error of the close after it, and a process that ends at either place. The next start ends with NOT_RESTORED and does not run the swap again (dod)."
+  - "A3 The other tests of the command pass without a change (dod)."
+  - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit changes only RestoreCheckTest.kt. The tests of A1 and A2 fail on an assertion."
+dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.application.DatabaseCheckTest" --tests "nz.myinspection.core.application.SwapDiskTest" --tests "nz.myinspection.core.application.Restore*Test"
+dod_exit: 0
+dod_assert: RestoreCheckTest passes on SQLite files - a restore leaves no report receipt and changes no other row, and a failed deletion leaves every old byte. Without the change of RestoreSwap.kt the command exits 1.
+review_gate: codex {verdict:pass}
+budget: 120
+hygiene: R4 mutants, each must fail a named test - only the PDF receipts are deleted (A1); the import receipts are deleted too (A1); the photo rows are deleted too (A1); a failed deletion counts as done (A2); only an error of the statement counts as done (A2); a value of another table changes (A1); the deletion comes before the check (A3); the connection of the deletion stays open (A2)
+doc_sync: None after merge.
+---
+
+# T5-RESTORE-REPORT-RECEIPTS
+
+## Deliverable
+One statement in the swap: after a good check it deletes the report receipts of the restored database.
+
+## Why
+The owner ruled on 2026-12-24: after a restore the app deletes the report receipts in the unpacked database, so that a report can be made again. Old report PDFs on the phone stay, and the backup file keeps its receipts.
+
+A backup holds the receipts and not the report files. `ReportPublisher` answers `ReceiptTaken` if the file of a receipt is gone, and no query deletes a receipt. So the app could never make that report again.
+`cleanupEligible` also counts the receipts. With them it would accept the archive of photos although the phone has no report file.
+
+## Decisions
+- After a restore, an inspection with archived photos has no report receipt. Its report can be made again only when its photos are back from the older backup. An old PDF stays on the phone, but the app does not open it. The owner sees this before T5-LOCAL-MEDIA-RETENTION starts.
+- The deletion runs in the live place, between the check and the rename to `RESTORED`. So the new data counts only without the receipts, and a failure needs no second repair.
+- The deletion uses SQL text through the driver, because the folder with the queries is frozen. `DatabaseCheck.kt` also reads through the driver.
+- An old report file can have the same name as a new one. `ReportFiles.write` replaces a file without a receipt, so the new export works.
+- The app shows no report from before the restore after this, because only a receipt leads to a file. The user makes the report again.
+
+## Not proven
+- The deletion with the Android driver on a phone. The Restore page takes that evidence with its full round.
+- A power cut directly after the deletion. No test cuts the power.
+
+## Order
+After T5-RESTORE-SWAP-CHECK and before the Restore page. T5-RESTORE-SWAP shares no file with this card, so the two can run at the same time.
+
+## Drafting evidence
+Runs of 2026-12-24 with the Kotlin 2.4.10 compiler and TestNG on Windows, without Gradle, on 0adb2748 with the prototypes of the four open swap cards up to T5-RESTORE-SWAP-CHECK.
+- RED, the tests alone: the tests of A1 and A2 failed on an assertion, and 22 passed.
+- GREEN, the prototype: 24 of 24 passed.
+- Mutants: 8 of 8 failed a named test, and the unchanged control passed.
+- Not run: the `dod_command` with Gradle.
+
+## Size estimate
+A prototype changes 48 lines by `git diff --numstat`, added/deleted: `RestoreSwap.kt` 5/2, `RestoreCheckTest.kt` 39/2.
+The budget of 120 is the stop limit of the owner. The card file does not count.
+IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+- Command: the `dod_command` of the front matter, run from the card worktree root.
+- Expected exit code: 0
+- Assertion: the Gradle run ends with exit code 0, and every named test class passes.

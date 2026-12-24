@@ -3,7 +3,10 @@ package nz.myinspection.app.verification
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import nz.myinspection.app.feature.notice.NoticeCorrectionUi
 import nz.myinspection.app.feature.notice.NoticeUiStatus
+import nz.myinspection.app.feature.notice.earlierDeliveryTexts
+import nz.myinspection.app.feature.notice.recordedDeliveryText
 import nz.myinspection.core.compliance.ComplianceReasonKey.NOTICE_TOO_SHORT
 import nz.myinspection.core.compliance.ComplianceReasonKey.OUTSIDE_VISIT_WINDOW
 import nz.myinspection.core.notice.NoticeDeliveryMethod
@@ -43,6 +46,8 @@ class NoticeVerificationTest {
         val recorded = noticeStates.getValue("Notice recorded")
         assertEquals(NoticeUiStatus.VALID to true, valid.status to valid.validationPassed)
         assertEquals(NoticeUiStatus.RECORDED to false, recorded.status to recorded.validationPassed)
+        assertEquals(NoticeDeliveryMethod.EMAIL to FixtureClock.now, recorded.deliveryMethod to recorded.deliveryTime)
+        assertEquals("Delivery: Email, 22 Dec 2026, 10:00", recordedDeliveryText(recorded, FixtureClock.zone))
         listOf(valid, recorded).forEach {
             assertEquals(entered, it.enteredTime?.english)
             assertEquals(suggestion, it.suggestion?.english)
@@ -50,12 +55,43 @@ class NoticeVerificationTest {
     }
 
     @Test
-    fun `each action only reports its name and Copy returns no notice`() {
+    fun `Notice copied shows the delivery form with no method and no time`() {
+        val copied = noticeStates.getValue("Notice copied")
+        assertEquals(NoticeUiStatus.COPIED to true, copied.status to copied.shareBoundaryAcknowledged)
+        assertNull(copied.deliveryMethod)
+        assertNull(copied.deliveryTime)
+    }
+
+    @Test
+    fun `Notice corrected passes and keeps the failed first record`() {
+        val corrected = noticeStates.getValue("Notice corrected")
+        assertEquals(NoticeUiStatus.RECORDED to true, corrected.status to corrected.validationPassed)
+        assertEquals("Delivery: Letter, 21 Dec 2026, 14:00", recordedDeliveryText(corrected, FixtureClock.zone))
+        val earlier = "Earlier record: Text message (SMS), 22 Dec 2026, 09:00. Compliance: Fail. Corrected: 22 Dec 2026, 10:00."
+        assertEquals(listOf(earlier), earlierDeliveryTexts(corrected, FixtureClock.zone))
+    }
+
+    @Test
+    fun `Notice correcting is Notice recorded with another method in the open form`() {
+        val recorded = noticeStates.getValue("Notice recorded")
+        val correction = NoticeCorrectionUi(NoticeDeliveryMethod.LETTER, FixtureClock.now)
+        assertEquals(recorded.copy(correction = correction), noticeStates.getValue("Notice correcting"))
+    }
+
+    @Test
+    fun `each action only reports its name, the delivery time adds its value, and Copy returns no notice`() {
         val reports = mutableListOf<String>()
         val actions = noticeActions { reports += it }
         actions.onCorrectSchedule()
         assertNull(actions.onCopy())
-        actions.onRecordDelivery(NoticeDeliveryMethod.EMAIL, "23 Dec 2026, 16:00")
-        assertEquals(listOf("Review inspection time", "Copy notice", "Record delivery"), reports)
+        actions.onDeliveryTimeChange(FixtureClock.now)
+        actions.onRecordDelivery(NoticeDeliveryMethod.EMAIL, FixtureClock.now)
+        actions.onDone()
+        actions.onCorrectDelivery()
+        actions.onCancelCorrection()
+        actions.onSaveCorrection(NoticeDeliveryMethod.LETTER, FixtureClock.now)
+        val time = "Delivery time 2026-12-21T21:00:00Z"
+        val correction = listOf("Correct delivery", "Cancel", "Save correction LETTER 2026-12-21T21:00:00Z")
+        assertEquals(listOf("Review inspection time", "Copy notice", time, "Record delivery", "Done") + correction, reports)
     }
 }

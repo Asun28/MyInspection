@@ -25,7 +25,7 @@ import nz.myinspection.core.media.VerifiedAssetWorkflow
  * 导入路径（卡片上下文包「导入」）：复制原字节到临时私有文件（硬边界：导入=复制，不移动用户原始文件）、
  * **边拷边对原始字节求 SHA-256**（单次读流完成拷贝+摘要，不把整份文件读进内存）→ 去重命中且物理文件仍在
  * 则丢弃临时副本、只建新关联 → 否则先只读边界过预算闸（`inJustDecodeBounds` 不分配像素内存），过闸才
- * 以将要执行的 EXIF 转正和冻结档位算出真实峰值后原分辨率解码、转正烘焙、编码落到派生路径 → 入库 photo 关联
+ * 以将要执行的降采样、EXIF 转正和冻结档位算出真实峰值后按该降采样解码、转正烘焙、编码落到派生路径 → 入库 photo 关联
  * （source=IMPORTED，exif_time_ms 与巡检时间分开存，需求 §5）。临时副本用后即删，中间位图恒在 finally 回收。
  *
  * 新照片只在转正后按本次冻结的档位缩小，绝不放大；DB `content_hash` 仍是上面求得的原始 source bytes，
@@ -75,12 +75,14 @@ object PhotoImportPipeline {
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeFile(tempFile.path, bounds)
                     val orientation = PhotoExifReader.readOrientation(tempFile)
+                    val sample = ImportBounds.sampleSize(bounds.outWidth, bounds.outHeight, qualityProfile)
                     ImportBounds.check(
                         width = bounds.outWidth,
                         height = bounds.outHeight,
                         budgetBytes = budgetBytes,
                         profile = qualityProfile,
                         exifOrientation = orientation,
+                        sampleSize = sample,
                     )
                         .rejectionOrNull()
                         ?.let { return it }
@@ -90,7 +92,7 @@ object PhotoImportPipeline {
                     var scaled: Bitmap? = null
                     try {
                         // 边界读得出、真解码却回 null：文件在两次读之间被改坏，或格式只有边界可读——具名拒绝，不崩。
-                        val decodedBitmap = BitmapFactory.decodeFile(tempFile.path)
+                        val decodedBitmap = AndroidBitmapOps.decode(tempFile, sample)
                             ?: return PhotoIngestOutcome.RejectedUndecodable(bounds.outWidth, bounds.outHeight)
                         decoded = decodedBitmap
                         val bakedBitmap = PhotoOrientationBaker.bake(decodedBitmap, orientation)
@@ -111,6 +113,7 @@ object PhotoImportPipeline {
                             publish = { staged, planned ->
                                 MediaFileStore.publishStaged(staged, mediaRoot, planned.relPath)
                             },
+                            syncPublishedParent = PhotoDirectoryDurability::sync,
                             record = { planned ->
                                 recorder.recordLanded(
                                     planned,

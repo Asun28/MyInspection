@@ -18,8 +18,8 @@ enum class ContactRetentionState {
 }
 
 /**
- * 单个 tenancy 的保留状态投影。`tenantName`/`contact` 只为设置页展示 + 清理前的 type-to-confirm
- * 校验携带——与 T1-CANON-HASH 的哈希域无关，那份排除只发生在 [nz.myinspection.core.model.TenancySnapshot]。
+ * 单个 tenancy 的保留状态投影。`tenantName`/`contact` 只为设置页展示携带（确认词是固定的
+ * `CLEAR`，不取租客姓名）——与 T1-CANON-HASH 的哈希域无关，那份排除只发生在 [nz.myinspection.core.model.TenancySnapshot]。
  */
 data class TenancyRetentionStatus(
     val tenancyId: String,

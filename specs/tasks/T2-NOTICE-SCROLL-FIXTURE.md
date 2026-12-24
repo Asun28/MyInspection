@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-SCROLL-FIXTURE
 title: One debug-only Notice scenario is taller than the Pixel_6 screen, so Review inspection time starts below it, and the release APK holds none of it
-status: todo
+status: merged
 depends_on: [T2-NOTICE-VERIFY-FIXTURES, T0-UI-VERIFY-ORDER-COUNT, T0-UI-VERIFY-XPATH-LITERAL]
 parallelizable_with: []
 allow_paths:
@@ -23,7 +23,7 @@ forbid:
   - A change under android/app/src/main/, android/core/, android/gradle/, scripts/, .claude/, .github/ or docs/, a change to the debug manifest, a build file, NoticeVerification.kt, ScheduleVerification.kt, their tests, another card or CLAUDE.md, or any change to the AIDLC repository
   - A change to NoticeComposeScreen, NoticeComposeUi, NoticeService, the copy helpers, a scenario of cards 3 and 4, or the driver
   - A new dependency or version; a database, a file write, a clipboard write, a share intent, a notification or a network call in a fixture
-  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, a change to a device setting, or any use of the physical phone RFCW50M8MXA
+  - adb uninstall, pm clear, adb kill-server, an adb device call without -s, a change to a device setting, or any use of the owner's physical phone
   - Committing a capture, the device check flow or an APK, or writing one inside any worktree of this repository (the ignored Gradle output under android/app/build is allowed)
   - Real property, tenant or account data
 non_goals:
@@ -131,33 +131,3 @@ IF the whole PR exceeds 150 added plus deleted lines, THEN the lane stops before
   The `node -e` payload holds no `"`, `%`, `$`, backtick or backslash. It reads the release APK named by its `output-metadata.json`.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## PR summary
-### What
-One debug-only Notice scenario, `Notice scroll`, is taller than the Pixel_6 screen, so its correction button starts below the box.
-
-### Why / Intent
-GitHub issue 656. Card 6, T2-NOTICE-UI-VERIFY, needs a Notice scenario that a swipe must scroll.
-
-### How / Behaviour
-The scenario reuses the `Notice recorded` state and actions of T2-NOTICE-VERIFY-FIXTURES, with all eight reasons. RECORDED focuses the top of the screen, so nothing scrolls on open.
-
-### System impact
-Debug sources, one debug unit test and the plan only. No main source, manifest, dependency, workflow or script changes.
-
-### Security
-The fixture holds made-up names and text. No action sends a notice, writes the clipboard, records a delivery or writes a file.
-
-### Tests and review
-NoticeScrollVerificationTest pins the state and the index. The DoD checks the release APK and the plan. One emulator run shows the swipe. R3 reviews the candidate.
-
-### Risk
-Low. The change is in debug sources, and the DoD checks that the release APK holds none of them.
-
-### Ownership
-The aidlc loop owns this card. The repository owner decides on issue 656.
-
-### Docs
-The plan names this card, its files and its proof.
-
-## Attempt evidence

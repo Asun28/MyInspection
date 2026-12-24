@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import nz.myinspection.core.report.content.ReportContentProjector
+import nz.myinspection.core.report.html.ReportHtmlRenderer
 
 /**
  * Production break under test: without the report model/composer there is no deterministic layout tree,
@@ -64,7 +66,7 @@ class ReportComposerGoldenTest {
                 ),
                 listOf(
                     "section:closing@15:10", "remediation:item-poor:HIGH@25:20",
-                    "supplement:S1@45:14", "disclaimer@59:26", "footer@272:10",
+                    "supplement:S1@45:14", "disclaimer@59:24", "footer@272:10",
                 ),
             ),
             plan.pages.map { page -> page.blocks.map(::signature) },
@@ -146,12 +148,15 @@ class ReportComposerGoldenTest {
         val cover = plan.contents().filterIsInstance<CoverBlock>().single()
         val drawn = cover.textRuns.joinToString("|") { it.text }
 
-        assertTrue(drawn.contains("Adverse items: 1|不利项：1"), "cover does not draw the adverse total: $drawn")
-        assertTrue(drawn.contains("Pending remediation: 1|待处理：1"), "cover does not draw the pending total: $drawn")
-        // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, fixed and locale-independent.
-        assertTrue(drawn.contains("ROUTINE · 2025-08-16T00:00:00Z"), "cover draws a raw epoch value: $drawn")
+        assertTrue(drawn.contains("|Adverse items: 1|Pending remediation: 1|Kitchen / Lounge"), "cover does not draw the two totals: $drawn")
+        // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, drawn in New Zealand time and locale-independent.
+        assertTrue(drawn.contains("ROUTINE · 2025-08-16T12:00:00+12"), "cover draws a raw epoch value: $drawn")
         assertTrue(!drawn.contains("1755302400000"), "epoch milliseconds reached the rendered cover")
-        assertTrue(drawn.contains("Kitchen / Lounge / 厨房 / 客厅 · GOOD · 1"), "the room breakdown is not drawn: $drawn")
+        // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
+        val summer = report.copy(canonical = report.canonical.copy(scheduledAt = 1_797_883_200_000L))
+        val visit = composer.compose(summer, Audience.LANDLORD).contents().filterIsInstance<CoverBlock>().single().textRuns.map { it.text }
+        assertTrue("ROUTINE · 2026-12-22T09:00:00+13" in visit, "the cover does not state the day of the visit: $visit")
+        assertTrue(drawn.contains("Kitchen / Lounge · GOOD · 1"), "the room breakdown is not drawn: $drawn")
 
         val rawEpochs = buildSet {
             add(report.canonical.scheduledAt.toString())
@@ -179,6 +184,31 @@ class ReportComposerGoldenTest {
     }
 
     @Test
+    fun `the cover states the finalized time, the audience, the template and the photo scope in the words of the HTML`() {
+        for (audience in Audience.entries) for (private in listOf(false, true)) {
+            val content = ReportContentProjector().project(ReportTestFixtures.report(), audience, ReportOptions(private))
+            val cover = composer.compose(content).contents().filterIsInstance<CoverBlock>().single()
+            val html = ReportHtmlRenderer({ _, _ -> null }).render(content)
+            val reader = if (audience == Audience.LANDLORD) "LANDLORD" else "TENANT"
+            val scope = if (private) "EXPLICITLY_INCLUDED" else "EXCLUDED"
+            val case = "$audience, private photos $private"
+
+            // The tenancy reference follows the two lines, so a longer value fails too. A line can wrap.
+            val drawn = cover.textRuns.joinToString("") { it.text }
+            val lines = "Finalized: 2025-08-16T14:00:00+12 · Audience: $reader" +
+                "Template: tpl-routine-v3 v3 · Photo scope: ${scope}TENANCY-42"
+            assertTrue(lines in drawn, "$case: the cover does not state the four facts: $drawn")
+            val facts = listOf(
+                "Finalized" to "2025-08-16T14:00:00+12", "Audience" to reader,
+                "Template" to "tpl-routine-v3 v3", "Photo scope" to scope,
+            )
+            for ((label, value) in facts) {
+                assertTrue(">$label</span></dt>\n<dd>$value</dd>" in html, "$case: the HTML words $label differently")
+            }
+        }
+    }
+
+    @Test
     fun `audience types prevent tenant remediation leakage and retain tenant agreement`() {
         val landlord = composer.compose(ReportTestFixtures.report(), Audience.LANDLORD)
         val tenant = composer.compose(tenantFreeTextReport(), Audience.TENANT)
@@ -187,7 +217,7 @@ class ReportComposerGoldenTest {
         assertFalse(landlord.contents().any { it is TenantAgreementBlock })
         assertFalse(tenant.contents().any { it is RemediationBlock })
         assertTrue(tenant.contents().any { it is TenantAgreementBlock })
-        assertTrue(tenant.contents().any { it is DisclaimerBlock && it.text == REPORT_DISCLAIMER })
+        assertTrue(tenant.contents().any { it is DisclaimerBlock && it.text == BilingualText(REPORT_DISCLAIMER.en) })
         assertTrue(tenant.contents().filterIsInstance<ItemRowBlock>().all { it.wearOrDamage == null })
         assertTrue(
             tenant.contents().filterIsInstance<ItemRowBlock>().flatMap { it.textRuns }
@@ -231,8 +261,6 @@ class ReportComposerGoldenTest {
             TextLanguage.EN to "e. It is not legal, building, engineering, property, health ",
             TextLanguage.EN to "or safety advice. Requirements and standards may change. Con",
             TextLanguage.EN to "sult appropriately licensed professionals before acting.",
-            TextLanguage.ZH to "本报告仅记录检查时可见的状况，不构成法律、建筑、工程、物业、健康或安全建议。要求和标准可能变化，采取行动前请咨询具备相应",
-            TextLanguage.ZH to "执照的专业人士。",
         )
 
         listOf(landlord, tenant).forEach { plan ->
@@ -251,10 +279,7 @@ class ReportComposerGoldenTest {
         assertEquals(0, tenant.contents().count { it is RemediationBlock })
         assertEquals(1, tenant.contents().count { it is TenantAgreementBlock })
         assertEquals(
-            listOf(
-                TextLanguage.EN to "Tenant agreement / signature",
-                TextLanguage.ZH to "租客同意 / 签名",
-            ),
+            listOf(TextLanguage.EN to "Tenant agreement / signature"),
             tenant.contents().filterIsInstance<TenantAgreementBlock>().single().textRuns.map { it.language to it.text },
         )
     }
@@ -284,10 +309,11 @@ class ReportComposerGoldenTest {
     @Test
     fun `bilingual text is one indivisible block rather than separate language rows`() {
         val plan = composer.compose(ReportTestFixtures.report(), Audience.LANDLORD)
-        val bilingual = plan.contents().flatMap { it.bilingualText() }
+        // The composer writes the section titles. Each other text comes from the content, which holds no translation.
+        val (titles, fixed) = plan.contents().partition { it is SectionTitleBlock }.toList().map { blocks -> blocks.flatMap { it.bilingualText() } }
 
-        assertTrue(bilingual.isNotEmpty())
-        assertTrue(bilingual.all { it.en.isNotBlank() && it.zh.isNotBlank() })
+        assertTrue(titles.isNotEmpty() && titles.all { it.en.isNotBlank() && !it.translations["zh"].isNullOrBlank() })
+        assertTrue(fixed.isNotEmpty() && fixed.all { it.en.isNotBlank() && it.translations.isEmpty() }, "a translation reached the plan")
         plan.pages.flatMap { it.blocks }.forEach { placed ->
             val block = placed.content as? TextBearingBlock ?: return@forEach
             assertTrue(block.textRuns.isNotEmpty(), "${block::class.simpleName} must contain renderer-ready measured runs")

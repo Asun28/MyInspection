@@ -80,6 +80,7 @@ Android 官方建议离线优先应用以本地数据源为唯一真相源，并
 
 - 自动备份使用用户授予的 SAF 目录树：每次创建新的 `.partial` 文档，关闭并重开完成解密与 manifest/path/hash/size 校验后，优先安全 rename；provider 不支持安全 rename 时采用复制到最终对象并复核。只有最终文档复核成功才写 `VerifiedBackupReceipt`；随后尽力删除 `.partial`，删除失败则记脱敏 reason code 并在下次维护时按 app 自建标记清理，绝不把残留显示为成功。
 - 手动 `ACTION_CREATE_DOCUMENT` 是单文档协议，不假设目录、同级新建、rename 或 copy 权限：写入用户授予的新文档 URI，关闭后通过同一 URI 重开并完整解密复核，成功后才写回执。写入或重开失败时不写回执，尽力删除该 URI；若 provider 不支持删除，明确提示“未完成文件可能残留，请删除后重试”，且最近一次已验证备份状态保持不变。
+- 2026-12-24 后续裁定（所有者，编排会话）：手动备份从不删除未完成的文档，只向用户指明该文件，由用户自行删除；这取代上一条中的“尽力删除该 URI”。已归档的照片不进入新备份，备份页指明保存这些照片的旧备份；此项须在本机照片归档启用前完成。
 - DB 快照优先使用 SQLite online backup/一致性快照；checkpoint + 文件复制仅允许在 DB 写屏障内。不得一边写 WAL 一边裸复制。
 - 恢复先解密到 internal staging，并在落盘前完成：header/KDF 上限、format/schema 兼容、canonical manifest、路径白名单、重复项、文件数、每项与总字节溢出、可用空间、逐项 hash/size 和双向完备性检查。任何条目超过 manifest 声明大小立即停止。
 - 空间预检必须保留 `max(512 MiB, 可用空间 10%)` 安全余量；空间不够不开始 commit。文件数和 manifest 大小设明确实现上限并由 hostile tests 固定。

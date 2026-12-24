@@ -1,7 +1,7 @@
 ---
 id: T0-LIVE-WORK-SELFCHECK-LOAD
 title: The live-work self-check gives its kill case and its [LIVE-WORK-STALE] case time budgets that hold on a loaded machine
-status: todo
+status: merged
 depends_on: [T0-LIVE-WORK-SUBMODULE-FILTERS]
 parallelizable_with: []
 allow_paths:
@@ -131,52 +131,3 @@ After an R3 repair that changes `scripts/live-work.ps1`, run the full selftest a
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[LIVE-WORK-SELF-CHECK-PASS]`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of 2026-12-21 in a scratch worktree on origin/master c74a6a72 plus the prototypes of the four cards before this one. Windows 11, 16 logical CPUs, git 2.56.1, PowerShell 7.6.11.
-- RED: on base the dod_command exits 1 at once with `[DOD-FAIL] the kill case has no 30 s budget`.
-- Loaded runs: three consecutive prototype runs passed 194 cases each. They are prototype evidence, not A5. The candidate was uncommitted.
-- Their load: a loop of `selftest.ps1 -Only 15`, ten one-thread busy loops at normal priority, and the work of two lanes.
-- Under the rules of Loaded runs only run 3 counts as loaded: run window 99.3%, kill case 96.8%, STALE case 95.6% from two samples.
-- Runs 1 and 2 had run-window gaps of up to 9.0 s and 7.5 s. All came before the sampler changed to High priority, 239 s into run 2.
-- In runs 1 and 2 the case windows held 99.3% to 100.0%, with no gap over 5 s.
-- The kill case took 31.6 s, 31.8 s and 31.3 s of its 40 s. The STALE case took 9.1 s, 7.1 s and 2.7 s.
-- An earlier sequence, with six busy loops, had no run that counted as loaded. Run 1's STALE case window held 93.6%.
-- Its run 2 held 94.9% in the run window and 89.0% in the kill case window, so it was stopped there.
-- Base passed 3 of 3 runs at 80% to 98% mean CPU beside an earlier candidate, so the issue's failure did not reproduce there.
-- A timing copy at 99.5% CPU showed the margins. Base reached wtB's `git status` at 5.5 s of its 6 s budget.
-- The candidate reached it at 7.5 s of 30 s and ended at 35.3 s of 40 s. Base's STALE run started its last git call at 4.7 s of 10 s.
-- Pinned load, with eight busy loops and both timing copies on CPUs 0-7: base failed both cases, and the candidate passed both.
-- There the six summary runs with the 10 s default ran out of time on base and on the candidate alike.
-- Mutants: M1 to M5 each exit 1, and exactly the cases that the table names fail. The unchanged copy M0 passes 194 cases.
-- M1's failure line ends `(kill case, budget 30 s, took 45.8 s, started <UTC>)`. M4's ends `(STALE case, budget 120 s, took 2.4 s, started <UTC>)`.
-- DoD: exit 0 in 1051 s, with both time lines, `[LIVE-WORK-SELF-CHECK-PASS] 194 cases`, `[SELFTEST-ONLY-PASS] gates=1,7,10` and `[DOD-PASS]`.
-
-## PR summary
-
-### What
-The live-work self-check gives its kill case and its `[LIVE-WORK-STALE]` case time budgets that hold on a loaded machine.
-
-### Why / Intent
-Issue #661: both cases failed at 100% CPU and passed on a rerun of the same tree.
-
-### How / Behaviour
-The kill case uses a 30 s budget and a 40 s bound. The STALE case passes `-BudgetSec 120`. Each prints a time line with its budget, run time and start.
-
-### System impact
-The self-check part of `scripts/live-work.ps1` only. A self-check run takes about 24 s longer.
-
-### Security
-None. The probe and the hook are unchanged.
-
-### Tests and review
-No predicate changes. Three loaded self-check runs, five mutants, the full local selftest before merge, and R3.
-
-### Risk
-Low. Two test budgets and two time lines.
-
-### Ownership
-Card T0-LIVE-WORK-SELFCHECK-LOAD, issue #661.
-
-### Docs
-None.

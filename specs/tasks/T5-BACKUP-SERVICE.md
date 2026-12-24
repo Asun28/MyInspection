@@ -1,0 +1,111 @@
+---
+id: T5-BACKUP-SERVICE
+title: A foreground service keeps a backup running when the user leaves the app or the screen goes off
+status: todo
+depends_on: [T5-BACKUP-TEXTS]
+parallelizable_with: []
+allow_paths:
+  - android/app/src/main/AndroidManifest.xml
+  - android/app/src/main/kotlin/nz/myinspection/app/feature/backup/BackupService.kt
+  - android/app/src/test/kotlin/nz/myinspection/app/feature/backup/BackupServiceTest.kt
+  - android/app/src/debug/AndroidManifest.xml
+  - android/app/src/debug/kotlin/nz/myinspection/app/feature/backup/BackupServiceProbeActivity.kt
+  - specs/tasks/T5-BACKUP-SERVICE.md
+plan_ref: plans/backup-page.md
+sweep: "On 98fc4d52, the main manifest declares one permission, POST_NOTIFICATIONS, and no service. The merged release manifest already holds WAKE_LOCK and FOREGROUND_SERVICE from WorkManager, and no INTERNET. ReminderWorker.kt makes the one notification of the app."
+requirements:
+  - R1. WHILE the work of BackupService.during runs, the app shall hold a partial wake lock for at most six hours. Once Android delivered the start, the app shall also have a foreground service of the type dataSync, unless Android refuses it or its time is over.
+  - R2. WHEN the work ends, also by an exception, during shall ask Android to stop the service, release the wake lock, and pass on the exception of the work only.
+  - R3. IF one of these steps throws a RuntimeException, THEN during shall still do every other step and the work. Without a wake lock the work runs too.
+  - R4. IF the time of the service is over, or Android starts it while no work runs in the process, THEN the service shall stop itself.
+  - R5. The notification shall hold the title of BackupTexts, a progress without a number and no value of the run. A tap shall open the app.
+  - R6. IF the user refused notifications, THEN the service shall run without one in the drawer, and this code shall not ask for the permission.
+  - R7. The merged release manifest shall declare BackupService with the type dataSync and not exported, and shall hold no INTERNET permission and no probe.
+forbid:
+  - A new dependency, or a call of WorkManager
+  - The permission INTERNET, or an exemption from the battery optimization
+  - A name, an address, a path or a number of the run in the notification, the intent or the log. The one log line of the service is a fixed text
+  - Any use of a physical phone, adb kill-server, or an adb device call without -s
+  - A capture or an APK inside a checkout, a worktree or a _local folder. The ignored Gradle output is allowed
+non_goals:
+  - "The call of during around the backup: the card Composition of the plan"
+  - "A notification of the result. The row Latest attempt shows it"
+  - "The question for the notification permission. context/DESIGN.md asks it only for the schedule"
+  - "The automatic backup"
+acceptance:
+  - "A1 [R2][R3] BackupServiceTest, the work runs once between all steps, also if Android refuses each step or the work fails - with an IllegalStateException and a SecurityException from each step, and the exception of the work comes back as the same object (dod)."
+  - "A2 [R7] The node check of the DoD reads the merged release manifest (dod)."
+  - "A3 [R1][R2][R4][R5][R6] Attempt evidence holds the rows of section Device check on the emulator with the candidate APK, each Met with its command output or its capture (reviewer-verified against the diff)."
+  - "A4 [R5] BackupService.kt builds the notification from BackupTexts and holds no other text for the user. The intent of the tap is explicit and immutable (reviewer-verified against the diff)."
+  - "A5 [R4] onStartCommand calls startForeground only while work runs in this process, and else stopSelf with its startId. A refused startForeground does the same. onTimeout calls stopSelf. during creates the wake lock and the intents only inside the steps of between (reviewer-verified against the diff)."
+  - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the test and a BackupService whose between runs the work only. The test fails on an assertion."
+dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.backup.*" :app:verifyReleaseBackupManifest && node -e "const fs=require('fs'),q=String.fromCharCode(34),f=m=>{console.log('[DOD-FAIL] '+m);process.exit(1)};const p='android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml';if(!fs.existsSync(p))f('missing '+p);const x=fs.readFileSync(p,'utf8'),has=(t,n,v)=>t.includes(' android:'+n+'='+q+v+q);const s=(x.replace(/\s+/g,' ').match(/<service [^>]*>/g)||[]).filter(t=>has(t,'name','nz.myinspection.app.feature.backup.BackupService'));if(s.length!==1)f('expected one BackupService, found '+s.length);if(!has(s[0],'foregroundServiceType','dataSync'))f('BackupService is not of the type dataSync only');if(!has(s[0],'exported','false'))f('BackupService is exported');const u=(x.replace(/\s+/g,' ').match(/<uses-permission[^>]*>/g)||[]).join('');for(const n of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_DATA_SYNC','WAKE_LOCK'])if(!has(u,'name','android.permission.'+n))f('missing permission '+n);if(has(u,'name','android.permission.INTERNET'))f('the app asks for INTERNET');if(x.includes('BackupServiceProbeActivity'))f('the release holds the probe');console.log('[DOD-PASS] BackupService')"
+dod_exit: 0
+dod_assert: BackupServiceTest passes, the manifest gate of the app passes, and the node check prints [DOD-PASS] for one BackupService of the type dataSync only that is not exported, three permissions, no INTERNET and no probe. The run starts no device. With the stub of A6 the command exits 1.
+review_gate: codex {verdict:pass}
+budget: 120
+hygiene: R4 mutants, each must fail as named - a refused step stops the work (A1); a SecurityException stops the work (A1); failed work leaves the service (A1); the service never stops (A1); the work starts first (A1); the exception of the work is swallowed (A1); another type, a second type beside dataSync, an exported service, no FOREGROUND_SERVICE_DATA_SYNC, an added INTERNET permission, the probe in the main manifest (A2, six mutants with their own [DOD-FAIL] line)
+doc_sync: None after merge.
+---
+
+# T5-BACKUP-SERVICE
+
+## Deliverable
+`BackupService` with `BackupService.during(context, work)`, its lines in the manifest, and a debug probe for the device check. No backup uses it yet.
+
+## Why
+The owner ruled (`plans/backup-page.md`, point 4): a backup goes on when the user leaves the app, with an Android foreground service. Without one, Android can end or freeze the process in the background.
+
+## Decisions
+- **Type.** `dataSync` is the type that Android names for backup and restore. Android 14 and later ask for `FOREGROUND_SERVICE_DATA_SYNC`. Both permissions are given at install, without a question.
+- **Time limit.** From Android 15 on, this type has six hours in 24 hours. The time starts again when the user opens the app. At the limit Android calls `onTimeout`, and a service that stays then ends the app. After the stop the work loses its protection, and Android can freeze or end the process.
+- **Start.** `during` uses `startService`, and `startForeground` follows in `onStartCommand`. `startForegroundService` would end the app if a short backup stops the service before that call. The app is on the screen when a backup starts, so `startService` is allowed.
+- **Wake lock.** A foreground service does not keep the processor awake when the screen is off. The lock ends with the work, and after six hours at the latest.
+- **Order.** Android stops a service at the first stop, however often it was started. So two calls of `during` must not overlap. `OneRun` starts a new run only after `during` returned.
+- **A late start.** If the process ends before Android delivered the start, Android can start the service again in a new process. No work runs there, so the service stops itself. It names its `startId`, so it stops nothing that a later start asked for.
+- **Notification.** A channel of low importance, so no sound. Android can show the notification up to 10 s late, so a short backup shows none.
+- **Refused notifications.** The service runs all the same. On Android 13 and later the user sees the app under the active apps of the quick settings. Stop ends the whole app there, and T5-BACKUP-RUN-RECORD then reports an interrupted backup.
+- **Network.** The app has no INTERNET permission, and this card adds none. WorkManager already adds ACCESS_NETWORK_STATE. A provider of a cloud does its transfer in its own process.
+- The service knows nothing of the backup. `during` runs the work on the thread that calls it.
+
+## Device check
+On the emulator emulator-5580 (API 35), with the debug APK of the candidate, and `-s` in each adb call. The probe writes one log line each second under the tag BACKUP-SERVICE-PROBE. Captures go to the folder `ui-verify/T5-BACKUP-SERVICE/<run>/` outside every checkout.
+Each row begins with `am force-stop nz.myinspection.app`, a cleared log, and the start: `am start -n nz.myinspection.app/.feature.backup.BackupServiceProbeActivity --ei seconds 90`. "Leave" means: Home, wait 10 s, `am kill nz.myinspection.app`, then `input keyevent KEYCODE_SLEEP`.
+"Protected" means, at second 5 or later: `dumpsys activity services nz.myinspection.app` lists BackupService with isForeground=true, and `dumpsys power` lists the lock MyInspection:backup.
+
+| Row | Steps | Met when |
+|---|---|---|
+| leave | Notifications granted. Read the state, leave, read it again | Protected both times. The log reaches second 90 and the line end with the first pid. After it, neither the service nor the lock is listed |
+| control | Start with `--ez bare true`, read the state, leave | Never protected. The pid is gone after `am kill`, and the log stops before second 90 |
+| notification | Wait 15 s, open the drawer, tap | A capture shows Backup in progress and no other text of the run. The tap opens the app |
+| refused | `pm revoke` of POST_NOTIFICATIONS before the start. Wait 15 s, open the drawer, leave | A capture shows no question and no notification of the app. Protected, and the log reaches the line end with the first pid |
+| limit | Read `device_config get activity_manager data_sync_fgs_timeout_duration`, put 20000, start, read the state, Home, wait 40 s | Protected first. After the wait the log holds the line The time of the service is over from the first pid, and no line did not stop within its timeout. The service is not listed, and the first pid is alive |
+
+After the row limit, put the value back that was read, or delete it if it was null. Do that also after a failed row.
+The probe log may stop in the row limit after the service ended, because Android may freeze the app then.
+
+## Not proven
+- No real backup runs in the check. The card Action of the plan does that.
+- A phone of a maker can end apps in its own way. This check shows Android on the emulator only.
+
+## Order
+After T5-BACKUP-TEXTS. The card Composition of the plan calls `during`.
+
+## Drafting evidence
+Runs of 2026-12-24 with the Kotlin 2.4.10 compiler, TestNG and the `android.jar` of API 35, without Gradle. The `dod_command` passed in Gradle only on the form before the last repair.
+- RED, the stub of A6: the one test failed on an assertion.
+- GREEN, the prototype: it passed. The service and the probe compiled against API 35.
+- Mutants of A1: 6 of 6 failed it, and the unchanged control passed.
+- The node check passed on the merged release manifest of the prototype. Ten changed copies failed, each with its own line.
+- The device check was not run.
+
+## Size estimate
+A prototype changes 101 lines by `git diff --numstat`, added/deleted: `BackupService.kt` 60/0, `BackupServiceTest.kt` 16/0, the main manifest 5/0, `BackupServiceProbeActivity.kt` 18/0, the debug manifest 2/0.
+
+The budget of 120 is the stop limit of the owner. The card file does not count.
+IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+- Command: the `dod_command` of the front matter, run from the card worktree root.
+- Expected exit code: 0
+- Assertion: the Gradle run ends with exit code 0, every test of the package passes, and the node check prints [DOD-PASS] BackupService.

@@ -6,7 +6,7 @@ import nz.myinspection.core.db.MyInspectionDatabase
 /** One discard that Undo can restore while its window is open. Equality is identity: each discard has its own token. */
 class DiscardToken(val inspectionId: String, val propertyId: String, val discardedAt: Long)
 
-/** WINDOW_ENDED: 5 s passed, a later discard ended the window, the process ended, or the property has another draft. FAILED: the user can try again. */
+/** WINDOW_ENDED: 6 s passed, a later discard ended the window, the process ended, or the property has another draft. FAILED: the user can try again. */
 enum class RestoreResult { RESTORED, WINDOW_ENDED, FAILED }
 
 /**
@@ -34,7 +34,7 @@ class DraftDiscard(private val db: MyInspectionDatabase, private val clock: Cloc
     /** Restores the draft of [token] and the baseline of an Ingoing draft while its window is open. FAILED keeps the window open; any other result ends it. */
     fun restore(token: DiscardToken): RestoreResult = synchronized(lock) {
         if (open !== token) return RestoreResult.WINDOW_ENDED
-        val result = if (elapsed.nowMs() - openedAt >= 5_000) RestoreResult.WINDOW_ENDED else try {
+        val result = if (elapsed.nowMs() - openedAt >= 6_000) RestoreResult.WINDOW_ENDED else try {
             db.transactionWithResult {
                 val now = clock.nowMs()
                 if (db.inspectionQueries.restoreDiscardedDraft(updated_at = now, id = token.inspectionId, deleted_at = token.discardedAt).value != 1L) return@transactionWithResult RestoreResult.WINDOW_ENDED
@@ -63,7 +63,7 @@ class DraftDiscard(private val db: MyInspectionDatabase, private val clock: Cloc
      * of the open window keeps its photos. A file goes later, through `OrphanedAssetCleanup`, once no active photo names it.
      */
     fun removeEndedDiscardPhotos(): Int = synchronized(lock) {
-        val kept = open?.takeIf { elapsed.nowMs() - openedAt < 5_000 }?.inspectionId
+        val kept = open?.takeIf { elapsed.nowMs() - openedAt < 6_000 }?.inspectionId
         val now = clock.nowMs()
         db.transactionWithResult {
             db.inspectionQueries.selectDiscardedDrafts().executeAsList().filter { it.id != kept }.sumOf { draft ->
