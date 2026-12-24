@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.SqlDriver
 import java.io.*
 import nz.myinspection.core.backup.format.*
 import nz.myinspection.core.media.*
+import nz.myinspection.core.media.archive.MediaArchiveLedger
 
 /** The data of the app on disk. A backup holds [staging] as its StagingFolder. [open] opens a database file as the app does, and it throws for a damaged one. */
 class AppDataFiles(val database: File, val mediaRoot: File, val staging: File, val open: (File) -> SqlDriver)
@@ -20,14 +21,15 @@ sealed interface DataSnapshot {
     data object DamagedDatabase : Problem
 }
 
-/** The files of a full backup: the database at one moment and each file that an active row of that moment names. The copy of the database goes into [folder]. */
+/** The files of a full backup: the database at one moment and each file that an active row of that moment names. A photo without its file stays out if it is archived and an older verified backup holds it. The copy of the database goes into [folder]. */
 internal fun ApplicationAssembly.takeSnapshot(files: AppDataFiles, folder: File = files.staging): DataSnapshot = try {
     val copy = File(folder, "snapshot.db")
-    val (paths, numbers) = copyDatabase(files.database, copy) ?: return DataSnapshot.DamagedDatabase
-    val missing = paths.filterNot { NoFollowLeafDeletion.isSafe(files.mediaRoot, it) && File(files.mediaRoot, it).isFile }
+    val (paths, archived, numbers) = copyDatabase(files.database, copy) ?: return DataSnapshot.DamagedDatabase
+    val (stored, absent) = paths.partition { NoFollowLeafDeletion.isSafe(files.mediaRoot, it) && File(files.mediaRoot, it).isFile }
+    val missing = absent - archived
     if (missing.isNotEmpty()) DataSnapshot.MissingFiles(missing)
-    else when (checkDatabase(copy, paths.toSet(), files.open)) {
-        numbers -> DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + paths.map { source(it, File(files.mediaRoot, it)) })
+    else when (checkDatabase(copy, stored.toSet(), files.open, absent.toSet())) {
+        numbers -> DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + stored.map { source(it, File(files.mediaRoot, it)) })
         DatabaseCheck.NotChecked -> DataSnapshot.Failed
         else -> DataSnapshot.DamagedDatabase
     }
@@ -36,12 +38,12 @@ internal fun ApplicationAssembly.takeSnapshot(files: AppDataFiles, folder: File 
 /** Copies the database file and reads the asset paths and the numbers in one transaction that changes nothing. The app has one connection, so no
  *  write runs beside the copy, and with a rollback journal the file holds every commit. A database in write-ahead mode stops the copy.
  *  Null: the live database cannot be read, for example because it lacks a table. */
-private fun ApplicationAssembly.copyDatabase(live: File, copy: File): Pair<List<String>, DatabaseCheck.Complete>? {
+private fun ApplicationAssembly.copyDatabase(live: File, copy: File): Triple<List<String>, Set<String>, DatabaseCheck.Complete>? {
     var outermost = false // afterCommit runs at once only in an outermost transaction; noEnclosing would leave its own one in the caller's
     database.transaction { afterCommit { outermost = true } }
     check(outermost) { "a snapshot refuses an enclosing transaction" }
     return database.transactionWithResult {
-        val read = try { database.photoQueries.selectActiveAssetPaths().executeAsList() to database.numbers() }
+        val read = try { Triple(database.photoQueries.selectActiveAssetPaths().executeAsList(), MediaArchiveLedger(database, clock, ids).archivedPhotosWithValidReceipt(), database.numbers()) }
             catch (_: Exception) { return@transactionWithResult null } // Android and the JVM report a damaged database with different exceptions.
         live.copyTo(copy, overwrite = true)
         // Bytes 18 and 19 of the file are 1 with a rollback journal, and 2 with a write-ahead log, which can hold commits beside the file.
