@@ -75,3 +75,59 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | CapturePageTest `typed text can be stored without a step, and a step that waits keeps its place` | pass |
+| A2 | CapturePageTest `text typed during a rating that fails is stored after the answer of the user to the failure` | pass |
+| A3 | CapturePageTest `a note opens after its rating is stored, also by a second try, and not when the user keeps the recorded status` | pass |
+| A4 | CapturePageTest `only a write counts as a save, and only a rating that core gets or has is taken` | pass |
+| A5 | The diff of CapturePageTest only adds lines, and the 18 earlier tests pass. The new test `text whose stored answer is unclear stays after a rating that was given up, and the next request stores it with the status of a new read` shows both sentences of R8 | pass |
+| A6 | The `dod_command` on the test commit 664c964f: 37 tests completed, 4 failed, each at an assertion: the four tests of A1 to A4. The commit holds the tests, the new names and the stubs | exit 1 |
+| Size | 104 changed lines outside this card file (92 added, 12 deleted), of 120 | pass |
+
+Added after the test commit, because mutants S08 and S18 passed all tests: the test of R8 named in A5, and the last assertion of the A3 test (another item of the same room gets its own note). No RED run exists for these two. S08 and S18 show that they can fail.
+
+Differences from the prototype:
+- `isStored` is also false while core stores an answer. Otherwise the page said that all is saved when the user typed the old text again during the save of a new one.
+- `rate` counts the stored status as taken also while the failed save of another item has no answer, because core has that status (R6). It sends nothing then.
+- A rating during a save or a read is not taken.
+
+Order check, not committed: a throwaway test walked the orders of 27 events over the page and a small model of core with three items. All orders of 8 events: 135738 distinct states, no fault. Besides the faults of T2-CAP2-UI-NOTE-RECOVERY it looks for a request to store that is lost or goes to the screen, a false answer of `isStored`, `isSaving` or `rate`, a note that opens after a rating that was given up, and a call by itself in the case of R8. The model does not press Keep recorded while a save or a read runs.
+
+Mutants on the implementation, each on its own copy of the class and its test. The unchanged copy passed, and each mutant failed a test.
+
+| Mutant | Failing test |
+| --- | --- |
+| S01 the request to store takes the place of a step | A1 |
+| S02 the request to store goes to the screen | A1 and A3 |
+| S03 typed text counts as saved | A1 |
+| S04 a request during a failure is lost | A2 |
+| S05 a rating that was given up leaves the typed text unsaved | A2 |
+| S06 it stores the text only for a note that was asked for | A2 |
+| S07 it starts a read by itself in the case of R8 | the earlier test of T2-CAP2-UI-NOTE-RECOVERY (A1), A3 and the test of R8 |
+| S08 a request to store sends the text with a status that can be old | the test of R8 |
+| S09 Try again drops the text | A2 and two earlier tests |
+| S10 the open note opens again and loses its text | A2 |
+| S11 a failed rating counts as saved | A3 |
+| S12 a note with an unclear stored answer counts as saved | A3 |
+| S13 a rating that was given up opens its note | A3 |
+| S14 a rating during the doubt counts as taken | A4 |
+| S15 a read counts as a save | A4 |
+| S16 the old text typed again during a save counts as saved | A1 |
+| S17 the screen does not hear that the doubt ended | A3 |
+| S18 another item of the same room counts as the open note | A3 |
+| S19 the same item name in another room counts as the open note | an earlier test |
+| S20 a rating of an item that is not there counts as taken | A4 |
+| S21 a rating during a save counts as taken | A4 and an earlier test |
+| S22 a rating with a new status goes to core during a failure | A4 and an earlier test |
+| S23 the stored status does not count as taken during a failure | A4 |
+| S24 a step is taken during a failure | an earlier test |
+| S25 the stored status goes to core again | A4 and an earlier test |
+| S26 a step that waits is dropped when the rating is given up | an earlier test |
+| S27 no save counts as running | A1 and A4 |
+| S28 a rating during the doubt does not read | an earlier test |
+
+Guard sweep. `rate`: S14, S20 to S23, S25 and S28. `ask`: S01, S04 and S24. `keepRecorded`: S05, S06, S07, S13 and S26. `goOn`: S02, S08, S10, S18 and S19. `isStored`: S03, S11, S12 and S16.
