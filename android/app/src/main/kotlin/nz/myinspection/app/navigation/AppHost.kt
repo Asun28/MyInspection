@@ -68,7 +68,7 @@ fun AppHost(services: AppServices) {
                         PropertiesScreen({ withContext(Dispatchers.IO) { readProperties(services.properties, services.drafts::activeDraft) } }) { go(navigation.push(RouteEntry(AppPage.PROPERTY_HUB, it))) }
                     }
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
-                    AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id) } }
+                    AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id, services.drafts::activeDraft) } }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },

@@ -21,7 +21,7 @@ fun readProperties(properties: Properties, activeDraft: (String) -> String?): Pr
 }
 
 /** Reads the one property [id] of a route. An id that core does not list is a failed read. Blocking: call it off the main thread. */
-fun readProperty(properties: Properties, id: String?): PropertiesState {
+fun readProperty(properties: Properties, id: String?, activeDraft: (String) -> String?): PropertiesState {
     val found = (readProperties(properties) { null } as? PropertiesState.Loaded)?.properties?.find { it.id == id }
     return if (found == null) PropertiesState.Failed else PropertiesState.Loaded(listOf(found))
 }
