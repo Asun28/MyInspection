@@ -160,4 +160,4 @@ Mutants of the projector ran in one Gradle run beside an unchanged copy that pas
 
 The change adds no guard.
 
-Changed lines without the card file: 120 (four product and debug files 32, five test files 85, the document 3). The budget is 120.
+Changed lines without the card file: 120 (four product and debug files 28, five test files 89, the document 3). The budget is 120.
