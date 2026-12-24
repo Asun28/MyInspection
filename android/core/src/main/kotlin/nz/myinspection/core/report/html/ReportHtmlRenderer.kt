@@ -345,12 +345,11 @@ class ReportHtmlRenderer(
 
         fun attribute(value: String) = HtmlEscaping.attribute(value)
 
-        fun bilingual(value: BilingualText) = bilingual(value.en, value.zh)
+        fun bilingual(en: String, zh: String) = bilingual(BilingualText(en, zh))
 
-        /** Template text is bilingual by construction, so each half can be tagged with the language it is. */
-        fun bilingual(en: String, zh: String) =
-            "<span class=\"${HtmlClass.TEXT_EN.cssName}\" lang=\"en\">${text(en)}</span> " +
-                "<span class=\"${HtmlClass.TEXT_ZH.cssName}\" lang=\"zh\">${text(zh)}</span>"
+        /** A fixed text prints in English only (owner ruling of 2026-12-24); its translations stay for a later language. */
+        fun bilingual(value: BilingualText) =
+            "<span class=\"${HtmlClass.TEXT_EN.cssName}\" lang=\"en\">${text(value.en)}</span>"
 
         /**
          * Free text keeps the language it was dictated in, and this renderer does not know what that is -
