@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-PASSWORD
 title: Two equal entries give a new backup password to one run, the form then holds nothing of it, and the end of the run overwrites it
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -91,36 +91,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the four tests of `BackupPasswordTest` pass.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `two equal entries give a password, and without them the entries stay`, its loop over the refused pairs | Pass |
-| A2 | `two equal entries give a password, and without them the entries stay`, its last line | Pass |
-| A3 | `after a run took the password, and after a cancel, no object behind the form holds it` | Pass |
-| A4 | `the characters are overwritten after a result and after an error, and there is no second run` | Pass |
-| A5 | `no print, no text form and no saved state holds the password`, and the diff for the source rule | Pass; the source rule is for the reviewer |
-| A6 | The `dod_command` on the test commit eb168e7c, with the two classes as stubs | Exit 1, 4 tests, 3 failed on an assertion |
-
-The first test commit fc2a7b58 gave the same three failures. The secret check then took a field with the name `password` for a secret, so the field is now `entered`, and the RED ran again on the final names.
-
-The three assertions of A6:
-- A1 and A2: `expected [[EMPTY, null, , ]] but found [[null, RunPassword@3d8bbcdc, , ]]`.
-- A3: `expected [[0, EMPTY, false]] but found [[10, null, true]]`.
-- A4: the array after `use` was `ΩЖ漢 ` and not four zero characters.
-
-`clear` hides the entries before it empties them. So an error in that step leaves no entry in view.
-
-A trial test, not committed, typed the password one character at a time through the edit function that the keyboard uses. It also opened Java collections.
-- After `clearText` alone, `canUndo` was true, two places held the text, and `undo()` gave the password back.
-- After `take` and after `clear`, no place held a marked character, and undo and redo were both impossible.
-
-Mutants, 26 in one Gradle run with an unchanged copy that passed. Each one failed the test of its item:
-- A1: an empty first entry is DIFFERENT; a different second entry is accepted; case is ignored; spaces at the ends are ignored; `take` ignores the problem; `take` empties the form in spite of a problem.
-- A2: a password of spaces only is refused.
-- A3: `take` leaves the entries; the undo history stays in both entries, or in the second one; `clear` empties only the first or only the second entry; the entries stay revealed.
-- A4: `close` overwrites nothing, or all but the last character; the run gets a copy; a closed password is given again.
-- A5: `close` prints the password to stdout, prints it to stderr, or prints its length; `RunPassword` shows the password or its first character as text; the form shows it as text; the form or `RunPassword` is Serializable.
-- A4 and A5: `close` logs the password.
-
-Changed lines by `git diff --numstat`: 118, all added (`BackupPassword.kt` 53, `BackupPasswordTest.kt` 65). The budget is 120.
