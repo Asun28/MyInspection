@@ -29,7 +29,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** True while a read or a save runs. */
     var isBusy by mutableStateOf(false)
         private set
-    val isSaving = false
+    /** True while core stores an answer, and not while the page only reads. */
+    var isSaving by mutableStateOf(false)
+        private set
     /** The save that core did not confirm. */
     var failed by mutableStateOf<RoomSave?>(null)
         private set
@@ -45,8 +47,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** True when [failed] is a save of [note], which still holds the text. */
     val isNoteFailed: Boolean get() = failed != null && isNoteSave
     /** The room and the item of each failed save with an unclear result, until a read shows the status of the item: core can hold the old answer or the new one. */
-    private var unsure = emptySet<Pair<String, String>>()
-    val isStored = true
+    private var unsure by mutableStateOf(emptySet<Pair<String, String>>())
+    /** False while an answer is on its way to core, while typed text or a failed save waits, or while nobody knows what core holds for the open note. */
+    val isStored: Boolean get() = !isSaving && failed == null && note.let { it == null || it.place !in unsure && it.typed == it.stored }
     private var asked by mutableStateOf<CaptureStep?>(null)
     /** The step that the screen can do now. It goes when a save starts or the user types, and comes back when all is stored, so the screen reads it at the moment that it does the step. */
     val step: CaptureStep? get() = asked.takeIf { canLeave }
@@ -58,19 +61,24 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** Reads the draft again. Does nothing while a read or a save runs. */
     fun reread() = update {}
 
-    /** Stores [status] for an item of [draft] with the note that the item has there, because core replaces the note. While core can hold another one, it only reads the draft again. */
+    /** Stores [status] for an item of [draft] with the note that the item has there, because core replaces the note. While core can hold another one, it only reads the draft again.
+     * True when core gets the status from this call or already has it, and false for each rating during a save or a read. */
     fun rate(roomId: String, stableId: String, status: String): Boolean {
-        if ((roomId to stableId) in unsure) { reread(); return true }
-        val item = item(roomId, stableId) ?: return true
-        if (canLeave && status != item.status) answer(roomId, ItemAnswer(stableId, status, item.note), isNote = false)
+        if ((roomId to stableId) in unsure) { reread(); return false }
+        val item = item(roomId, stableId)
+        if (item == null || isBusy || failed != null && status != item.status) return false
+        if (status != item.status) answer(roomId, ItemAnswer(stableId, status, item.note), isNote = false)
         return true
     }
 
     /** Replaces the text of [note]. A step that the screen has not done yet waits until this text is stored too. */
     fun type(text: String) { note = note?.copy(text = text); goOn() }
 
-    /** Gives [next] to the screen, at once or after the running save and the save of typed text. [OpenNote] is done here. While a failed save has no answer, no new step is taken. */
-    fun ask(next: CaptureStep) { if (failed == null) { asked = next; goOn() } }
+    /** Gives [next] to the screen, at once or after the running save and the save of typed text. [OpenNote] is done here. While a failed save has no answer, no new step is taken, but [KeepNote] waits for that answer. */
+    fun ask(next: CaptureStep) {
+        if (next == KeepNote) asked = asked ?: next else if (failed == null) asked = next
+        goOn()
+    }
 
     /** The screen has done [step]. A step that still waits stays. */
     fun stepDone() { if (step != null) asked = null }
@@ -78,8 +86,14 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** Stores the failed save again, and for a note the text that is open now. A step that waits for it stays. */
     fun retry() { if (isNoteFailed) { failed = null; goOn() } else failed?.let { store(it, draftOfSave) } }
 
-    /** Gives up the failed save, and with a failed note also its text. A step that waits for it can then be done. */
-    fun keepRecorded() { if (isNoteFailed) note = null; failed = null; goOn() }
+    /** Gives up the failed save, and with a failed note also its text. A step that waits for it can then be done.
+     * After a failed rating no note opens, and typed text is stored. If the stored answer of the note is unclear and nothing was asked for, that waits for the next step or request. */
+    fun keepRecorded() {
+        if (isNoteFailed) note = null
+        else if (asked is OpenNote || asked == null && note?.place !in unsure) asked = KeepNote
+        failed = null
+        goOn()
+    }
 
     /** Goes back to the text of a failed note. The step that waits for it is dropped. */
     fun keepEditing() { if (isNoteFailed) { failed = null; asked = null } }
@@ -96,9 +110,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
             return
         }
         if (open != null && open.typed != open.stored) return answer(open.roomId, open.typed, isNote = true)
-        if (next !is OpenNote) return
+        if (next != KeepNote && next !is OpenNote) return
         asked = null
-        item(next.roomId, next.stableId)?.let { item -> item.status?.let { note = NoteEdit(next.roomId, ItemAnswer(item.stableId, it, item.note), item.note.orEmpty()) } }
+        if (next is OpenNote && open?.place != next.roomId to next.stableId) item(next.roomId, next.stableId)?.let { item -> item.status?.let { note = NoteEdit(next.roomId, ItemAnswer(item.stableId, it, item.note), item.note.orEmpty()) } }
     }
 
     private fun item(roomId: String, stableId: String) = draft?.rooms?.find { it.progress.roomInstanceId == roomId }?.items?.find { it.stableId == stableId }
@@ -110,7 +124,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
 
     private fun store(command: RoomSave, shown: CaptureDraft?) = update {
         draftOfSave = shown
+        isSaving = true
         failed = command.takeUnless { save(it) }
+        isSaving = false
         val answer = command.answers.single()
         val place = command.roomInstanceId to answer.stableId
         val open = note?.takeIf { it.place == place }
