@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-DOCUMENT-ERRORS
 title: documentFailure gives each exception of a document provider a reason, by its system error before its text
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -76,19 +76,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `DocumentAccessTest`: `the first system error of the chain decides, whatever the messages say` | Pass. It also checks that EIO above ENOSPC gives UNAVAILABLE. |
-| A2 | `DocumentAccessTest`: `without a system error the text of one or a refused access decides` | Pass. It also checks the bare names EDQUOT, EACCES and EPERM, and that the bare name EIO does not hide ENOSPC below it. |
-| A3 | `DocumentAccessTest`: `a file name with the text of an error and each other failure are UNAVAILABLE` | Pass. It also checks three more file names, and that the text of EIO above ENOSPC decides. |
-| A4 | The diff: the default of `errorName` in `DocumentAccess.kt` | For the reviewer. No test runs this line with an `ErrnoException`. |
-| A5 | The `dod_command` on the test commit 0c3e5eb9, whose `documentFailure` always returns FULL | Exit 1, 3 tests, 3 failed on an assertion: `EACCES expected [ACCESS_DENIED] but found [FULL]` (A1), `SecurityException: no access expected [ACCESS_DENIED] but found [FULL]` (A2) and `ENOSPC.mibk expected [UNAVAILABLE] but found [FULL]` (A3). |
-
-Mutants, 22 in one Gradle run with two unchanged copies that passed. Each one failed the test of its item:
-- A1: a message counts before the system error; only the outer exception counts; the last error of the chain counts before the first; EACCES, EPERM, EDQUOT or ENOSPC is UNAVAILABLE (four mutants).
-- A2: the bare name is not seen; each word that begins with E is a name, alone or in the text of an error; each known name counts alone; the name in a remote error is not seen; a path before the text is not seen; the bare name EDQUOT or EPERM is not seen (two mutants); a SecurityException is UNAVAILABLE, or counts only as the outer exception.
-- A3: a message that contains an error counts; more text after the text of an error counts; a digit after the parenthesis counts; a second pair of parentheses counts; more words before `failed` count.
-
-Changed lines by `git diff --numstat`: 86, all added (`DocumentAccess.kt` 45, `DocumentAccessTest.kt` 41). The budget is 120.
