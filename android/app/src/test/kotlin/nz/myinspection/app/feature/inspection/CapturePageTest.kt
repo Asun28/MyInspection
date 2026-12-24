@@ -95,6 +95,11 @@ class CapturePageTest {
         answers[2].complete(true); assertEquals(NoteEdit("r0", ItemAnswer("wall", "GOOD", "A crack"), "A crack"), page.note)
         page.type("A stain"); page.rate("r1", "wall", "FAIR"); answers[3].complete(true); page.ask(Step("leave"))
         assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "A stain")), last())
+        with(Run()) {
+            stored = before.copy(rooms = before.rooms.map { it.copy(items = it.items + it.items[0].copy(stableId = "door", note = "Gone")) }); page.reread()
+            page.ask(OpenNote("r0", "wall")); page.type("Gone"); page.rate("r0", "door", "FAIR"); answers[0].complete(true); page.ask(Step("leave"))
+            assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone")), last())
+        }
     }
 
     @Test
@@ -122,6 +127,10 @@ class CapturePageTest {
         answers[0].complete(false); assertEquals(listOf(false, "Gone"), listOf(page.isNoteFailed, page.note?.text))
         page.retry(); answers[1].complete(true); page.ask(Step("leave"))
         assertEquals(listOf("i", "r0", ItemAnswer("wall", "FAIR", "Gone")), last())
+        with(Run()) {
+            page.ask(OpenNote("r0", "wall")); page.type("Gone"); page.rate("r0", "wall", "FAIR"); page.ask(Step("leave")); answers[0].complete(false); page.keepRecorded()
+            assertEquals(listOf(null, listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone"))), listOf(page.step, last()))
+        }
         with(Run()) { stored = draft(null, status = null); page.reread(); page.ask(OpenNote("r0", "wall")); assertNull(page.note) }
     }
 
