@@ -16,8 +16,15 @@ class PropertiesStateTest {
     @Test
     fun `the list keeps the order of core, and no property is a loaded empty list`() {
         val summaries = listOf("b", "a").map { PropertySummary(it, "$it Street", PropertyKind.RENTAL, boardingHouse = false) }
-        assertEquals<PropertiesState>(PropertiesState.Loaded(summaries), readProperties(store { summaries }))
-        assertEquals<PropertiesState>(PropertiesState.Loaded(emptyList()), readProperties(store { emptyList() }))
+        assertEquals<PropertiesState>(PropertiesState.Loaded(summaries), readProperties(store { summaries }) { null })
+        assertEquals<PropertiesState>(PropertiesState.Loaded(emptyList()), readProperties(store { emptyList() }) { null })
+    }
+
+    @Test
+    fun `the properties with an active draft come first, and each group keeps the order of core`() {
+        val (none, late, early) = listOf("a", "c", "b").map { PropertySummary(it, "$it Street", PropertyKind.RENTAL, boardingHouse = false) }
+        val read = readProperties(store { listOf(none, late, early) }) { id -> "draft of $id".takeIf { id != "a" } }
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(late, early, none), drafts = setOf("c", "b")), read)
     }
 
     @Test
@@ -36,6 +43,12 @@ class PropertiesStateTest {
 
     @Test
     fun `a failed read is not an empty list`() {
-        assertEquals<PropertiesState>(PropertiesState.Failed, readProperties(store { throw IllegalStateException("disk") }))
+        assertEquals<PropertiesState>(PropertiesState.Failed, readProperties(store { throw IllegalStateException("disk") }) { null })
+    }
+
+    @Test
+    fun `a failed read of a draft is not a property without a draft`() {
+        val records = listOf(PropertySummary("a", "a Street", PropertyKind.RENTAL, boardingHouse = false))
+        assertEquals<PropertiesState>(PropertiesState.Failed, readProperties(store { records }) { throw IllegalStateException("disk") })
     }
 }

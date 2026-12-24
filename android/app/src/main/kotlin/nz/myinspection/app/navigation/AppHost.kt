@@ -65,7 +65,7 @@ fun AppHost(services: AppServices) {
                     AppPage.PROPERTIES_ROOT -> {
                         FieldLedgerPrimaryButton({ go(navigation.push(RouteEntry(AppPage.PROPERTY_CREATE))) }, Modifier.padding(horizontal = 16.dp)) { Text("Add property") }
                         TextButton({ go(navigation.push(RouteEntry(AppPage.SKELETON))) }, Modifier.heightIn(min = 48.dp)) { Text("Open the skeleton demo") }
-                        PropertiesScreen({ withContext(Dispatchers.IO) { readProperties(services.properties) } }) { go(navigation.push(RouteEntry(AppPage.PROPERTY_HUB, it))) }
+                        PropertiesScreen({ withContext(Dispatchers.IO) { readProperties(services.properties, services.drafts::activeDraft) } }) { go(navigation.push(RouteEntry(AppPage.PROPERTY_HUB, it))) }
                     }
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
                     AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id) } }
