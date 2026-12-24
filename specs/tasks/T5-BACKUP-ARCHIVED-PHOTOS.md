@@ -101,3 +101,26 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two packages passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ArchivedPhotosBackupTest`: `a backup leaves out an archived photo that an older backup holds, unless its file is there` | Pass. Mutants M1, M2, M7 and M10 fail it. |
+| A2 | `ArchivedPhotosBackupTest`: `a photo without its file is missing if it is not archived or no valid backup holds it` | Pass. Mutants M3, M4 and M5 fail it on a case, and M1 and M7 on its last line. |
+| A3 | `ArchivedPhotosBackupTest`: `a copy that lost the row or the state of an archived photo is refused` | Pass. M6 fails it for the lost row, and M8 for the lost state. |
+| A4 | `DatabaseCheckTest`: `the file of an archived photo can be absent, and no other file` | Pass. Mutants M7 to M13 fail it. |
+| A5 | `DataSnapshot.kt`, `copyDatabase`: line 45 opens the `transactionWithResult` block, line 46 reads the asset paths, the archived paths and the numbers, and line 48 copies the file in the same block | For the reviewer to read in the diff. |
+| A6 | The `dod_command` on the test commit 98eaf55f, which has the main files of the base | Exit 1, 143 tests, 4 failed: the tests of A1 to A4, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`, paths and package names cut):
+- A1 and A2, the last line: `Expected value to be of type <FullBackupResult$Verified>, actual <class FullBackupResult$NoSnapshot>.`
+- A3: `DELETE FROM photo WHERE rel_path = '...' expected [DamagedDatabase] but found [MissingFiles(relPaths=[...])]`
+- A4: `Expected value to be of type <DatabaseCheck$Complete>, actual <class DatabaseCheck$Incomplete>.`
+
+Mutants, in one Gradle run on e5909e5c. Each mutant had its own copy of the four linked main files and the four test classes. The unchanged copy passed its 15 tests, and each mutant failed at least one:
+- M1 an archived photo counts as missing; M2 a file that is there stays out; M3 every absent file stays out.
+- M4 the rule for a valid receipt is not asked; M5 a photo of a deleted room counts; M6 the check does not get the absent paths.
+- M7 the check refuses an absent archived photo; M8 it accepts every absent file; M9 it accepts a file that no row names; M10 it refuses an archived photo that is there.
+- M11 each state counts; M12 a state of audio counts; M13 a check without the absent paths compares them.
+
+Size by `git diff --numstat`, the card file not counted: 104 lines, main files 38 and test files 66.
