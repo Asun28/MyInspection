@@ -32,9 +32,9 @@ acceptance:
   - "A2 [R2][R3] BackupAttemptTest, a file that does not decode, or that is verified and unfinished, reads as no attempt - each of the five keys gets a value of another type, a wrong text where a text can be wrong, and is removed. Only the name may be missing (dod)."
   - "A3 [R1] write uses one editor with clear, all values and one commit, and not apply. The store has a preferences file of its own with MODE_PRIVATE (reviewer-verified against the diff)."
   - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the tests and a store whose write stores nothing and returns true, and whose read returns an empty attempt. Both tests fail on an assertion."
-dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.backup.*"
+dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.backup.*" --tests "nz.myinspection.app.platform.StoragePlacesTest"
 dod_exit: 0
-dod_assert: BackupAttemptTest passes on a map that plays the preferences file - each attempt comes back whole, and a file that does not decode reads as no attempt. The other tests of the package pass. With the stub of A4 the command exits 1.
+dod_assert: BackupAttemptTest passes on a map that plays the preferences file - each attempt comes back whole, and a file that does not decode reads as no attempt. The other tests of the package and StoragePlacesTest pass. With the stub of A4 the command exits 1.
 review_gate: codex {verdict:pass}
 budget: 120
 hygiene: R4 mutants, each must fail a named test - the time, the name, the outcome, the unfinished document or the private files are not stored (A1, five mutants); an unknown outcome gets a known one (A2); a wrong flag is false (A2); a name of another type is no name (A2); a verified and unfinished attempt is read (A2); no verified attempt is read (A1, A2); a damaged file throws (A2); apply takes the place of commit (A1); the result of the commit is lost (A1); the text form shows the name (A1); an attempt without an end says that no private file stays (A1), or that its document is whole (A1)
@@ -60,7 +60,7 @@ A backup goes on when the user leaves the app. If it fails there and Android end
 - The user can put an address or a name of a person into the document name. So the text form of an attempt leaves every value out.
 - The file stays in the private storage of the app. `allowBackup` is false, and both rule files exclude the preferences.
 - The next attempt replaces the file. The erasure of `plans/local-data-erasure.md` must reach `latest_backup_attempt` too.
-- IF StoragePlacesTest of T5-ERASURE-PLACES is on the base of this card, THEN this card adds one line for its store there. Else it does not touch that file.
+- StoragePlacesTest of T5-ERASURE-PLACES is on the base (1c8b0af7). This card adds one line for its store there, in the group that Android deletes with the data of the app.
 
 ## Not proven
 - The tests play the preferences file with a map on the desktop JVM. No test ends a process in the middle of a write.

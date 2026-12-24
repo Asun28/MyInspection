@@ -10,6 +10,7 @@ allow_paths:
   - android/app/src/test/kotlin/nz/myinspection/app/feature/backup/BackupServiceTest.kt
   - android/app/src/debug/AndroidManifest.xml
   - android/app/src/debug/kotlin/nz/myinspection/app/feature/backup/BackupServiceProbeActivity.kt
+  - android/app/src/testDebug/kotlin/nz/myinspection/app/platform/StoragePlacesTest.kt
   - specs/tasks/T5-BACKUP-SERVICE.md
 plan_ref: plans/backup-page.md
 sweep: "On 98fc4d52, the main manifest declares one permission, POST_NOTIFICATIONS, and no service. The merged release manifest already holds WAKE_LOCK and FOREGROUND_SERVICE from WorkManager, and no INTERNET. ReminderWorker.kt makes the one notification of the app."
@@ -21,6 +22,7 @@ requirements:
   - R5. The notification shall hold the title of BackupTexts, a progress without a number and no value of the run. A tap shall open the app.
   - R6. IF the user refused notifications, THEN the service shall run without one in the drawer, and this code shall not ask for the permission.
   - R7. The merged release manifest shall declare BackupService with the type dataSync and not exported, and shall hold no INTERNET permission and no probe.
+  - R8. The table PLACES of StoragePlacesTest shall hold one line for BackupService, in the group that Android deletes with the data of the app. No other line of that file shall change.
 forbid:
   - A new dependency, or a call of WorkManager
   - The permission INTERNET, or an exemption from the battery optimization
@@ -39,9 +41,10 @@ acceptance:
   - "A4 [R5] BackupService.kt builds the notification from BackupTexts and holds no other text for the user. The intent of the tap is explicit and immutable (reviewer-verified against the diff)."
   - "A5 [R4] onStartCommand calls startForeground only while work runs in this process, and else stopSelf with its startId. A refused startForeground does the same. onTimeout calls stopSelf. during creates the wake lock and the intents only inside the steps of between (reviewer-verified against the diff)."
   - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the test and a BackupService whose between runs the work only. The test fails on an assertion."
-dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.backup.*" :app:verifyReleaseBackupManifest && node -e "const fs=require('fs'),q=String.fromCharCode(34),f=m=>{console.log('[DOD-FAIL] '+m);process.exit(1)};const p='android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml';if(!fs.existsSync(p))f('missing '+p);const x=fs.readFileSync(p,'utf8'),has=(t,n,v)=>t.includes(' android:'+n+'='+q+v+q);const s=(x.replace(/\s+/g,' ').match(/<service [^>]*>/g)||[]).filter(t=>has(t,'name','nz.myinspection.app.feature.backup.BackupService'));if(s.length!==1)f('expected one BackupService, found '+s.length);if(!has(s[0],'foregroundServiceType','dataSync'))f('BackupService is not of the type dataSync only');if(!has(s[0],'exported','false'))f('BackupService is exported');const u=(x.replace(/\s+/g,' ').match(/<uses-permission[^>]*>/g)||[]).join('');for(const n of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_DATA_SYNC','WAKE_LOCK'])if(!has(u,'name','android.permission.'+n))f('missing permission '+n);if(has(u,'name','android.permission.INTERNET'))f('the app asks for INTERNET');if(x.includes('BackupServiceProbeActivity'))f('the release holds the probe');console.log('[DOD-PASS] BackupService')"
+  - "A7 [R8] StoragePlacesTest passes with one new line in PLACES, for BackupService (dod)."
+dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.backup.*" --tests "nz.myinspection.app.platform.StoragePlacesTest" :app:verifyReleaseBackupManifest && node -e "const fs=require('fs'),q=String.fromCharCode(34),f=m=>{console.log('[DOD-FAIL] '+m);process.exit(1)};const p='android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml';if(!fs.existsSync(p))f('missing '+p);const x=fs.readFileSync(p,'utf8'),has=(t,n,v)=>t.includes(' android:'+n+'='+q+v+q);const s=(x.replace(/\s+/g,' ').match(/<service [^>]*>/g)||[]).filter(t=>has(t,'name','nz.myinspection.app.feature.backup.BackupService'));if(s.length!==1)f('expected one BackupService, found '+s.length);if(!has(s[0],'foregroundServiceType','dataSync'))f('BackupService is not of the type dataSync only');if(!has(s[0],'exported','false'))f('BackupService is exported');const u=(x.replace(/\s+/g,' ').match(/<uses-permission[^>]*>/g)||[]).join('');for(const n of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_DATA_SYNC','WAKE_LOCK'])if(!has(u,'name','android.permission.'+n))f('missing permission '+n);if(has(u,'name','android.permission.INTERNET'))f('the app asks for INTERNET');if(x.includes('BackupServiceProbeActivity'))f('the release holds the probe');console.log('[DOD-PASS] BackupService')"
 dod_exit: 0
-dod_assert: BackupServiceTest passes, the manifest gate of the app passes, and the node check prints [DOD-PASS] for one BackupService of the type dataSync only that is not exported, three permissions, no INTERNET and no probe. The run starts no device. With the stub of A6 the command exits 1.
+dod_assert: BackupServiceTest and StoragePlacesTest pass, the manifest gate of the app passes, and the node check prints [DOD-PASS] for one BackupService of the type dataSync only that is not exported, three permissions, no INTERNET and no probe. The run starts no device. With the stub of A6 the command exits 1.
 review_gate: codex {verdict:pass}
 budget: 120
 hygiene: R4 mutants, each must fail as named - a refused step stops the work (A1); a SecurityException stops the work (A1); failed work leaves the service (A1); the service never stops (A1); the work starts first (A1); the exception of the work is swallowed (A1); another type, a second type beside dataSync, an exported service, no FOREGROUND_SERVICE_DATA_SYNC, an added INTERNET permission, the probe in the main manifest (A2, six mutants with their own [DOD-FAIL] line)
@@ -100,7 +103,7 @@ Runs of 2026-12-24 with the Kotlin 2.4.10 compiler, TestNG and the `android.jar`
 - The device check was not run.
 
 ## Size estimate
-A prototype changes 101 lines by `git diff --numstat`, added/deleted: `BackupService.kt` 60/0, `BackupServiceTest.kt` 16/0, the main manifest 5/0, `BackupServiceProbeActivity.kt` 18/0, the debug manifest 2/0.
+A prototype changes 101 lines by `git diff --numstat`, added/deleted: `BackupService.kt` 60/0, `BackupServiceTest.kt` 16/0, the main manifest 5/0, `BackupServiceProbeActivity.kt` 18/0, the debug manifest 2/0. The amendment of 2026-12-24 adds StoragePlacesTest.kt 1/0.
 
 The budget of 120 is the stop limit of the owner. The card file does not count.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
