@@ -95,7 +95,8 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 ## Attempt evidence
 | Item | Proof | Result |
 |---|---|---|
-| A1, A2 | `two equal entries give a password, and without them the entries stay` | Pass |
+| A1 | `two equal entries give a password, and without them the entries stay`, its loop over the refused pairs | Pass |
+| A2 | `two equal entries give a password, and without them the entries stay`, its last line | Pass |
 | A3 | `after a run took the password, and after a cancel, no object behind the form holds it` | Pass |
 | A4 | `the characters are overwritten after a result and after an error, and there is no second run` | Pass |
 | A5 | `no print, no text form and no saved state holds the password`, and the diff for the source rule | Pass; the source rule is for the reviewer |
