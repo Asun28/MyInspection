@@ -339,7 +339,7 @@ class PhotoOrphanCleanupRunnerTest {
 
     @Test
     fun copyIsAsPrivateAsTheConstructor() {
-        // from() is the only place a report is built, so decision always matches the two results; a public
+        // from() builds the report of each pass, so its decision always matches the two results, and NOT_STARTED has none; a public
         // copy() would let a caller pair any decision with any results.
         val publicCopies = PhotoOrphanCleanupReport::class.java.declaredMethods
             .filter { it.name == "copy" || it.name == "copy\$default" }

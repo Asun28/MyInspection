@@ -54,6 +54,9 @@ data class PhotoOrphanCleanupReport private constructor(
     }
 
     companion object {
+        /** No pass ran, because a backup needs the photo files. The worker tries again. */
+        internal val NOT_STARTED = CleanupResult(emptyList(), emptyList(), emptyList()).let { PhotoOrphanCleanupReport(it, it, PhotoOrphanCleanupDecision.RETRY) }
+
         internal fun from(pending: CleanupResult, softDelete: CleanupResult): PhotoOrphanCleanupReport {
             val decision = when {
                 pending.rejected.isNotEmpty() || softDelete.rejected.isNotEmpty() ->
