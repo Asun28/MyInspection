@@ -120,12 +120,15 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 | A2 | The node check in the same run | `[DOD-PASS] BackupService`. Six changed manifests fail it, listed below. |
 | A3 | The device check below, with the debug APK of 1374e16e | All five rows Met. |
 | A4 | `BackupService.kt` in the diff, for the reviewer | The channel and the title come from `BackupTexts`. The file sets no other text on the notification. The tap has an explicit intent for `MainActivity` with `FLAG_IMMUTABLE`. |
-| A5 | `BackupService.kt` in the diff, for the reviewer | `working` guards `startForeground`. The other branch and the `catch` call `stopSelf(startId)`. `onTimeout` calls `stopSelf()`. `during` makes the lock and both intents inside the lambdas for `between`. |
+| A5 | `BackupService.kt` in the diff, for the reviewer | `working` guards `startForeground`. The other branch and the `catch` call `stopSelf(startId)`. `onTimeout` calls `stopSelf()`. `during` makes the lock and both intents inside the lambdas for `between`. The trace in Guards without a mutant shows the branch without work on a device. |
 | A6 | The `dod_command` on the test commit d28f0576 | Exit 1, 16 tests, 1 failed: `BackupServiceTest`, `java.lang.AssertionError: expected [[before 0, before 1, work, after 0, after 1]] but found [[work]]`. |
+| A7 | `StoragePlacesTest` in the `dod_command` with `--rerun` on 0a62688e | Exit 0, 17 tests, 0 failed, 0 skipped. Without the line, the test failed on 2026-12-24: `new place, add its line and check that the erasure reaches it: app/feature/backup/BackupService startForeground`. |
 
 ### Device check
 One run on 2026-12-24 from 13:39 to 13:48 UTC, on emulator-5580 with API 35. The APK of 1374e16e has the sha256 `6e13f26df54a48f68cd3b4e5b8f9e4dc178e1831fe0d2a3233e015244ca22fd4`. The installed file had the same hash.
 The command output and the captures are in `ui-verify/T5-BACKUP-SERVICE/rows1/`, outside every checkout.
+
+The five rows were not repeated on the APK of 0a62688e. `git diff --stat 1374e16e 0a62688e -- android` lists four source files and three test files of `core/report` and `StoragePlacesTest.kt`. The same command for `android/app/src/main` and `android/app/src/debug` lists nothing.
 
 | Row | Observed | Verdict |
 |---|---|---|
@@ -134,6 +137,18 @@ The command output and the captures are in `ui-verify/T5-BACKUP-SERVICE/rows1/`,
 | notification | The drawer shows `Backup in progress` with a moving bar and no other text of the app: `notification-drawer.png`, sha256 `6ee41ae887ca3c986ccd898145c90b8b4a66aca8b0a7682f595cdac8bd628744`. After the tap: `topResumedActivity` is `nz.myinspection.app/.MainActivity`, `notification-tap.png`, sha256 `c2fcdcbe1cb60e987a57452c06156a24e9122e125c3178ddeb27aaffdd1b0c9a` | Met |
 | refused | `POST_NOTIFICATIONS: granted=false`. No question: `refused-no-question.png`, sha256 `cb6362ef81fa267a8f69c5ecf7748c04767110cfc0f7181cd5cb3e01361d2cfc`. No notification of the app: `refused-drawer.png`, sha256 `ad95b30746e2bd00c7692f997587de748140090844830b35de7b976e55a4656b`. Protected at second 5 and after leaving. The log reached `end` from the first pid, 4740 | Met |
 | limit | The value was `null`, then 20000. Protected at second 5. Android wrote `FGS (dataSync) timed out`, then pid 5007 wrote `The time of the service is over.` No line `did not stop within its timeout`. After the wait the service was not listed, and pid 5007 was alive. The value was deleted again and read `null` | Met |
+
+### Main screen
+The skill `verify-main-screen` covers `AndroidManifest.xml`. Runs on emulator-5580 with API 35. Not every part ended with exit 0: the computer was at full load, so parts 1 to 3 lasted longer than the 180 s of the recorder. Their video row is Unverified, and the driver ended with exit 2.
+
+| Part | APK | Screen rows | Video row | Capture folder |
+|---|---|---|---|---|
+| 1 | 0a62688e | 15 of 15 Met | Unverified: 176.1 s of 397 s | `q1` |
+| 2 | 1374e16e | 12 of 12 Met | Unverified: 179.9 s of 261.4 s | `main2` |
+| 3 | 0a62688e | 5 of 5 Met | Unverified: 178.7 s of 291.9 s | `s3` |
+| 4 | 0a62688e | 3 of 3 Met | Met, exit 0 | `q4` |
+
+The APK of 0a62688e has the sha256 `15602870c97ff9d26ea661ab9b178e183eb784f375a491f3cfeceb3876b54680`. One start of part 2 and one of part 3 on it ended before the first row, because the emulator did not boot in 180 s.
 
 ### Mutants
 Mutants of `BackupService.kt` on 1374e16e, all in one Gradle run, each in a copy of its own. The unchanged copy passed. Each mutant failed `BackupServiceTest` on an assertion:
@@ -153,7 +168,7 @@ The node check ran on changed copies of the merged release manifest of 1374e16e.
 - The probe in the manifest: `the release holds the probe`.
 
 ### Guards without a mutant
-- `if (working)`: no JVM test reaches it. In the same device run, root started the service while no work ran. It was not listed 5 s later. The log does not prove that Android delivered that start.
+- `if (working)`: no JVM test reaches it. On the APK of 0a62688e, root started the service while the app was open and no work ran. A method trace of the app process (`am profile`) holds `BackupService.onStartCommand`, `Service.stopSelf(I)` and `Service.onDestroy`, and no `startForeground`. The service was not listed 5 s later, the process lived on, and the log holds no crash. `late3/late.trace`, sha256 `a7fae3827a247a1bde1ef676a87d2a32ef7cb967322de6c9d9eafa195e9805f3`.
 - The `catch` around `startForeground`: no run made Android refuse that call. The reviewer reads it in the diff (A5).
 
-Size by `git diff --numstat`, the card file not counted: 107 lines added, 0 deleted.
+Size by `git diff --numstat`, the card file not counted: 108 lines added, 0 deleted.
