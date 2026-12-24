@@ -426,7 +426,7 @@ class ReportComposer(
         }
     }
 
-    /** Draws NEUTRAL location runs after the en/zh pair, also across pages, so a long label cannot refuse a block. */
+    /** Draws NEUTRAL location runs after the fixed text, also across pages, so a long label cannot refuse a block. */
     private fun remediationBlock(remediation: ReportRemediation, location: BilingualText): SizedBlock {
         val textRuns = buildList {
             addAll(bilingualRuns(remediation.text, TextStyle.BODY, 180))
@@ -484,10 +484,9 @@ class ReportComposer(
         )
     }
 
-    private fun bilingualRuns(text: BilingualText, style: TextStyle, widthMm: Int, startY: Int = 0): List<TextRun> {
-        val en = runs(text.en, TextLanguage.EN, style, widthMm, startY)
-        return en + runs(text.zh, TextLanguage.ZH, style, widthMm, en.endY())
-    }
+    /** The one place that chooses the language of a fixed text in the PDF: English (owner ruling of 2026-12-24). */
+    private fun bilingualRuns(text: BilingualText, style: TextStyle, widthMm: Int, startY: Int = 0): List<TextRun> =
+        runs(text.en, TextLanguage.EN, style, widthMm, startY)
 
     private fun runs(
         text: String,

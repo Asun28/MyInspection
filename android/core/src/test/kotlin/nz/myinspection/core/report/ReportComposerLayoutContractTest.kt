@@ -290,8 +290,8 @@ class ReportComposerLayoutContractTest {
     private val requestReport get() = reportWithItemReference("R".repeat(300))
 
     private val entryCases get() = mapOf(
-        "initial disclaimer ZH" to MeasureRequest(REPORT_DISCLAIMER.zh, TextLanguage.ZH, TextStyle.CAPTION, 180),
-        "initial appendix ZH" to MeasureRequest("照片附录", TextLanguage.ZH, TextStyle.TITLE, 180),
+        "initial disclaimer" to MeasureRequest(REPORT_DISCLAIMER.en, TextLanguage.EN, TextStyle.CAPTION, 180),
+        "initial appendix title" to MeasureRequest("Photo appendix", TextLanguage.EN, TextStyle.TITLE, 180),
         "ordinary" to MeasureRequest("12 Aroha Ave, Auckland", TextLanguage.ORIGINAL, TextStyle.TITLE, 180),
         "reserve" to MeasureRequest("… 2 more rows / 另有 2 行见摘要", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
         "thumbnail rejected candidate" to MeasureRequest("R".repeat(13) + "…", TextLanguage.NEUTRAL, TextStyle.CAPTION, 40),
@@ -352,10 +352,10 @@ class ReportComposerLayoutContractTest {
     }
 
     @Test
-    fun `initial disclaimer validates ZH after valid EN`() = assertRejectedAt("initial disclaimer ZH")
+    fun `initial disclaimer validates its own metric`() = assertRejectedAt("initial disclaimer")
 
     @Test
-    fun `initial appendix title validates after valid disclaimer and EN title`() = assertRejectedAt("initial appendix ZH")
+    fun `initial appendix title validates after valid disclaimer`() = assertRejectedAt("initial appendix title")
 
     @Test
     fun `ordinary request validates its own metric`() = assertRejectedAt("ordinary")
@@ -380,10 +380,7 @@ class ReportComposerLayoutContractTest {
     fun `known fixture requests keep their independent language at every entry`() {
         val trace = successfulRequestTrace()
         val expected = entryCases.values + listOf(
-            MeasureRequest(REPORT_DISCLAIMER.en, TextLanguage.EN, TextStyle.CAPTION, 180),
-            MeasureRequest("Photo appendix", TextLanguage.EN, TextStyle.TITLE, 180),
             MeasureRequest("Wall paint", TextLanguage.EN, TextStyle.BODY, 180),
-            MeasureRequest("墙面油漆", TextLanguage.ZH, TextStyle.BODY, 180),
             MeasureRequest("墙面有刮痕，需重新粉刷", TextLanguage.ORIGINAL, TextStyle.BODY, 135),
             MeasureRequest("TENANCY-42", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
             MeasureRequest(roomCaption, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
@@ -497,7 +494,7 @@ class ReportComposerLayoutContractTest {
             .filter { it.purpose == ImagePurpose.APPENDIX }
         assertEquals(2, appendixSlots.size)
         assertTrue(appendixSlots.all { it.imageHeightMm == 108 })
-        assertEquals(256, appendixPages.single().blocks.filter { it.content !is FooterBlock }.sumOf { it.heightMm })
+        assertEquals(254, appendixPages.single().blocks.filter { it.content !is FooterBlock }.sumOf { it.heightMm })
         assertTrue(
             appendixSlots.all { it.textRuns.size == 3 },
             "the selected default profile cannot place its maximum three-line appendix slots",
@@ -505,7 +502,7 @@ class ReportComposerLayoutContractTest {
     }
 
     @Test
-    fun `composer forwards every language to the measurer and carries its accepted snapshot`() {
+    fun `composer forwards every language but Chinese to the measurer and carries its accepted snapshot`() {
         val expected = mutableMapOf<MeasureRequest, TextMetricSnapshot>()
         val composer = ReportComposer(
             TextMeasurer { text, language, style, widthMm ->
@@ -522,7 +519,7 @@ class ReportComposerLayoutContractTest {
             smallTypography,
         )
         val plan = composer.compose(ReportTestFixtures.report(), Audience.LANDLORD)
-        assertTrue(TextLanguage.entries.all { language -> expected.keys.any { it.language == language } })
+        assertEquals(TextLanguage.entries.toSet() - TextLanguage.ZH, expected.keys.map { it.language }.toSet())
         val runs = plan.pages.flatMap { it.blocks }.flatMap { (it.content as? TextBearingBlock)?.textRuns.orEmpty() } +
             plan.pages.flatMap { it.blocks }.flatMap { (it.content as? ItemRowBlock)?.thumbnails.orEmpty() }.flatMap { it.textRuns }
         assertTrue(runs.isNotEmpty())
