@@ -44,6 +44,10 @@ data class AppNavigation(
 
     fun pop(): AppNavigation = withOpen(open.dropLast(1))
 
+    /** Selects Properties with [entry] as the one page over its root. The other stacks stay. */
+    fun openInProperties(entry: RouteEntry): AppNavigation =
+        copy(selected = TopLevelDestination.PROPERTIES).withOpen(emptyList()).push(entry)
+
     /** One key for each open page of the stack, its root first. A key that is gone names a closed page. */
     fun pageKeys(destination: TopLevelDestination): List<String> =
         (listOf(RouteEntry(destination.root)) + stacks[destination].orEmpty()).mapIndexed { i, e -> "$destination $i ${e.page} ${e.id}" }
