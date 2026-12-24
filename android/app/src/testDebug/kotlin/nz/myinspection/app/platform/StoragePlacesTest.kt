@@ -1,0 +1,77 @@
+package nz.myinspection.app.platform
+
+import android.app.Activity
+import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDatabase
+import android.os.Environment
+import java.io.DataInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipFile
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The tested part of the inventory in plans/local-data-erasure.md. It reads the compiled classes of the debug build, not their source.
+ * A new line in [PLACES] says what the place holds. Its group says what `Delete all local data` does with it.
+ */
+class StoragePlacesTest {
+    @Test
+    fun `each class that asks Android for a place to keep data has a line in the inventory`() {
+        val found = classesOfTheApp().flatMap(::places).groupBy({ it.first }, { it.second })
+            .map { (type, methods) -> "$type ${methods.toSortedSet().joinToString(" ")}" }.toSortedSet()
+        val listed = PLACES.trimIndent().lines().filterNot { it.isBlank() || it.startsWith("#") }.map { it.substringBefore(": ") }.toSet()
+        val wrong = (found - listed).map { "new place, add its line and check that the erasure reaches it: $it" } + (listed - found).map { "line without a place in the code: $it" }
+        assertEquals("", wrong.joinToString("\n"))
+    }
+
+    private fun classesOfTheApp(): List<ByteArray> {
+        val output = File(AppStoragePolicy::class.java.protectionDomain.codeSource.location.toURI())
+        return if (output.isDirectory) output.walk().filter { it.extension == "class" }.map { it.readBytes() }.toList()
+        else ZipFile(output).use { zip -> zip.entries().toList().filter { it.name.endsWith(".class") }.map { zip.getInputStream(it).readBytes() } }
+    }
+
+    /** The class of [bytes] with each method of [OF_ANDROID] or [OTHERS] in its constant pool (JVMS 4.4). No call compiles without such an entry. */
+    private fun places(bytes: ByteArray): List<Pair<String, String>> {
+        val input = DataInputStream(bytes.inputStream()).apply { skipBytes(8) }
+        val pool = arrayOfNulls<Any>(input.readUnsignedShort()); val methods = mutableListOf<Pair<Int, Int>>(); var i = 1
+        while (i < pool.size) {
+            when (val tag = input.readUnsignedByte()) {
+                1 -> pool[i] = input.readUTF()
+                5, 6 -> { input.skipBytes(8); i++ } // a long or a double takes two numbers
+                7, 8, 16, 19, 20 -> pool[i] = input.readUnsignedShort()
+                15 -> input.skipBytes(3)
+                3, 4 -> input.skipBytes(4)
+                else -> (input.readUnsignedShort() to input.readUnsignedShort()).let { pool[i] = it; if (tag == 10 || tag == 11) methods += it }
+            }
+            i++
+        }
+        fun className(index: Int) = pool[pool[index] as Int] as String
+        input.skipBytes(2)
+        val self = className(input.readUnsignedShort()).substringBefore('$').removePrefix("nz/myinspection/")
+        return methods.mapNotNull { (owner, nameAndType) ->
+            val (name, type) = (pool[nameAndType] as Pair<*, *>).let { pool[it.first as Int] as String to pool[it.second as Int] as String }
+            val call = "${className(owner)}.$name"
+            if (name + type in OF_ANDROID || listOf(className(owner), call, call + type).any(OTHERS::contains)) self to name else null
+        }
+    }
+
+    private companion object {
+        /** Every method of a context, an activity or Environment that gives a file, a folder, a preferences file or a database. A subclass has the same ones. */
+        val OF_ANDROID = setOf(File::class.java, Array<File>::class.java, FileOutputStream::class.java, SharedPreferences::class.java, SQLiteDatabase::class.java)
+            .let { kept -> (Activity::class.java.methods + Environment::class.java.methods).filter { it.returnType in kept } }
+            .map { it.name + it.parameterTypes.joinToString("", "(", ")") { p -> p.descriptorString() } + it.returnType.descriptorString() }.toSet()
+
+        /** The other ways to keep data, also outside of the app: methods, and every method of the classes without a method name. Last, a temporary file without a folder of its own. */
+        val OTHERS = listOf("insert", "openOutputStream", "openFile", "openFileDescriptor", "openAssetFileDescriptor", "takePersistableUriPermission").map { "android/content/ContentResolver.$it" } + setOf(
+            "android/content/ClipboardManager.setPrimaryClip", "android/app/NotificationManager.notify", "android/app/AlarmManager", "android/app/job/JobScheduler",
+            "androidx/compose/ui/platform/ClipboardManager.setText", "androidx/compose/ui/platform/ClipboardManager.setClip", "androidx/compose/ui/platform/Clipboard.setClipEntry",
+            "androidx/core/app/NotificationManagerCompat.notify", "androidx/core/app/AlarmManagerCompat", "javax/crypto/KeyGenerator.getInstance", "java/security/KeyPairGenerator.getInstance",
+            "androidx/work/WorkManager\$Companion.getInstance", "java/security/KeyStore.getInstance", "app/cash/sqldelight/driver/android/AndroidSqliteDriver.<init>",
+            "java/nio/file/Files.createTempFile", "java/nio/file/Files.createTempDirectory", "java/io/File.createTempFile(Ljava/lang/String;Ljava/lang/String;)Ljava/io/File;",
+        )
+
+        const val PLACES = """
+        """
+    }
+}
