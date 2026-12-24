@@ -25,7 +25,7 @@ class FullBackupTest {
         val opened = RecordingSink()
         val manifest = BackupReader.read(ByteArrayInputStream(store.bytes), TEST_PASSPHRASE, opened)
         assertEquals(listOf(BackupScope.Full, DataFixture.NOW, "1.0"), manifest.run { listOf(scope, createdAtMs, appVersion) })
-        assertEquals(setOf("db.sqlite", path) to "stored jpeg", opened.files.keys to opened.files[path]?.decodeToString())
+        assertEquals(setOf("db.sqlite", path) to "stored jpeg", opened.files.keys to opened.files.getValue(path).decodeToString())
         val copy = File(data.root, "opened.db").apply { writeBytes(opened.files.getValue("db.sqlite")) }
         JdbcSqliteDriver("jdbc:sqlite:${copy.path}").use { assertEquals(listOf(path), MyInspectionDatabase(it).photoQueries.selectActiveAssetPaths().executeAsList()) }
     }
