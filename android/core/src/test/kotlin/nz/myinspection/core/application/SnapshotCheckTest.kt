@@ -40,4 +40,8 @@ class SnapshotCheckTest {
             assertEquals(DataSnapshot.DamagedDatabase, snapshot(), table)
         }
     }
+
+    @Test fun `a full disk that stops the check is not called damage`() {
+        assertEquals(DataSnapshot.Failed, data.assembly.takeSnapshot(data.files.run { AppDataFiles(database, mediaRoot, staging, ::openOnFullDisk) }))
+    }
 }

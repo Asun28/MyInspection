@@ -14,8 +14,9 @@ sealed interface DataSnapshot {
     sealed interface Problem : DataSnapshot
     /** Active rows name these files and they are not in the media folder. */
     data class MissingFiles(val relPaths: List<String>) : Problem
+    /** The app could not write or read a file of the snapshot, for example on a full disk. This does not say that the database is damaged. */
     data object Failed : Problem
-    /** The check did not find a complete database of this app in the copy, or the copy holds other numbers than the live one. A full disk can also stop the check. */
+    /** The check did not find a complete database of this app in the copy, or the copy holds other numbers than the live one. */
     data object DamagedDatabase : Problem
 }
 
@@ -25,8 +26,11 @@ internal fun ApplicationAssembly.takeSnapshot(files: AppDataFiles, folder: File 
     val (paths, numbers) = copyDatabase(files.database, copy) ?: return DataSnapshot.DamagedDatabase
     val missing = paths.filterNot { NoFollowLeafDeletion.isSafe(files.mediaRoot, it) && File(files.mediaRoot, it).isFile }
     if (missing.isNotEmpty()) DataSnapshot.MissingFiles(missing)
-    else if (checkDatabase(copy, paths.toSet(), files.open) != numbers) DataSnapshot.DamagedDatabase
-    else DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + paths.map { source(it, File(files.mediaRoot, it)) })
+    else when (checkDatabase(copy, paths.toSet(), files.open)) {
+        numbers -> DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + paths.map { source(it, File(files.mediaRoot, it)) })
+        DatabaseCheck.NotChecked -> DataSnapshot.Failed
+        else -> DataSnapshot.DamagedDatabase
+    }
 } catch (_: IOException) { DataSnapshot.Failed }
 
 /** Copies the database file and reads the asset paths and the numbers in one transaction that changes nothing. The app has one connection, so no

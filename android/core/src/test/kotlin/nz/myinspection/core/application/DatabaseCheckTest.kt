@@ -3,6 +3,7 @@ package nz.myinspection.core.application
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.io.File
+import java.sql.SQLException
 import java.util.Properties
 import kotlin.test.*
 import nz.myinspection.core.db.*
@@ -10,6 +11,10 @@ import nz.myinspection.core.db.*
 /** Creates the schema in a new file and migrates an older one. The journal mode of the app keeps an empty journal file. */
 internal fun openAsTheApp(file: File): SqlDriver =
     JdbcSqliteDriver("jdbc:sqlite:${file.path}", Properties().apply { setProperty("journal_mode", "TRUNCATE") }, MyInspectionDatabase.Schema)
+
+/** Opens a file as the app does on a full disk: SQLite reads a database and gives a new one no second page. */
+internal fun openOnFullDisk(file: File): SqlDriver = if (file.length() > 0) openAsTheApp(file) else openWithoutMorePages(file)
+private fun openWithoutMorePages(file: File) = JdbcSqliteDriver("jdbc:sqlite:${file.path}?max_page_count=1", Properties(), MyInspectionDatabase.Schema)
 
 class DatabaseCheckTest {
     private lateinit var data: DataFixture
@@ -63,5 +68,20 @@ class DatabaseCheckTest {
         for (paths in listOf(emptySet(), setOf(photo, "photos/p/i/x.jpg"))) assertEquals(DatabaseCheck.Incomplete, check(paths = paths))
         for (size in listOf(8, 8192)) assertEquals(DatabaseCheck.Incomplete, check(damage = { it.writeBytes(it.readBytes().copyOf(size)) }))
         assertEquals(DatabaseCheck.Incomplete, check(damage = { it.writeBytes(it.readBytes().apply { fill(0, size - 4096) }) }), "a page that no query of the check reads")
+    }
+
+    @Test fun `a check that cannot make its own database says nothing about the copy`() {
+        assertEquals(13, assertFailsWith<SQLException> { openOnFullDisk(File(data.root, "new.db")) }.errorCode, "SQLITE_FULL")
+        val unreadable = { file: File -> if (file.length() > 0) openAsTheApp(file) else JdbcSqliteDriver("jdbc:sqlite:${file.apply { writeText("x".repeat(4096)) }.path}") }
+        for (open in listOf(::openOnFullDisk, unreadable)) assertEquals(DatabaseCheck.NotChecked, check(open = open))
+        val noFolder = object : File(data.files.database.path) { override fun getParentFile() = File(data.root, "missing") }
+        assertEquals(DatabaseCheck.NotChecked, checkDatabase(noFolder, setOf(photo), ::openAsTheApp))
+    }
+
+    @Test fun `a full disk while the copy itself is migrated leaves the copy refused`() {
+        var error: Throwable? = null
+        val fullForTheCopy = { file: File -> if (file.length() == 0L) openAsTheApp(file) else try { openWithoutMorePages(file) } catch (e: SQLException) { error = e; throw e } }
+        assertEquals(DatabaseCheck.Incomplete, check("DROP TABLE notice_delivery_correction", "PRAGMA user_version = 7", "VACUUM", open = fullForTheCopy))
+        assertEquals(13, assertIs<SQLException>(error).errorCode, "SQLITE_FULL")
     }
 }
