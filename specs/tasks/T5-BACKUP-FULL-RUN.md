@@ -78,3 +78,43 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
+
+## Attempt evidence
+Runs of 2026-12-24 by the orch lane (session 03bae268, goal g-20261224004801-87277a), on base 31ff84d5, Windows with JDK 17.
+
+| Step | Result |
+| --- | --- |
+| f0797c2a, the first test commit | DoD exit 1, the test class did not compile. No RED evidence |
+| RED on 184204e2, the final tests against a `fullBackup` that always returns NotStarted without filesStay | DoD exit 1: 4 tests, 4 failed on their assertions. "A2 and A4 test": `expected [FullBackupRun(result=Failed(failure=VERIFY_READBACK_MISMATCH), filesStay=false)] but found [FullBackupRun(result=NotStarted, filesStay=false)]`. "A3 test": the same with `NoSnapshot(problem=MissingFiles(...))` expected. "A1 test" and "A5 test": `expected [[]] but found [[FullBackupRun(result=NotStarted, filesStay=false)]]`, because no receipt exists |
+| GREEN on 7de871f9 | DoD exit 0 in 58 s: 4 tests, 0 failed |
+
+The names in the tables stand for these tests:
+- A1 test: `a verified backup opens with the password, holds every file and has a receipt`
+- A2 and A4 test: `an archive that reads back changed, a second run and a retired assembly give no receipt`
+- A3 test: `without a snapshot the destination is not touched`
+- A5 test: `a file that stays is reported beside the result, and it stops the next backup`
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | A1 test: scope, time, app version, file names and photo bytes. The database of the archive opens and lists the photo. The receipt has the returned id, and the staging folder is gone | pass |
+| A2 | A2 and A4 test: VERIFY_READBACK_MISMATCH and no receipt | pass |
+| A3 | A3 test: MissingFiles with the path, 0 writes, 0 receipts, no staging folder | pass |
+| A4 | A2 and A4 test: NotStarted during the write, a second write after it, NotStarted after retire() with the staging folder kept, 2 writes | pass |
+| A5 | A5 test: filesStay beside Verified, then NoSnapshot with filesStay and still 1 write. The exception of the store goes on and the staging folder is gone | pass |
+| A6 | The RED row above | exit 1 |
+
+Mutants and guard sweep on 7de871f9, each on its own copy, in one Gradle run. The unchanged copy (control) passed 4 of 4.
+
+| Mutant | Killed by |
+| --- | --- |
+| M1 a second run starts | A2 and A4 test: NotStarted expected during the write |
+| M2 the claim stays after a run | A2 and A4 test, and A5 test: the next run gave NotStarted |
+| M3 a retired assembly runs | A2 and A4 test: NotStarted expected |
+| M4 the staging folder stays | A1 test, A3 test and A5 test |
+| M5 a refused run deletes the staging folder | A2 and A4 test |
+| M6 the failure is always VERIFY_UNAVAILABLE | A2 and A4 test |
+| M7 a copy that stays is not reported | A5 test: filesStay=true expected |
+| M8 a run starts beside files of an earlier run | A5 test: NoSnapshot expected, Verified found |
+| M9 the copy goes into `files.staging`, not into the claimed folder | A5 test: filesStay=true expected |
+| G1 the IOException of the staging folder is not caught | A5 test: the IOException left the function |
+| G2 every exception is caught | A5 test: IllegalStateException expected |
