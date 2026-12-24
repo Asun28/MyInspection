@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-PHOTOS-READ
 title: ReportPhotos reads the photos of one room as the report model, under the room and under each item
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -60,25 +60,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ReportPhotosTest passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ReportPhotosTest`: `room photos and item photos keep their own place and count, in the order of their ids` | Pass. Mutants M1 to M4, M10 and M11 fail it. |
-| A2 | `ReportPhotosTest`: `a photo keeps the values of its row, and only a photo of the room itself is a room-level photo` | Pass. Mutants M5 to M9 fail it. |
-| A3 | The `dod_command` on the test commit 510623e2, which holds the stub | Exit 1, 2 tests, 2 failed, each on an assertion; the messages are below. |
-
-Messages of the RED run:
-- A1: `java.lang.AssertionError: expected [[(b, 3.R.01), (d, 3.R.02)]] but found [[]]`
-- A2: `java.lang.AssertionError: did not expect to find [[ReportPhoto(id=p, snapshot=PhotoSnapshot(contentHash=h-p, source=CAMERA, exifTimeMs=5, isRoomLevel=false), privacy=true, reference=1.1.01, capturedAt=7)]] but found [null]`
-
-The `dod_command` with the implementation (4a47aeed): exit 0, 2 tests, 0 failed, 0 skipped.
-
-Mutants M1 to M11 ran in one Gradle run beside an unchanged copy that passed:
-- A1: M1 reverse id order; M2 no sort; M3 an item photo also stands under the room; M4 the item number starts at 0; M10 each item gets all photos; M11 no zero padding.
-- A2: M5 the privacy flag is always false; M6 the capture time is the EXIF time; M7 each photo is a room-level photo; M8 the room-level flag ignores the stable id; M9 it ignores the item id.
-
-In the A1 test the content hashes follow the insert order. The query reads through an index on the hash, so hashes in id order would hide a missing sort.
-The A2 test also holds a photo of an item without a rating. It stands under the room and is not a room-level photo, so `ReportContentProjector` refuses a report with it, as the non-goals say.
-
-Changed lines without the card file: 87 (`ReportPhotos.kt` 30 added, `ReportPhotosTest.kt` 57 added). The budget is 120.
