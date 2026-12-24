@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-SETUP-FORM
 title: InspectionSetup holds the choices of a new Routine inspection and starts one draft, or finds the draft that exists
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -71,45 +71,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `InspectionSetupTest` passes.
-
-## Attempt evidence
-
-| Item | Proof | Result |
-| --- | --- | --- |
-| A1 | InspectionSetupTest `the setup holds its own property, the template, the time and the stored photo choice` | pass |
-| A2 | InspectionSetupTest `an unknown property, a missing template and a failed read give no setup` | pass |
-| A3 | InspectionSetupTest `a start passes the choices on and opens the new draft or the one that exists, and a failure opens nothing` | pass |
-| A4 | The same test as A3 | pass |
-| A5 | InspectionSetupTest `one start runs at a time, a failed or thrown one counts and can run again, a cancelled one does not count, and an opened draft ends it` | pass |
-| A6 | The `dod_command` on the test commit 1a1aa698: 4 tests completed, 3 failed, each at an assertion: the tests of A1, A3 with A4, and A5 | exit 1 |
-| Repair of R3 decision 1, F1 | The `dod_command` on the test commit e8875300, which adds a start that throws: 1 of 4 tests failed, the test of A5, `expected [[false, 2, new, 3]] but found [[true, 1, null, 2]]`. The page stayed locked. With the repair it passes | exit 1, then pass |
-| Size | 120 changed lines outside this card file, all added, of 120 | pass |
-
-The test of A2 passed on the test commit, because its stub gives null for each read. Mutants M1, M4, G1, G2 and G3 show that it can fail.
-After the test commit the test of A1 changed once: it now names the photo choice that it expects. Before that, mutant M2 failed only the test of A3. The changed test also fails with the `readSetup` of the test commit.
-
-Mutants on the implementation, each on its own copy of the class and its test. The unchanged copy passed, and each mutant failed a test.
-
-| Mutant | Failing test |
-| --- | --- |
-| M1 the setup takes the first property | A1 and A2 |
-| M2 the choice starts on the first value | A1 |
-| M3 every property is a rental | A1 |
-| M4 failed defaults read as first values | A2 |
-| M5 the choice of the user is ignored | A3 |
-| M6 the supplied tenancy ID is lost | A3 |
-| M7 an existing draft is a failure | A4 |
-| M8 two starts run at once | A5 |
-| M9 a start runs after a draft was found | A5 |
-| M10 a failure is not counted | A5 |
-| G1 an unknown property takes the first one | A2 |
-| G2 a missing template is accepted | A2 |
-| G3 a read that throws ends in the caller | A2 |
-| G4 a start that throws ends in the caller | A4 |
-| G5 an unavailable core gives an id | A4 |
-| G6 a good start counts as a failure | A5 |
-| G7 a start that throws ends the page | A5 |
-| G8 a cancelled start counts as a failure | A5 |
-| G9 only a start that ends normally frees the page | A5 |
-
-Guard sweep. `readSetup`: G1, G2, M4 and G3. `startIn`: M7, G4 and G5. `run`: M8, M9, M10, G6, G7, G8 and G9.
