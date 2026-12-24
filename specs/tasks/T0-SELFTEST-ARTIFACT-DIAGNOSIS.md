@@ -169,3 +169,6 @@ Lane run of 2026-12-24 UTC. Records: `_local/lanes/T0-SELFTEST-ARTIFACT-DIAGNOSI
 - Guards of the path state and the status lines: G1 to G5 (`guards-probe.txt`, `guards-g5.txt`), 5 of 5 killed.
 - First full run on 2d7bd46e (`full1.txt`): exit 1 in 3333 s. Only 14f and 17t(doc) failed. Commit 7e3580b0 repairs both.
 - On 7e3580b0, gate 14 passes alone (`short2.txt`). The 17t(doc) region alone finds 24 codes and 24 rows.
+- Second full run on b1afee76 (`full2.txt`), CPU 98 to 99% two minutes after the failure: exit 1. Only 17post failed, at T37-CIGATE/DEADLINE `git-revparse-hang` (hangSec=64.4, allSec=94.6, limit 92.5). The seven checks after it did not run.
+- `-Only 17post` on b1afee76 (`post2.txt`): exit 0, the case took 89.7 s, the seven checks passed. This is diagnosis, not acceptance. No base run was made.
+- Ruling of 2026-12-24 (Opus 5.6 agent, owner's delegation of 09:50Z): no exemption. One more full run while other lanes hold heavy local commands; it must pass.
