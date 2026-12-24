@@ -12,7 +12,7 @@ class BackupPasswordTest {
     private fun shows(text: Any) = secret.trim().any { it in text.toString() }
 
     private fun form(first: String = secret, second: String = first) = BackupPasswordForm().apply {
-        password.setTextAndPlaceCursorAtEnd(first); repeated.setTextAndPlaceCursorAtEnd(second); revealed = true
+        entered.setTextAndPlaceCursorAtEnd(first); repeated.setTextAndPlaceCursorAtEnd(second); revealed = true
     }
 
     /** The number of texts and character arrays with a part of the password that [root] reaches through fields, those of Compose included. */
@@ -33,7 +33,7 @@ class BackupPasswordTest {
             listOf(secret to "", secret to secret.lowercase(), secret to secret.trim()).map { it to PasswordProblem.DIFFERENT }
         for ((entries, why) in refused) {
             val (first, second) = entries
-            form(first, second).run { assertEquals(listOf(why, null, first, second), listOf(problem, take(), "${password.text}", "${repeated.text}")) }
+            form(first, second).run { assertEquals(listOf(why, null, first, second), listOf(problem, take(), "${entered.text}", "${repeated.text}")) }
         }
         for (good in listOf(secret, "  ")) assertEquals(null to good, form(good).run { problem to take()!!.use { String(it.characters) } })
     }
@@ -41,7 +41,7 @@ class BackupPasswordTest {
     @Test fun `after a run took the password, and after a cancel, no object behind the form holds it`() {
         for (empty in listOf<(BackupPasswordForm) -> Unit>({ it.take()!!.close() }, { it.clear() })) {
             val form = form()
-            assertTrue(places(form.password) > 0 && places(form.repeated) > 0 && form.revealed)
+            assertTrue(places(form.entered) > 0 && places(form.repeated) > 0 && form.revealed)
             empty(form)
             assertEquals(listOf(0, PasswordProblem.EMPTY, false), listOf(places(form), form.problem, form.revealed))
         }
