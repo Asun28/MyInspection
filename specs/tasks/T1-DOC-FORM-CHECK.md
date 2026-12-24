@@ -149,6 +149,24 @@ After an R3 repair that changes either script, run the full selftest again befor
 - Assertion: `14b document forms: 81 cases OK, 5 documents OK`, `[SELFTEST-ONLY-PASS] gates=1,7,14` and `[DOD-PASS]`.
 
 ## Attempt evidence
+Card run of 2026-12-24, Windows 11, PowerShell 7.6. RED commit 8775cb04. The scripts are from commit b3052aa0.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2 | the 81 form cases of gate 14b | 81 cases OK, 5 documents OK |
+| A3 | the runs of the script in gate 14b: a refused second line, a missing file, no file | exit 1 with line 2, exit 1, exit 2 |
+| A4 | the run of the script on the five documents in gate 14b | 81 cases OK, 5 documents OK |
+| A5 | gates 1 and 7 in the `dod_command` | both pass; PSScriptAnalyzer reports 0 errors for both scripts |
+| A6 | `-Only 14` on the RED commit | exit 1. 69 of 81 cases and both checks of A3 fail. First: `14b form 'h\n  t': expected 1, got 2`. Last: the code block case with a tab after its closing fence, `expected 2, got 4` |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on commit 681e86d2 | The parallel run ended with exit 1 after 3183 s. Gates 1 to 16, 17pre and 17post passed, and a local run always skips 17ac. Only check t26 of gate 17t failed: `unsuccessful mode 'timeout' did not consume exactly one attempt (exit=1, calls=4, counter=5, expected=5)` and the three messages that follow from it. The failed shard is `-Only 17t,17ac` on a scratch clone of the candidate. `-Only 17t` on an unmodified scratch clone of base 6f240bc3 fails at the same check with the same four messages, with a CPU load during t26. The cause is on base: t26 gives a child pwsh 2 s to start (card T0-SELFTEST-ARTIFACT-DIAGNOSIS) |
+
+- Mutants, on copies outside the repository: the 67 of the prototype each fail a form case or a check of the script, and the unchanged copy passes.
+- Guard sweep: 33 more mutants. On the 81 cases, 25 of the first 32 passed. Gate 14b therefore also has 21 edge cases, a missing file and an 80-character check. Now 32 of the 33 fail.
+- Equivalent: `$bad = 1` in place of `$bad++`. The script reads `$bad` only as zero or not zero.
+- The front matter key pattern now holds letters, digits, `_` and `-` only. The `\w` of the prototype also took other connector characters, such as U+203F.
+- Comparison with markdown-it-py: 1,999 of 20,000 random texts were accepted, and each has the same blocks in both.
+- A refused line added to a copy of the task-loop skill fails gate 14b with the file and line 96 (R5).
+
 Prototype of 2026-12-23 in a scratch worktree on master 04b0f735, Windows 11, PowerShell 7.6.
 - Comparison with markdown-it-py 4.0.0 (CommonMark with tables): 20,047 of 160,000 random texts were accepted, and each has the same blocks in both. The other texts were refused. The first version of the prototype, run as a control, differs in 46 of 906 accepted texts.
 - RED with the stub: 69 of the 81 cases and both checks of A3 fail.
