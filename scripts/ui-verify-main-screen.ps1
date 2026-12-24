@@ -1,4 +1,7 @@
 # Flow of .claude/skills/verify-main-screen; scripts/ui-verify-android.ps1 dot-sources it once MainActivity shows Properties.
+function Counted { [bool]($script:ui.SelectNodes('//node/@text') | Where-Object { $_.Value -cmatch '^(1 inspection|([2-9]|[1-9]\d+) inspections) listed$' }) }
+function WaitSchedule { foreach ($n in 1..10) { Dump; if ((Counted) -or ((Check 'seen:No inspections are scheduled yet') -and (Check 'seen:Add a property'))) { return }; Start-Sleep 1 }; throw 'Schedule shows neither its count nor its empty state' }
+function OwnRow { if (-not (Check "seen:$road")) { return $false }; $n = (Control $road).SelectSingleNode("descendant::node[@text='Routine']"); if (-not $n) { return $false }; $r = Rect $n; $r[2] -gt $r[0] -and $r[3] -gt $r[1] -and -not (Covered $r) } # the row of this run's address shows Routine
 if ($Ready -eq 'Add property') { # Part 2, the property pages. The number falls with the time, so the list puts the property of this run before those of earlier runs.
   $road = "1 Rimu Road $([int]::MaxValue - [int][DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
   Tap 'Add property'; Row 'form' 'above:Add property|Cancel', 'above:Address|Occupancy', 'above:Occupancy|Boarding house status', 'seen:Save property', 'no:Schedule', 'no:Enter the address'
@@ -13,10 +16,14 @@ if ($Ready -eq 'Add property') { # Part 2, the property pages. The number falls 
   $open = "//node[@text='$road']/following::node[@text='Open property'][1]" # the button of this run's card
   Press $open; Dev shell input keyevent 4; Start-Sleep 2; Press $open # Back at the root would leave the app, and the second Press would fail
   Row 'hub' "above:Property|$road", 'seen:Rental', 'seen:Not a boarding house', 'seen:Inspections are not available in this version.', 'seen:Schedule', 'no:Open property'
-  Mark 'list'; Press "//node[@text='Properties']"; Row 'list' "seen:$road", 'seen:Open property', 'seen:Add property', 'no:Inspections are not'; return # Tap refuses Properties here: Android reports the selected item as not clickable
+  Press "//node[@text='Properties']"; Row 'list' "seen:$road", 'seen:Open property', 'seen:Add property', 'no:Inspections are not'; Tap 'Schedule'; WaitSchedule # Tap refuses Properties here: Android reports the selected item as not clickable
+  foreach ($n in 1..15) { if (OwnRow) { break }; Dev shell input swipe 540 1700 540 1000 400; Start-Sleep 1; Dump } # the rows of other properties can come first
+  Row 'schedule-row' "seen:$road", 'no:Not available in this version', 'no:Open property'; if (-not (OwnRow)) { throw 'no visible row holds this address and Routine' }
+  Tap $road; Row 'opened' "above:Property|$road", 'seen:Rental', 'seen:Schedule', 'no:Routine'; Mark 'returned'; Dev shell input keyevent 4; Start-Sleep 2
+  Row 'returned' 'seen:Add property', 'seen:Open property', 'no:Routine', 'no:Not a boarding house'; return
 }
 Row 'root' 'has:Properties', 'has:Open the skeleton demo', 'seen:Add property', 'seen:Schedule', 'seen:Settings', 'no:Walking skeleton'; Tap 'Schedule'
-Row 'schedule' 'seen:Not available in this version', 'once:Properties', 'once:Settings', 'no:Open the skeleton demo'; Tap 'Settings'
+WaitSchedule; Row 'schedule' 'no:Not available in this version', 'no:Couldn', 'once:Properties', 'once:Settings', 'no:Open the skeleton demo'; Tap 'Settings'
 Row 'settings' 'seen:Photo quality', 'once:Photo quality', 'once:Properties', 'once:Schedule', 'no:Not available in this version', 'no:Open the skeleton demo', 'no:New photo quality'; Tap 'Photo quality'
 function Chosen { "$('Low', 'Medium', 'High', 'Extra High' | Where-Object { $script:ui.SelectSingleNode("//node[@text='$_']/ancestor-or-self::node[@checkable='true' and @checked='true']") })" } # each checked option by its exact text; a chosen row is not clickable
 Dump; foreach ($pick in @('Low', 'High', 'Medium' | Where-Object { $_ -cne (Chosen) })[0, 1]) {

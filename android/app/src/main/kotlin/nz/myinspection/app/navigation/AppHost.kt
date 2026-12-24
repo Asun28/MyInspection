@@ -31,6 +31,8 @@ import nz.myinspection.app.feature.property.PropertyCreateScreen
 import nz.myinspection.app.feature.property.PropertyHubScreen
 import nz.myinspection.app.feature.property.readProperties
 import nz.myinspection.app.feature.property.readProperty
+import nz.myinspection.app.feature.schedule.SchedulePage
+import nz.myinspection.app.feature.schedule.readSchedule
 import nz.myinspection.app.feature.settings.media.PhotoQualityPreferenceStore
 import nz.myinspection.app.feature.settings.media.PhotoQualitySettingsSection
 import nz.myinspection.app.platform.composition.AppServices
@@ -67,7 +69,11 @@ fun AppHost(services: AppServices) {
                     }
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
                     AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id) } }
-                    AppPage.SCHEDULE_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
+                    AppPage.SCHEDULE_ROOT -> SchedulePage(
+                        read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
+                        onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
+                        onAddProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_CREATE))) },
+                    )
                     AppPage.SETTINGS_ROOT -> ListItem(
                         headlineContent = { Text(AppPage.QUALITY_SETTINGS.title) },
                         modifier = Modifier.clickable(role = Role.Button) { go(navigation.push(RouteEntry(AppPage.QUALITY_SETTINGS))) },
