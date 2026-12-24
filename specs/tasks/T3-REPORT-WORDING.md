@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-WORDING
 title: ReportWording gives the English room names and the status glossary that a report prints
-status: todo
+status: merged
 depends_on: [T3-REPORT-TEXT-TYPE]
 parallelizable_with: []
 allow_paths:
@@ -82,41 +82,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of ReportWordingTest passes.
-
-## Attempt evidence
-"DoD" is the `dod_command` of this card. All tests are in `ReportWordingTest`.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `every room of the packaged Routine templates has an English name of its own` | Pass. Mutants M1 and M2 fail it. |
-| A2 | `a numbered room carries its number, and an unknown key prints as itself` | Pass. Mutants M3 and M4 fail it. |
-| A3 | `the glossary defines exactly the statuses of each inspection type, in their order` | Pass. Mutants M5 to M8 fail it. |
-| A4 | DoD on the test commit 06bd2d39, which holds the stub | Exit 1: 3 tests, 3 failed, each on an assertion. The messages are below. |
-
-GREEN: the DoD on 91d6e469 exits 0: 3 tests, 0 failed, 0 skipped.
-
-Messages of the RED run:
-```text
-every room of the packaged Routine templates has an English name of its own
-  java.lang.AssertionError: LOUNGE prints as itself
-a numbered room carries its number, and an unknown key prints as itself
-  java.lang.AssertionError: expected [ReportText(en=Bedroom 2, translations={})] but found [ReportText(en=BEDROOM, translations={})]
-the glossary defines exactly the statuses of each inspection type, in their order
-  java.lang.AssertionError: expected [[GOOD, FAIR, POOR, NOT_APPLICABLE]] but found [[]]
-```
-
-Mutants of 91d6e469, one Gradle run, beside an unchanged copy that passed 3 of 3 tests. M1 to M7 are the `hygiene` list. M4, M8 and M9 loosen the three guards of the change.
-
-| Mutant | Failing test | Message |
-|---|---|---|
-| M1 the name of HALLWAY is removed | A1 | `HALLWAY prints as itself` |
-| M2 HALLWAY and EXTERIOR share a name | A1 | `expected [8] but found [7]` |
-| M3 the number is missing | A2 | `expected [... Bedroom 2 ...] but found [... Bedroom ...]` |
-| M4 an unknown key throws | A2 | `Key GARAGE is missing in the map.` |
-| M5 FAIR is missing | A3 | `found [[GOOD, POOR, NOT_APPLICABLE]]` |
-| M6 the order is reversed | A3 | `found [[NOT_APPLICABLE, POOR, FAIR, GOOD]]` |
-| M7 the label and the meaning of POOR are swapped | A3 | `expected [Attention is needed] but found [Poor]` |
-| M8 an unknown type gives an empty glossary | A3 | `Expected an exception of class java.lang.IllegalArgumentException` |
-| M9 a room without a number prints null | A1 and A2 | `found [... Kitchen and dining null ...]`, `found [... GARAGE null ...]` |
-
-Changed lines without the card file: 81. The budget is 120.
