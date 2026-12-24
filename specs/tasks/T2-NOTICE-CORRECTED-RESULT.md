@@ -1,7 +1,7 @@
 ---
 id: T2-NOTICE-CORRECTED-RESULT
 title: A recorded notice shows each earlier delivery record with its own compliance result and the time of its correction
-status: todo
+status: merged
 depends_on: [T2-NOTICE-RECORDED-RESULT, T2-NOTICE-CORRECTION-CORE]
 parallelizable_with: []
 allow_paths:
