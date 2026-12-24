@@ -3,8 +3,10 @@ package nz.myinspection.core.report.exporting
 import java.io.File
 import java.io.OutputStream
 import nz.myinspection.core.application.ApplicationAssembly
+import nz.myinspection.core.application.GatedWrite
 import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.content.ReportContent
+import nz.myinspection.core.report.pdf.PdfArtifactPaths
 import nz.myinspection.core.report.pdf.PdfExportQuality
 
 /** One PDF report on this device whose file was reopened and verified, and which a receipt names. It says nothing about a delivery or a backup. */
@@ -18,7 +20,25 @@ sealed interface ReportExport {
     data object Unavailable : ReportExport
 }
 
-/** Stub: it writes nothing. */
-internal class ReportPublisher(private val assembly: ApplicationAssembly, private val root: File) {
-    fun publish(content: ReportContent, quality: PdfExportQuality, write: (OutputStream) -> Unit): ReportExport = ReportExport.Unavailable
+/** Publishes one PDF report at a time under [root]: the verified file first, then its receipt, then the artifact. */
+internal class ReportPublisher(private val assembly: ApplicationAssembly, root: File) {
+    private val files = ReportFiles(root)
+
+    fun publish(content: ReportContent, quality: PdfExportQuality, write: (OutputStream) -> Unit): ReportExport = synchronized(LOCK) {
+        val id = content.identity.inspectionId
+        // The fingerprint is part of the file name, because no column of the receipt names the content.
+        val relPath = PdfArtifactPaths.reportRelPath(content.identity.propertyId, "$id-${content.semanticFingerprint}", content.audience, quality)
+        // The table does not check which path a receipt names, so a receipt of another inspection can name this one.
+        val receipts = assembly.database.mediaArchiveQueries.selectAllReportExportReceipts().executeAsList()
+        if (receipts.any { it.inspection_id == id || it.rel_path == relPath }) return ReportExport.ReceiptTaken
+        val digest = files.write(relPath, write)
+        val stored = assembly.gatedWrite {
+            assembly.database.reportInterchangeQueries.insertFormatExportReceipt(assembly.ids.next(), id, content.audience.name, quality.name,
+                relPath, digest.sha256, digest.sizeBytes, assembly.clock.nowMs(), "PDF")
+        }
+        if (stored !is GatedWrite.Done) return ReportExport.Unavailable
+        VerifiedReportArtifact(id, content.audience, quality, content.semanticFingerprint, digest.sha256, digest.sizeBytes, relPath)
+    }
+
+    private companion object { val LOCK = Any() } // one for the process: two publishers could write one path at the same time
 }
