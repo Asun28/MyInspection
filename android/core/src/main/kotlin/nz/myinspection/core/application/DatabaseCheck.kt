@@ -13,6 +13,8 @@ sealed interface DatabaseCheck {
     data object NewerApp : DatabaseCheck
     /** The file is damaged, its schema is not the schema of this app, or its active rows name other files than the given ones. */
     data object Incomplete : DatabaseCheck
+    /** The check could not make or read the new database that it compares with, for example on a full disk. This says nothing about the file. */
+    data object NotChecked : DatabaseCheck
 }
 
 /** Checks the copy [file] of a database against the [assetPaths] beside it. [open] opens a file as the app does: it migrates an older one and throws for a damaged one. */
