@@ -1,11 +1,12 @@
 package nz.myinspection.core.application
 
+import app.cash.sqldelight.db.SqlDriver
 import java.io.*
 import nz.myinspection.core.backup.format.*
 import nz.myinspection.core.media.*
 
-/** The data of the app on disk. A backup holds [staging] as its StagingFolder. */
-class AppDataFiles(val database: File, val mediaRoot: File, val staging: File)
+/** The data of the app on disk. A backup holds [staging] as its StagingFolder. [open] opens a database file as the app does, and it throws for a damaged one. */
+class AppDataFiles(val database: File, val mediaRoot: File, val staging: File, val open: (File) -> SqlDriver)
 
 sealed interface DataSnapshot {
     /** The caller deletes the staging folder after it read the [sources]. */
@@ -14,6 +15,8 @@ sealed interface DataSnapshot {
     /** Active rows name these files and they are not in the media folder. */
     data class MissingFiles(val relPaths: List<String>) : Problem
     data object Failed : Problem
+    /** The check did not find a complete database of this app in the copy, or the copy holds other numbers than the live one. A full disk can also stop the check. */
+    data object DamagedDatabase : Problem
 }
 
 /** The files of a full backup: the database at one moment and each file that an active row of that moment names. The copy of the database goes into [folder]. */
