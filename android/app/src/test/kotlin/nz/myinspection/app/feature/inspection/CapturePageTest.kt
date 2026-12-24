@@ -151,7 +151,7 @@ class CapturePageTest {
         listOf(null, draft("A crack"), draft("A crack", null, status = null)).forEach { unclear -> listOf(true, false).forEach { isReadBefore -> with(Run()) {
             page.ask(OpenNote("r1", "wall")); page.type("Gone"); page.rate("r1", "wall", "FAIR")
             stored = unclear; answers[0].complete(false); page.keepRecorded(); page.ask(Step("leave"))
-            assertEquals(listOf<Any?>(1, true, null, "Gone"), listOf(saved.size, page.isNoteFailed, page.step, page.note?.text))
+            assertEquals(listOf(1, true, null, "Gone", before), listOf(saved.size, page.isNoteFailed, page.step, page.note?.text, page.lastDraft))
             page.retry(); assertEquals(listOf<Any?>(1, true), listOf(saved.size, page.isNoteFailed))
             stored = draft("A crack", "A stain", status = "FAIR"); if (isReadBefore) page.reread(); page.retry()
             assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "Gone")), last())
@@ -170,10 +170,11 @@ class CapturePageTest {
     }
 
     @Test
-    fun `a rating that a second try stores ends the doubt, also when the draft cannot be read`() = with(Run()) {
+    fun `a rating that a second try stores ends the doubt, and a failed note starts a new one, also when the draft cannot be read`() = with(Run()) {
         page.ask(OpenNote("r1", "wall")); page.type("Gone"); page.rate("r1", "wall", "FAIR"); stored = null; answers[0].complete(false)
         page.retry(); answers[1].complete(true); page.ask(Step("leave"))
         assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "Gone")), last())
+        answers[2].complete(false); page.keepEditing(); page.type("A stain"); page.ask(Step("leave")); assertEquals(listOf(true, null), listOf(page.isNoteFailed, page.step))
     }
 
     @Test
@@ -192,6 +193,13 @@ class CapturePageTest {
             stored = draft("A crack", null, status = null); answers[0].complete(false); page.keepRecorded(); page.rate("r1", "wall", "FAIR")
             assertEquals(saves, saved.size)
         }
+    }
+
+    @Test
+    fun `the doubt about one item leaves the note of another item alone`() = with(Run()) {
+        page.rate("r1", "wall", "FAIR"); stored = draft("A crack"); answers[0].complete(false); page.keepRecorded()
+        page.ask(OpenNote("r0", "wall")); page.ask(Step("leave")); assertEquals<CaptureStep?>(Step("leave"), page.step)
+        stored = before; page.reread(); assertEquals("A crack", page.note?.stored?.note)
     }
 
     @Test
