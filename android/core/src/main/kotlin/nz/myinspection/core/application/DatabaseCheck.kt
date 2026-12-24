@@ -1,7 +1,10 @@
 package nz.myinspection.core.application
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import java.io.File
+import java.io.RandomAccessFile
+import nz.myinspection.core.db.MyInspectionDatabase
 
 sealed interface DatabaseCheck {
     /** This app can use the database. The numbers count the rows that are not deleted. Rooms, items, photos and notices belong to these rows. */
@@ -13,4 +16,37 @@ sealed interface DatabaseCheck {
 }
 
 /** Checks the copy [file] of a database against the [assetPaths] beside it. [open] opens a file as the app does: it migrates an older one and throws for a damaged one. */
-fun checkDatabase(file: File, assetPaths: Set<String>, open: (File) -> SqlDriver): DatabaseCheck = DatabaseCheck.Complete(0, 0, 0, 0) // RED stub
+fun checkDatabase(file: File, assetPaths: Set<String>, open: (File) -> SqlDriver): DatabaseCheck {
+    var empty: File? = null
+    return try {
+        val version = RandomAccessFile(file, "r").use { it.seek(USER_VERSION_OFFSET); it.readInt() }
+        if (version > MyInspectionDatabase.Schema.version) return DatabaseCheck.NewerApp
+        if (version < 1) return DatabaseCheck.Incomplete // The driver would create the schema in it.
+        empty = File.createTempFile("schema", ".db", file.parentFile)
+        val expected = open(empty).use { it.schema() }
+        open(file).use { driver ->
+            val db = MyInspectionDatabase(driver)
+            if (driver.schema() != expected || driver.strings("PRAGMA integrity_check") != listOf("ok") ||
+                db.photoQueries.selectActiveAssetPaths().executeAsList().toSet() != assetPaths) DatabaseCheck.Incomplete
+            else db.numbers()
+        }
+    } catch (_: Exception) { // Android and the JVM report a damaged file with different exceptions.
+        DatabaseCheck.Incomplete
+    } finally {
+        // The journal mode of the app leaves an empty journal beside each file that it opened.
+        if (empty != null) for (path in listOf(empty.path, "${empty.path}-journal", "${file.path}-journal")) File(path).delete()
+    }
+}
+
+internal fun MyInspectionDatabase.numbers() = DatabaseCheck.Complete(
+    propertyQueries.selectActive().executeAsList().size, tenancyQueries.selectActive().executeAsList().size,
+    inspectionQueries.selectActive().executeAsList().size, templateVersionQueries.selectActive().executeAsList().size)
+
+private const val USER_VERSION_OFFSET = 60L
+
+/** Each table, index and trigger by type and name, with name, type and NOT NULL of each column. */
+private fun SqlDriver.schema(): Map<String, List<String>> = strings("SELECT type || ' ' || name FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'")
+    .associateWith { strings("SELECT name || ' ' || type || ' ' || \"notnull\" FROM pragma_table_info('${it.substringAfter(' ')}') ORDER BY name") }
+
+private fun SqlDriver.strings(sql: String): List<String> =
+    executeQuery(null, sql, { rows -> QueryResult.Value(buildList { while (rows.next().value) add(rows.getString(0)!!) }) }, 0).value
