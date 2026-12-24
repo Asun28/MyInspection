@@ -22,6 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -39,6 +42,7 @@ import nz.myinspection.core.retention.TenancyRetentionStatus
 @Composable
 fun RetentionSettingsScreen(
     statuses: List<TenancyRetentionStatus>,
+    purge: PurgeUiState,
     onPurge: (tenancyId: String) -> Unit,
 ) {
     var pendingPurge by rememberSaveable { mutableStateOf<String?>(null) }
@@ -73,13 +77,11 @@ fun RetentionSettingsScreen(
     }
 
     // The key keeps text that was saved for one tenancy out of the dialog of another.
-    statuses.firstOrNull { it.tenancyId == pendingPurge }?.let { status -> key(pendingPurge) {
+    openClearDialog(pendingPurge, statuses, purge)?.let { label -> key(pendingPurge) {
         PurgeConfirmDialog(
-            label = tenancyLabel(status),
-            onConfirm = {
-                onPurge(status.tenancyId)
-                pendingPurge = null
-            },
+            label = label,
+            purge = purge,
+            onConfirm = { pendingPurge?.let(onPurge) },
             onDismiss = { pendingPurge = null },
         )
     } }
@@ -112,11 +114,14 @@ private fun statusLabel(state: ContactRetentionState): String = when (state) {
 @Composable
 private fun PurgeConfirmDialog(
     label: String,
+    purge: PurgeUiState,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
+    var confirmed by rememberSaveable { mutableStateOf(false) }
     val match = confirmationState(typed, CLEAR_CONTACT_TOKEN)
+    val ui = clearDialogUi(purge, match, confirmed)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -131,25 +136,27 @@ private fun PurgeConfirmDialog(
                 OutlinedTextField(
                     value = typed,
                     onValueChange = { typed = it },
+                    enabled = !ui.busy,
                     isError = match == ConfirmationState.MISMATCH,
                     supportingText = mismatchText(match)?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
                     singleLine = true,
                 )
+                ui.message?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             }
         },
         confirmButton = {
             Button(
-                onClick = onConfirm,
-                enabled = match == ConfirmationState.MATCHED,
+                onClick = { confirmed = true; onConfirm() },
+                enabled = ui.confirmEnabled,
                 colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError),
             ) {
                 Text("Clear contact info")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !ui.busy) { Text("Cancel") }
         },
-        properties = DialogProperties(dismissOnClickOutside = false),
+        properties = DialogProperties(dismissOnBackPress = !ui.busy, dismissOnClickOutside = false),
     )
 }
