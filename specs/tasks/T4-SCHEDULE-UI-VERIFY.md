@@ -205,4 +205,10 @@ Device facts:
 - These are the second runs. The first runs, on C, also exited 0 with every row Met and videos of 64.3 s and 84.8 s. The lane wrote their captures into the ignored `_local/` of the main checkout, which `forbid` does not allow. It moved them out and repeated both runs.
 - The second runs started from e558134e. It differs from C only in the Sync commit line of the skill.
 
+Breach of `forbid`, and the owner's decision:
+- The first captures of both flows were written inside the main checkout, which `forbid` does not allow. The cause was a wrong capture folder in the orchestrator's prompt for the lane.
+- No capture was committed. The lane moved the captures out and repeated both flows with a folder outside every worktree. A3, A4 and A5 rest on the repeated runs only.
+- R3 decision 1 blocked on this breach and asked for the owner's decision. On 2026-12-24, in the orchestrator session, the owner was asked: "do you accept this breach, since the check now rests on the repeated runs?" The owner answered: "yes to all".
+- The same answer allowed more time for this goal. Its deadline is now 2026-12-24T19:30Z.
+
 Mutants of `hygiene`, on e558134e: 21 of 21 made the DoD exit 1 with a `[DOD-FAIL]` line, and the unchanged control passed. For the change after the Sync commit, the mutant named the base as Sync commit, so that both flows changed after it. Each file was restored by SHA-256.
