@@ -314,6 +314,8 @@ class ScheduleUiTest {
         dueAt = dueAt,
     )
 
+    private val cannotBeSet = ScheduleFeedbackBanner(listOf(ScheduleContentValue.Message("That reminder cannot be set. The schedule below still works")), null)
+
     private fun occurrenceIdOf(pending: PendingReminder) = pending.toSpec().occurrenceId
 
     private fun causesFor(outcome: ReminderRegistrationOutcome) =
@@ -546,7 +548,7 @@ class ScheduleUiTest {
     }
 
     @Test
-    fun `REQ-019 every permanent cause discards the pending and errors with one recovery`() {
+    fun `REQ-019 every permanent cause discards the pending and says the reminder cannot be set, without a recovery`() {
         val permanent = causesFor(ReminderRegistrationOutcome.PERMANENT_FAILURE)
         assertTrue(permanent.isNotEmpty())
 
@@ -561,7 +563,7 @@ class ScheduleUiTest {
 
             assertNull(settled.pending, "permanent cause $cause kept the pending")
             assertEquals(before.screen, settled.screen, "cause $cause hid the list")
-            assertEquals(ScheduleActionSlot.RETRY, SchedulePresentation.failureBannerOf(settled)?.recovery?.slot)
+            assertEquals(cannotBeSet, SchedulePresentation.failureBannerOf(settled), "cause $cause")
         }
     }
 
@@ -640,15 +642,21 @@ class ScheduleUiTest {
     }
 
     @Test
-    fun `REQ-021 retry after a permanent failure re-registers the occurrence that failed`() {
+    fun `REQ-021 retry after a permanent failure submits nothing`() {
         val harness = Harness(sdkInt = 32, granted = true)
         harness.presenter.onReminderAction(reminder)
+        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_TRANSIENT)
+        harness.presenter.onRetry()
         harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
-        assertNotNull(SchedulePresentation.failureBannerOf(harness.presenter.state))
 
         harness.presenter.onRetry()
 
         assertEquals(listOf(reminder, reminder), harness.registrations.submitted)
+        harness.presenter.onReminderAction(reminder)
+        harness.registrations.settle(ReminderRegistrationCause.OCCURRENCE_CLOSED)
+        harness.presenter.onRetry()
+        assertEquals(listOf(reminder, reminder, reminder), harness.registrations.submitted)
+        assertEquals(cannotBeSet, SchedulePresentation.failureBannerOf(harness.presenter.state))
     }
 
     @Test
@@ -753,7 +761,7 @@ class ScheduleUiTest {
     fun `A3 a skipped settlement leaves the retry it did not resolve available`() {
         val harness = Harness(sdkInt = 32, granted = true)
         harness.presenter.onReminderAction(reminder)
-        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
+        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_TRANSIENT)
         harness.presenter.onRetry()
         harness.registrations.settle(ReminderRegistrationCause.OCCURRENCE_CLOSED)
         assertNotNull(SchedulePresentation.failureBannerOf(harness.presenter.state))
@@ -804,6 +812,21 @@ class ScheduleUiTest {
             harness.presenter.onRetry()
             assertEquals(before + reminder, harness.registrations.submitted)
         }
+    }
+
+    @Test
+    fun `under the message without a Retry a granted resume registers the reminder that waits for the permission`() {
+        val harness = Harness(sdkInt = 33, granted = true)
+        harness.presenter.onReminderAction(reminder)
+        harness.permissions.granted = false
+        harness.presenter.onReminderAction(otherReminder)
+        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
+        harness.permissions.granted = true
+        harness.presenter.onResume()
+        assertEquals(listOf(reminder, otherReminder), harness.registrations.submitted)
+        assertEquals(cannotBeSet, SchedulePresentation.failureBannerOf(harness.presenter.state))
+        harness.registrations.settle(ReminderRegistrationCause.CALLBACK_CONFIRMED_ADMISSION)
+        assertNull(SchedulePresentation.failureBannerOf(harness.presenter.state))
     }
 
     // --------------- T4-SCHEDULE-RETRY-PERSIST the retry stays after a refresh or a filter change
@@ -877,7 +900,7 @@ class ScheduleUiTest {
         assertEquals(filteredEmpty(InspectionScheduleType.EXIT), harness.presenter.state.screen)
         assertEquals(1, harness.routes.navigated.size)
         harness.presenter.onRetry()
-        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_FATAL)
+        harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_SUBMIT_TRANSIENT)
         harness.presenter.onRetry()
         harness.registrations.settle(ReminderRegistrationCause.ENQUEUE_CALLBACK_TIMEOUT)
         harness.presenter.dispatch(ScheduleEvent.FilterSelected(null))
@@ -998,7 +1021,7 @@ class ScheduleUiTest {
                 screen.toString(),
             )
             val banner = assertNotNull(SchedulePresentation.feedbackBannerOf(blocked), screen.toString())
-            assertEquals(ScheduleActionSlot.OPEN_SETTINGS, banner.recovery.slot)
+            assertEquals(ScheduleActionSlot.OPEN_SETTINGS, banner.recovery?.slot)
             assertTrue(banner.content.all { it.text.isNotBlank() }, screen.toString())
         }
     }
@@ -1098,7 +1121,7 @@ class ScheduleUiTest {
 
     @Test
     fun `A2 the failure banner says what failed and offers the retry as its one recovery`() {
-        val banner = assertNotNull(SchedulePresentation.failureBannerOf(loaded().copy(reminderFailed = true)))
+        val banner = assertNotNull(SchedulePresentation.failureBannerOf(loaded().copy(failure = ReminderRegistrationOutcome.RETRYABLE_FAILURE)))
         assertEquals(
             listOf("That reminder did not go through"),
             banner.content.map { it.text },
