@@ -21,7 +21,7 @@ internal class DataFixture {
     /** Each time a reader looks for the database file, another connection tries to write a property. [writes] gets the SQLite error, or null. */
     val files = AppDataFiles(object : File(live.path) {
         override fun exists() = super.exists().also { writes += (runCatching { writeBeside() }.exceptionOrNull() as SQLException?)?.errorCode }
-    }, File(root, "media"), File(root, "staging"))
+    }, File(root, "media"), File(root, "staging"), ::openAsTheApp)
     private fun writeBeside() = DriverManager.getConnection("jdbc:sqlite:${live.path}?busy_timeout=0")
         .use { it.createStatement().execute("INSERT INTO property VALUES ('beside', 'x', 'RENTAL', 0, 1, 1, NULL)") }
 
