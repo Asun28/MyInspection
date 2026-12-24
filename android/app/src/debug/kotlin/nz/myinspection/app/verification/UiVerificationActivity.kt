@@ -35,8 +35,8 @@ private val hostCheck = UiVerificationScenario("Host check") { report ->
     }
 }
 
-/** Cards 3 and 4 of plans/schedule-notice-ui-verification.md append their scenarios here, with Notice scroll between. */
-internal val scenarios = listOf(hostCheck) + scheduleScenarios + noticeScrollScenario + noticeScenarios
+/** The index: Host check, then the Schedule scenarios, Retention clear, Notice scroll and the other Notice scenarios. */
+internal val scenarios = listOf(hostCheck) + scheduleScenarios + retentionScenario + noticeScrollScenario + noticeScenarios
 
 /** The one fixed instant and zone of every fixture. An object, so that no fixture file has an initialisation cycle with this one. */
 internal object FixtureClock {
@@ -45,7 +45,7 @@ internal object FixtureClock {
 }
 
 /**
- * Debug-only host of the Schedule and Notice emulator checks (issue 656). The debug manifest exports it with no launcher
+ * Debug-only host of the Schedule, Notice and Retention emulator checks (issues 656 and 708). The debug manifest exports it with no launcher
  * entry, and a caller needs android.permission.DUMP, which adb shell holds. The release APK holds none of this package.
  */
 class UiVerificationActivity : ComponentActivity() {

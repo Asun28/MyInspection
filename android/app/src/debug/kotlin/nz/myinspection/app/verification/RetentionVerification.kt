@@ -32,16 +32,16 @@ internal class RetentionFixture(saved: MutableState<RetentionRun>, private val r
 
     val rows get() = tenancies.map { if (it.tenancyId == run.clearedId) cleared(it) else it }
     val purge: PurgeUiState get() = if (run.runningId != null) PurgeUiState.InProgress else if (run.rejected) rejection else PurgeUiState.Idle
-
     fun start(id: String, atMs: Long) {
-        run = RetentionRun(runningId = id, clearedId = run.clearedId)
+        run = RetentionRun(runningId = id, endsAtMs = atMs + 15_000, clearedId = run.clearedId)
         report("Clear $id started")
     }
 
     fun remainingMs(atMs: Long): Long? = run.endsAtMs?.minus(atMs)
-
     fun finish() {
-        // RED: ends no clear.
+        val id = run.runningId ?: return
+        run = if (id == REJECTED_ID) RetentionRun(clearedId = run.clearedId, rejected = true) else RetentionRun(clearedId = id)
+        report("Clear $id ended")
     }
 }
 
