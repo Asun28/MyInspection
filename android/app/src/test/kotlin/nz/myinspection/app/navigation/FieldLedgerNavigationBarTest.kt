@@ -20,6 +20,12 @@ class FieldLedgerNavigationBarTest {
     }
 
     @Test
+    fun `the page of the photo quality has its title and shows no bar`() {
+        assertEquals("Photo quality", AppPage.QUALITY_SETTINGS.title)
+        assertFalse(AppPage.QUALITY_SETTINGS.isBottomBarVisible)
+    }
+
+    @Test
     fun `the selected symbol is filled, and the other form is the outline of the same path`() {
         for (destination in TopLevelDestination.entries) {
             val filled = shape(destination.symbol(isFilled = true))

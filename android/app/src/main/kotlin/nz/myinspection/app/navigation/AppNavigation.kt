@@ -7,6 +7,7 @@ enum class AppPage(val title: String, val isBottomBarVisible: Boolean = false) {
     SETTINGS_ROOT("Settings", isBottomBarVisible = true),
     PROPERTY_CREATE("Add property"),
     PROPERTY_HUB("Property", isBottomBarVisible = true),
+    QUALITY_SETTINGS("Photo quality"),
     /** The walking skeleton, until the item card of issue #706 replaces it. */
     SKELETON("Skeleton demo"),
 }

@@ -1,9 +1,13 @@
 package nz.myinspection.app.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -25,6 +31,8 @@ import nz.myinspection.app.feature.property.PropertyCreateScreen
 import nz.myinspection.app.feature.property.PropertyHubScreen
 import nz.myinspection.app.feature.property.readProperties
 import nz.myinspection.app.feature.property.readProperty
+import nz.myinspection.app.feature.settings.media.PhotoQualityPreferenceStore
+import nz.myinspection.app.feature.settings.media.PhotoQualitySettingsSection
 import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.skeleton.SkeletonScreen
 import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
@@ -59,7 +67,15 @@ fun AppHost(services: AppServices) {
                     }
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
                     AppPage.PROPERTY_HUB -> PropertyHubScreen { withContext(Dispatchers.IO) { readProperty(services.properties, id) } }
-                    AppPage.SCHEDULE_ROOT, AppPage.SETTINGS_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
+                    AppPage.SCHEDULE_ROOT -> Text("Not available in this version", Modifier.padding(horizontal = 16.dp))
+                    AppPage.SETTINGS_ROOT -> ListItem(
+                        headlineContent = { Text(AppPage.QUALITY_SETTINGS.title) },
+                        modifier = Modifier.clickable(role = Role.Button) { go(navigation.push(RouteEntry(AppPage.QUALITY_SETTINGS))) },
+                    )
+                    AppPage.QUALITY_SETTINGS -> PhotoQualitySettingsSection(
+                        PhotoQualityPreferenceStore.from(LocalContext.current),
+                        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    )
                     AppPage.SKELETON -> SkeletonScreen()
                 }
             }
