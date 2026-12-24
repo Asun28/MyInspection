@@ -92,3 +92,24 @@ The budget of 120 is the stop limit of issue #708. The card file does not count.
 - Command: the `dod_command` of the front matter, run from the card worktree root. The `node -e` part is the release check of T2-NOTICE-VERIFY-FIXTURES.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+TestNG runs all tests on one instance of the test class. The first tests shared a report list, so two of them failed on the finished fixture. Commit 137e901a gives each test its own run and weakens no assertion. The RED was then repeated.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | NoticeScrollVerificationTest, `the host index puts Notice scroll between...` | pass; both index mutants fail this test |
+| A2 | RetentionVerificationTest, `a clear of the named tenancy runs, then clears only its row` | pass; start leaves Idle, clears no row and clears both rows each fail it |
+| A3 | RetentionVerificationTest, `a clear of the tenancy without a name runs, then is rejected and changes no row` | pass; rejects nothing, AlreadyPurged and a rejected clear that clears a row each fail it |
+| A4 | RetentionVerificationTest, `a recreated fixture waits for the rest of a running clear and ends it once` | pass; waits 15 s again and ends twice each fail it |
+| A5 | the `node` check of the DoD | [DOD-PASS]; with a class of the package in src/main: exit 1, [DOD-FAIL] the release APK holds a class |
+| A6 | ScheduleVerificationTest (5), NoticeVerificationTest (6), the other test of NoticeScrollVerificationTest | pass, unchanged |
+| A7 | read in `retentionScenario`: rememberSaveable holds the run, the screen gets `fixture.rows` and `fixture.purge`, the LaunchedEffect waits for `remainingMs` and calls `finish` | for the reviewer |
+| A8 | read in the imports and the body of `RetentionVerification.kt`: no database, file or network API | for the reviewer |
+| A9 | the DoD on the stub of 586ead9a, with the tests of 586ead9a and again with those of 137e901a | exit 1 both times; the test of A1 and the three tests of RetentionVerificationTest fail on assertions |
+
+- DoD on 137e901a, run twice, the second time with `--rerun`: exit 0, 16 tests, 0 failed, [DOD-PASS].
+- All mutants of one Gradle run failed with a green control. Three more than `hygiene` names also failed: the cleared row keeps its name, 14 s in place of 15 s, and a tenancy inside its retention window.
+- Guards: the early return of `finish` (ends twice), the row filter (clears both rows) and the rejected id (rejects nothing) each have a mutant above.
+- Changed lines by `git diff --numstat` without the card file: 119 of 120.
+- No device and no emulator ran.
