@@ -586,10 +586,10 @@ class ReportComposerPaginationTest {
             listOf(
                 "50 rooms, LANDLORD: 50 on the cover, []",
                 "50 rooms, TENANT: 50 on the cover, []",
-                "60 rooms, LANDLORD: 58 on the cover, [3]",
-                "60 rooms, TENANT: 60 on the cover, []",
-                "200 rooms, LANDLORD: 58 on the cover, [3, 4, 5, 6]",
-                "200 rooms, TENANT: 59 on the cover, [3, 4, 5, 6]",
+                "60 rooms, LANDLORD: 56 on the cover, [3]",
+                "60 rooms, TENANT: 57 on the cover, [3]",
+                "200 rooms, LANDLORD: 56 on the cover, [3, 4, 5, 6]",
+                "200 rooms, TENANT: 57 on the cover, [3, 4, 5, 6]",
             ),
             spread,
         )

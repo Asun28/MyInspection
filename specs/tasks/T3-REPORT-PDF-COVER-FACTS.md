@@ -92,3 +92,67 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the report packages passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerGoldenTest`: `the cover states the finalized time, the audience, the template and the photo scope in the words of the HTML` | Pass. Mutants M1 to M5 fail it. |
+| A2 | `ReportComposerPaginationTest`: `the cover and the summary draw every room status row once, in order` | Pass with the four counts of section Changed counts. Only those four literals changed in the file. |
+| A3 | `ReportSourcePurityTest` in the `dod_command` | Pass. The file is unchanged. |
+| A4 | The `dod_command` on the test commit dfda24b9 | Exit 1. Core: 432 tests, 2 failed, both on an assertion. `e2eTest`: 6 tests, 0 failed. The commit changes only the two test files. |
+
+GREEN: the `dod_command` on 9f897518 exits 0. Core: 432 tests, 0 failed, 0 skipped. `e2eTest`: 6 tests, 0 failed, 0 skipped.
+
+Messages of the RED run:
+- A1: `LANDLORD, private photos false: the cover does not state the four facts: 12 Aroha Ave, AucklandROUTINE · 2025-08-16T12:00:00+12TENANCY-42Adverse items: 1Pending remediation: 1Kitchen / Lounge · GOOD · 1Kitchen / Lounge · POOR · 1`
+- A2, shortened (`...`): `expected [[..., 60 rooms, LANDLORD: 56 on the cover, [3], 60 rooms, TENANT: 57 on the cover, [3], ...]] but found [[..., 60 rooms, LANDLORD: 58 on the cover, [3], 60 rooms, TENANT: 60 on the cover, [], ...]]`
+
+Mutants. All ran in one Gradle run against `ReportComposerGoldenTest`, beside unchanged copies that passed all 10 tests. In each mutant 1 of 10 tests fails, the A1 test:
+- M1, Finalized shows the planned time.
+- M2, the audience is always TENANT.
+- M3, the photo scope is always EXCLUDED.
+- M4, the template has no version.
+- M5, the HTML uses another word for Finalized. The message is `the HTML words Finalized differently`.
+
+Guards of the change: none. The two lines have no condition, bound or filter.
+
+Derivation of the four counts. The script first reproduces the six counts that master pins, then adds the two lines.
+```js
+// Derives the pinned values from the page geometry and the fixture. It imports no application code.
+// Geometry: A4 297 mm, body 15..272 mm. Every fixture line is 4 mm and holds 180/3 = 60 characters.
+const body = 272 - 15, line = 4, capacity = Math.floor((body - 2) / line)
+const check = (g, w) => { if (g !== w) throw Error(`${g} is not ${w}`) }
+const fact = (n, a, extra) => {
+  // head: address, kind + planned time, adverse count, landlord also pending count; no tenancy reference
+  const head = 3 + (a === 'LANDLORD' ? 1 : 0) + extra
+  const cover = head + n <= capacity ? n : capacity - head - 1 // one line is the marker
+  let left = n - cover, page = 3, room = body - 10; const pages = [] // cover 1, glossary 2, summary 3
+  while (left > 0) { const k = Math.min(left, Math.floor(room / (line + 2))); pages.push(page++); left -= k; room = body }
+  return `${n} rooms, ${a}: ${cover} on the cover, [${pages.join(', ')}]`
+}
+const all = (x) => [50, 60, 200].flatMap((n) => ['LANDLORD', 'TENANT'].map((a) => fact(n, a, x)))
+const old = ['50 rooms, LANDLORD: 50 on the cover, []', '50 rooms, TENANT: 50 on the cover, []', '60 rooms, LANDLORD: 58 on the cover, [3]', '60 rooms, TENANT: 60 on the cover, []', '200 rooms, LANDLORD: 58 on the cover, [3, 4, 5, 6]', '200 rooms, TENANT: 59 on the cover, [3, 4, 5, 6]']
+all(0).forEach((v, i) => check(v, old[i])); console.log('the model reproduces the six values pinned on master')
+const nz = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Pacific/Auckland', dateStyle: 'short', timeStyle: 'medium' }).format(ms)
+console.log('finalized', nz(1755309600000), 'planned', nz(1755302400000))
+for (const a of ['LANDLORD', 'TENANT']) console.log(a, 'line 1 length', `Finalized: 2025-08-16T14:00:00+12 · Audience: ${a}`.length)
+for (const s of ['EXCLUDED', 'EXPLICITLY_INCLUDED']) console.log(s, 'line 2 length', `Template: tpl-routine-v3 v3 · Photo scope: ${s}`.length)
+console.log(all(2).join('\n'))
+```
+Its output in this lane:
+```text
+the model reproduces the six values pinned on master
+finalized 2025-08-16 14:00:00 planned 2025-08-16 12:00:00
+LANDLORD line 1 length 54
+TENANT line 1 length 52
+EXCLUDED line 2 length 51
+EXPLICITLY_INCLUDED line 2 length 62
+50 rooms, LANDLORD: 50 on the cover, []
+50 rooms, TENANT: 50 on the cover, []
+60 rooms, LANDLORD: 56 on the cover, [3]
+60 rooms, TENANT: 57 on the cover, [3]
+200 rooms, LANDLORD: 56 on the cover, [3, 4, 5, 6]
+200 rooms, TENANT: 57 on the cover, [3, 4, 5, 6]
+```
+
+Changed lines without the card file: 41. The budget is 120.
