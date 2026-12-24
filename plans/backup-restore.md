@@ -39,8 +39,9 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-BACKUP-DOCUMENT-STORE | An archive in one empty document, on the way in and out. The first failure has the reason | T5-BACKUP-DOCUMENT-ERRORS | Registered |
 | T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if the run tried to write and has no verified backup | T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE | Registered |
 | T5-BACKUP-ARCHIVED-PHOTOS | A backup leaves out an archived photo without its file if a valid receipt covers it, and still stops for every other missing file | - | Registered |
+| T5-BACKUP-CLEANUP-GUARD | A photo cleanup deletes no file while a backup writes its archive, and runs again later (issue #838) | T5-BACKUP-INSPECTION-COUNT | Registered |
 
-T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE and T5-BACKUP-ARCHIVED-PHOTOS.
+T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE, T5-BACKUP-ARCHIVED-PHOTOS and T5-BACKUP-CLEANUP-GUARD.
 
 ## Cards that follow, not drafted yet
 - **T5-RESTORE-SWAP**: a `StartupRecoveryTask` that puts the unpacked data in place of the live data before the app opens its database.
