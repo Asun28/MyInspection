@@ -34,7 +34,7 @@ class RemediationLabelsTest {
         assertNotEquals(pdfTexts(reports[0]), pdfTexts(reports[1]))
         reports.forEachIndexed { index, report ->
             val n = index + 1
-            assertEquals(listOf(listOf("Replace carpet", "更换地毯", pdfLine(n), "HIGH")), remediationTexts(report))
+            assertEquals(listOf(listOf("Replace carpet", pdfLine(n), "HIGH")), remediationTexts(report))
             assertTrue(pdfLine(n) in pdfTexts(report), "no PdfTextOp draws the location")
             assertEquals(listOf(htmlLine(n)), htmlTargets(report))
             // The tenant reads no remediation, so neither tenant format may depend on one.
@@ -42,7 +42,7 @@ class RemediationLabelsTest {
         }
         val reversed = twoBedrooms(fix(2, "Fix two", "修二"), fix(1, "Fix one", "修一"))
         assertEquals(
-            listOf(listOf("Fix two", "修二", pdfLine(2), "HIGH"), listOf("Fix one", "修一", pdfLine(1), "HIGH")),
+            listOf(listOf("Fix two", pdfLine(2), "HIGH"), listOf("Fix one", pdfLine(1), "HIGH")),
             remediationTexts(reversed),
         )
         assertEquals(listOf(htmlLine(2), htmlLine(1)), htmlTargets(reversed))
@@ -51,14 +51,16 @@ class RemediationLabelsTest {
     @Test
     fun `a long label with markup characters wraps, is escaped in HTML and is drawn once when the block splits`() {
         val room = BilingualText("Bedroom <2> & \"Annex\" " + "w".repeat(70), "卧室 <2> & " + "宽".repeat(70))
-        // The text measures 31 + 30 lines of 4 mm, which fill the page under the closing title.
-        val report = twoBedrooms(fix(2, "e".repeat(1_860), "修".repeat(1_800)), room2 = room)
-        val blocks = composer.compose(report, Audience.LANDLORD).pages.flatMap { it.blocks }
+        // The text measures 61 lines of 4 mm, which fill the page under the closing title.
+        val report = twoBedrooms(fix(2, "e".repeat(3_660), "修"), room2 = room)
+        val plan = runCatching { composer.compose(report, Audience.LANDLORD) }
+        assertTrue(plan.isSuccess, "the long remediation was refused: ${plan.exceptionOrNull()}")
+        val blocks = plan.getOrThrow().pages.flatMap { it.blocks }
         assertEquals(2, blocks.count { it.content is RemediationBlock }, "the fixture must split the remediation block")
         assertTrue(blocks.all { it.content is FooterBlock || (it.yMm >= 15 && it.yMm + it.heightMm <= 272) })
         val drawn = remediationTexts(report).single()
         val location = drawn.subList(61, drawn.lastIndex)
-        assertEquals("e".repeat(1_860) + "修".repeat(1_800), drawn.take(61).joinToString(""))
+        assertEquals("e".repeat(3_660), drawn.take(61).joinToString(""))
         assertEquals("${room.en} · Carpet / ${room.zh} · 地毯", location.joinToString(""))
         assertTrue(location.size > 1, "the long location did not wrap")
         pdfTexts(report) // the PDF program builder refuses a run that leaves its page

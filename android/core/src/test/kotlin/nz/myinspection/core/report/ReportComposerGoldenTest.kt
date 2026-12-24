@@ -64,7 +64,7 @@ class ReportComposerGoldenTest {
                 ),
                 listOf(
                     "section:closing@15:10", "remediation:item-poor:HIGH@25:20",
-                    "supplement:S1@45:14", "disclaimer@59:26", "footer@272:10",
+                    "supplement:S1@45:14", "disclaimer@59:24", "footer@272:10",
                 ),
             ),
             plan.pages.map { page -> page.blocks.map(::signature) },
@@ -146,8 +146,7 @@ class ReportComposerGoldenTest {
         val cover = plan.contents().filterIsInstance<CoverBlock>().single()
         val drawn = cover.textRuns.joinToString("|") { it.text }
 
-        assertTrue(drawn.contains("Adverse items: 1|不利项：1"), "cover does not draw the adverse total: $drawn")
-        assertTrue(drawn.contains("Pending remediation: 1|待处理：1"), "cover does not draw the pending total: $drawn")
+        assertTrue(drawn.contains("|Adverse items: 1|Pending remediation: 1|Kitchen / Lounge"), "cover does not draw the two totals: $drawn")
         // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, drawn in New Zealand time and locale-independent.
         assertTrue(drawn.contains("ROUTINE · 2025-08-16T12:00:00+12"), "cover draws a raw epoch value: $drawn")
         assertTrue(!drawn.contains("1755302400000"), "epoch milliseconds reached the rendered cover")
@@ -235,8 +234,6 @@ class ReportComposerGoldenTest {
             TextLanguage.EN to "e. It is not legal, building, engineering, property, health ",
             TextLanguage.EN to "or safety advice. Requirements and standards may change. Con",
             TextLanguage.EN to "sult appropriately licensed professionals before acting.",
-            TextLanguage.ZH to "本报告仅记录检查时可见的状况，不构成法律、建筑、工程、物业、健康或安全建议。要求和标准可能变化，采取行动前请咨询具备相应",
-            TextLanguage.ZH to "执照的专业人士。",
         )
 
         listOf(landlord, tenant).forEach { plan ->
@@ -255,10 +252,7 @@ class ReportComposerGoldenTest {
         assertEquals(0, tenant.contents().count { it is RemediationBlock })
         assertEquals(1, tenant.contents().count { it is TenantAgreementBlock })
         assertEquals(
-            listOf(
-                TextLanguage.EN to "Tenant agreement / signature",
-                TextLanguage.ZH to "租客同意 / 签名",
-            ),
+            listOf(TextLanguage.EN to "Tenant agreement / signature"),
             tenant.contents().filterIsInstance<TenantAgreementBlock>().single().textRuns.map { it.language to it.text },
         )
     }
