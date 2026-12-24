@@ -78,3 +78,55 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
+
+## Attempt evidence
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | CapturePageTest `after a failed rating whose read does not show the item, the note goes to core only with the status that a later read gives` | pass |
+| A2 | CapturePageTest `a note that core stored although its save failed does not stay when the user types the old text again`, `a rating that a second try stores ends the doubt, and a failed note starts a new one, also when the draft cannot be read`, `a rating during the doubt only reads the draft again, because its note can be old`, `the doubt also counts without an open note, but an item that had no status can be rated again` and `the doubt about one item leaves the note of another item alone` | pass |
+| A3 | CapturePageTest `a failed note is stored by a second try, and the text can also be edited again` | pass |
+| A4 | The diff of CapturePageTest only adds lines. The eleven earlier tests pass | pass |
+| A5 | The `dod_command` on the test commit 6d814d2e: 33 tests completed, 5 failed, each at an assertion: the tests of A1 and A3 and three of the five of A2. The commit holds the changed test and the stub `keepEditing` | exit 1 |
+| Size | 107 changed lines outside this card file (100 added, 7 deleted), of 120 | pass |
+
+Two tests of A2 passed on the test commit: the second try of a rating, and the doubt about one item. They guard against a doubt that lasts too long or covers too much, and the page of the test commit had no doubt. Mutants R07, R09, R14, R21 and R22 show that they can fail.
+
+Differences from the prototype:
+- `rate` looks at the doubt before it looks for the item. So a rating also reads again when the draft is gone or has lost the item (R6).
+- The report of a note that was not sent keeps `lastDraft` of the last save. That draft still names the item when the new read has lost it.
+- `keepEditing` changes nothing after a failed rating, so it cannot drop the status that the user chose.
+
+Order check, not committed: a throwaway test walked the orders of 26 events over the page and a small model of core with three items, one of them without a status. In this model core can store an answer and report a failure, and a read can give no draft, a draft without the item or the item without a status. All orders of 8 events, and a part of those of 9: 130359 distinct states, no fault. A fault is typed text or a chosen status that is gone, a new save or a step during the doubt, an old status or note in a save, a step before all is stored, a read that repeats itself, or a request that never ends.
+
+Mutants on the implementation, each on its own copy of the class and its test. The unchanged copy passed, and each mutant failed a test.
+
+| Mutant | Failing test |
+| --- | --- |
+| R01 the page never doubts a failed save | A1 and A2 |
+| R02 a draft without the item ends the doubt | A1 and A2 |
+| R03 an item without a status ends the doubt | A1 and A2 |
+| R04 the doubt stays after a good read | A1, A2 and A3 |
+| R05 a second try sends the answer that was never sent | A1 and A3 |
+| R06 a step does not read again | A1 and A2 |
+| R07 the doubt stays after a confirmed save | A2 |
+| R08 the note takes only the status of the draft | A2 |
+| R09 the old text counts as stored during the doubt | A2 |
+| R10 a rating during the doubt goes to core with the note of the draft | A2 |
+| R11 a rating during the doubt reads only when the draft has the item | A2 |
+| R12 Keep recorded ends the doubt | A1 and A2 |
+| R13 without an open note a failed rating gives no doubt | A2 |
+| R14 a failed note gives no doubt when the draft is gone | A2 |
+| R15 an item that had no status cannot be rated again | A2 |
+| R16 the note takes the answer of each draft, also after a confirmed save | two tests of T2-CAP2-UI-NOTE-RULES (A4), A1, A2 and A3 |
+| R17 Keep editing gives the step | A3 |
+| R18 Keep editing drops the text | A3 |
+| R19 Keep editing drops a failed rating | A3 |
+| R20 the report of R3 is no failed note | A1 |
+| R21 the doubt of any item holds the step | A2 |
+| R22 the open note takes the answer of another item | A2 |
+| R23 the report names the draft of the last read | A1 |
+| R24 the read repeats without end | the order check; with the store of CapturePageTest this mutant never ends |
+| N03, N08, N15, N18, N20 and N27 of T2-CAP2-UI-NOTE-RULES, on the changed lines | the tests of that card |
+
+Guard sweep. `rate`: R10 and R11. `retry`: R05. `keepEditing`: R17 and R19. `goOn`: R06, R09, R20, R21 and R24. `store`: R01, R07, R13, R14, R15, N08 and N18. `endDoubts`: R02, R03, R04, R16 and R22.
