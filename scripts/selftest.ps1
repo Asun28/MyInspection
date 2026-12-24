@@ -67,6 +67,7 @@
        追踪/工作树（见 docs/SECURITY.md）。
    14. 计数一致性：从 triage.ps1 机数探针数、从本脚本 Step 'N/M' 机数闸总数 M，反查相关 docs 里的计数字面量吻合
        （探针数 → docs/LOOP-ENGINEERING.md + .claude/skills/triage/SKILL.md；闸数 → CLAUDE.md + TEMPLATE-README.md）——治本防计数漂移复发。
+       14b 另跑 check-doc-form.ps1：14a/14b/15s(r) 读的文档只许用登记的 Markdown 形式，否则报文件、行号与应写的形式（issue #604）。
        14e 另断言「执行边界」节 CLAUDE.md ↔ CLAUDE.template.md 逐字同步 + 必备红线锚点在场（人工同步要求机检化），
        及模板「## 硬边界」节内的「敏感面无人值守不动（FrozenPaths）」基线在场（节内定位，移出该节即 FAIL）。
        14o（T211/TD206）：变异登记表到代码的绑定——specs/mutations/ 下每一枚的锚都须经**生产匹配器**
@@ -932,6 +933,8 @@ function Get-SelftestPs1List {
 }
 # $initExts：原闸 5 区内（init 会做 token 替换的扩展名清单），闸 8 冒烟也用。
 $initExts = @('.md', '.json', '.yml', '.yaml', '.toml', '.example')
+# Issue #604: Get-DocBlock returns the Markdown blocks of a text, or throws at the first line outside the accepted forms.
+. (Join-Path $PSScriptRoot 'check-doc-form.ps1')
 
 # T44-W6FIXTURES
 function New-InitSmokeCopy([string]$LeafName) {
@@ -7566,6 +7569,43 @@ if ($probeCount -ge 1 -and $gateCount -ge 1) {
     'TEMPLATE-README.md'       = $gateCount
     'docs/DELIVERY-CHAINS.md'  = $gateCount
   }
+  # Issue #604: a document that 14a, 14b or 15s(r) reads holds only the Markdown forms that Get-DocBlock reads correctly.
+  $docs14 = @(@($probeDocs.Keys) + @($gateDocs.Keys) + '.claude/skills/task-loop/SKILL.md' | ForEach-Object { Join-Path $RepoRoot $_ } | Where-Object { Test-Path $_ })
+  $failsBefore14 = $script:FailCount; $tool14 = Join-Path $PSScriptRoot 'check-doc-form.ps1'; $bad14 = Join-Path ([IO.Path]::GetTempPath()) "docform_$PID.md"
+  $out14 = & pwsh -NoProfile -File $tool14 @docs14 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 0 -or $out14 -notlike "*DOC-FORM-PASS? $($docs14.Count) file*") { Fail "14b: a document holds an unknown Markdown form. Fix the line, then run: pwsh -NoProfile -File scripts/check-doc-form.ps1 <file>`n$out14" }
+  Set-Content -LiteralPath $bad14 -Value "a`n* $('b' * 90)"
+  $out14 = & pwsh -NoProfile -File $tool14 $bad14 $docs14[0] 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 1 -or $out14 -notlike "*docform_$PID.md:2: write a list item*Found: ? $('b' * 78)[`r`n]*") { Fail "14b: check-doc-form.ps1 passed a file with a refused line, or did not name the line. $out14" }
+  Remove-Item -LiteralPath $bad14
+  $null = & pwsh -NoProfile -File $tool14 $bad14; if ($LASTEXITCODE -ne 1) { Fail "14b: check-doc-form.ps1 with a missing file exited $LASTEXITCODE, expected 1." }
+  $null = & pwsh -NoProfile -File $tool14; if ($LASTEXITCODE -ne 2) { Fail "14b: check-doc-form.ps1 without a file exited $LASTEXITCODE, expected 2." }
+  $h = '[SHIP-MANUAL-RESUME]'; $t = 'fresh R3 workflow/run-attempt/PR/jobs'
+  # Accepted forms: the number of blocks in a text. Refused forms: the line and a word of the form to write instead.
+  $forms14 = @(
+      @("h`n  t", 1), @("- h`n  t`nt", 1), @("1. h`n   t", 1), @("> h`n> t`nt`n> t", 1), @("- a`n  > h`n  > t", 2), @("<sub>h`nt</sub>", 1), @("---`nh: >-`n  t`n---", 1), @("h | x`nt", 1), @("h`n`nt", 2), @("# h`nt", 2),
+      @("h`n## t", 2), @("- h`n   - t", 2), @("h`n- t", 2), @("- h`n1. t`n2. t", 3), @("h`n> t", 2), @("> h`n- t", 2), @("- h`n> t", 2), @("| h | x |`n|:--|--:|`n| t | x |", 3), @("<!-- h -->`nt", 2),
+      @("``````ps`nh`n`tt`n   `````````nt", 3), @("h`n`n---`nt", 2), @("---`nh: x`nt: y`n---`nt", 3), @("h`r`nt", 1), @("h`r`rt", 2),
+      @("$h | x`n--- | ---`n$t", 'text:2:*"---"'), @("> $h`n>> $t", 'text:2:*one level'), @("selftest 17 gates`n| 16 gates", 'text:2:*table'), @("selftest`n| 17 gates", 'text:2:*table'),
+      @("h`n| t |", 'text:2:*table'), @("| h |`n`n", 'text:1:*table'), @("| h | t |`n|---|", 'text:1:*table'), @("| h |`n|---|`nt", 'text:3:*blank line'), @("h`n===", 'text:2:*heading'), @("h`n---", 'text:2:*heading'), @("***", 'text:1:*rule'),
+      @("* h", 'text:1:*"- text"'), @("h`n+", 'text:2:*"- text"'), @("    - h", 'text:1:*"- text"'), @("- # h", 'text:1:*heading'), @("- h`n  2. t", 'text:2:*numbered'), @("1) h", 'text:1:*numbered'), @("h`n2. t", 'text:2:*paragraph'),
+      @("> h`n  > t", 'text:2:*indent'), @("- h`n`n  t", 'text:3:*column 1'), @("    h", 'text:1:*column 1'), @("~~~", 'text:1:*code'), @("h`n  ``````", 'text:2:*code'), @("``````", 'text:1:*close*``````'), @("---`nh: t", 'text:2:*close*---'),
+      @("---`n- h`n---", 'text:2:*front matter'), @("<div>", 'text:1:*comment'), @("<!-- h`nt -->", 'text:1:*comment'), @("${h}: x", 'text:1:*link'), @("[h`nt]: x", 'text:2:*link'), @("h`tt", 'text:1:*tab'),
+      @("| h \| x |`n|---|", 2), @("h`n:--", 'text:2:*table'), @("h`n#", 'text:2:*heading'), @("####### h", 'text:1:*heading'), @("- - h", 'text:1:*"- text"'), @("-  h", 'text:1:*"- text"'), @("h`n1.", 'text:2:*numbered'), @("<sub>`nt", 'text:1:*comment'),
+      @("``````h`````` t", 'text:1:*column 1'), @("---`n  h`n---", 'text:2:*front matter'), @("---`nh: x`n- t`n---", 'text:3:*front matter'), @("h`n| t |`n|---|", 'text:2:*table'), @("| h |`n| t |", 'text:1:*table'), @("| h |`n|---|`n| t", 'text:3:*table'),
+      @(">  h", 'text:1:*one level'), @("h`n    > t", 'text:2:*one level'), @("[h\]t]: x", 'text:1:*link'),
+      @("> h`n$([char]0x662). t", 1), @("- h`n$([char]0xff12). t", 1), @("|h|t\|`n|---|`n|x|", 'text:1:*table'), @("| h |", 'text:1:*table'), @("| h |`n|---|`n| t | x |", 'text:3:*as many cells'), @("h$([char]0x85)t", 'text:1:*control'), @("<sub> h", 'text:1:*<sub>'), @("``````ps`nh`n```````t`nt", 2), @("# h`n---$([char]0x200b)", 2))
+  # Edges of the same forms, one for each bound of the script that no case above reaches.
+  $edges14 = @(
+      @("```````n    ```````n`````n`````` x`n``````", 3), @("h [t]: x", 1), @("---`nh$([char]0x203f): x`n---", 'text:2:*front matter'), @("---`nh:x`n---", 'text:2:*front matter'), @("---`nh: x`n`n---", 'text:3:*front matter'),
+      @("1234567890. h", 'text:1:*numbered'), @("h`n`n----", 'text:3:*rule'), @("___", 'text:1:*rule'), @(" <!-- h -->", 'text:1:*comment'), @("- h`n  # t", 'text:2:*heading'), @("# ", 'text:1:*heading'), @("h`n ``````", 'text:2:*put code'),
+      @(" | h |`n|---|", 'text:1:*table'), @("| h |`n|---| x", 'text:1:*table'), @("| h |`n|:|", 'text:1:*table'), @("- h`n| t |`n|---|", 'text:2:*table'), @("[h\`nt]: x", 'text:2:*link'))
+  $edges14 += foreach ($code in 0, 31, 127, 159) { , @("h$([char]$code)t", 'text:1:*control') }
+  foreach ($form in $forms14 + $edges14) {
+    $got = try { @(Get-DocBlock $form[0]).Count } catch { "$_" }
+    if ($got -notlike $(if ($form[1] -is [int]) { $form[1] } else { "*DOC-FORM?*$($form[1])*" })) { Fail "14b form '$($form[0].Replace("`n", '\n'))': expected $($form[1]), got $got" }
+  }
+  if ($script:FailCount -eq $failsBefore14) { Write-Host "  14b document forms: $($forms14.Count) cases OK, $($docs14.Count) documents OK" -ForegroundColor Green }
   # TD98/TD137: $reads is the fix instruction — the offending .md is already named dynamically by $relPath, so the
   # caller only supplies which sub-gate read it and which -Only id re-checks it. Never hardcode a file list here.
   function Test-Count($relPath, $n, $unit, $reads) {
