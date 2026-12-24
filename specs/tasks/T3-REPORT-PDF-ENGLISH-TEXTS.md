@@ -65,3 +65,45 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named report test passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerGoldenTest`: `fixed inspection produces the golden six-page layout tree`, `closing tail pins exact disclaimer supplement and audience-specific blocks` and `the cover draws labelled totals and ISO-8601 times rather than epoch milliseconds` | Pass. Mutant M5 fails all three, and M1 fails the last two. |
+| A2 | `ReportComposerLayoutContractTest`: `composer forwards every language but Chinese to the measurer and carries its accepted snapshot` and `known fixture requests keep their independent language at every entry` | Pass. Mutants M2 and M3 fail both. |
+| A3 | `ReportComposerPaginationTest`: `a long dictated note and six photos are each drawn once across the chunks`, `a section title is grouped with the first chunk of an oversized first block` and `a room opening too tall for one page fails loudly instead of stranding its heading`; `RemediationLabelsTest`: both tests | Pass. Mutant M4 fails `the cover and the summary draw every room status row once, in order`. |
+| A4 | The `dod_command` on the test commit 76ef1792, which changes only the four test files | Exit 1, 178 core tests, 15 failed, each on an assertion. The messages are below. |
+
+Messages of the RED run, shortened (`...`):
+- `RemediationLabelsTest`
+  - `a long label with markup characters wraps, is escaped in HTML and is drawn once when the block splits`: `the long remediation was refused: ... has a bilingual pair measuring 250mm, over the 247mm available`
+  - `moving a remediation to the other bedroom moves its drawn room, in list order, in both landlord formats`: `expected [[[Replace carpet, Bedroom 1 ...]]] but found [[[Replace carpet, 更换地毯, Bedroom 1 ...]]]`
+- `ReportComposerGoldenTest`
+  - `closing tail pins exact disclaimer supplement and audience-specific blocks`: `tail contract differs for LANDLORD`
+  - `fixed inspection produces the golden six-page layout tree`: `expected [[[cover@15:100, footer@272:10], ...` with `disclaimer@59:24`
+  - `the cover draws labelled totals and ISO-8601 times rather than epoch milliseconds`: `cover does not draw the two totals: ...|Adverse items: 1|不利项：1|Pending remediation: 1|待处理：1|...`
+- `ReportComposerLayoutContractTest`
+  - `composer forwards every language but Chinese to the measurer and carries its accepted snapshot`: `expected [[EN, ORIGINAL, NEUTRAL]] but found [[EN, ZH, ORIGINAL, NEUTRAL]]`
+  - `default profile places two worst case appendix photographs on one page`: `expected [254] but found [256]`
+- `ReportComposerPaginationTest`
+  - `a long dictated note and six photos are each drawn once across the chunks`: `chunk 0 does not carry the item's label expected [[Carpet]] but found [[Carpet, 地毯]]`
+  - `a measurer that cannot draw an appendix page is refused, naming both styles and both values`: `the refusal for a taller heading than caption never mentions '258mm'`
+  - `a room opening too tall for one page fails loudly instead of stranding its heading`: `the refusal never mentions 'room title room-kitchen'`
+  - `a section title is grouped with the first chunk of an oversized first block`: `the long remediation was refused: ... has a bilingual pair measuring 490mm, over the 247mm available`
+  - `injected text measurement expands a wrapped item row without overflowing the page`: `expected [154] but found [158]`
+  - `room heading and first row move together when remaining space is too small`: `expected [[EN]] but found [[EN, ZH]]`
+  - `room opening uses its reduced budget only for the first item chunk`: `room opening fixture must compose successfully`
+  - `the cover and the summary draw every room status row once, in order`: `expected [[..., 60 rooms, LANDLORD: 58 on the cover, [3], 60 rooms, TENANT: 60 on the cover, [], ...`
+
+The `dod_command` with the implementation (88deab99): exit 0, 178 core tests and 2 app tests, 0 failed, 0 skipped.
+
+Mutants M1 to M5 of `bilingualRuns` ran in one Gradle run beside an unchanged copy that passed its 65 tests. Each one failed named tests:
+- M1 the composer draws the Chinese text instead: 10 tests, the disclaimer and the cover totals of A1 included.
+- M2 it marks the English text as Chinese: 7 tests, both tests of A2 included.
+- M3 it marks the English text as neutral: 9 tests, both tests of A2 included.
+- M4 it drops the start line of the text: 3 tests of `ReportComposerPaginationTest`.
+- M5 it draws the English text two times: 14 tests, the three tests of A1 included.
+
+The change adds no guard.
+
+Changed lines without the card file: 113 (`ReportComposer.kt` 9 and the four test files 104). The budget is 120.
