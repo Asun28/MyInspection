@@ -344,9 +344,7 @@ class ReportComposer(
         widthMm: Int,
         imageHeightMm: Int,
     ): ImageSlotBlock {
-        val capturedAt = photo.capturedAt
-        val caption = "${photo.reference} · ${photo.source} · ${reportTime(capturedAt)}"
-        val measured = measureText(caption, TextLanguage.NEUTRAL, TextStyle.CAPTION, widthMm)
+        val measured = measureText(photo.caption, TextLanguage.NEUTRAL, TextStyle.CAPTION, widthMm)
         val kept = measured.lines.take(MAX_CAPTION_LINES).toMutableList()
         var lastSnapshot = measured.metricSnapshot
         if (measured.lines.size > MAX_CAPTION_LINES) {
@@ -372,7 +370,7 @@ class ReportComposer(
             purpose = purpose,
             reference = photo.reference,
             source = photo.source,
-            capturedAt = capturedAt,
+            capturedAt = photo.capturedAt,
             textRuns = textRuns,
             xMm = x,
             yMm = y,

@@ -205,7 +205,7 @@ class ReportHtmlRenderer(
             }
             line(
                 "<figcaption class=\"${HtmlClass.EVIDENCE_CAPTION.cssName}\">" +
-                    "${text("${photo.reference} · ${photo.source} · ${reportTime(photo.capturedAt)}")}</figcaption>",
+                    "${text(photo.caption)}</figcaption>",
             )
             line("</figure>")
         }

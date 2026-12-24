@@ -93,6 +93,8 @@ class ReportHtmlRendererTest {
             html,
             "<figcaption class=\"evidence-caption\">1.R.1 &amp; &lt;a&gt; · camera · 2025-08-16T12:16:40+12</figcaption>",
         )
+        val private = renderer.render(ReportHtmlFixtures.content(includePrivacyPhotos = true))
+        assertContains(private, "<figcaption class=\"evidence-caption\">${ReportHtmlFixtures.PRIVATE_PHOTO_SENTINEL} · imported</figcaption>")
         // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
         val summer = ReportTestFixtures.report().let { it.copy(canonical = it.canonical.copy(scheduledAt = 1_797_883_200_000L)) }
         val visit = ReportHtmlRenderer(ReportHtmlFixtures.noImages).render(ReportContentProjector().project(summer, Audience.LANDLORD))
