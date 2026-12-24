@@ -117,10 +117,10 @@ class ReportContent private constructor(
     val supplements: List<ReportSupplement> = immutable(supplements)
     val remediations: List<ReportRemediation> = immutable(remediations)
 
-    /** Item id to bilingual "room · item", derived once from the filtered [rooms]; the fingerprint JSON omits it. */
+    /** Item id to "room · item", derived once from the filtered [rooms]; the fingerprint JSON omits it. */
     internal val itemLocations: Map<String, BilingualText> = this.rooms.flatMap { room ->
         room.items.map { item ->
-            item.id to BilingualText("${room.label.en} · ${item.label.en}", "${room.label.zh} · ${item.label.zh}")
+            item.id to BilingualText("${room.label.en} · ${item.label.en}")
         }
     }.toMap()
     val semanticFingerprint: String = reportContentFingerprint(this)
