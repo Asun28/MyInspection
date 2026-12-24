@@ -172,3 +172,4 @@ Lane run of 2026-12-24 UTC. Records: `_local/lanes/T0-SELFTEST-ARTIFACT-DIAGNOSI
 - Second full run on b1afee76 (`full2.txt`), CPU 98 to 99% two minutes after the failure: exit 1. Only 17post failed, at T37-CIGATE/DEADLINE `git-revparse-hang` (hangSec=64.4, allSec=94.6, limit 92.5). The seven checks after it did not run.
 - `-Only 17post` on b1afee76 (`post2.txt`): exit 0, the case took 89.7 s, the seven checks passed. This is diagnosis, not acceptance. No base run was made.
 - Ruling of 2026-12-24 (Opus 5.6 agent, owner's delegation of 09:50Z): no exemption. One more full run while other lanes hold heavy local commands; it must pass.
+- A10: `selftest.ps1 -Parallel` on 2bf439de (`full3.txt`), 11:59:15Z to 12:24:25Z: exit 0, `selftest: PASS`, failed shards: none. git-revparse-hang all 89.8 s. t26, close-std, 17ib, t27 and the seven checks: OK.
