@@ -20,7 +20,7 @@ import nz.myinspection.core.capture.ItemPhotoPolicy
 
 /** The page `INSPECTION_SETUP`. [read] and [start] run off the main thread; the page retains [start], so it holds no activity. */
 @Composable
-fun InspectionSetupScreen(read: suspend () -> InspectionSetup?, start: suspend (InspectionSetup) -> String?, onClose: () -> Unit) {
+fun InspectionSetupScreen(read: suspend () -> InspectionSetup?, start: suspend (InspectionSetup) -> String?, onClose: () -> Unit, onOpen: (String) -> Unit) {
     var setup by rememberSaveable { mutableStateOf<InspectionSetup?>(null) }
     var isRead by rememberSaveable { mutableStateOf(false) }
     var isAsking by rememberSaveable { mutableStateOf(false) }
@@ -28,7 +28,7 @@ fun InspectionSetupScreen(read: suspend () -> InspectionSetup?, start: suspend (
     val trigger = remember { FocusRequester() }
     fun leave() { if (!run.isRunning && run.inspectionId == null) { if (setup?.let { it.photoPolicy != it.defaultPolicy } == true) isAsking = true else onClose() } }
     LaunchedEffect(isRead) { if (!isRead) { setup = read(); isRead = true } }
-    LaunchedEffect(run.inspectionId) { if (run.inspectionId != null) onClose() }
+    LaunchedEffect(run.inspectionId) { run.inspectionId?.let(onOpen) }
     BackHandler { leave() }
     Column(Modifier.padding(horizontal = 16.dp)) {
         TextButton({ leave() }, Modifier.heightIn(min = 48.dp).focusRequester(trigger)) { Text("Cancel") }

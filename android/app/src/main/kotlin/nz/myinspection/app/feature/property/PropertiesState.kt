@@ -14,8 +14,9 @@ sealed interface PropertiesState {
 
 /** Reads the active properties: first those for which [activeDraft] gives a draft, each group in the order of core. Blocking: call it off the main thread. */
 fun readProperties(properties: Properties, activeDraft: (String) -> String?): PropertiesState = try {
-    val (withDraft, others) = properties.all().partition { activeDraft(it.id) != null }
-    PropertiesState.Loaded(withDraft + others, withDraft.associate { it.id to it.id })
+    val all = properties.all()
+    val drafts = all.mapNotNull { property -> activeDraft(property.id)?.let { property.id to it } }.toMap()
+    PropertiesState.Loaded(all.sortedBy { it.id !in drafts }, drafts)
 } catch (e: Exception) {
     PropertiesState.Failed
 }
