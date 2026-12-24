@@ -5,8 +5,8 @@ import nz.myinspection.core.backup.format.*
 import nz.myinspection.core.media.archive.*
 
 sealed interface FullBackupResult {
-    /** The archive was read back whole and equals what was written. Its receipt is stored. */
-    data class Verified(val receiptId: String) : FullBackupResult
+    /** The archive was read back whole and equals what was written. Its receipt is stored. [inspections] is the number of the snapshot. */
+    data class Verified(val receiptId: String, val inspections: Int) : FullBackupResult
     data class Failed(val failure: ArchiveReceiptFailure) : FullBackupResult
     /** The data on this phone gave no snapshot. Nothing was written to the destination. */
     data class NoSnapshot(val problem: DataSnapshot.Problem) : FullBackupResult
@@ -39,15 +39,15 @@ internal fun ApplicationAssembly.fullBackup(claim: (File) -> StagingFolder?) = F
 
 /** Throws no IOException: the snapshot and the service return theirs as a result. */
 private fun ApplicationAssembly.backUp(files: AppDataFiles, folder: File, store: ArchiveStore, target: ArchiveIdentity, passphrase: CharArray, appVersion: String): FullBackupResult {
-    val sources = when (val snapshot = takeSnapshot(files, folder)) {
+    val ready = when (val snapshot = takeSnapshot(files, folder)) {
         is DataSnapshot.Problem -> return FullBackupResult.NoSnapshot(snapshot)
-        is DataSnapshot.Ready -> snapshot.sources
+        is DataSnapshot.Ready -> snapshot
     }
     val receipt = VerifiedArchiveReceiptService(database, store, clock, ids).createVerifiedReceipt(target, BackupScope.Full, passphrase) {
-        BackupWriter.write(it, passphrase, BackupScope.Full, clock.nowMs(), appVersion, sources)
+        BackupWriter.write(it, passphrase, BackupScope.Full, clock.nowMs(), appVersion, ready.sources)
     }
     return when (receipt) {
-        is ArchiveReceiptResult.Recorded -> FullBackupResult.Verified(receipt.receiptId)
+        is ArchiveReceiptResult.Recorded -> FullBackupResult.Verified(receipt.receiptId, ready.inspections)
         is ArchiveReceiptResult.Rejected -> FullBackupResult.Failed(receipt.failure)
     }
 }
