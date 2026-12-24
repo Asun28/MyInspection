@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-TEXT-TYPE
 title: ReportText holds a fixed text of a report in English, with optional translations by language tag
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -62,28 +62,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named report test passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ReportTextTest`: `English stands in for a missing translation` | Pass. Mutants M1 to M3 fail it. |
-| A2 | `ReportTextTest`: `a translation stands under its language tag beside the others` and `a later change to the given translations does not reach the text` | Pass. Mutants M4 to M7, M12 and M13 fail one or both. |
-| A3 | `ReportTextTest`: `a blank text, a blank tag and a second English text are refused` | Pass. Mutants M8 to M11 fail it. |
-| A4 | `ReportContentProjectorTest`: `golden fingerprints and named mutations cover the complete semantic contract`, with its file unchanged | Pass. Mutant M14 fails it on the first fingerprint literal. |
-| A5 | The `dod_command` on the test commit fa7fcb5e, which holds the stub beside the unchanged `BilingualText` | Exit 1, 178 core tests, 4 failed. They are the four tests of `ReportTextTest`, each on an assertion; the messages are below. |
-
-Messages of the RED run:
-- `English stands in for a missing translation`: `expected [Lounge] but found []`
-- `a translation stands under its language tag beside the others`: `expected [{zh=客厅}] but found [{}]`
-- `a later change to the given translations does not reach the text`: `expected [客厅] but found []`
-- `a blank text, a blank tag and a second English text are refused`: `Expected an exception of class java.lang.IllegalArgumentException to be thrown, but was completed successfully`
-
-The `dod_command` with the implementation (6be2c66c): exit 0, 178 core tests and 13 app tests, 0 failed. One app test is skipped by its own rule: `real80 approved input reproduces the frozen digests` runs only when `MYINSPECTION_REAL80_DIR` is set. No other test file changed.
-
-Mutants M1 to M13 ran in one Gradle run beside an unchanged copy that passed. M14 ran alone, because the test that catches it reaches the type through `ReportContentProjector`. Each one failed a named test on its item:
-- A1: M1 a missing translation throws; M2 it gives an empty text; M3 another translation stands in for it.
-- A2: M4 the pair stores the Chinese text under another tag; M5 the given map is kept; M6 equality ignores the translations; M7 equality ignores the English text; M12 the held map accepts a change; M13 equal texts have different hash codes.
-- A3: M8 a blank English text is accepted; M9 a blank tag is accepted; M10 the tag `en` is accepted; M11 a blank translation is accepted.
-- A4: M14 the short form `zh` gives the English text.
-
-Changed lines without the card file: 67 (`ReportModel.kt` 23 added and 2 deleted, `ReportTextTest.kt` 42 added). The budget is 120.
