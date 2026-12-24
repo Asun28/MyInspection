@@ -33,12 +33,13 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-BACKUP-SNAPSHOT | The database and its files at one moment | T5-BACKUP-ASSET-PATHS-SQL, T2-CAP2-DB-JOURNAL-MODE | Registered |
 | T5-BACKUP-DATABASE-CHECK | A database that lacks a table, a column or a file is refused, in a backup and in a restore, and its numbers are known | T5-BACKUP-SNAPSHOT | Registered |
 | T5-BACKUP-SNAPSHOT-CHECK | A copy gives no snapshot if its schema or its active asset paths differ, or if it holds another number of properties, tenancies, inspections or templates than the live database. A copy with other rows in equal numbers passes | T5-BACKUP-DATABASE-CHECK | Registered |
+| T5-BACKUP-CHECK-STORAGE | A full disk that prevents creation or reading of the comparison database gives Failed, and not DamagedDatabase | T5-BACKUP-SNAPSHOT-CHECK | Registered |
 | T5-BACKUP-FULL-RUN | One verified full archive with its receipt | T5-BACKUP-SNAPSHOT, T5-STAGING-FOLDER | Registered |
 | T5-BACKUP-DOCUMENT-ERRORS | Each exception of a document provider has a reason, by its system error before its text | - | Registered |
 | T5-BACKUP-DOCUMENT-STORE | An archive in one empty document, on the way in and out. The first failure has the reason | T5-BACKUP-DOCUMENT-ERRORS | Registered |
 | T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if the run tried to write and has no verified backup | T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE | Registered |
 
-T5-BACKUP-IO names these cards as its first part.
+T5-BACKUP-IO names these cards as its first part, except T5-BACKUP-CHECK-STORAGE.
 
 ## Cards that follow, not drafted yet
 - **T5-RESTORE-SWAP**: a `StartupRecoveryTask` that puts the unpacked data in place of the live data before the app opens its database.
@@ -106,8 +107,8 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/core/src/main/kotlin/nz/myinspection/core/application/StagingFolder.kt (T5-STAGING-FOLDER)
 - android/core/src/main/kotlin/nz/myinspection/core/application/RestorePackage.kt (T5-RESTORE-UNPACK)
 - android/core/src/main/sqldelight/nz/myinspection/core/db/Photo.sq (T5-BACKUP-ASSET-PATHS-SQL)
-- android/core/src/main/kotlin/nz/myinspection/core/application/DataSnapshot.kt (T5-BACKUP-SNAPSHOT, T5-BACKUP-SNAPSHOT-CHECK)
-- android/core/src/main/kotlin/nz/myinspection/core/application/DatabaseCheck.kt (T5-BACKUP-DATABASE-CHECK)
+- android/core/src/main/kotlin/nz/myinspection/core/application/DataSnapshot.kt (T5-BACKUP-SNAPSHOT, T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-CHECK-STORAGE)
+- android/core/src/main/kotlin/nz/myinspection/core/application/DatabaseCheck.kt (T5-BACKUP-DATABASE-CHECK, T5-BACKUP-CHECK-STORAGE)
 - android/core/src/main/kotlin/nz/myinspection/core/application/FullBackup.kt (T5-BACKUP-FULL-RUN)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
 

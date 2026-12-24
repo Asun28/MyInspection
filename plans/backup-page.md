@@ -31,7 +31,7 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 Both can start at once, beside each other.
 
 ## Cards that follow, not drafted yet
-1. **Run**: the one backup run of the process, without a composable. It waits for T5-BACKUP-DOCUMENT of `plans/backup-restore.md` and for T5-BACKUP-PASSWORD.
+1. **Run**: the one backup run of the process, without a composable. It waits for T5-BACKUP-DOCUMENT and T5-BACKUP-CHECK-STORAGE of `plans/backup-restore.md` and for T5-BACKUP-PASSWORD.
    It refuses a second start and holds the password from the start to the end, a cancel included. It enters `use` at once and makes no copy of the characters.
    It names the phases from the calls of the document access, because the full backup reports none. It counts the bytes of the archive.
    It keeps the latest attempt beside the last verified backup, with one text and one recovery for each failure. It names an unfinished document and private files that stay.
