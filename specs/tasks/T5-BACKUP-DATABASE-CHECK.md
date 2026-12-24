@@ -93,3 +93,58 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
+
+## Attempt evidence
+Runs of 2026-12-24 by the orch lane (session 03bae268, goal g-20261224003728-c533a3), on base 5c54c5c4, Windows with JDK 17.
+
+| Step | Result |
+| --- | --- |
+| RED on 2ee1839c, the first tests against a `checkDatabase` that always returns Complete with zeros | DoD exit 1 in 200 s: 3 tests, 3 failed on their assertions |
+| RED of the final tests of 9af756c5 against the same stub | DoD exit 1 in 94 s: 3 tests, 3 failed with the same messages |
+| GREEN on b025513d | DoD exit 0 in 49 s: 3 tests, 0 failed |
+| GREEN of the final tests on 9af756c5 | The unchanged copy (control) of the second mutant run passed 3 of 3. The attempt runs the DoD again |
+
+The messages of the first RED: "complete test" expected `Complete(properties=2, tenancies=1, inspections=2, templates=2)`, "schema test" expected `Incomplete` for the dropped table, and "refusal test" expected `NewerApp`. Each found `Complete` with zeros.
+- Complete test: `a complete database gives its numbers, and an older one is migrated first`.
+- Schema test: `a database that lacks a part of the schema or has another part is refused`.
+- Refusal test: `a newer or damaged database and other files than its rows name are refused`.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | Schema test: seven changed schemas, each gives Incomplete | pass |
+| A2 | Refusal test: files cut to 8 and 8192 bytes, and an empty last page | pass |
+| A3 | Refusal test: no path, and one path too many | pass |
+| A4 | Refusal test: version 9, version -1, and a database without tables and version. The driver opened 0 files | pass |
+| A5 | Complete test: the numbers, a copy of version 7, and zero templates and properties. Each check of the three tests asserts that only the copy is in its folder | pass |
+| A6 | The two RED rows above | exit 1 |
+
+Mutants and guard sweep, each on its own copy. The first run was on b025513d with 23 mutants, the second on 9af756c5. The control passed 3 of 3 in both.
+
+| Mutant | Killed by |
+| --- | --- |
+| M1 the schema is not compared | schema test: the dropped table |
+| M2 the columns are not compared | schema test: the dropped column |
+| M3 the type of a column is not compared | schema test: the column of type BLOB |
+| M4 NOT NULL is not compared | schema test: the column with NOT NULL |
+| M5 only tables are compared | schema test: the dropped index |
+| M6 a trigger passes as an index | schema test: the trigger with the name of the index |
+| M7 no integrity check | refusal test: the empty last page |
+| M8 extra files are accepted | refusal test: one path too many |
+| M9 missing files are accepted | refusal test: no path |
+| M10 a newer version is opened | refusal test: NewerApp expected |
+| M11 a file of version 0 is opened | refusal test: the database without tables and version |
+| M12 the empty database stays | all three tests: `schema*.db` beside the copy |
+| M13 the number of tenancies is that of the properties | complete test |
+| G1 a negative version is opened | refusal test: 2 files opened, 0 expected |
+| G2 the version of this app counts as newer | all three tests |
+| G3 the statistics tables of SQLite are compared | complete test: the copy after ANALYZE |
+| G4 the order of the columns is compared | complete test: the moved column (second run; the first tests did not find it) |
+| G5 only IllegalStateException is caught | refusal test: EOFException left the function |
+| G6 the journal of the empty database stays | all three tests |
+| G7 the journal of the copy stays | complete test |
+| G8 inspections counted as properties | complete test |
+| G9 templates counted as properties | complete test: no active template (second run; the first tests did not find it) |
+| G10 properties counted as templates | complete test: no active template (second run; the first tests did not find it) |
+
+- The prototype left empty `-journal` files beside the copy with the journal mode of the app. The check now deletes them, and the test opens its files in that mode.
+- Size by `git diff --numstat`, all added: `DatabaseCheck.kt` 52, `DatabaseCheckTest.kt` 67. That is 119 lines of the budget of 120.
