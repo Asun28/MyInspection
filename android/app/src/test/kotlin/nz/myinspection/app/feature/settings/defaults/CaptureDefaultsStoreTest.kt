@@ -20,7 +20,7 @@ class CaptureDefaultsStoreTest {
         Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, m, a -> answer(m, a ?: emptyArray()) } as T
 
     /** Only getAll and edit exist; the editor applies clear and putString at commit, as SharedPreferences does. [commits] logs each commit result. */
-    private fun preferences(
+    internal fun preferences(
         file: MutableMap<String, Any?>,
         commits: MutableList<Boolean> = mutableListOf(),
         succeed: Boolean = true,
