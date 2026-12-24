@@ -1,7 +1,7 @@
 ---
 id: T5-ERASURE-PLACES
 title: A test lists every class of the app that asks Android for a place to keep data, and fails when a new one has no line
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:

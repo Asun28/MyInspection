@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import nz.myinspection.core.report.content.PrivatePhotoScope
 import nz.myinspection.core.report.content.ReportContentProjector
 import nz.myinspection.core.report.html.ReportHtmlRenderer
 
@@ -190,21 +191,22 @@ class ReportComposerGoldenTest {
             val cover = composer.compose(content).contents().filterIsInstance<CoverBlock>().single()
             val html = ReportHtmlRenderer({ _, _ -> null }).render(content)
             val reader = if (audience == Audience.LANDLORD) "LANDLORD" else "TENANT"
-            val scope = if (private) "EXPLICITLY_INCLUDED" else "EXCLUDED"
+            val scope = if (private) "allowed" else "left out"
             val case = "$audience, private photos $private"
 
             // The tenancy reference follows the two lines, so a longer value fails too. A line can wrap.
             val drawn = cover.textRuns.joinToString("") { it.text }
             val lines = "Finalized: 2025-08-16T14:00:00+12 · Audience: $reader" +
-                "Template: tpl-routine-v3 v3 · Photo scope: ${scope}TENANCY-42"
+                "Template: tpl-routine-v3 v3 · Private photos: ${scope}TENANCY-42"
             assertTrue(lines in drawn, "$case: the cover does not state the four facts: $drawn")
             val facts = listOf(
                 "Finalized" to "2025-08-16T14:00:00+12", "Audience" to reader,
-                "Template" to "tpl-routine-v3 v3", "Photo scope" to scope,
+                "Template" to "tpl-routine-v3 v3", "Private photos" to scope,
             )
             for ((label, value) in facts) {
                 assertTrue(">$label</span></dt>\n<dd>$value</dd>" in html, "$case: the HTML words $label differently")
             }
+            for (old in PrivatePhotoScope.entries.map { it.name } + "Photo scope") assertFalse(old in drawn + html, "$case: a report prints $old")
         }
     }
 

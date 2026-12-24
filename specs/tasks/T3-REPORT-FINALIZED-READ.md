@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-FINALIZED-READ
 title: FinalizedReports reads one finalized inspection as report input and refuses rows that do not give its data hash
-status: todo
+status: merged
 depends_on: [T3-REPORT-ROOMS-READ]
 parallelizable_with: []
 allow_paths:
