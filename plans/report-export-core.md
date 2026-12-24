@@ -32,6 +32,8 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-RECEIPT-PUBLISH | the receipt and the typed VerifiedReportArtifact | T3-REPORT-FILE-PUBLISH | 106 |
 | T3-REPORT-RECEIPT-REPEAT | the stored report for an exact repeat, and one report for each audience and quality | T3-REPORT-RECEIPT-PUBLISH | 50 |
 | T3-REPORT-PDF-WRITE | PDF bytes from a projected report | none | 98 |
+| T3-REPORT-IMPORTED-PHOTO-TIME | an imported photo without an EXIF time shows no time (issue #836) | none; not beside T3-REPORT-PDF-COVER-FACTS | 59 |
+| T3-REPORT-PDF-COVER-FACTS | the PDF cover states the finalized time, the audience, the template and the photo scope (issue #837) | none; not beside T3-REPORT-IMPORTED-PHOTO-TIME | 30 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.

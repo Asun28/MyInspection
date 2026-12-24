@@ -8,6 +8,7 @@ import nz.myinspection.core.report.ReportOptions
 import nz.myinspection.core.report.ReportSnapshot
 import nz.myinspection.core.report.ReportSupplement
 import nz.myinspection.core.report.StatusDefinition
+import nz.myinspection.core.report.reportTime
 
 enum class PrivatePhotoScope { EXCLUDED, EXPLICITLY_INCLUDED }
 
@@ -46,9 +47,13 @@ data class ReportContentPhoto(
     val contentHash: String,
     val source: String,
     val reference: String,
-    val capturedAt: Long,
+    /** The EXIF time. A camera photo without one has the time of its row. Null for any other source, whose row tells only when the photo came in. */
+    val capturedAt: Long?,
     val privacy: Boolean,
-)
+) {
+    /** The caption of the photo in each format, without a time that nobody knows. */
+    internal val caption: String get() = listOfNotNull(reference, source, capturedAt?.let(::reportTime)).joinToString(" · ")
+}
 
 data class ReportContentItem(
     val id: String,

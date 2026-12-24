@@ -183,7 +183,7 @@ class ReportHtmlRenderer(
         /**
          * A figure is emitted whether or not its picture could be embedded: dropping it would silently
          * renumber evidence the reader may be holding the PDF of. An unreadable file costs the picture and
-         * nothing else — number, source and capture time still appear, and so does a statement that the
+         * nothing else — number, source and any known capture time still appear, and so does a statement that the
          * picture is missing rather than absent from the inspection.
          */
         private fun figure(photo: ReportContentPhoto, alt: String) {
@@ -205,7 +205,7 @@ class ReportHtmlRenderer(
             }
             line(
                 "<figcaption class=\"${HtmlClass.EVIDENCE_CAPTION.cssName}\">" +
-                    "${text("${photo.reference} · ${photo.source} · ${reportTime(photo.capturedAt)}")}</figcaption>",
+                    "${text(photo.caption)}</figcaption>",
             )
             line("</figure>")
         }
