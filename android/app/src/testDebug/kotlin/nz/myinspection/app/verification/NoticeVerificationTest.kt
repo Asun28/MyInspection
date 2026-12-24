@@ -3,6 +3,7 @@ package nz.myinspection.app.verification
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import nz.myinspection.app.feature.notice.NoticeCorrectionUi
 import nz.myinspection.app.feature.notice.NoticeUiStatus
 import nz.myinspection.app.feature.notice.earlierDeliveryTexts
 import nz.myinspection.app.feature.notice.recordedDeliveryText
@@ -71,6 +72,13 @@ class NoticeVerificationTest {
     }
 
     @Test
+    fun `Notice correcting is Notice recorded with another method in the open form`() {
+        val recorded = noticeStates.getValue("Notice recorded")
+        val correction = NoticeCorrectionUi(NoticeDeliveryMethod.LETTER, FixtureClock.now)
+        assertEquals(recorded.copy(correction = correction), noticeStates.getValue("Notice correcting"))
+    }
+
+    @Test
     fun `each action only reports its name, the delivery time adds its value, and Copy returns no notice`() {
         val reports = mutableListOf<String>()
         val actions = noticeActions { reports += it }
@@ -79,7 +87,11 @@ class NoticeVerificationTest {
         actions.onDeliveryTimeChange(FixtureClock.now)
         actions.onRecordDelivery(NoticeDeliveryMethod.EMAIL, FixtureClock.now)
         actions.onDone()
+        actions.onCorrectDelivery()
+        actions.onCancelCorrection()
+        actions.onSaveCorrection(NoticeDeliveryMethod.LETTER, FixtureClock.now)
         val time = "Delivery time 2026-12-21T21:00:00Z"
-        assertEquals(listOf("Review inspection time", "Copy notice", time, "Record delivery", "Done"), reports)
+        val correction = listOf("Correct delivery", "Cancel", "Save correction LETTER 2026-12-21T21:00:00Z")
+        assertEquals(listOf("Review inspection time", "Copy notice", time, "Record delivery", "Done") + correction, reports)
     }
 }

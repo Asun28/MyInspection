@@ -6,6 +6,7 @@ import nz.myinspection.app.feature.notice.NoticeCenterScreen
 import nz.myinspection.app.feature.notice.NoticeComposeActions
 import nz.myinspection.app.feature.notice.NoticeComposeScreen
 import nz.myinspection.app.feature.notice.NoticeComposeUi
+import nz.myinspection.app.feature.notice.NoticeCorrectionUi
 import nz.myinspection.app.feature.notice.NoticeUiStatus
 import nz.myinspection.core.compliance.ComplianceReasonKey
 import nz.myinspection.core.notice.NoticeDeliveryMethod
@@ -53,6 +54,11 @@ internal val noticeStates: Map<String, NoticeComposeUi> = linkedMapOf(
             NoticeEarlierDelivery(NoticeDeliveryMethod.SMS, FixtureClock.now.minus(Duration.ofHours(1)), false, FixtureClock.now),
         ),
     ),
+    "Notice correcting" to noticeState(NoticeUiStatus.RECORDED, shortNotice, passed = false).copy(
+        deliveryMethod = NoticeDeliveryMethod.EMAIL,
+        deliveryTime = FixtureClock.now,
+        correction = NoticeCorrectionUi(NoticeDeliveryMethod.LETTER, FixtureClock.now),
+    ),
     "Notice blocked" to noticeState(NoticeUiStatus.BLOCKED, shortNotice, passed = false),
     "Notice two reasons" to noticeState(NoticeUiStatus.BLOCKED, twoReasons, passed = false),
     "Notice valid" to noticeState(NoticeUiStatus.VALID, shortNotice, passed = true),
@@ -73,6 +79,9 @@ internal fun noticeActions(report: (String) -> Unit) = NoticeComposeActions(
     onRecordDelivery = { _, _ -> report("Record delivery") },
     onCorrectSchedule = { report("Review inspection time") },
     onDone = { report("Done") },
+    onCorrectDelivery = { report("Correct delivery") },
+    onCancelCorrection = { report("Cancel") },
+    onSaveCorrection = { method, time -> report("Save correction $method $time") },
 )
 
 private val noticeCenter = UiVerificationScenario("Notice center") { report ->
