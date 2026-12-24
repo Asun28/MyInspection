@@ -23,32 +23,5 @@ class RestoreSwap internal constructor(private val database: File, private val m
     /** Something could not be deleted, so data that no longer counts is still in the app. The next start tries again. */
     var filesStay = false; private set
 
-    override fun run(): RecoveryStatus = try {
-        filesStay = disk.present(journal) && !finish()
-        RecoveryStatus.COMPLETED
-    } catch (_: Exception) { RecoveryStatus.PENDING }
-
-    /** Returns false if waste stays. */
-    private fun finish(): Boolean {
-        if (disk.present(run)) { goBack(); disk.move(run, File(journal, NOT_RESTORED.name)) }
-        disk.sync(journal) // An end counts only when it is on the disk, and the process that made it can have ended before its sync.
-        end = RestoreEnd.entries.find { disk.present(File(journal, it.name)) }
-        return end?.let { clear(File(journal, it.name)) } ?: true
-    }
-
-    /** "old" is there before the first live file moves. A new file that is not in "run" is in the live place, because a rename has no state between the two. */
-    private fun goBack() {
-        // The process that began can have ended between a rename and its sync.
-        listOf(journal.parentFile, journal, database.parentFile, media.parentFile, run, old).filter(disk::present).forEach(disk::sync)
-        if (!disk.present(old)) return
-        if (!disk.present(File(run, database.name))) for (name in databaseFiles) disk.moveIfPresent(File(database.parentFile, name), File(run, name))
-        if (!disk.present(File(run, media.name))) disk.moveIfPresent(media, File(run, media.name))
-        for (name in databaseFiles) disk.moveIfPresent(File(old, name), File(database.parentFile, name))
-        disk.moveIfPresent(File(old, media.name), media)
-    }
-
-    /** Empties [folder] and keeps it, because its name is the result. Returns false if something stays. */
-    private fun clear(folder: File): Boolean = try {
-        folder.listFiles()!!.map { entry -> StagingFolder.claim(entry, disk::delete)!!.use { it.clear() } }.all { it }
-    } catch (_: Exception) { false }
+    override fun run(): RecoveryStatus = RecoveryStatus.COMPLETED // Stub for the RED run.
 }

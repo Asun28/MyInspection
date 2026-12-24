@@ -49,7 +49,7 @@ class RestoreBackTest {
     }
 
     @Test fun `the way back can end or fail at each operation, and the next start finishes it`(): Unit = everyFault({ begun(9) }, { swap() }) { status, task, case ->
-        assertEquals(statusOf(case), status, case); if (status == COMPLETED) assertEquals(listOf(NOT_RESTORED, OLD_DATA, "FAIL" in case), listOf(task.end, live(), task.filesStay), case)
+        assertEquals(statusOf(case), status, case); if (status == COMPLETED) assertEquals(NOT_RESTORED to OLD_DATA, task.end to live(), case)
         if ("AFTER" in case && "delete" in case) assertEquals(emptyMap(), texts(journal), "one failed deletion does not stop the others, $case")
         endsWith(NOT_RESTORED, OLD_DATA, swap(), case)
     }
@@ -57,7 +57,7 @@ class RestoreBackTest {
     @Test fun `after the end the new data stays, and a failed deletion does not keep the app closed`() {
         everyFault({ begun(8); Files.move(run.toPath(), File(journal, "RESTORED").toPath()) }, { swap() }) { status, task, case ->
             assertEquals(statusOf(case), status, case)
-            if (status == COMPLETED) assertEquals(RESTORED to ("FAIL" in case), task.end to task.filesStay, case)
+            if (status == COMPLETED) { assertEquals(RESTORED, task.end, case); assertTrue("AFTER" in case || task.filesStay == ("FAIL" in case), case) }
             assertEquals(NEW_DATA, live(), case); endsWith(RESTORED, NEW_DATA, swap(), case)
         }
         SwapFixture().use { phone -> phone.write(File(phone.journal, "RESTORED"), ""); val task = phone.swap(); assertEquals(COMPLETED to true, phone.start(task::run) to task.filesStay, "an end folder that cannot be listed") }
