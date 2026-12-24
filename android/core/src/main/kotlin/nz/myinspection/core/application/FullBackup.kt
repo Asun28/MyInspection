@@ -26,6 +26,28 @@ fun interface FullBackup {
 /** The full backup of this assembly. A run holds the staging folder, so a second run beside it does not start. */
 fun ApplicationAssembly.fullBackup(): FullBackup = fullBackup { StagingFolder.claim(it) }
 
-@Suppress("UNUSED_PARAMETER")
-internal fun ApplicationAssembly.fullBackup(claim: (File) -> StagingFolder?) =
-    FullBackup { _, _, _, _, _ -> FullBackupRun(FullBackupResult.NotStarted, filesStay = false) }
+internal fun ApplicationAssembly.fullBackup(claim: (File) -> StagingFolder?) = FullBackup { files, store, target, passphrase, appVersion ->
+    val run = claim(files.staging)?.use { staging ->
+        gatedWrite {
+            val result = try { staging.fill { folder -> backUp(files, folder, store, target, passphrase, appVersion) } }
+                catch (_: IOException) { FullBackupResult.NoSnapshot(DataSnapshot.Failed) } // the folder could not be emptied or made
+            FullBackupRun(result, filesStay = !staging.clear())
+        }
+    }
+    if (run is GatedWrite.Done) run.value else FullBackupRun(FullBackupResult.NotStarted, filesStay = false)
+}
+
+/** Throws no IOException: the snapshot and the service return theirs as a result. */
+private fun ApplicationAssembly.backUp(files: AppDataFiles, folder: File, store: ArchiveStore, target: ArchiveIdentity, passphrase: CharArray, appVersion: String): FullBackupResult {
+    val sources = when (val snapshot = takeSnapshot(files, folder)) {
+        is DataSnapshot.Problem -> return FullBackupResult.NoSnapshot(snapshot)
+        is DataSnapshot.Ready -> snapshot.sources
+    }
+    val receipt = VerifiedArchiveReceiptService(database, store, clock, ids).createVerifiedReceipt(target, BackupScope.Full, passphrase) {
+        BackupWriter.write(it, passphrase, BackupScope.Full, clock.nowMs(), appVersion, sources)
+    }
+    return when (receipt) {
+        is ArchiveReceiptResult.Recorded -> FullBackupResult.Verified(receipt.receiptId)
+        is ArchiveReceiptResult.Rejected -> FullBackupResult.Failed(receipt.failure)
+    }
+}
