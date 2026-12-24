@@ -101,3 +101,30 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two packages passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `BackupDetailsStoreTest`: `a new store reads the details of the last backup, and only for its receipt` | Pass. Mutants M1 to M5 and M9 fail it. |
+| A2 | `BackupDetailsStoreTest`: `a write whose commit fails returns false, and the earlier details stay` | Pass. Mutant M8 fails it. |
+| A3 | `BackupDetailsStoreTest`: `a damaged file reads as no details, and the next write repairs it` | Pass. Mutants M5 to M7 fail it. |
+| A4 | `BackupDetailsStoreTest`: `the text form shows no name, id or number` | Pass. Mutant M10 fails it. |
+| A5 | The diff of `BackupDetails.kt`, see the calls of `write` below | For the reviewer. `last_backup` is in no other source file under `android/app/src/main`. |
+| A6 | The `dod_command` on the test commit 403362c4, with the stub that A6 describes | Exit 1, 12 tests in the two packages, 4 failed: the four tests of `BackupDetailsStoreTest`, each on an assertion |
+
+The four assertions of A6 (`java.lang.AssertionError`):
+- A1: `actual value is not null expected [null] but found [BackupDetails(receiptId=, dataTimeMs=0, inspections=0, documentName=null)]`.
+- A2: `Expected value to be false.`
+- A3: `expected [[receipt_id, data_time_ms, inspections]] but found [[retired]]`.
+- A4: `expected [BackupDetails] but found [BackupDetails(receiptId=receipt-1, dataTimeMs=1790000000000, inspections=12, documentName=12 Sample Street.mibk)]`. The address is made up.
+
+`write` is one expression on one editor, in this order: `edit()`, `clear()`, `putString` for each of the four values, and one `commit()`, whose result it returns. It calls no `apply`. The tests can see that a failed commit changes nothing. They cannot see an interrupted process, see section Not proven.
+
+Mutants, in one Gradle run beside an unchanged copy that passed its 4 tests. Each one fails the test that `hygiene` names for it:
+- M1 the details of another backup are read; M2 the time is not stored; M3 the number is not stored; M4 a missing name reads null (A1).
+- M5 a damaged file throws; M6 a name of another type reads as no name; M7 a foreign key stays (A3).
+- M8 the result of the commit is lost (A2); M9 `apply` takes the place of `commit` (A1); M10 the text form shows the values (A4).
+
+The code has two guards: the comparison of the receipt id (M1) and the catch in `read` (M5).
+
+Size by `git diff --numstat`, the card file not counted: 101 lines, `BackupDetails.kt` 47, `BackupDetailsStoreTest.kt` 52 and `CaptureDefaultsStoreTest.kt` 2. The budget is 120.
