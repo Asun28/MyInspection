@@ -52,7 +52,7 @@ class StoragePlacesTest {
         return methods.mapNotNull { (owner, nameAndType) ->
             val (name, type) = (pool[nameAndType] as Pair<*, *>).let { pool[it.first as Int] as String to pool[it.second as Int] as String }
             val call = "${className(owner)}.$name"
-            if (name + type in OF_ANDROID || listOf(className(owner), call, call + type).any(OTHERS::contains)) self to name else null
+            if (name + type in OF_ANDROID || listOf(name, className(owner), call, call + type).any(OTHERS::contains)) self to name else null
         }
     }
 
@@ -62,12 +62,22 @@ class StoragePlacesTest {
             .let { kept -> (Activity::class.java.methods + Environment::class.java.methods).filter { it.returnType in kept } }
             .map { it.name + it.parameterTypes.joinToString("", "(", ")") { p -> p.descriptorString() } + it.returnType.descriptorString() }.toSet()
 
-        /** The other ways to keep data, also outside of the app: methods, and every method of the classes without a method name. Last, a temporary file without a folder of its own. */
-        val OTHERS = listOf("insert", "openOutputStream", "openFile", "openFileDescriptor", "openAssetFileDescriptor", "takePersistableUriPermission").map { "android/content/ContentResolver.$it" } + setOf(
-            "android/content/ClipboardManager.setPrimaryClip", "android/app/NotificationManager.notify", "android/app/AlarmManager", "android/app/job/JobScheduler",
+        /** The other ways to keep data, also outside of the app. An entry is a class with all its methods, one method, one method with its types, or a method name of any class. */
+        val OTHERS = listOf("ContentResolver", "ContentProviderClient").flatMap { owner ->
+            listOf("insert", "bulkInsert", "applyBatch", "update", "openOutputStream", "openFile", "openFileDescriptor", "openAssetFile", "openAssetFileDescriptor", "takePersistableUriPermission")
+                .map { "android/content/$owner.$it" }
+        } + setOf(
+            "android/provider/DocumentsContract.createDocument", "android/provider/DocumentsContract.copyDocument", "android/provider/DocumentsContract.moveDocument",
+            "android/provider/MediaStore\$Images\$Media.insertImage",
+            "android/content/ClipboardManager.setPrimaryClip", "android/content/ClipboardManager.setText", "android/text/ClipboardManager.setText",
             "androidx/compose/ui/platform/ClipboardManager.setText", "androidx/compose/ui/platform/ClipboardManager.setClip", "androidx/compose/ui/platform/Clipboard.setClipEntry",
-            "androidx/core/app/NotificationManagerCompat.notify", "androidx/core/app/AlarmManagerCompat", "javax/crypto/KeyGenerator.getInstance", "java/security/KeyPairGenerator.getInstance",
-            "androidx/work/WorkManager\$Companion.getInstance", "java/security/KeyStore.getInstance", "app/cash/sqldelight/driver/android/AndroidSqliteDriver.<init>",
+            "android/app/NotificationManager.notify", "android/app/NotificationManager.notifyAsPackage", "androidx/core/app/NotificationManagerCompat.notify", "startForeground",
+            "androidx/work/ForegroundInfo.<init>", "androidx/work/WorkManager", "androidx/work/WorkManager\$Companion", "androidx/work/WorkContinuation",
+            "android/app/AlarmManager", "androidx/core/app/AlarmManagerCompat", "android/app/job/JobScheduler",
+            "java/security/KeyStore.getInstance", "java/security/KeyStore.setEntry", "java/security/KeyStore.setKeyEntry", "java/security/KeyStore.setCertificateEntry",
+            "javax/crypto/KeyGenerator.getInstance", "javax/crypto/KeyGenerator.generateKey", "java/security/KeyPairGenerator.getInstance",
+            "java/security/KeyPairGenerator.generateKeyPair", "java/security/KeyPairGenerator.genKeyPair", "app/cash/sqldelight/driver/android/AndroidSqliteDriver.<init>",
+            // a temporary file without a folder of its own
             "java/nio/file/Files.createTempFile", "java/nio/file/Files.createTempDirectory", "java/io/File.createTempFile(Ljava/lang/String;Ljava/lang/String;)Ljava/io/File;",
         )
 
@@ -79,13 +89,13 @@ class StoragePlacesTest {
             app/feature/schedule/ReminderReceiptStoreKt getSharedPreferences: the reminders that were planned
             app/feature/settings/defaults/CaptureDefaultsStore getSharedPreferences: a setting
             app/feature/settings/media/PhotoQualityPreferenceStore getSharedPreferences: a setting
-            app/media/PhotoOrphanCleanupScheduler getInstance: a job, and the private database of WorkManager
-            app/feature/schedule/WorkManagerReminderEnqueuePort getInstance: jobs with the id of a property
-            app/feature/schedule/WorkManagerReminderQueryPort getInstance: reads the same jobs
+            app/media/PhotoOrphanCleanupScheduler enqueueUniquePeriodicWork getInstance: a job, and the private database of WorkManager
+            app/feature/schedule/WorkManagerReminderEnqueuePort enqueueUniqueWork getInstance: jobs with the id of a property
+            app/feature/schedule/WorkManagerReminderQueryPort getInstance getWorkInfosForUniqueWork: reads the same jobs
             app/feature/schedule/AndroidReminderNotifierPort notify: reminders on the screen
             app/platform/AppStoragePolicy getNoBackupFilesDir: saved passwords, imports, backups and restores that did not finish
             app/platform/AndroidAppStorageEnvironment getDataDir getExternalFilesDir getNoBackupFilesDir: the folders of the line above, and the outer app folder. Android empties that one after the marker of the erasure is gone
-            app/platform/AndroidSecretKeys getInstance: the keys of the saved passwords
+            app/platform/AndroidSecretKeys generateKey getInstance: the keys of the saved passwords
             # Stays, because the user put it outside of the app
             app/feature/notice/NoticeScreensKt setPrimaryClip: a notice that the user copied
             app/skeleton/SkeletonScreenKt openOutputStream: a document that the user saved
@@ -96,10 +106,10 @@ class StoragePlacesTest {
             app/platform/LocalSecretBoxProbeActivity getFilesDir
             app/platform/LockedChecks getInstance
             app/platform/ProbeChecks getDataDir getExternalFilesDir getExternalStorageDirectory getExternalStoragePublicDirectory getFilesDir getNoBackupFilesDir
-            app/platform/SecretBoxChecks getInstance
+            app/platform/SecretBoxChecks generateKey generateKeyPair getInstance
             app/spike/CameraGhostProbeKt getExternalFilesDir
             app/spike/PdfStressProbeKt getExternalFilesDir
-            app/spike/SafProbe getSharedPreferences openOutputStream takePersistableUriPermission
+            app/spike/SafProbe createDocument getSharedPreferences openOutputStream takePersistableUriPermission
         """
     }
 }
