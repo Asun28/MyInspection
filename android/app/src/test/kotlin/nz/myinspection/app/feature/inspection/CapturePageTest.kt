@@ -116,7 +116,7 @@ class CapturePageTest {
             page.rate("r0", "wall", "FAIR"); answers[1].complete(false)
             assertEquals(listOf("Gone", true, null, listOf("i", "r1", ItemAnswer("wall", "GOOD", "Gone"))), listOf(page.note?.text, page.isNoteFailed, page.step, last()))
             page.keepRecorded()
-            assertEquals(listOf(null, Step("leave"), 2), listOf(page.note, page.step, saved.size))
+            assertEquals(listOf(null, Step("leave"), 2, false), listOf(page.note, page.step, saved.size, page.isNoteFailed))
         }
     }
 
