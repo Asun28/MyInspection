@@ -67,3 +67,33 @@ The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card fil
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the four classes passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `DiscardedDraftPhotosTest`: `a run removes the photo of the ended window and keeps the photo of the open one` | Pass. Mutant M1 fails it. |
+| A2 | `DiscardedDraftPhotosTest`: `a retired assembly removes no photo` | Pass. Mutants M2 and M3 fail it. |
+| A3 | `PhotoCleanupTest`: `a run deletes the JPEG of a discarded draft whose window ended and keeps the JPEG of the open window` | Pass. Mutants M4 and M5 fail it. |
+| A4 | `CommandSurfaceTest`: `the assembly and command surface names no database, driver, transacter, query, file or path` walks `DiscardedDraftPhotosKt` and reaches `DiscardedDraftPhotos` | Pass. |
+| A5 | `DraftCleanupTest` (4 tests, file unchanged) and the two older tests of `PhotoCleanupTest`, in the same DoD run | Pass. The DoD ran 13 tests, 0 failed, 0 skipped, exit 0. |
+| A6 | Two runs of the `dod_command` with the tests of c38dc122, below | Both exit 1. |
+
+RED 1, the test commit c38dc122 without product code: exit 1 at `:core:compileTestKotlin`, `DiscardedDraftPhotosTest.kt:48:34 Unresolved reference 'discardedDraftPhotos'`.
+
+RED 2, the same tests with a stub in the worktree: `removeEnded` ran `DraftDiscard(database, clock, clock).removeEndedDiscardPhotos()` outside the gate, and `photoCleanup` had no draft step. Exit 1, 13 tests, 5 failed, each on an assertion:
+- A1: `expected [1] but found [2]`
+- A2: `expected [0] but found [2]`
+- A3: `jpegs()` still held the JPEG of the ended draft beside that of the open window
+- `a run keeps the JPEG of an ended draft that an active photo of another draft names`: `expected [[false, true]] but found [[true, true]]`
+- `a run keeps the photo and the JPEG of a finalized inspection`: the JPEG of the ended draft was still there
+
+The last two tests are not in the acceptance list. The orchestrator asked for them, because a wrong removal loses user data. The protection that they check is in `Inspection.sq` and `Photo.sq`, which this card does not change.
+
+Mutants, all in one Gradle run beside unchanged copies that passed:
+- M1 `removeEnded` uses a new `DraftDiscard`: A1 fails with `expected [1] but found [2]`.
+- M2 `removeEnded` skips `gatedWrite`: A2 fails with `expected [0] but found [1]`.
+- M3 (guard) a closed gate returns 1 in place of 0: A2 fails with `expected [0] but found [1]`.
+- M4 the draft step runs after the orphan cleanup: A3 fails, the JPEG of the ended draft is still there.
+- M5 no draft step: A3 and the two added tests fail.
+
+Changed lines without the card file: 119 (product code 17, tests 102). The budget is 120.
