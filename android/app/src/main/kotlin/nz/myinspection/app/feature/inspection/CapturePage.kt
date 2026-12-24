@@ -6,6 +6,11 @@ import nz.myinspection.core.application.*
 
 /** Something that the screen does only when no save is left, such as leaving. It is data and no callback, because a new activity can take the place of the one that asked. */
 interface CaptureStep
+/** Opens the note of a rated item. Core stores no note without a status. */
+data class OpenNote(val roomId: String, val stableId: String) : CaptureStep
+
+/** The open note of one item. [stored] is the answer that core last confirmed, so a lost draft cannot hide typed text. */
+data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String)
 
 /** The draft of one open capture page and its status saves. It reads the draft at once and holds no activity, and [scope] must outlive the page.
  * [read] gives null and [save] gives false when they fail; neither throws. */
@@ -23,6 +28,10 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     private var draftOfSave: CaptureDraft? = null
     /** The last draft that could be read, and during a failed save the draft of that save. It names the item and the room of [failed]. */
     val lastDraft: CaptureDraft? get() = if (failed == null) lastRead else draftOfSave
+    /** The one open note. */
+    val note: NoteEdit? = null
+    /** True when [failed] is a save of [note]. */
+    val isNoteFailed: Boolean = false
     private var asked by mutableStateOf<CaptureStep?>(null)
     /** The step that the screen can do now. It goes when a save starts and comes back after it, so the screen reads it at the moment that it does the step. */
     val step: CaptureStep? get() = asked.takeIf { canLeave }
@@ -40,6 +49,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         val item = shown.rooms.find { it.progress.roomInstanceId == roomId }?.items?.find { it.stableId == stableId } ?: return
         if (failed == null && status != item.status) store(RoomSave(shown.inspectionId, roomId, listOf(ItemAnswer(stableId, status, item.note))), shown)
     }
+
+    /** Replaces the text of [note]. */
+    fun type(text: String) { note?.copy(text = text) }
 
     /** Gives [next] to the screen, at once or after the running save. While a failed save has no answer, no new step is taken. */
     fun ask(next: CaptureStep) { if (failed == null) asked = next }

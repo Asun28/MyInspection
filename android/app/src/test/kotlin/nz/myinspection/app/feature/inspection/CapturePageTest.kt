@@ -8,8 +8,8 @@ import nz.myinspection.core.capture.*
 /** The draft and the status saves of the capture page, with a store that answers when the test says so. */
 class CapturePageTest {
     /** A draft with the item `wall` in each of two rooms, r0 and r1. */
-    private fun draft(vararg notes: String) = CaptureDraft("i", "p", "ROUTINE", 0, ItemPhotoPolicy.ADVERSE_ONLY, notes.mapIndexed { i, note ->
-        CaptureRoom(RoomProgress("r$i", "R", "R", 1, 0, false, true), listOf(CaptureItem("wall", "Wall", listOf("GOOD", "FAIR"), "GOOD", note, emptyList())))
+    private fun draft(vararg notes: String?, status: String? = "GOOD") = CaptureDraft("i", "p", "ROUTINE", 0, ItemPhotoPolicy.ADVERSE_ONLY, notes.mapIndexed { i, note ->
+        CaptureRoom(RoomProgress("r$i", "R", "R", 1, 0, false, true), listOf(CaptureItem("wall", "Wall", listOf("GOOD", "FAIR"), status, note, emptyList())))
     })
     private val before = draft("A crack", "A stain")
     private val after = draft("A crack", "A dry stain")
@@ -18,7 +18,7 @@ class CapturePageTest {
 
     private inner class Run {
         val saved = mutableListOf<RoomSave>()
-        val answers = List(4) { CompletableDeferred<Boolean>() }
+        val answers = List(5) { CompletableDeferred<Boolean>() }
         var stored: CaptureDraft? = before
         var reading = CompletableDeferred(Unit)
         val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }) { saved += it; answers[saved.size - 1].await() }
@@ -81,6 +81,48 @@ class CapturePageTest {
     fun `a read that throws in core ends without a draft, so the page is not busy for ever`() {
         val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { readCapture({ throw IllegalStateException("disk") }, "i") }) { false }
         assertEquals(listOf(null, false), listOf(page.draft, page.isBusy))
+    }
+
+    @Test
+    fun `typed text is stored with the stored status before the page goes on, and a blank note as none`() = with(Run()) {
+        page.ask(OpenNote("r1", "wall")); page.ask(Step("room"))
+        assertEquals(listOf<Any?>("A stain", 0, Step("room")), listOf(page.note?.text, saved.size, page.step))
+        page.type(" A dry stain "); assertNull(page.step); page.type("Gone"); answers[0].complete(true)
+        assertEquals(listOf<Any?>("A dry stain", "Gone", null), saved.map { it.answers.single().note } + page.step)
+        answers[1].complete(true); assertEquals<CaptureStep?>(Step("room"), page.step)
+        page.stepDone(); page.type("  "); page.ask(OpenNote("r0", "wall"))
+        assertEquals(listOf(listOf("i", "r1", ItemAnswer("wall", "GOOD", null)), "r1"), listOf(last(), page.note?.roomId))
+        answers[2].complete(true); assertEquals(NoteEdit("r0", ItemAnswer("wall", "GOOD", "A crack"), "A crack"), page.note)
+        page.type("A stain"); page.rate("r1", "wall", "FAIR"); answers[3].complete(true); page.ask(Step("leave"))
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "A stain")), last())
+    }
+
+    @Test
+    fun `an unchanged note starts no save, also when core holds it with outer spaces`() = with(Run()) {
+        stored = draft(" A crack "); page.reread(); page.ask(OpenNote("r0", "wall")); page.ask(Step("leave"))
+        assertEquals(listOf<Any?>(" A crack ", 0, Step("leave")), listOf(page.note?.text, saved.size, page.step))
+    }
+
+    @Test
+    fun `typed text holds the page also when the draft or its item is gone, until the user gives it up`() = listOf(null, draft("A crack")).forEach { lost ->
+        with(Run()) {
+            page.ask(OpenNote("r1", "wall")); page.type("A dry stain"); page.ask(Step("leave")); page.type("Gone"); stored = lost; answers[0].complete(true)
+            assertEquals(listOf(lost, null, 2), listOf(page.draft, page.step, saved.size))
+            page.rate("r0", "wall", "FAIR"); answers[1].complete(false)
+            assertEquals(listOf("Gone", true, null, listOf("i", "r1", ItemAnswer("wall", "GOOD", "Gone"))), listOf(page.note?.text, page.isNoteFailed, page.step, last()))
+            page.keepRecorded()
+            assertEquals(listOf(null, Step("leave"), 2), listOf(page.note, page.step, saved.size))
+        }
+    }
+
+    @Test
+    fun `a rating keeps the typed text, its failure is no failed note, and an item without a status has no note`() = with(Run()) {
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); page.rate("r0", "wall", "FAIR")
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "FAIR", "A crack")), last())
+        answers[0].complete(false); assertEquals(listOf(false, "Gone"), listOf(page.isNoteFailed, page.note?.text))
+        page.retry(); answers[1].complete(true); page.ask(Step("leave"))
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "FAIR", "Gone")), last())
+        with(Run()) { stored = draft(null, status = null); page.reread(); page.ask(OpenNote("r0", "wall")); assertNull(page.note) }
     }
 
     @Test
