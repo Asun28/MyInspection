@@ -101,3 +101,28 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two classes passes.
+
+## Attempt evidence
+Tests and mutants ran on 2026-12-24 (UTC) in the card worktree, Windows 11. The RED, GREEN and mutant runs used `--rerun`, so no result came from the build cache.
+"Diff" means that no test proves the item: the reviewer reads it in the diff.
+
+| Item | Test or command | Result |
+|---|---|---|
+| A1 | `a running clear is busy, and a failure shows its reason only after a confirm in this dialog` | Pass. |
+| A2 | The test of A1, its rows for Idle and Failed | Pass. |
+| A3 | `each rejection has its own text without the tenancy id, and the dialog shows it` | Pass. |
+| A4 | `a cleared or missing row closes the dialog only in Idle` | Pass. |
+| A5 | `ClearContactConfirmationTest`, in the same Gradle run | Pass, 3 tests. The file is not in the diff. |
+| A6 | Diff, `PurgeConfirmDialog` | `ui.busy` disables Cancel, the field and `dismissOnBackPress`, and `ui.confirmEnabled` sets the confirm. The message has `LiveRegionMode.Polite`. The confirm sets `confirmed` and calls `onPurge`. It does not clear `pendingPurge`. |
+| A7 | Diff, `PurgeConfirmDialog` | `rememberSaveable` holds `confirmed`, inside `key(pendingPurge)`. |
+| A8 | The test command of the DoD with `--rerun` on d2912ca3, with stubs that hold the old behaviour | Exit 1, 6 tests, 3 failed. The three tests of A1 to A4 each failed on an assertion, and the three tests of A5 passed. |
+
+After RED the test file changed in layout only. The row without a pending id is now an empty list, with the same expected value.
+
+Mutants on 3f90c543, each killed by the test of its item. The unchanged copy passed in the same run.
+- A1: the confirm enabled while core runs, not busy while core runs.
+- A2: an earlier failure shows, a failure shows no reason, a failure disables the confirm.
+- A3: the reason is the exception message, two rejections share one text.
+- A4: a cleared row keeps the dialog, a row that is not purgeable closes it, any row opens it, a reload hides a reason, a reload hides a running clear, a missing row stays open in Idle. One more than `hygiene` names: no pending id opens a dialog.
+
+Size: 120 changed lines by `git diff --numstat` without the card file, 110 added and 10 deleted.
