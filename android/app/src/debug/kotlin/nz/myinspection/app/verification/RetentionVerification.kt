@@ -24,7 +24,7 @@ private fun tenancy(id: String, name: String?) = TenancyRetentionStatus(
 )
 private fun cleared(row: TenancyRetentionStatus) =
     row.copy(purgedAtMs = nowMs, tenantName = null, contact = null, state = ContactRetentionState.PURGED)
-private val tenancies = listOf(tenancy("sample-a", "Sample Tenant"), tenancy(REJECTED_ID, null))
+private val tenancies = listOf(tenancy("sample-a", "Sample Tenant-Exampleton and Placeholder Partner-Longname"), tenancy(REJECTED_ID, null))
 
 /** Stands for the caller of [RetentionSettingsScreen] on made-up rows. [start] and [finish] only change the saved run and report. */
 internal class RetentionFixture(saved: MutableState<RetentionRun>, private val report: (String) -> Unit) {
