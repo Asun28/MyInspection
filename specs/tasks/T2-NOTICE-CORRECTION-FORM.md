@@ -115,3 +115,56 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+Base: adb2d6c0. Tests: 7e4b9113 and 1e4a64f8. Code: fae6d321. Size: 98 changed lines by `git diff --numstat` (79 added, 19 deleted), the card file not counted. A later commit changes only this card file.
+1e4a64f8 adds one assertion: with a time error, unchanged values also give `Correct the delivery time.`
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | NoticeBlockerTest, `Save correction asks for a changed method or time, then a corrected time` | pass |
+| A2 | NoticeVerificationTest, `Notice correcting is Notice recorded with another method in the open form`; NoticeScrollVerificationTest, the test of the host index | pass |
+| A3 | NoticeVerificationTest, `each action only reports its name, ...` | pass |
+| A4 | `NoticeComposeScreen`, `DeliveryForm`, `DeliveryTimeField` and `DeliveryTimePicker` in the diff | reviewer-verified |
+| A5 | `DeliveryForm` in the diff: one `enabled` expression for both uses | reviewer-verified |
+| A6 | Driver run on the candidate APK, table below | exit 0, every row Met |
+| A7 | `dod_command` on 1e4a64f8, the test changes on the base | exit 1 at `:app:compileDebugUnitTestKotlin`; `NoticeBlockerTest.kt:34:20 Unresolved reference 'NoticeCorrectionUi'.` and `NoticeBlockerTest.kt:36:56 Unresolved reference 'correctionBlocker'.` |
+
+GREEN: `dod_command` with `--rerun` on fae6d321 exits 0 with 18 tests, 0 failed, 0 skipped.
+
+Behavioural RED: the tests of 1e4a64f8 ran against stubs. The stub blocker returns the text of its two inputs. The stub fixture stands before `Notice copied` and has no correction. The three stub actions report nothing. The `dod_command` exits 1 with 18 tests and 4 failures, each on an assertion:
+- `Save correction asks for a changed method or time, then a corrected time`: expected `Change the method or the time.`, found the stub text.
+- `Notice correcting is Notice recorded with another method in the open form`: the state without a correction.
+- `the host index puts Notice scroll between the Schedule scenarios and the four Notice scenarios`: the wrong place of `Notice correcting`.
+- `each action only reports its name, ...`: the three reports are missing.
+
+Device: headless emulator, serial emulator-5580, API 35, font scale 1.0, density 420 with no override. APK of fae6d321, sha256 `d9ec658fc9b9d1b84a5ddcf55e366ecea3e8c56dd729ccd21e1854be99d68f8b`.
+
+| Row | Checks | Result |
+|---|---|---|
+| recorded | the 6 checks of section Device check, all True | Met, recorded.png `e2f6918bfefcb245d323517c506c13169d4c7b5e730010117a8a211f14dabd3d` |
+| open | the 1 check, True | Met, open.png `55ec385a875acd22c5ed506f19390538bbd1dfba4aed7dae039819102e77632b` |
+| correcting | the 8 checks, all True | Met, correcting.png `8ca8c6ff1ff59958ff790e40bee0f45843952de07d3f08bcb0fa6c4560c93db7` |
+| save | the 1 check, True | Met, save.png `173beabbf02854aff83ec53fec3235c2c7438fbf8af40cb03ea6b02a6eaa9a80` |
+| cancel | the 1 check, True | Met, cancel.png `25e3c346ad6800bd77ab0261c7af39e210891b7bf9d5f945769c1879601f12b0` |
+| picker | the 1 check, True | Met, picker.png `c3b6ae6f088b9a3b4d0a49b6dabe311c1c7898c18e0f400447ac9f098fb804e9` |
+| video | 60.6 s, lasts to the `picker` tap at 53.4 s | Met, video.mp4 `5d231c91ca337e6f3d76d25992385d2d53618d2eeedd855893ab25d40ca61cdf` |
+| exit code | | 0 |
+
+The lane looked at all six pictures. In correcting.png, `Save correction` is the one filled action of the screen and `Cancel` is tonal. `Back` belongs to the debug host. picker.png shows 22 Dec 2026 as the selected date.
+This was run 2, on the same APK as run 1. Run 1 ended with exit 1: `Cancel` lay below the visible part of the screen, so `above:Save correction|Cancel` was False and `Tap 'Cancel'` found no text.
+Three steps were added to the flow, and no row or check was dropped:
+- A scroll of about 250 px directly before the row `correcting`.
+- `Mark 'picker'` before `Tap 'Delivery time'`. The driver needs a `Mark` before the last tap.
+- At the start, a line that prints the font scale and the density and stops when one is not the default.
+
+Not run on a device: the disabled `Save correction` with its two lines, the running save, the focus moves of R8, the time picker of a correction, the first delivery form, TalkBack and a large font. The diff is the proof of R8 and R9.
+
+Mutants on fae6d321, all in one Gradle run. The unchanged copies passed. 9 of 9 failed their named test.
+- `Save correction asks for a changed method or time, then a corrected time` fails on: another time alone counts as unchanged; another method alone counts as unchanged; a refused time does not block; unchanged values do not block; the line for unchanged values comes before the time error.
+- `Notice correcting is Notice recorded with another method in the open form` fails on: the fixture corrects nothing.
+- `each action only reports its name, ...` fails on: Cancel reports another name; Save correction reports no time; Correct delivery reports nothing.
+
+Guard sweep:
+- `correctionBlocker`: the time error and the two comparisons. Each loosened form is a mutant above and fails its test.
+- The conditions on an open correction in the composables: no JVM test reaches them, so no loosened form was run. The rows `recorded` and `correcting` check that the two sets of actions exclude each other. The diff is the proof of the others.
