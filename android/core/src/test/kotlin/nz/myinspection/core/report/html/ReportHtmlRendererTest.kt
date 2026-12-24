@@ -25,7 +25,7 @@ class ReportHtmlRendererTest {
      * calling the production styleHash to build the expectation would keep agreeing with it even if it
      * switched digest algorithm, while every browser rejected the stylesheet as unhashed (L165).
      */
-    private val STYLE_SHA256 = "MZ05nAH8fuT4Lu/aytsoYjjVidAd+aWJAu13gI6D6/c="
+    private val STYLE_SHA256 = "6v8B/kn0i3VcOJJzTeTcAutX8Gzcahd6ipo7ohjhmhg="
 
     // ---- A1: structure ------------------------------------------------------------------------------
 
@@ -38,7 +38,7 @@ class ReportHtmlRendererTest {
         val bytes = first.toByteArray(Charsets.UTF_8)
         assertTrue(bytes.contentEquals(renderer.render(content).toByteArray(Charsets.UTF_8)))
         assertEquals(first, String(bytes, Charsets.UTF_8))
-        assertContains(String(bytes, Charsets.UTF_8), "厨房")
+        assertContains(String(bytes, Charsets.UTF_8), "需要复查")
         assertTrue(first.startsWith("<!DOCTYPE html>\n<html lang=\"en\">"), first.take(80))
         assertContains(first, "<meta charset=\"utf-8\">")
         assertContains(first, "<title>ROUTINE · 12 Aroha Ave &amp; Lane</title>")
@@ -100,15 +100,24 @@ class ReportHtmlRendererTest {
     }
 
     @Test
-    fun `bilingual template text is language tagged and free text is not given a guessed language`() {
+    fun `template text is tagged as English and free text is not given a guessed language`() {
         val html = renderer.render(ReportHtmlFixtures.content())
         assertContains(html, "<span class=\"text-en\" lang=\"en\">Carpet</span>")
-        assertContains(html, "<span class=\"text-zh\" lang=\"zh\">地毯</span>")
         // Free text declares `lang=""` - HTML's "undetermined". Asserting the attribute is *absent*
         // would be asserting the bug: an absent lang inherits `<html lang="en">`, so a Chinese note would
         // be announced in an English voice. The effective language must be undetermined, not inherited.
         assertContains(html, "<span class=\"text-original\" lang=\"\">")
         assertEquals(0, Regex("class=\"text-original\">").findAll(html).count())
+    }
+
+    @Test
+    fun `an imported report prints Chinese only in the free text that the user typed`() {
+        for (audience in Audience.entries) {
+            val html = renderer.render(ReportHtmlFixtures.content(audience, provenance = ReportHtmlFixtures.provenance()))
+            assertContains(html, "<span class=\"text-original\" lang=\"\">Follow-up inspection requested. 需要复查</span>")
+            val fixed = html.replace(Regex("<span class=\"text-original\" lang=\"\">[^<]*</span>"), "")
+            assertEquals(emptyList(), Regex("[^<>]*\\p{IsHan}[^<>]*").findAll(fixed).map { it.value }.toList(), "$audience")
+        }
     }
 
     // ---- A2: self-containment and escaping ----------------------------------------------------------
@@ -306,7 +315,7 @@ class ReportHtmlRendererTest {
         assertContains(html, "1.2.1")
         assertContains(html, "1.R.1")
         assertContains(html, "Photograph not embedded")
-        assertContains(html, "照片未内嵌")
+        assertFalse(html.contains("照片未内嵌"))
     }
 
     @Test
