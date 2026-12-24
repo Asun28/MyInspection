@@ -9,7 +9,7 @@ import nz.myinspection.core.compliance.ComplianceReasonKey
 class NoticeScrollVerificationTest {
     @Test
     fun `the host index puts Notice scroll between the Schedule scenarios and the four Notice scenarios`() {
-        val schedule = listOf("Host check", "Schedule list", "Schedule empty", "Schedule permission", "Schedule retry")
+        val schedule = listOf("Host check", "Schedule list", "Schedule empty", "Schedule permission", "Schedule retry", "Schedule no retry")
         val form = listOf("Retention clear", "Notice scroll", "Notice center", "Notice copied")
         val notice = listOf("Notice blocked", "Notice two reasons", "Notice valid", "Notice recorded")
         assertEquals(schedule + form + notice, scenarios.map { it.name })

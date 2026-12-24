@@ -94,7 +94,7 @@ private fun ContentText(value: ScheduleContentValue, modifier: Modifier = Modifi
 }
 
 /**
- * The feedback banner: its copy and its one secondary recovery, drawn as one region so the recovery
+ * The feedback banner: its copy and its secondary recovery, if any, drawn as one region so the recovery
  * sits inside the banner rather than loose beside the screen's own primary action (REQ-048).
  */
 @Composable
@@ -107,7 +107,7 @@ private fun FeedbackBanner(
 ) {
     Column(modifier = screenGutter.fillMaxWidth()) {
         banner.content.forEach { value -> ContentText(value) }
-        Button(
+        if (banner.recovery != null) Button(
             onClick = { perform(banner.recovery.slot, onEvent, onRetry, onNext, onOpenSettings) },
         ) {
             Text(text = banner.recovery.actionName.phrase)

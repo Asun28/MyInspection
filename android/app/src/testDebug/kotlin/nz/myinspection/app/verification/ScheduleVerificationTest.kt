@@ -17,9 +17,9 @@ class ScheduleVerificationTest {
     }
 
     @Test
-    fun `the host index lists the four Schedule scenarios right after Host check`() {
-        val names = listOf("Host check", "Schedule list", "Schedule empty", "Schedule permission", "Schedule retry")
-        assertEquals(names, scenarios.take(5).map { it.name })
+    fun `the host index lists the five Schedule scenarios right after Host check`() {
+        val names = listOf("Host check", "Schedule list", "Schedule empty", "Schedule permission", "Schedule retry", "Schedule no retry")
+        assertEquals(names, scenarios.take(6).map { it.name })
     }
 
     @Test
@@ -56,5 +56,13 @@ class ScheduleVerificationTest {
         }
         assertNull(SchedulePresentation.failureBannerOf(run.state!!))
         assertEquals(listOf("Registration 1 failed", "Registration 2 failed", "Registration 3 admitted"), run.reports)
+    }
+
+    @Test
+    fun `the no-retry scenario fails once and keeps the rows under a banner without a recovery`() {
+        val run = Run("Schedule no retry")
+        assertNull(assertNotNull(SchedulePresentation.failureBannerOf(run.state!!)).recovery)
+        assertEquals(3, run.rows.size)
+        assertEquals(listOf("Registration 1 failed"), run.reports)
     }
 }
