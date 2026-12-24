@@ -10,8 +10,8 @@ import nz.myinspection.core.media.archive.MediaArchiveLedger
 class AppDataFiles(val database: File, val mediaRoot: File, val staging: File, val open: (File) -> SqlDriver)
 
 sealed interface DataSnapshot {
-    /** The caller deletes the staging folder after it read the [sources]. */
-    class Ready internal constructor(internal val sources: List<BackupSourceFile>) : DataSnapshot
+    /** The caller deletes the staging folder after it read the [sources]. [inspections] counts the inspections in the copy that are not deleted, drafts included. */
+    class Ready internal constructor(internal val sources: List<BackupSourceFile>, val inspections: Int) : DataSnapshot
     sealed interface Problem : DataSnapshot
     /** Active rows name these files and they are not in the media folder. */
     data class MissingFiles(val relPaths: List<String>) : Problem
@@ -29,7 +29,7 @@ internal fun ApplicationAssembly.takeSnapshot(files: AppDataFiles, folder: File 
     val missing = absent - archived
     if (missing.isNotEmpty()) DataSnapshot.MissingFiles(missing)
     else when (checkDatabase(copy, stored.toSet(), files.open, absent.toSet())) {
-        numbers -> DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + stored.map { source(it, File(files.mediaRoot, it)) })
+        numbers -> DataSnapshot.Ready(listOf(source(BackupFormat.DB_ENTRY, copy)) + stored.map { source(it, File(files.mediaRoot, it)) }, numbers.inspections)
         DatabaseCheck.NotChecked -> DataSnapshot.Failed
         else -> DataSnapshot.DamagedDatabase
     }

@@ -5,7 +5,7 @@ import java.io.*
 import java.nio.file.Files
 import kotlin.test.*
 import nz.myinspection.core.backup.format.*
-import nz.myinspection.core.db.MyInspectionDatabase
+import nz.myinspection.core.db.*
 import nz.myinspection.core.media.archive.*
 
 class FullBackupTest {
@@ -17,10 +17,12 @@ class FullBackupTest {
     private fun ended(result: FullBackupResult) = FullBackupRun(result, filesStay = false)
     private fun receipts() = data.db.mediaArchiveQueries.selectAllVerifiedBackupReceipts().executeAsList().map { it.id }
 
-    @Test fun `a verified backup opens with the password, holds every file and has a receipt`() {
+    @Test fun `a verified backup opens with the password, holds every file, counts the inspections and has a receipt`() {
         val path = data.photo(1, "stored jpeg")
+        repeat(3) { DbTestFixtures.insertDraftInspection(data.db, Uuid7Generator(), "property $it", "a template") }
+        data.execute("UPDATE inspection SET deleted_at = 1 WHERE property_id = 'property 0'")
         val run = run()
-        assertEquals(receipts().map { ended(FullBackupResult.Verified(it)) }, listOf(run))
+        assertEquals(receipts().map { ended(FullBackupResult.Verified(it, inspections = 3)) }, listOf(run), "the draft of the photo and two of three others")
         assertFalse(data.files.staging.exists())
         val opened = RecordingSink()
         val manifest = BackupReader.read(ByteArrayInputStream(store.bytes), TEST_PASSPHRASE, opened)
@@ -49,7 +51,7 @@ class FullBackupTest {
         data.photo(1, "stored jpeg")
         val stuck = data.assembly.fullBackup { folder -> StagingFolder.claim(File("$folder-2")) { if (it.endsWith("snapshot.db")) throw IOException() else Files.delete(it) } }
         val run = run(stuck)
-        assertEquals(receipts().map { FullBackupRun(FullBackupResult.Verified(it), filesStay = true) }, listOf(run))
+        assertEquals(receipts().map { FullBackupRun(FullBackupResult.Verified(it, inspections = 1), filesStay = true) }, listOf(run))
         assertEquals(FullBackupRun(FullBackupResult.NoSnapshot(DataSnapshot.Failed), filesStay = true) to 1, run(stuck) to store.writes)
         store.during = { error("the provider") }
         assertFailsWith<IllegalStateException> { run() }; assertFalse(data.files.staging.exists())
