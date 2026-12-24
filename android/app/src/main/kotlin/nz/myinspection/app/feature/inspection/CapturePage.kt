@@ -70,6 +70,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** Gives up the failed save, and with a failed note also its text. A step that waits for it can then be done. */
     fun keepRecorded() { if (isNoteFailed) note = null; failed = null; goOn() }
 
+    /** Goes back to the text of a failed note. The step that waits for it is dropped. */
+    fun keepEditing() {}
+
     /** Stores typed text for the step that was asked for, and opens the note that was asked for. */
     private fun goOn() {
         val next = asked

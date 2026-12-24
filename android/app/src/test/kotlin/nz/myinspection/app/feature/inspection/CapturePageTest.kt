@@ -135,6 +135,66 @@ class CapturePageTest {
     }
 
     @Test
+    fun `a failed note is stored by a second try, and the text can also be edited again`() = with(Run()) {
+        page.ask(OpenNote("r0", "wall")); page.type("A long crack"); page.ask(Step("leave")); answers[0].complete(false)
+        page.type("A longer crack"); page.retry()
+        assertEquals(listOf<Any?>("A long crack", "A longer crack", null), saved.map { it.answers.single().note } + page.step)
+        answers[1].complete(true); assertEquals<CaptureStep?>(Step("leave"), page.step)
+        page.stepDone(); page.type("Gone"); page.ask(Step("leave")); answers[2].complete(false); page.keepEditing()
+        assertEquals(listOf("Gone", true, null), listOf(page.note?.text, page.canLeave, page.step))
+        page.rate("r0", "wall", "FAIR"); page.ask(Step("leave")); answers[3].complete(false); page.keepEditing()
+        assertEquals(saved[3], page.failed)
+    }
+
+    @Test
+    fun `after a failed rating whose read does not show the item, the note goes to core only with the status that a later read gives`() =
+        listOf(null, draft("A crack"), draft("A crack", null, status = null)).forEach { unclear -> listOf(true, false).forEach { isReadBefore -> with(Run()) {
+            page.ask(OpenNote("r1", "wall")); page.type("Gone"); page.rate("r1", "wall", "FAIR")
+            stored = unclear; answers[0].complete(false); page.keepRecorded(); page.ask(Step("leave"))
+            assertEquals(listOf<Any?>(1, true, null, "Gone"), listOf(saved.size, page.isNoteFailed, page.step, page.note?.text))
+            page.retry(); assertEquals(listOf<Any?>(1, true), listOf(saved.size, page.isNoteFailed))
+            stored = draft("A crack", "A stain", status = "FAIR"); if (isReadBefore) page.reread(); page.retry()
+            assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "Gone")), last())
+            answers[1].complete(true); assertEquals<CaptureStep?>(Step("leave"), page.step)
+        } } }
+
+    @Test
+    fun `a note that core stored although its save failed does not stay when the user types the old text again`() = listOf(draft("A crack", "Gone"), draft("A crack"), null).forEach { read ->
+        with(Run()) {
+            page.ask(OpenNote("r1", "wall")); page.type("Gone"); page.ask(Step("leave")); stored = read; answers[0].complete(false)
+            page.keepEditing(); page.type("A stain"); page.ask(Step("leave")); assertNull(page.step)
+            stored = draft("A crack", "Gone"); page.retry()
+            assertEquals(listOf("i", "r1", ItemAnswer("wall", "GOOD", "A stain")), last())
+            answers[1].complete(true); assertEquals<CaptureStep?>(Step("leave"), page.step)
+        }
+    }
+
+    @Test
+    fun `a rating that a second try stores ends the doubt, also when the draft cannot be read`() = with(Run()) {
+        page.ask(OpenNote("r1", "wall")); page.type("Gone"); page.rate("r1", "wall", "FAIR"); stored = null; answers[0].complete(false)
+        page.retry(); answers[1].complete(true); page.ask(Step("leave"))
+        assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "Gone")), last())
+    }
+
+    @Test
+    fun `a rating during the doubt only reads the draft again, because its note can be old`() = listOf<CapturePage.() -> Unit>(CapturePage::keepEditing, CapturePage::keepRecorded).forEach { answer ->
+        listOf(draft("A crack", null, status = null), draft("A crack"), null).forEach { unclear -> with(Run()) {
+            page.ask(OpenNote("r1", "wall")); page.type("Gone"); page.ask(Step("leave")); stored = unclear; answers[0].complete(false)
+            page.answer(); stored = draft("A crack", "Gone"); page.rate("r1", "wall", "FAIR"); assertEquals(listOf(1, stored), listOf(saved.size, page.draft))
+            page.rate("r1", "wall", "FAIR"); assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "Gone")), last())
+        } }
+    }
+
+    @Test
+    fun `the doubt also counts without an open note, but an item that had no status can be rated again`() = listOf("GOOD" to 1, null to 2).forEach { (status, saves) ->
+        with(Run()) {
+            stored = draft("A crack", "A stain", status = status); page.reread(); page.rate("r1", "wall", "FAIR")
+            stored = draft("A crack", null, status = null); answers[0].complete(false); page.keepRecorded(); page.rate("r1", "wall", "FAIR")
+            assertEquals(saves, saved.size)
+        }
+    }
+
+    @Test
     fun `a read without a draft can run again`() = with(Run()) {
         stored = null; page.reread()
         assertEquals(listOf(null, false, before), listOf(page.draft, page.isBusy, page.lastDraft))
