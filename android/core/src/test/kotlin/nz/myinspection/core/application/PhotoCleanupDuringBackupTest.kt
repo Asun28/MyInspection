@@ -63,6 +63,9 @@ class PhotoCleanupDuringBackupTest {
             assertEquals(result, runCatching { backup(store).toString() }.getOrElse { it.toString() }.substringBefore("(receiptId"))
             assertEquals(SUCCESS to 1, cleanup() to data.assembly.photoFiles.availablePermits(), result)
         }
+        data.execute("UPDATE photo SET deleted_at = 1 WHERE rel_path = '${data.photo(2, "removed jpeg")}'")
+        assertFailsWith<IllegalStateException> { cleanup(beforeDelete = { error("the cleanup") }) }
+        assertEquals(1, data.assembly.photoFiles.availablePermits(), "after a cleanup that throws")
         way("Failed(failure=VERIFY_UNAVAILABLE)", Store(opened = ::fail))
         way("Failed(failure=VERIFY_UNAVAILABLE)", Store(written = ::fail, ended = { atClose += cleanup() }))
         way("Failed(failure=VERIFY_UNAVAILABLE)", Store(reopened = ::fail))
