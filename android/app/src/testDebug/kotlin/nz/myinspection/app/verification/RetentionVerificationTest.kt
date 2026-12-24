@@ -22,7 +22,7 @@ class RetentionVerificationTest {
     @Test
     fun `a clear of the named tenancy runs, then clears only its row`(): Unit = with(Run()) {
         val before = fixture.rows
-        assertEquals(listOf("Sample Tenant" to PURGEABLE, null to PURGEABLE), before.map { it.tenantName to it.state })
+        assertEquals(listOf("Sample Tenant-Exampleton and Placeholder Partner-Longname" to PURGEABLE, null to PURGEABLE), before.map { it.tenantName to it.state })
         assertTrue(before.all { it.contactExpiresAtMs!! < FixtureClock.now.toEpochMilli() })
         fixture.start("sample-a", 1_000)
         assertEquals(PurgeUiState.InProgress to before, fixture.purge to fixture.rows)
