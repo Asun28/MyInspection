@@ -47,19 +47,21 @@ class PhotoCleanupTest {
         root.deleteRecursively()
     }
 
-    private class DraftPhoto(val id: String, val path: String)
+    private class DraftPhoto(val id: String, val path: String, val inspectionId: String)
 
-    /** A room photo with its JPEG, in a new draft of a new property. */
-    private fun draftPhoto(): DraftPhoto {
+    /** A room photo with its JPEG, in a new draft of a new property. With [shared] it names that path. */
+    private fun draftPhoto(shared: String? = null): DraftPhoto {
         val property = DbTestFixtures.insertProperty(db, uuid)
         val draft = InspectionRepository(db, uuid, ClockMs { NOW }).createInspection("ROUTINE", property, null, template, NOW)
         val id = uuid.next()
-        val path = MediaPaths.photoRelPath(property, draft.inspectionId, id)
+        val path = shared ?: MediaPaths.photoRelPath(property, draft.inspectionId, id)
         db.photoQueries.insert(id = id, inspection_item_id = null, room_instance_id = draft.roomInstanceIds[0], rel_path = path,
             content_hash = "hash-$id", exif_time_ms = NOW, source = "CAMERA", privacy_flag = 0, created_at = NOW, updated_at = NOW)
         jpeg(path)
-        return DraftPhoto(id, path)
+        return DraftPhoto(id, path, draft.inspectionId)
     }
+
+    private fun discard(photo: DraftPhoto) = assertIs<DiscardOutcome.Discarded>(assembly.drafts().discard(photo.inspectionId))
 
     private fun jpeg(path: String): File = File(root, path).apply { checkNotNull(parentFile).mkdirs(); writeText(path) }
 
@@ -89,6 +91,31 @@ class PhotoCleanupTest {
         assertEquals(listOf("photos/p/i/pending.jpg"), deleted)
         assertEquals(listOf(checkNotNull(asset.parentFile).canonicalFile), synced)
         assertEquals(PhotoOrphanCleanupDecision.SUCCESS, report.decision)
+    }
+
+    @Test fun `a run deletes the JPEG of a discarded draft whose window ended and keeps the JPEG of the open window`() {
+        val (ended, open) = List(2) { draftPhoto().also(::discard) }
+        assertEquals(PhotoOrphanCleanupDecision.SUCCESS, run().decision)
+        assertEquals(mapOf(open.path to open.path), jpegs())
+        assertEquals(listOf(ended.path), deleted)
+    }
+
+    @Test fun `a run keeps the JPEG of an ended draft that an active photo of another draft names`() {
+        val ended = draftPhoto().also(::discard)
+        val sharing = draftPhoto(shared = ended.path)
+        val open = draftPhoto().also(::discard)
+        run()
+        assertEquals(listOf(false, true), listOf(ended, sharing).map { db.photoQueries.selectById(it.id).executeAsOne().deleted_at == null })
+        assertEquals(setOf(ended.path, open.path), jpegs().keys)
+    }
+
+    @Test fun `a run keeps the photo and the JPEG of a finalized inspection`() {
+        val final = draftPhoto().also { CaptureTestFixtures.finalize(db, it.inspectionId) }
+        val (ended, open) = List(2) { draftPhoto().also(::discard) }
+        run()
+        assertEquals(null, db.photoQueries.selectById(final.id).executeAsOne().deleted_at)
+        assertEquals(setOf(final.path, open.path), jpegs().keys)
+        assertEquals(listOf(ended.path), deleted)
     }
 
     private companion object { const val NOW = CaptureTestFixtures.NOW }
