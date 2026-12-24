@@ -32,8 +32,8 @@ class ReportHtmlStreamTest {
             ReportHtmlRenderer(ReportHtmlFixtures.noImages) to ReportHtmlFixtures.content(),
             ReportHtmlRenderer(ReportHtmlFixtures.images, HtmlImageBounds(4, 6)) to ReportHtmlFixtures.content(),
         )
-        // The first 16 hex digits of the SHA-256 of render(): the text of master e88c1f81 with the style of issue 813 and without the time of the imported photo, derived without application code.
-        val base = listOf("d6e32a9d0f813855", "c69ca8471ae8b2d0", "ee728b340a815d08", "77f76a72b9758573")
+        // The first 16 hex digits of the SHA-256 of render(): the text of master e88c1f81 with the style of issue 813 and without the time of the imported photo, and with the words of the photo scope, derived without application code.
+        val base = listOf("b89187c60183f5db", "33f0c0e56ef22e69", "3c6f7fcc6a156fd9", "22e312ef4da8940b")
         cases.forEachIndexed { index, (renderer, content) ->
             val streamed = Sink(MessageDigest.getInstance("SHA-256")).also { renderer.renderTo(content, it) }
             val rendered = MessageDigest.getInstance("SHA-256").digest(renderer.render(content).toByteArray(Charsets.UTF_8))
