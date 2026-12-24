@@ -2,8 +2,7 @@ package nz.myinspection.app.feature.inspection
 
 import androidx.compose.runtime.*
 import java.io.Serializable
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import nz.myinspection.core.application.*
 import nz.myinspection.core.capture.ItemPhotoPolicy
 import nz.myinspection.core.defaults.DefaultsRead
@@ -18,9 +17,7 @@ data class InspectionSetup(val propertyId: String, val address: String, val isRe
             DraftStart.Exists -> drafts.activeDraft(propertyId)
             DraftStart.Unavailable -> null
         }
-    } catch (e: Exception) {
-        null
-    }
+    } catch (e: Exception) { null }
 }
 
 /** The setup for property [id] at time [now], or null when the property, the template or the stored defaults cannot be read. Blocking. */
@@ -29,9 +26,7 @@ fun readSetup(properties: Properties, id: String?, templateVersionId: String?, d
     val stored = defaults() as? DefaultsRead.Loaded
     if (property == null || templateVersionId == null || stored == null) null
     else InspectionSetup(property.id, property.address, property.kind == PropertyKind.RENTAL, templateVersionId, now, stored.defaults.photoPolicy)
-} catch (e: Exception) {
-    null
-}
+} catch (e: Exception) { null }
 
 /** The start of one open setup page. Like PropertySave it holds no activity, and [scope] must outlive the page. [inspectionId] is the draft to open. */
 class InspectionStart(private val scope: CoroutineScope, private val start: suspend (InspectionSetup) -> String?) {
@@ -42,10 +37,13 @@ class InspectionStart(private val scope: CoroutineScope, private val start: susp
     var inspectionId by mutableStateOf<String?>(null)
         private set
 
-    /** Starts [setup] once. Does nothing while a start runs or after a draft was found. */
+    /** Starts [setup] once. Does nothing while a start runs or after a draft was found. A start that throws is a failed one, a cancelled start is not. */
     fun run(setup: InspectionSetup) {
         if (isRunning || inspectionId != null) return
         isRunning = true
-        scope.launch { inspectionId = start(setup).also { if (it == null) failures++ }; isRunning = false }
+        scope.launch {
+            inspectionId = try { start(setup) } catch (e: Exception) { ensureActive(); null }
+            if (inspectionId == null) failures++
+        }.invokeOnCompletion { isRunning = false }
     }
 }
