@@ -5,6 +5,7 @@ depends_on: [T4-SCHEDULE-UI-PRESENTATION]
 parallelizable_with: []
 plan_ref: context/DESIGN.md#page-inventory
 status: todo
+superseded_by: T4-SCHEDULE-BUTTON-SIZE
 branch: T4-SCHEDULE-UI-SYMBOL-CHROME
 worktree: C:\wt\T4-SCHEDULE-UI-SYMBOL-CHROME
 allow_paths:
@@ -38,6 +39,23 @@ doc_sync: TASK-BOARD 记录合并 OID 并把 T4-SCHEDULE 子链标记完成；�
 ---
 
 # T4-SCHEDULE-UI-SYMBOL-CHROME
+
+## Superseded, 2026-12-24
+The owner ruled on 2026-12-24: the three buttons of the schedule page keep their words and do not become symbols. So this card does not run. Merged cards have done a part of it. A state that names T4-SCHEDULE-FIRST-INSPECTION or T4-SCHEDULE-BUTTON-SIZE holds when that card has merged.
+
+| Requirement | State | Where, or why |
+|---|---|---|
+| REQ-032, distances | Met | T4-SCHEDULE-LAYOUT-HOST-EDGE, with the values of context/DESIGN.md |
+| REQ-032, 033, 034, 044 and A3, typed lists of distances, text styles, colours and shapes | Dropped | The screen sets no text style, colour or shape of its own. It takes those of FieldLedgerTheme and Material |
+| REQ-045, 200% text | Partly met | T4-SCHEDULE-BUTTON-SIZE checks three messages and the three actions. Open: the rows with their dates, the count and the other messages at 200% text |
+| REQ-046, 047, motion | Nothing to do | The screen starts no animation of its own |
+| REQ-050, 051, 052, 054, 055, 058, types and drawings for controls without a visible text | Dropped | No such control is left. The visible words are the name of each button |
+| REQ-056, no state by colour alone | Met | Each state is a text. T4-SCHEDULE-FIRST-INSPECTION adds the words of the badge. Dropped: a symbol and a position in addition |
+| REQ-057, mirrored symbols | Nothing to do | The screen has no symbol with a direction |
+| REQ-059, 060, size and gap of a target | Met | T4-SCHEDULE-BUTTON-SIZE for the actions, T4-SCHEDULE-LAYOUT-HOST-EDGE for the rows |
+| REQ-060, contrast of 3:1 | Open | No card checks it on this screen |
+| The filter symbols | Dropped | No page shows a filter. The card that adds one chooses its controls |
+| A4, assertions on the compiled code with a mutant for each | Replaced | Each new card names its own checks and mutants |
 
 ## Deliverable
 

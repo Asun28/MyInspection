@@ -87,7 +87,7 @@ For the blocked notice panel, `context/DESIGN.md` lines 1717 and 1920 are the de
 - Decision: option A of issue #707, five small fixes in three cards. Each card stays within 120 changed lines, tests included.
 - `context/DESIGN.md` lines 980, 1133, 1556 and 1779 are the design source.
 - The three cards change `NoticeScreens.kt`, so they run one after the other. They merge before T2-NOTICE-UI-VERIFY, which records these screens.
-- The Schedule actions stay with T4-SCHEDULE-UI-SYMBOL-CHROME. The look of button-primary stays with the look 2 revision.
+- The Schedule actions stay with T4-SCHEDULE-BUTTON-SIZE (plans/schedule-retry-visibility.md). The look of button-primary stays with the look 2 revision.
 - Fact 5 of the issue, what the screen shows after Record delivery: T2-NOTICE-RECORDED-RESULT.
 
 ## T2-NOTICE-RECORDED-RESULT (#707, fact 5)
