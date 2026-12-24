@@ -17,6 +17,8 @@ enum class DocumentFailure {
     ACCESS_DENIED,
     FULL,
     UNAVAILABLE,
+    /** The document has content, so the app does not write into it. */
+    NOT_EMPTY,
 }
 
 /** The system errors of calls on files, pipes and sockets. Another word that begins with E is no error. */
