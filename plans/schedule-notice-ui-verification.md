@@ -27,6 +27,7 @@ The app opens the Schedule screen with T4-SCHEDULE-PAGE (section The Schedule pa
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: UiVerificationActivity.kt and ScheduleScreen.kt
 - T4-SCHEDULE-READ: feature/schedule/ScheduleRead.kt and ScheduleReadTest.kt
 - T4-SCHEDULE-PAGE: feature/schedule/SchedulePage.kt, navigation/AppHost.kt, navigation/AppNavigation.kt, AppNavigationTest.kt, scripts/ui-verify-main-screen.ps1, .claude/skills/verify-main-screen/SKILL.md
+- T5-RETENTION-UI-VERIFY: .claude/skills/verify-retention/SKILL.md, scripts/ui-verify-retention.ps1 and the skill row of docs/DELIVERY-CHAINS.md
 - Cards 5 and 6: .claude/skills/verify-schedule/SKILL.md, scripts/ui-verify-schedule*.ps1, .claude/skills/verify-notice/SKILL.md, scripts/ui-verify-notice*.ps1, and the skill row of docs/DELIVERY-CHAINS.md
 
 ## Order of work
@@ -40,6 +41,7 @@ The app opens the Schedule screen with T4-SCHEDULE-PAGE (section The Schedule pa
    Then T4-SCHEDULE-LAYOUT-HOST-EDGE: the host calls enableEdgeToEdge, before card 5. T5-CLEAR-CONTACT-FIXTURE edits the same file after it.
 5. T4-SCHEDULE-UI-VERIFY: the verify-schedule skill and flow drive the Schedule scenarios on the emulator.
 6. T2-NOTICE-UI-VERIFY: the verify-notice skill and flow drive the Notice scenarios on the emulator.
+   T5-RETENTION-UI-VERIFY (issue 708) comes after card 5 and before or after card 6. The three change the same skill row.
 
 ## Host contract (card 2, for cards 3 to 6)
 - `am start -n nz.myinspection.app/.verification.UiVerificationActivity` opens the index. The driver's `-Ready` text is `UI verification`.
@@ -50,6 +52,16 @@ The app opens the Schedule screen with T4-SCHEDULE-PAGE (section The Schedule pa
 - The host draws in `FieldLedgerTheme`, as `MainActivity` does, in the light or dark mode of the device (T0-UI-VERIFY-HOST-THEME).
 - The host calls `enableEdgeToEdge`, as `MainActivity` does, so the status bar is readable in both modes (T4-SCHEDULE-LAYOUT-HOST-EDGE).
 - Fixtures use made-up data, one fixed instant and the zone Pacific/Auckland. They open no production database.
+
+## The retention screen (issue 708)
+T5-CLEAR-CONTACT-FIXTURE added the scenario Retention clear. T5-RETENTION-UI-VERIFY drives it: a clear that runs and ends, a clear that is rejected, and a turn of the screen while a clear runs.
+- It is a verify skill and not one evidence run. No skill covers this screen, and the card that connects it to the app can run the same flow again.
+- The debug host needs no change: each clear of the scenario runs 15 s, and `sample-b` is rejected.
+- A clear cannot be undone, so the flow stops with an error when it reads the running state too late, and does not judge the app then.
+
+| Card | Output | depends_on | Budget (prototype) |
+|---|---|---|---|
+| T5-RETENTION-UI-VERIFY | The skill verify-retention with one flow in two parts | T4-SCHEDULE-UI-VERIFY | 120 (78) |
 
 ## The Schedule page in the app
 T2-CAPTURE-UI was to connect it. The cards of issue #706 replace that card for the capture pages, and none of them holds Schedule. So these cards do it:
@@ -93,4 +105,5 @@ No card connects the Schedule page to the real `ReminderScheduler` yet. The card
 - T2-NOTICE-SCROLL-FIXTURE: its test pins the state and the index, and one driver run on emulator-5580 shows the scroll.
 - T0-UI-VERIFY-HOST-THEME: one screen of each scenario passes in light and in dark mode on emulator-5580.
 - T4-SCHEDULE-READ: its JVM test. T4-SCHEDULE-PAGE: its navigation test and both parts of the main screen flow on emulator-5580.
+- T5-RETENTION-UI-VERIFY: its DoD compares the flow with section Flow of the card, and both parts run on emulator-5580.
 - Cards 3 to 6: the checks that each card names, with the release APK check of card 2 kept green.

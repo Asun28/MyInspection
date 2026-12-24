@@ -14,7 +14,7 @@ The `feedback-banner` row of `context/DESIGN.md` is the design source: an Error 
 On 2026-12-20 the owner asked for Codex advice on #623. That advice is the decision of the card.
 The review of 2026-12-23 adds T4-SCHEDULE-RETRYABLE-RETRY: the banner also shows after a failure that a retry can end.
 On 2026-12-23 the owner ruled on the open question of #753: when a reminder can never be set, the message says so and shows no Retry. T4-SCHEDULE-NO-RETRY-BANNER does that.
-On 2026-12-24 T4-SCHEDULE-RETRYABLE-RETRY also takes the role and the click label of a row (issue #775) by the group rule of the owner. The issue stays open until T4-SCHEDULE-UI-SYMBOL-CHROME draws the badge of a first inspection.
+On 2026-12-24 T4-SCHEDULE-RETRYABLE-RETRY also takes the role and the click label of a row (issue #775) by the group rule of the owner. The issue stays open until T4-SCHEDULE-FIRST-INSPECTION shows the words of a first inspection.
 The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#767, #768): the screen gets its gutter, each inspection becomes one list row, and the debug host gets a readable status bar.
 
 ## Files that change
@@ -24,12 +24,14 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 - T4-SCHEDULE-RETRYABLE-RETRY: also android/app/src/debug/kotlin/nz/myinspection/app/verification/ScheduleVerification.kt. In ScheduleScreen.kt only the click of a row (#775)
 - T4-SCHEDULE-NO-RETRY-BANNER: also ScheduleVerification.kt, three more test files and one line of context/DESIGN.md
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: ScheduleScreen.kt and UiVerificationActivity.kt
+- T4-SCHEDULE-FIRST-INSPECTION: ScheduleModels.kt, ScheduleUiTest.kt, scripts/ui-verify-main-screen.ps1 and .claude/skills/verify-main-screen/SKILL.md
 
 ## Order of work
 1. T4-SCHEDULE-LIST-WITH-RETRY (#623): a permanent registration failure sets a flag on the UI state, and a banner above the current screen offers the one Retry.
 2. T4-SCHEDULE-RETRYABLE-RETRY: a retryable registration failure sets the same flag and clears the pending reminder, and no resume registers a pending reminder under the banner. A row of the list is a button that opens the property (#775). It merges before T4-SCHEDULE-UI-VERIFY.
 3. T4-SCHEDULE-NO-RETRY-BANNER (#753): after a permanent failure the banner says that the reminder cannot be set and holds no Retry. It merges after T5-CLEAR-CONTACT-FIXTURE and before T4-SCHEDULE-UI-VERIFY.
 4. T4-SCHEDULE-LAYOUT-HOST-EDGE (#767, #768): the gutter, the list rows and the gaps of context/DESIGN.md, and the edge-to-edge call of the debug host. It waits for no card above and merges before T4-SCHEDULE-UI-VERIFY.
+5. T4-SCHEDULE-FIRST-INSPECTION (#775): a row says `First inspection` where its type has no earlier inspection. It merges after T4-SCHEDULE-UI-VERIFY.
 
 ## 7. Task split (dependencies and parallel windows)
 
@@ -39,6 +41,7 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 | T4-SCHEDULE-RETRYABLE-RETRY | MUST | The same banner after a retryable failure, and a row that is a button (#775) | T4-SCHEDULE-LIST-WITH-RETRY, T4-SCHEDULE-VERIFY-FIXTURES, T4-SCHEDULE-LAYOUT-HOST-EDGE | W2 | 120 |
 | T4-SCHEDULE-NO-RETRY-BANNER | MUST | A message without a Retry after a permanent failure | T4-SCHEDULE-RETRYABLE-RETRY, T5-CLEAR-CONTACT-FIXTURE | W3 | 120 |
 | T4-SCHEDULE-LAYOUT-HOST-EDGE | MUST | A gutter of 16dp, one list row for each inspection, and a readable status bar in the debug host | T0-UI-VERIFY-HOST-THEME | W2 | 120 |
+| T4-SCHEDULE-FIRST-INSPECTION | MUST | The words `First inspection` in a row without an earlier inspection of its type (#775) | T4-SCHEDULE-UI-VERIFY | W4 | 120 |
 
 ## T4-SCHEDULE-LIST-WITH-RETRY (#623)
 - Decision: a persistent, non-blocking failure banner sits above the current filtered list or its empty state.
@@ -53,7 +56,7 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 - While the banner shows, only a Retry or a reminder action registers. A resume reads the permission and leaves each pending reminder.
 - Without the banner, a resume after a new grant still registers the reminder that the user asked for while the permission was refused.
 - After a permanent failure the Retry of this banner registers nothing. T4-SCHEDULE-NO-RETRY-BANNER removes it.
-- Issue #775: the click of a row gets the role Button and the label Open property. The texts of a row do not change. A row without an earlier inspection does not say so yet. T4-SCHEDULE-UI-SYMBOL-CHROME draws that badge with the name `First inspection`, and the issue closes then.
+- Issue #775: the click of a row gets the role Button and the label Open property. The texts of a row do not change. A row without an earlier inspection does not say so yet. T4-SCHEDULE-FIRST-INSPECTION shows the words `First inspection` there, and the issue closes then.
 
 ## T4-SCHEDULE-NO-RETRY-BANNER (#753)
 - The owner ruled on 2026-12-23: when a reminder can never be set, the message says that it cannot be set, and it shows no Retry.
@@ -70,6 +73,11 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 - `context/DESIGN.md` names no text style, no divider and no distance between the parts for this list. The card takes the defaults of `ListItem`, no divider, and the distances of the other screens.
 - The debug host calls `enableEdgeToEdge`, as `MainActivity` does. Its index and scenarios do not change.
 
+## T4-SCHEDULE-FIRST-INSPECTION (#775)
+- The words are a text of the row, directly after its type. The button of the row merges its texts, so a screen reader says them.
+- A row that is due keeps its date and its days, and gets no further words. An Ingoing or Exit row that follows an earlier one has no recurrence and gets none.
+- No row of the flows of verify-schedule changes. Part 2 of the main screen flow asks for the words in the row of the new property.
+
 ## Risks
 - T4-SCHEDULE-UI-SYMBOL-CHROME (todo) lists the same three files. It also replaces the dp values of T4-SCHEDULE-LAYOUT-HOST-EDGE with its typed token values (its REQ-032). Commit 9d6f96c1 changed row 1 of its glyph table from the `RETRY` slot of the `Error` state to the Retry of the failure banner.
 
@@ -77,5 +85,6 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 - T4-SCHEDULE-LIST-WITH-RETRY: ScheduleUiTest on the JVM, a RED run first, and the R4 mutants of the card.
 - T4-SCHEDULE-RETRYABLE-RETRY: ScheduleUiTest and ScheduleVerificationTest on the JVM, a source check of the row, a RED run first, and the mutants of the card.
 - T4-SCHEDULE-NO-RETRY-BANNER: the same two classes, ReminderSchedulerTest and NoticeScrollVerificationTest on the JVM, a RED run first, and the mutants of the card.
+- T4-SCHEDULE-FIRST-INSPECTION: ScheduleUiTest on the JVM, a RED run first, the mutants of the card, and the flows of verify-main-screen and verify-schedule on emulator-5580.
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: a source check with one part for each issue and its mutants, the unchanged JVM tests, and two flows on emulator-5580. They measure the gutter, the rows and the gaps, and the clock against the paper in light and in dark mode.
 - ScheduleScreen.kt stays compile-only evidence on the JVM: no test runs Compose. Only the debug host calls it, and T4-SCHEDULE-UI-VERIFY drives the host on the emulator.
