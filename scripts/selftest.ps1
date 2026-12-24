@@ -956,6 +956,21 @@ function New-ReviewFixtureRepo([string]$RepoPath, [string]$Branch) {
   & git -C $RepoPath -c user.email='s@l' -c user.name='s' checkout -q -b $Branch
 }
 
+# Issue #663: the facts a review-artifact failure message needs to name its cause after a loaded run.
+function Get-SelftestPathState([string]$Path) {
+  try {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue -ErrorVariable getErr
+    if (-not $item) { $e = if ($getErr) { $getErr[0].Exception.GetBaseException() }; return $(if ((-not $e) -or $e -is [System.Management.Automation.ItemNotFoundException]) { 'state=missing' } else { "state=lookup-error $($e.GetType().Name) 0x$('{0:X8}' -f $e.HResult)" }) }
+    $state = "attrs=$($item.Attributes) link=$($item.LinkType) target=$($item.Target)"
+    if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { return "state=reparse $state" }
+    if ($item.PSIsContainer) { return "state=directory $state" }
+    try { [System.IO.File]::Open($Path, 'Open', 'ReadWrite', 'None').Dispose(); $open = 'ok' }
+    catch { $e = $_.Exception.GetBaseException(); $open = "0x$('{0:X8}' -f $e.HResult) $($e.Message)" }
+    "state=file $state len=$($item.Length) open=$open"
+  } catch { "state=unknown $($_.Exception.GetType().Name)" }
+}
+function Get-SelftestStatusLines([string]$Output) { @($Output -split '\r?\n' | Where-Object { $_ -match '^\s*\[R3-' } | ForEach-Object { $_.Trim() }) -join ' | ' }
+
 # T45-W7SHIPCARD
 function New-ShipFixtureCard([string]$Root, [string]$Id, [string]$Title, [string]$DodLine) {
   @('---', "id: $Id", "title: $Title", 'status: todo',
@@ -14056,7 +14071,7 @@ switch ($mode) {
   'no-output'    { exit 0 }
   'malformed'    { '{"verdict":' | Set-Content -LiteralPath $env:REVIEW_OUT -Encoding utf8; exit 0 }
   'native-error' { '{"verdict":"pass","reasons":[]}' | Set-Content -LiteralPath $env:REVIEW_OUT -Encoding utf8; exit 23 }
-  'timeout'      { Start-Sleep -Seconds 30; exit 0 }
+  'timeout'      { Start-Sleep -Seconds 300; exit 0 }
   'pass'         { '{"verdict":"pass","reasons":[]}' | Set-Content -LiteralPath $env:REVIEW_OUT -Encoding utf8; exit 0 }
   default        { throw "unknown fixture mode: $mode" }
 }
@@ -14094,12 +14109,13 @@ switch ($mode) {
         Fail '闸17t(t26)：baseline setup failure occurred before reviewer invocation but spent a cap attempt or called the backend.'
         $tAllOk = $false
       }
+      # A delayed stub start reproduces the missing call of issue #663, so the timeout mode gets 20 s.
       $modes26 = @(
         @{ Mode = 'block';        Code = '';                       Budget = 0 },
         @{ Mode = 'no-output';    Code = '[R3-NO-OUTPUT]';         Budget = 0 },
         @{ Mode = 'malformed';    Code = '[R3-BAD-VERDICT-JSON]';  Budget = 0 },
         @{ Mode = 'native-error'; Code = '[R3-NONZERO-EXIT-PASS]'; Budget = 0 },
-        @{ Mode = 'timeout';      Code = '[R3-REVIEWER-TIMEOUT]';  Budget = 2 }
+        @{ Mode = 'timeout';      Code = '[R3-REVIEWER-TIMEOUT]';  Budget = 20 }
       )
       for ($mi26 = 0; $mi26 -lt $modes26.Count; $mi26++) {
         $mc26 = $modes26[$mi26]
@@ -14260,6 +14276,7 @@ exit 0
           } else { New-Item -ItemType SymbolicLink -Path $leaf27 -Target $target27 -ErrorAction Stop | Out-Null }
         }
         $before27 = Get-T27Fingerprint $targetDir27
+        $leafBefore27 = Get-SelftestPathState $leaf27
         $callsBefore27 = Get-T27CallCount
         $args27 = @('-NoProfile', '-File', (Join-Path $ts27 'scripts/review.ps1'), '-WorktreePath', $ts27, '-Base', 'master')
         if ($case27.Reset) { $args27 += '-ResetRounds' }
@@ -14268,7 +14285,7 @@ exit 0
         $after27 = Get-T27Fingerprint $targetDir27
         $callsDelta27 = (Get-T27CallCount) - $callsBefore27
         if ($exit27 -ne $case27.Exit -or $callsDelta27 -ne $case27.Calls -or $out27 -notmatch [regex]::Escape($case27.Code)) {
-          Fail "闸17t(t27:$($case27.Tag))：reparse boundary did not take the declared path (exit=$exit27/$($case27.Exit), reviewer calls=$callsDelta27/$($case27.Calls), missing code=$($case27.Code))."
+          Fail "闸17t(t27:$($case27.Tag))：reparse boundary did not take the declared path (exit=$exit27/$($case27.Exit), reviewer calls=$callsDelta27/$($case27.Calls), missing code=$($case27.Code)). Leaf before: $leafBefore27. Leaf after: $(Get-SelftestPathState $leaf27). Status lines: $(Get-SelftestStatusLines $out27). Output tail: $($out27.Substring([Math]::Max(0, $out27.Length - 400)))"
           $tAllOk = $false
         }
         if ($before27 -cne $after27) {
@@ -15852,7 +15869,7 @@ exit 0
       $ibRan = Test-Path $ibReached
       $ibWantPredicate = if ($ibC.composed) { 'ReviewSkipWhen' } else { 'ReviewIntensityByTier' }
       if ($ibExit -ne 0) {
-        Fail "Gate 17ib($($ibC.id)): review.ps1 exited $ibExit - every leg of this fixture is a pass shape, so non-zero is a regression. Output tail: $ibTail"; $ibAllOk = $false
+        Fail "Gate 17ib($($ibC.id)): review.ps1 exited $ibExit - every leg of this fixture is a pass shape, so non-zero is a regression. Status lines: $(Get-SelftestStatusLines $ibOut). Verdict file: $(Get-SelftestPathState (Join-Path $ibh ".review/$($ibC.id).json")). Output tail: $ibTail"; $ibAllOk = $false
       }
       elseif ($ibC.composed -and ($ibOut -match [regex]::Escape('[R3-INTENSITY]'))) {
         Fail "Gate 17ib($($ibC.id)): a markdown-only tier-0 diff printed [R3-INTENSITY], so intensity resolution ran on a diff the CONTENT router had already decided. The precedence documented in TEMPLATE-README.md and docs/QUALITY-RUBRIC.md says ReviewSkipWhen answers first and this dial never sees such a diff - if that changed, the docs are now wrong about which knob an operator must turn. Output tail: $ibTail"; $ibAllOk = $false
@@ -16988,13 +17005,15 @@ public static class DeadlineInheritProbe {
 
             # 故障注入令 TerminateJobObject 不生效：根 wait 与 stream wait 必须共用 deadline+一份 2s grace。
             if (-not $dlProblem) {
-              $closeStd = Join-Path $dlRoot 'close-std.ps1'; $closed = Join-Path $dlRoot 'std-closed'
-              Set-Content $closeStd 'param($M);Add-Type ''using System;using System.Runtime.InteropServices;public static class CS{[DllImport("kernel32")]public static extern IntPtr GetStdHandle(int n);[DllImport("kernel32")]public static extern bool CloseHandle(IntPtr h);}'';[CS]::CloseHandle([CS]::GetStdHandle(-11))|Out-Null;[CS]::CloseHandle([CS]::GetStdHandle(-12))|Out-Null;Set-Content $M yes;Start-Sleep -Seconds 20' -Encoding utf8
+              # A delayed child start reproduces the missing marker of issue #663, so the child gets 20 s to write it.
+              $csDeadline = 20; $closeStd = Join-Path $dlRoot 'close-std.ps1'; $closed = Join-Path $dlRoot 'std-closed'
+              Set-Content $closeStd 'param($M);Add-Type ''using System;using System.Runtime.InteropServices;public static class CS{[DllImport("kernel32")]public static extern IntPtr GetStdHandle(int n);[DllImport("kernel32")]public static extern bool CloseHandle(IntPtr h);}'';[CS]::CloseHandle([CS]::GetStdHandle(-11))|Out-Null;[CS]::CloseHandle([CS]::GetStdHandle(-12))|Out-Null;Set-Content $M yes;Start-Sleep -Seconds 120' -Encoding utf8
               $env:SCAFFOLD_CI_CONTAINMENT_FAULT = 'terminate-job'; $sw = [Diagnostics.Stopwatch]::StartNew(); $msg = ''
-              try { [void](Invoke-ExternalBeforeDeadline -Command $closeStd -Arguments @($closed) -Deadline ([DateTimeOffset]::UtcNow.AddSeconds(3)) -WorkingDirectory $dlRoot) }
+              try { [void](Invoke-ExternalBeforeDeadline -Command $closeStd -Arguments @($closed) -Deadline ([DateTimeOffset]::UtcNow.AddSeconds($csDeadline)) -WorkingDirectory $dlRoot) }
               catch { $msg = $_.Exception.ToString() }; $sw.Stop()
               if ($msg -cnotmatch '\[CI-GATE-CONTAINMENT\] stage=terminate-job\b') { $dlProblem = '清理失败未显式 fail-closed' }
-              elseif (-not (Test-Path $closed) -or $sw.Elapsed.TotalSeconds -lt 4.5 -or $sw.Elapsed.TotalSeconds -ge 6.3) { $dlProblem = "root wait 未与已关闭的 streams 共用 deadline+1×grace（$([Math]::Round($sw.Elapsed.TotalSeconds,2))s）" }
+              elseif (-not (Test-Path $closed)) { $dlProblem = "close-std.ps1 left no marker by the time Invoke-ExternalBeforeDeadline returned ($([Math]::Round($sw.Elapsed.TotalSeconds,2))s, deadline ${csDeadline}s)" }
+              elseif ($sw.Elapsed.TotalSeconds -lt $csDeadline + 1.5 -or $sw.Elapsed.TotalSeconds -ge $csDeadline + 3.3) { $dlProblem = "root wait 未与已关闭的 streams 共用 deadline+1×grace（$([Math]::Round($sw.Elapsed.TotalSeconds,2))s）" }
               else {
                 $pm = [regex]::Match($msg,'\bpid=(\d+)\b'); $gone = $pm.Success -and (& $waitGone ([int]$pm.Groups[1].Value))
                 if (-not $gone) { if($pm.Success){Stop-Process -Id ([int]$pm.Groups[1].Value) -Force -ErrorAction SilentlyContinue}; $dlProblem = 'TerminateJobObject 失败后 Job-close 未杀净 root' }

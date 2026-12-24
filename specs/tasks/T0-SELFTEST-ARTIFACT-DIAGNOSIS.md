@@ -154,3 +154,22 @@ An R3 repair that changes `scripts/selftest.ps1`, `scripts/review.ps1` or the Do
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `[DOD-REGIONS-PASS] close-std,17ib,t27,t26,probe`, `[SELFTEST-ONLY-PASS] gates=1,7` and `[DOD-PASS]`.
+
+## Attempt evidence
+Lane run of 2026-12-24 UTC. Records: `_local/lanes/T0-SELFTEST-ARTIFACT-DIAGNOSIS/`. The three scripts are the same on 2d7bd46e and 7e3580b0.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | dod_command on 7e3580b0 (`short2.txt`) | exit 0, `[DOD-REGIONS-PASS] close-std,17ib,t27,t26,probe`, `[SELFTEST-ONLY-PASS] gates=1,7`, `[DOD-PASS]` |
+| A2 | dod_command on 8779c562, base plus the DoD script (`red.txt`) | exit 1, `[DOD-FAIL]` names all five regions; t26 `calls=4, counter=5, expected=5`; close-std 5.06 s |
+| A3 to A7 | the regions of the A1 run | close-std 22.1 s, 17ib 46.2 s, t27 38.4 s, t26 107.6 s, probe 0.1 s, each OK; 17ib printed `UnauthorizedAccessException 0x80070005` and `state=file attrs=ReadOnly, Archive ... open=0x80070005` |
+| A8 | M3 on 2d7bd46e (`mut-rest.txt`) | `close-std.ps1 left no marker by the time Invoke-ExternalBeforeDeadline returned (22.1s, deadline 20s)` |
+| A9 | M1 to M13 on 2d7bd46e (`mut-probe.txt`, `mut-rest.txt`) | 13 of 13 killed, no reject pattern, each file restored |
+
+- Guards of the path state and the status lines: G1 to G5 (`guards-probe.txt`, `guards-g5.txt`), 5 of 5 killed.
+- First full run on 2d7bd46e (`full1.txt`): exit 1 in 3333 s. Only 14f and 17t(doc) failed. Commit 7e3580b0 repairs both.
+- On 7e3580b0, gate 14 passes alone (`short2.txt`). The 17t(doc) region alone finds 24 codes and 24 rows.
+- Second full run on b1afee76 (`full2.txt`), CPU 98 to 99% two minutes after the failure: exit 1. Only 17post failed, at T37-CIGATE/DEADLINE `git-revparse-hang` (hangSec=64.4, allSec=94.6, limit 92.5). The seven checks after it did not run.
+- `-Only 17post` on b1afee76 (`post2.txt`): exit 0, the case took 89.7 s, the seven checks passed. This is diagnosis, not acceptance. No base run was made.
+- Ruling of 2026-12-24 (Opus 5.6 agent, owner's delegation of 09:50Z): no exemption. One more full run while other lanes hold heavy local commands; it must pass.
+- A10: `selftest.ps1 -Parallel` on 2bf439de (`full3.txt`), 11:59:15Z to 12:24:25Z: exit 0, `selftest: PASS`, failed shards: none. git-revparse-hang all 89.8 s. t26, close-std, 17ib, t27 and the seven checks: OK.
