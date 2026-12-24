@@ -57,3 +57,25 @@ The copy can fit on the disk while the new database beside it does not. The page
 
 ## Not proven
 The page limit of SQLite stands for a full disk, on the desktop JVM. No test ran on a full disk or on Android.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `DatabaseCheckTest`: `a check that cannot make its own database says nothing about the copy`. The driver error is 13, SQLITE_FULL. The helper `check` compares the list of files beside the copy | Pass |
+| A2 | `SnapshotCheckTest`: `a full disk that stops the check is not called damage` | Pass |
+| A3 | The 8 earlier tests of the three classes. The diff changes no line of them | Pass |
+| A3 | `DatabaseCheckTest`: `a full disk while the copy itself is migrated leaves the copy refused`, a new test for the boundary in `non_goals` | Pass |
+| A4 | The `dod_command` on the test commit cdcb762d, where no code returns `NotChecked` | Exit 1. 2 of 11 tests failed on an assertion |
+
+The failures of A4:
+- `a check that cannot make its own database says nothing about the copy`: expected NotChecked, found Incomplete.
+- `a full disk that stops the check is not called damage`: expected Failed, found DamagedDatabase.
+
+Mutants, 9 in one Gradle run with unchanged copies that passed. Each one failed a test of its item:
+- A1: a new database that cannot be made gives Incomplete; only an IOException gives NotChecked; a new database that cannot be read gives Incomplete; a folder that is missing gives Incomplete.
+- A2: NotChecked gives DamagedDatabase; NotChecked gives Ready.
+- A3: each exception gives NotChecked; SQLITE_FULL on the copy itself gives NotChecked; each refused copy gives Failed.
+
+Callers: `FullBackupTest` (4 tests) and the 11 tests of `nz.myinspection.app.export.backup` pass with no change to `FullBackup.kt` or `DocumentBackup.kt`.
+
+Changed lines by `git diff --numstat`, added/deleted: `DatabaseCheck.kt` 8/2, `DataSnapshot.kt` 7/3, `DatabaseCheckTest.kt` 20/0, `SnapshotCheckTest.kt` 4/0. The sum is 44. The budget is 60.
