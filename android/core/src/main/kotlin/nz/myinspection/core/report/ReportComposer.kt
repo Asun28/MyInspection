@@ -164,7 +164,7 @@ class ReportComposer(
             addAll(runs(identity.propertyAddress, TextLanguage.ORIGINAL, TextStyle.TITLE, BODY_WIDTH_MM))
             addAll(
                 runs(
-                    "${identity.inspectionType} · ${reportTime(identity.scheduledAt)}",
+                    "${identity.inspectionType} · ${reportTime(identity.scheduledAt)} · Times: $REPORT_TIME_ZONE",
                     TextLanguage.NEUTRAL,
                     TextStyle.BODY,
                     BODY_WIDTH_MM,

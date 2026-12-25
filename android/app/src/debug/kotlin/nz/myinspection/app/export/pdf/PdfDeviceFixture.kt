@@ -52,7 +52,7 @@ class FixedReportInput internal constructor(
 object PdfDeviceFixture {
     val EXPECTED = FixedDigests(
         nativeDataHash = "f8573b3252196b7ac36201755a2e6dbb9fcd91b2485899679aa5230c32751023",
-        semanticFingerprint = "5d49f0121254cb055a828861c53637bdf9c14a94fab009fcefb1372b15ed9992",
+        semanticFingerprint = "84f5408f714e48fc92edb2e0f57d0509fe2d1ad1c8e62be54e7bfb85b9116b0d",
     )
     /** Raw-byte SHA-256 of data/templates/routine-v2.json, the TemplateLoader contentHash definition. */
     const val TEMPLATE_CONTENT_HASH = "fd06639f0b7117b1b3cbbf74a71b19cf0f0cc2ee4e374256ad967ad2bdcfe078"
