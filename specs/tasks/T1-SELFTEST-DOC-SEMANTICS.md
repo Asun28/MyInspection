@@ -209,7 +209,7 @@ Card run of 2026-12-24 (UTC), Windows 11, PowerShell 7.6. RED is 33335adc. The t
 | A4 | gate 14 on c588b3e5 | `[GATE-RESULT] 14 PASS 778.3s` |
 | A5 | gates 1 and 7 on c588b3e5 | `[GATE-RESULT] 1 PASS 381.3s`, `[GATE-RESULT] 7 PASS 105.9s` |
 | A6 | the `dod_command` on 33335adc | exit 1: 11 of 22 cases and the call check fail |
-| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | not run yet at this commit |
+| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 6d42cd00, clean, 2026-12-25 | exit 0 in 1339.9 s: `selftest: PASS`, all 5 shards exit 0, no failed gate, so no base comparison. OK lines: `15s 独立范围检查器 OK`, `闸15t protected-resume 特殊 Base 单次调用 + 参数保真 + 无额外命令 OK`, `闸15t / T37-REMOTEMX/4 manual diagnostics + protected ship resume OK` |
 | A8 | gate 14b, a refused second line in each document; mutants M18, M19 and M16 | pass. `Test-Count`: by reading, no test |
 
 A6 lines, each `14b fixture '<case>': expected <n> failure(s), got <m>`: count: measure word, count: wrong beside a right one, count: Chinese before the number, count: wrong after Chinese, probe count: Chinese before the number, probe count: wrong after Chinese, resume: wrap, resume: one wrapped list item, bare merge: wrapped, loop resume: wrap, loop L15: wrap. The call check: `14b: gate 15s(r) no longer calls Get-ResumeDocIssue on CLAUDE.md and the task-loop skill.` Four checks beside the cases fail too: two on letters beside a count and two on a refused line.
