@@ -122,3 +122,106 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection and navigation packages passes.
+
+## Attempt evidence
+The RED commit is `a291df45`. The candidate code, the flow and the skill text are in `cf721947`. Later commits change only this card file.
+The size is 114 changed lines by `git diff --numstat`, the card file not counted.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `CaptureStateTest`, 8 tests: an item that allows GOOD, POOR, FAIR and NOT_APPLICABLE offers POOR and then FAIR | passed |
+| A2, A3, A4 | The diff of `CaptureScreen.kt` and `AppHost.kt` | for the reviewer |
+| A5, A6 | Device check, part 4 below, directly after part 3 with the same APK | exit 0, every row Met |
+| A7 | Device check, parts 1, 2 and 3 below | exit 0 each, every row Met |
+| A8 | The RED run below | exit 1 |
+
+GREEN on `cf721947`, 2026-12-25T02:09Z: the 55 tests of the DoD and the APK in one Gradle run, exit 0. `aidlc card attempt` runs the whole DoD on the committed candidate.
+`scripts/selftest.ps1 -Only 1,7` on `cf721947`, 2026-12-25T02:03Z to 02:08Z: exit 0, `[SELFTEST-ONLY-PASS] gates=1,7`.
+
+### RED (A8)
+The `dod_command` ran on `a291df45`, 2026-12-25T02:01Z to 02:03Z: exit 1, 55 tests, 1 failure. That commit holds the changed test and one stub: `adverse` gives every allowed status.
+- `Needs attention offers only the adverse statuses that the item allows`: `java.lang.AssertionError: expected [[POOR, FAIR]] but found [[GOOD, POOR, FAIR, NOT_APPLICABLE]]`.
+
+### Mutants and guard sweep (R4)
+Copies in one Gradle run on `cf721947`. The unchanged copy passed its 8 tests in that run.
+
+| Mutant | Failing test |
+|---|---|
+| The sheet offers every allowed status (A1) | `Needs attention offers only the adverse statuses that the item allows` |
+| The adverse statuses are sorted (A1) | the same test |
+
+Guards in the composables, which no JVM test runs (the DoD drives no composable):
+- The two choices stack below 328 dp times the font scale: part 4 shows both forms, and its flow stops when they do not stack at 1.3.
+- Which choice is chosen: `Rated` of part 4 stops the flow unless exactly the expected one is.
+- The checks for a failed save before a tap, the focus after a failed save, the room only after a rating that the page takes, the disabled state while `isBusy` is true, and the read failure only without a failed save: only the diff shows them.
+
+### Device check (A5, A6, A7)
+Serial `emulator-5580`, headless, API 35, locale en-US. The candidate APK has the sha256 `5dc36a8951060bb389129926d7017ccd23c435eec6f1273cf8b9938b76dde377`, built from `cf721947`. I looked at each picture, and each one shows what its row says.
+Part 4 ran directly after part 3. Its last tap came at 103.2 s of the recording, so the flow needs no further part.
+The flow stopped at no check of A6: the two choices stack at the font scale 1.3, exactly the expected choice is chosen after `OK`, after Back, after `Fair` and after `Continue inspection`, and the closed sheet changed no status and no time of change in the database.
+Dimmed radio buttons: the recording shows the choices of the other items dimmed for about 0.1 s after each of the two ratings (47.27 s to 47.35 s and 76.00 s to 76.08 s).
+Not seen on a device: a failed save, a rotation during a save, and what a screen reader says.
+
+Part 1, `part1-1`, 2026-12-25T02:18:50Z to 2026-12-25T02:21:57Z, driver exit 0, last line `job: 0 left`:
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| root | has:Properties, has:Open the skeleton demo, seen:Add property, seen:Schedule, seen:Settings, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, seen:Add property=True, seen:Schedule=True, seen:Settings=True, no:Walking skeleton=True | root.png sha256 `5f00eb8b4787d1f01555c1794213584fbd12681d76e10de2b8bf745ced49f09f` | Met |
+| schedule | no:Not available in this version, no:Couldn, once:Properties, once:Settings, no:Open the skeleton demo | no:Not available in this version=True, no:Couldn=True, once:Properties=True, once:Settings=True, no:Open the skeleton demo=True | schedule.png sha256 `40044644d71367c6300899540b805ae430177e541107bfcb511ba2cf4d1d4a5c` | Met |
+| settings | seen:Photo quality, once:Photo quality, once:Properties, once:Schedule, no:Not available in this version, no:Open the skeleton demo, no:New photo quality | seen:Photo quality=True, once:Photo quality=True, once:Properties=True, once:Schedule=True, no:Not available in this version=True, no:Open the skeleton demo=True, no:New photo quality=True | settings.png sha256 `1c5a7b453d6cdc976ca3fa8f50347394604e3d310ba92124359ebe30c9a418e7` | Met |
+| quality-Low | above:Photo quality|New photo quality, seen:Low, no:Schedule, no:Settings | above:Photo quality|New photo quality=True, seen:Low=True, no:Schedule=True, no:Settings=True | quality-Low.png sha256 `04e5553c5a06f1d4828e83fc1686c9649e488da2b484dd562e373305218f5ec7` | Met |
+| left-Low | once:Photo quality, once:Properties, once:Schedule, no:New photo quality | once:Photo quality=True, once:Properties=True, once:Schedule=True, no:New photo quality=True | left-Low.png sha256 `e7d3e89802e05c948d6b32100a6f62cd6e32a1b50aefa65321e3244625acf2d6` | Met |
+| quality-High | above:Photo quality|New photo quality, seen:High, no:Schedule, no:Settings | above:Photo quality|New photo quality=True, seen:High=True, no:Schedule=True, no:Settings=True | quality-High.png sha256 `fc42ba906cc80db575c7d12a3f8e7824d9b3100eda1f1c1cd3ac93f48d206ea4` | Met |
+| left-High | once:Photo quality, once:Properties, once:Schedule, no:New photo quality | once:Photo quality=True, once:Properties=True, once:Schedule=True, no:New photo quality=True | left-High.png sha256 `e7d3e89802e05c948d6b32100a6f62cd6e32a1b50aefa65321e3244625acf2d6` | Met |
+| demo | has:Skeleton demo, has:Walking skeleton, no:Open the skeleton demo, no:Schedule, no:Settings | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True, no:Schedule=True, no:Settings=True | demo.png sha256 `1f0f725962b8781cd2acefe09d851556d2714852a61845d5b4897bd33d630f9d` | Met |
+| back | has:Properties, has:Open the skeleton demo, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `1c9f6e72cd7152095518f6192e08d822d23f5ec051061a3850bb0a5fb3084d9f` | Met |
+| base | has:Walking skeleton, has:Address, has:Start inspection, no:Export PDF | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `1f0f725962b8781cd2acefe09d851556d2714852a61845d5b4897bd33d630f9d` | Met |
+| visible | seen:Skeleton demo, seen:Walking skeleton, seen:Address | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `1f0f725962b8781cd2acefe09d851556d2714852a61845d5b4897bd33d630f9d` | Met |
+| step-1 | has:1 Example Street, has:Started , has:Item, has:Take photo, off:Export PDF | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `ea9adcba1e7b09c46b3ffd33e43b80da35661306ce20f1136305de1388e076dc` | Met |
+| negative | on:Export PDF must exit 1 | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `ea9adcba1e7b09c46b3ffd33e43b80da35661306ce20f1136305de1388e076dc` | Met |
+| step-2 | has:Sample wall, off:Export PDF | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `73312e16f462281da8b1b4848329825610798c56988a7c8eb1ffca392cf51331` | Met |
+| step-3 | has:Sample wall, on:Export PDF | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `0384a1722224c73641fd47e3bc69449963af060b2d3517cf45f5e74ca4cec982` | Met |
+| video | finished file that lasts to the step-3 tap (117.8 s) | 125.7 s, recorder at step-3 alive, at the end gone, error:  | video.mp4 sha256 `218354f808c38dcc43a434d813d625f97ea07e8fc4dacdedcd8a0364be17763f` | Met |
+
+Part 2, `part2-1`, 2026-12-25T02:21:59Z to 2026-12-25T02:25:20Z, driver exit 0, last line `job: 0 left`:
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| form | above:Add property|Cancel, above:Address|Occupancy, above:Occupancy|Boarding house status, seen:Save property, no:Schedule, no:Enter the address | above:Add property|Cancel=True, above:Address|Occupancy=True, above:Occupancy|Boarding house status=True, seen:Save property=True, no:Schedule=True, no:Enter the address=True | form.png sha256 `e2ed2e0779d178bd3b2f881635dde6d98be70993946a962c35c92723373535d7` | Met |
+| invalid | seen:Enter the address of the property., seen:Choose who lives in the property., seen:Choose whether the property is a boarding house. | seen:Enter the address of the property.=True, seen:Choose who lives in the property.=True, seen:Choose whether the property is a boarding house.=True | invalid.png sha256 `e11fe3c118f09fa9eb6aaaf752b746ccfbf1b487f812f8a6835608afcabd936d` | Met |
+| ask | seen:Discard your answers?, seen:This property is not saved., seen:Cancel | seen:Discard your answers?=True, seen:This property is not saved.=True, seen:Cancel=True | ask.png sha256 `d432cc9137bc04d3678f32d45b4b33eb9cfb8a9b6de779f4be1973a0bf9e38ea` | Met |
+| again | seen:Address, no:Wrong, no:Enter the address | seen:Address=True, no:Wrong=True, no:Enter the address=True | again.png sha256 `1c027b0cc8b27b455bf5cda7305c591f60f19ef930a1883f8c7c1d56b54c8f0e` | Met |
+| dialog | seen:Discard your answers?, seen:Cancel, seen:Discard answers | seen:Discard your answers?=True, seen:Cancel=True, seen:Discard answers=True | dialog.png sha256 `df981cdc16ce506cbef367d7697d3f0e9c6b7565e8d7b59286a15cdc7de65270` | Met |
+| large | seen:1 Rimu Road 349318268, seen:Cancel, seen:Save property | seen:1 Rimu Road 349318268=True, seen:Cancel=True, seen:Save property=True | large.png sha256 `5055f188474f3275613cc41ca11f1147e1236f4f22ca12d02b9bf2f76320ed8e` | Met |
+| saved | once:1 Rimu Road 349318268, seen:Rental, seen:Add property, no:Save property | once:1 Rimu Road 349318268=True, seen:Rental=True, seen:Add property=True, no:Save property=True | saved.png sha256 `368e4c84104d61d6c7ec3909af7022feb14af665f7afa3845d41734f206dd852` | Met |
+| hub | above:Property|1 Rimu Road 349318268, seen:Rental, seen:Not a boarding house, seen:Start inspection, seen:Schedule, no:Open property | above:Property|1 Rimu Road 349318268=True, seen:Rental=True, seen:Not a boarding house=True, seen:Start inspection=True, seen:Schedule=True, no:Open property=True | hub.png sha256 `fba91f1b5ea18901646ddac04521d94d5df25adef0636e39e616e62110f2791d` | Met |
+| list | seen:1 Rimu Road 349318268, seen:Open property, seen:Add property, no:Start inspection | seen:1 Rimu Road 349318268=True, seen:Open property=True, seen:Add property=True, no:Start inspection=True | list.png sha256 `368e4c84104d61d6c7ec3909af7022feb14af665f7afa3845d41734f206dd852` | Met |
+| schedule-row | seen:1 Rimu Road 349318268, no:Not available in this version, no:Open property | seen:1 Rimu Road 349318268=True, no:Not available in this version=True, no:Open property=True | schedule-row.png sha256 `8f557a3d66cf911acfd7b7b2b44c372271c974d60999645524e87981be92cab7` | Met |
+| opened | above:Property|1 Rimu Road 349318268, seen:Property, seen:1 Rimu Road 349318268, seen:Rental, seen:Schedule, no:Routine | above:Property|1 Rimu Road 349318268=True, seen:Property=True, seen:1 Rimu Road 349318268=True, seen:Rental=True, seen:Schedule=True, no:Routine=True | opened.png sha256 `9f4e057d8fac6ef5f13c2eb1b7d3da8ad2345cbe0bbf6512741fbdda5012be94` | Met |
+| returned | seen:Add property, seen:Open property, no:Routine, no:Not a boarding house | seen:Add property=True, seen:Open property=True, no:Routine=True, no:Not a boarding house=True | returned.png sha256 `382c94361796df710e9179081a4205940c19111726cd3803e7fa22719dac2744` | Met |
+| video | finished file that lasts to the returned tap (135.2 s) | 139.5 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `782566f4d6fe3905d5f9d240e7cbb6e208b31813777a357e89ad349b5c21b9bd` | Met |
+
+Part 3, `part3-1`, 2026-12-25T02:11:09Z to 2026-12-25T02:15:16Z, driver exit 0, last line `job: 0 left`:
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| setup | above:New inspection|Cancel, seen:1 Rimu Road 349318897, above:Routine inspection|No tenancy is recorded, above:No tenancy is recorded|December 25, 2026, above:December 25, 2026|Routine checklist, above:Routine checklist|Photo for, above:Photo for|Every item, above:Every item|Issues only, above:Issues only|Ready to inspect, seen:Ready to inspect, seen:Start inspection, no:Schedule | above:New inspection|Cancel=True, seen:1 Rimu Road 349318897=True, above:Routine inspection|No tenancy is recorded=True, above:No tenancy is recorded|December 25, 2026=True, above:December 25, 2026|Routine checklist=True, above:Routine checklist|Photo for=True, above:Photo for|Every item=True, above:Every item|Issues only=True, above:Issues only|Ready to inspect=True, seen:Ready to inspect=True, seen:Start inspection=True, no:Schedule=True | setup.png sha256 `f9beb6d79fd637a199340c53b2aa8081901071b878bff29bf02169dd906256b5` | Met |
+| leave | seen:Discard your answers?, seen:The inspection is not started. | seen:Discard your answers?=True, seen:The inspection is not started.=True | leave.png sha256 `20ec2ecced99ffc1ebe83c2193e8117be4e741291a9007af032adfab7c1aafb3` | Met |
+| capture | above:Inspection|Save and exit, above:92 ratings · 8 photos missing|Lounge 0/10, seen:Lounge 0/10, seen:Walls & ceiling condition, seen:Not rated, seen:Next room, no:Previous room, no:Schedule | above:Inspection|Save and exit=True, above:92 ratings · 8 photos missing|Lounge 0/10=True, seen:Lounge 0/10=True, seen:Walls & ceiling condition=True, seen:Not rated=True, seen:Next room=True, no:Previous room=True, no:Schedule=True | capture.png sha256 `e4dd0b6739f76f71fd038cf4dd7d8ce08fc9ea5f34989478dd306dfe1034d678` | Met |
+| draft | above:Property|1 Rimu Road 349318897, seen:Continue inspection, no:Start inspection, seen:Schedule | above:Property|1 Rimu Road 349318897=True, seen:Continue inspection=True, no:Start inspection=True, seen:Schedule=True | draft.png sha256 `4cd782e6da5fe95d4920fd9b88ff34d4bb9a610ea79b28c28f66794b8df9dec6` | Met |
+| list | seen:1 Rimu Road 349318897, seen:Draft inspection, seen:Open property, seen:Add property | seen:1 Rimu Road 349318897=True, seen:Draft inspection=True, seen:Open property=True, seen:Add property=True | list.png sha256 `ed260c0a733f4e991658fa124aca42ced983bc2057beaa470897f93819a25736` | Met |
+| video | finished file that lasts to the list tap (140.5 s) | 164.4 s, recorder at list alive, at the end gone, error:  | video.mp4 sha256 `58313545bf29efda8f3653b497de46d9ebf5368eb0c2ca951824cafc9e066b4d` | Met |
+
+Part 4, `part4-1`, 2026-12-25T02:15:19Z to 2026-12-25T02:18:10Z, driver exit 0, last line `job: 0 left`:
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| resume | above:Inspection|Save and exit, seen:92 ratings · 8 photos missing, seen:Lounge 0/10, seen:Not rated, no:Schedule | above:Inspection|Save and exit=True, seen:92 ratings · 8 photos missing=True, seen:Lounge 0/10=True, seen:Not rated=True, no:Schedule=True | resume.png sha256 `c5eabbd4f890005910d7f6dcef8565793b0b32b6b7603c788eb9b3015d88d8f9` | Met |
+| room | seen:Kitchen-dining 0/14, seen:Previous room, seen:Next room | seen:Kitchen-dining 0/14=True, seen:Previous room=True, seen:Next room=True | room.png sha256 `6e06ee2436d9bbcb92a143bfa31bf159fd42d8ccd0e725baaf6a6343441412a0` | Met |
+| ok | seen:91 ratings · 8 photos missing, seen:Lounge 1/10 | seen:91 ratings · 8 photos missing=True, seen:Lounge 1/10=True | ok.png sha256 `efc8d2df76ce1a8d7f681807252ff243aa01cdf87100b314b296b31233ac41d7` | Met |
+| sheet | seen:Fair, seen:Poor, seen:Close, above:Close|Fair, no:Not applicable | seen:Fair=True, seen:Poor=True, seen:Close=True, above:Close|Fair=True, no:Not applicable=True | sheet.png sha256 `0b222cf9b408a21e0030a6e739a2bf7e566724af4c49f8f42270f10801a21f9a` | Met |
+| closed | seen:Lounge 1/10, no:Poor | seen:Lounge 1/10=True, no:Poor=True | closed.png sha256 `b96fae6268c39a5c44d1e63f355e31e31def772fc66895567233e3472544eb07` | Met |
+| fair | seen:91 ratings · 9 photos · 1 note missing, seen:Lounge 0/10, seen:Fair · Photo needed · Note needed, no:Poor | seen:91 ratings · 9 photos · 1 note missing=True, seen:Lounge 0/10=True, seen:Fair · Photo needed · Note needed=True, no:Poor=True | fair.png sha256 `c29984bc1ac6fbf000e6abd1bbbe5c1af86d9e16800c6a32b4901f41c96183ae` | Met |
+| kept | seen:91 ratings · 9 photos · 1 note missing, seen:Lounge 0/10, seen:Fair · Photo needed · Note needed | seen:91 ratings · 9 photos · 1 note missing=True, seen:Lounge 0/10=True, seen:Fair · Photo needed · Note needed=True | kept.png sha256 `c29984bc1ac6fbf000e6abd1bbbe5c1af86d9e16800c6a32b4901f41c96183ae` | Met |
+| left | above:Property|1 Rimu Road 349318897, seen:Continue inspection, no:Start inspection, seen:Schedule | above:Property|1 Rimu Road 349318897=True, seen:Continue inspection=True, no:Start inspection=True, seen:Schedule=True | left.png sha256 `6c754e0f05de6b93a28e54ff631414b6cb23d7f370720e297061d8b28c0cd4a4` | Met |
+| video | finished file that lasts to the left tap (103.2 s) | 107.7 s, recorder at left alive, at the end gone, error:  | video.mp4 sha256 `56dde568ee34225a4d62396d2cc2bea50786e67c942cc5a24c768b42eecb2d24` | Met |

@@ -76,7 +76,7 @@ fun AppHost(services: AppServices) {
                         { go(navigation.push(RouteEntry(AppPage.INSPECTION_SETUP, id))) }) { go(navigation.push(RouteEntry(AppPage.INSPECTION_CAPTURE, it))) }
                     AppPage.INSPECTION_SETUP -> InspectionSetupScreen({ withContext(Dispatchers.IO) { readSetup(services.properties, id, (services.templates as? TemplateCatalog.Ready)?.routineV2Id, { CaptureDefaultsStore.from(context).read() }, System.currentTimeMillis()) } },
                         { withContext(Dispatchers.IO) { it.startIn(services.drafts, tenancyId = null) } }, { go(navigation.pop()) }) { go(navigation.pop().push(RouteEntry(AppPage.INSPECTION_CAPTURE, it))) }
-                    AppPage.INSPECTION_CAPTURE -> CaptureScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }) { go(navigation.pop()) }
+                    AppPage.INSPECTION_CAPTURE -> CaptureScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }, { withContext(Dispatchers.IO) { services.roomSaver.stores(it) } }) { go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
