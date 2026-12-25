@@ -90,7 +90,7 @@ Lifecycle `yes` is `updated_at INTEGER NOT NULL` plus a nullable `deleted_at INT
 
 | Field group | Create | Update | Read | Forbidden |
 | --- | --- | --- | --- | --- |
-| IDs / `created_at` | Owning service only | Never | Domain readers | UI-supplied IDs/timestamps |
+| IDs / `created_at` | Owning service only | Never, except `inspection_id` of a superseded `report_export_receipt` | Domain readers | UI-supplied IDs/timestamps |
 | `updated_at` | Owning service clock | Same transaction as real mutation | Diagnostics may expose only aggregate timing | Updating it without a domain change |
 | `deleted_at` | NULL | Dedicated soft-hide use case only | Active queries exclude; history queries include | Cascade-delete finalized evidence |
 | Tenancy contact | Tenancy use case | Before purge | Retention UI and authorized domain flow | Re-populate after `purged_at` |
@@ -142,7 +142,7 @@ Schema v5 adds four provider-neutral evidence tables without changing finalized 
 | Table | Authority | Contract |
 | --- | --- | --- |
 | `local_asset_state` | `MediaArchiveLedger` | One exact `(rel_path, content_hash, byte_size)` identity with `PRESENT`, `ARCHIVED`, or `RESTORING`; every transition records the injected clock value and a non-empty reason. |
-| `report_export_receipt` | Report export completion | Immutable audience/quality and exact PDF path/hash/size proof. Cleanup requires both landlord and tenant completion receipts. |
+| `report_export_receipt` | Report export completion | Immutable audience/quality and exact PDF path/hash/size proof. Cleanup requires both landlord and tenant completion receipts. When the same report is exported with another content, `supersedeFormatExportReceipt` changes `inspection_id` of the earlier row to `<inspection id>#<receipt id>` and nothing else, so the row stays as proof and does not count for the inspection. |
 | `verified_backup_receipt` | `VerifiedArchiveReceiptService` | Opaque destination/object/version identity, export/verification times, full-or-property scope, and nullable provider revocation time. Provider brands, credentials, signed URLs, and tokens are absent. |
 | `verified_backup_receipt_entry` | Same receipt transaction | Every verified manifest entry keyed by `(receipt_id, rel_path)` with exact hash and byte size. |
 

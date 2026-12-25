@@ -19,7 +19,7 @@ sealed interface ReportExportOutcome {
     class Made internal constructor(val artifact: VerifiedReportArtifact) : ReportExportOutcome
     /** An earlier export made this same report, and its file still has the stored hash. Nothing was written. */
     class AlreadyThere internal constructor(val artifact: VerifiedReportArtifact) : ReportExportOutcome
-    /** The one receipt for this audience and quality is of an earlier version of the report, the stored file changed or is gone, or a receipt of another report names the path. Nothing was written. */
+    /** The stored file of this same report changed or is gone, or a receipt of another report names its path. Nothing was written. */
     data object TakenByEarlier : ReportExportOutcome
     /** No finalized inspection has this id: it is a draft, deleted or unknown. */
     data object NotFinalized : ReportExportOutcome

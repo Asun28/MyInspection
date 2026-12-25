@@ -45,7 +45,11 @@ class ReportExportsTest {
         assertIs<Made>(export(LANDLORD, HIGH))
         assertEquals(setOf("%PDF-TENANT LOW NATIVE [bytes of shown]", "%PDF-LANDLORD HIGH NATIVE [bytes of shown]"), reports())
         SupplementChainService(data.db).addSupplement(ready.inspectionId, "a later note")
-        assertEquals(TakenByEarlier, export(during = unused))
+        val later = assertIs<Made>(export()).artifact
+        assertEquals(fingerprint, later.semanticFingerprint)
+        assertNotEquals(made.relPath, later.relPath)
+        assertTrue(File(data.root, made.relPath).isFile && File(data.root, later.relPath).delete())
+        assertEquals(TakenByEarlier, export(during = unused), "the stored file is gone")
         assertIs<Made>(export(quality = MEDIUM))
         data.assembly.retire()
         assertIs<AlreadyThere>(export(quality = MEDIUM, during = unused))

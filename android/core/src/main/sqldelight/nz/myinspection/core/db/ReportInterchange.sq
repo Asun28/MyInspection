@@ -81,3 +81,9 @@ ORDER BY
     CASE audience WHEN 'LANDLORD' THEN 0 WHEN 'TENANT' THEN 1 END,
     CASE format WHEN 'PDF' THEN 0 WHEN 'HTML' THEN 1 END,
     CASE quality WHEN 'LOW' THEN 0 WHEN 'MEDIUM' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'EXTRA_HIGH' THEN 3 WHEN 'NONE' THEN 4 END;
+
+-- Takes a receipt out of the identity of its report, so that another content of the same report can get a receipt.
+-- The row stays as the proof of the file that was exported before: only inspection_id changes, to '<inspection id>#<receipt id>'.
+-- A UUID holds no '#', so no query for an inspection finds the row.
+supersedeFormatExportReceipt:
+UPDATE report_export_receipt SET inspection_id = inspection_id || '#' || id WHERE id = :id;
