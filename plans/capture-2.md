@@ -412,9 +412,9 @@ The fourth set, of 2026-12-24, continues screen fix 3 and starts fix 8. Its card
 | T2-CAP2-UI-PAGE-STEPS | 3 | `CapturePage` holds the next step of the screen until no save is left; the words for a rated item and for a failed save | T2-CAP2-UI-STATUS-SAVE, T2-CAP2-UI-CAPTURE-STATE | 120 (80) |
 | T2-CAP2-UI-NOTE-RULES | 3 | The open note without a page: its text is stored before the next step, and it stays until core has it or the user gives it up | T2-CAP2-UI-PAGE-STEPS | 120 (103) |
 | T2-CAP2-UI-NOTE-RECOVERY | 3 | After a save with an unclear end the note goes to core only with an answer that a new read gave; the second try and the return to the text | T2-CAP2-UI-NOTE-RULES | 120 (98) |
-| T2-CAP2-UI-STATUS-BUTTONS | 3 | `OK` and `Needs attention` with the status sheet, the failed save, and a page that outlives a rotation | T2-CAP2-UI-PAGE-STEPS, T2-CAP2-UI-CAPTURE-ROOMS | 120 (115) |
+| T2-CAP2-UI-STATUS-BUTTONS | 3 | `OK` and `Needs attention` with the status sheet, the failed save, and a page that outlives a rotation | T2-CAP2-UI-PAGE-STEPS, T2-CAP2-UI-NOTE-STORE, T2-CAP2-UI-CAPTURE-ROOMS | 120 (111) |
 | T2-CAP2-UI-NOTE-STORE | 3 | The open note can be stored without a step; the page tells what is saved and whether core got a rating | T2-CAP2-UI-NOTE-RECOVERY | 120 (77) |
-| T2-CAP2-UI-NOTE | 3 | The note of an item with its field, the failure of its save, `Saving…` and `Saved on this device`, and the current room in the middle of the strip | T2-CAP2-UI-NOTE-STORE, T2-CAP2-UI-STATUS-BUTTONS | 120 (58) |
+| T2-CAP2-UI-NOTE | 3 | The note of an item with its field, the failure of its save, `Saving…` and `Saved on this device`, the current room in the middle of the strip, and the focus back on the used choice | T2-CAP2-UI-NOTE-STORE, T2-CAP2-UI-STATUS-BUTTONS | 120 (58) |
 | T2-CAP2-UI-NOTE-AUTOSAVE | 3 | A save of the typed note after a pause of 2 s, without a new read of the draft, and a request for it at most 10 s after the first unsaved change; the end of the process can lose all edits since the last confirmed save | T2-CAP2-UI-NOTE | 120 (96) |
 | T2-CAP2-UI-PHRASE-RULES | 3 | A suggested phrase goes once behind the text of its own note as a sentence, and for 6 s Undo gives back the exact text before it | T2-CAP2-UI-NOTE-AUTOSAVE | 120 (64) |
 | T2-CAP2-UI-PHRASES | 3 | The sheet `Suggested phrases` with its headings and filter, and the snackbar with `Undo` | T2-CAP2-UI-PHRASE-RULES | 120 (79) |
@@ -424,7 +424,7 @@ T2-CAP2-UI-PLACE-RULES adds two new files, so it runs beside every other registe
 T2-CAP2-UI-FINISH-RULES and T2-CAP2-UI-REVIEW-RULES also add only new files. The first can start at once, and the second follows T2-CAP2-UI-CAPTURE-STATE.
 T2-CAP2-UI-PAGE-STEPS, T2-CAP2-UI-NOTE-RULES and T2-CAP2-UI-NOTE-RECOVERY come one after the other. They share no file with T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS, so they can run beside them.
 Each card that changes `CaptureScreen.kt`, `AppHost.kt`, `scripts/ui-verify-main-screen.ps1` or the verify-main-screen skill runs alone among the cards that change one of these files. T2-CAP2-UI-SETUP, T2-CAP2-UI-CAPTURE-ROOMS, T2-CAP2-UI-STATUS-BUTTONS, T2-CAP2-UI-SETTINGS and T4-SCHEDULE-PAGE are such cards, and so are T2-CAP2-UI-NOTE, T2-CAP2-UI-NOTE-AUTOSAVE, T2-CAP2-UI-PHRASES and T2-CAP2-UI-RESUME-PLACE.
-T2-CAP2-UI-NOTE-STORE follows T2-CAP2-UI-NOTE-RECOVERY on the same two files and can run beside T2-CAP2-UI-STATUS-BUTTONS.
+T2-CAP2-UI-NOTE-STORE follows T2-CAP2-UI-NOTE-RECOVERY on the same two files. T2-CAP2-UI-STATUS-BUTTONS needs it and follows.
 After T2-CAP2-UI-NOTE these cards run one after the other in depends_on order, because each changes `CapturePage.kt` or `CaptureScreen.kt`.
 When the process ends, all edits of the open note since its last confirmed save can be lost. The page requests a save 2 s after the last change and at most 10 s after the first unsaved one. No fixed limit holds for text typed while a save, a read, a second try or an open failure blocks the storage, and text after Keep editing that the user does not change again.
 The order after this set, not registered:

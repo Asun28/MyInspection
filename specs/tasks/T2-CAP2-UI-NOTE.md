@@ -21,6 +21,8 @@ requirements:
   - R5. IF the save of a note fails, THEN the page shall name the note, the item and the room, say what Keep recorded note does, and offer Try again, Keep editing and Keep recorded note. Keep editing needs a draft.
   - R6. WHEN a save takes longer than 300 ms, the page shall show Saving…. WHILE isStored of CapturePage is true and no such text shows, it shall show Saved on this device.
   - R7. WHEN the page opens or the room changes, the strip shall show the current room in its middle, as far as the ends of the strip allow.
+  - R8. WHEN a save ends or the sheet of statuses closes, the focus shall return to the choice that the user took.
+  - R9. IF the list was gone during a failed read, or a new activity shows the page, THEN the list shall come back at the item with the open sheet or with the used choice, before that choice takes the focus.
 forbid:
   - A change to a frozen path or to context/DESIGN.md, or a new dependency
   - A save or a read on the main thread
@@ -44,9 +46,10 @@ acceptance:
   - "A8 [R1][R2][R3][R6] Attempt evidence holds part 3 of section Device check on the candidate APK: exit 0, with the rows fair, typed, draft and resume Met. After Fair the page shows Saved on this device and the open field. Typed text takes the words Saved on this device away. Save and exit and Continue inspection then show the note, the button Edit note and no missing note (reviewer-verified against the diff)."
   - "A9 Attempt evidence holds part 1 and part 2 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
   - "A10 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed test, the new argument at the one caller of failure, and one stub: failure ignores it. A1 fails on its assertion."
+  - "A11 [R8][R9] The page keeps the used choice with its room and its item with rememberSaveable outside the list. The choice takes the focus back when canLeave is true again, and when the sheet closes without a choice. A change of the room forgets it. A tap on a choice during a save, or on another item during a failed save, does not change it. After a failed save the message keeps the focus until the user answers it. The list scrolls to the item with the open sheet or with the used choice only when that item is not on the screen (reviewer-verified against the diff)."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.inspection.*"
 dod_exit: 0
-dod_assert: CaptureStateTest passes - the failure text names the status or the note. The other tests of the package pass unchanged. The DoD drives no composable; A2 to A9 cover the page.
+dod_assert: CaptureStateTest passes - the failure text names the status or the note. The other tests of the package pass unchanged. The DoD drives no composable; A2 to A9 and A11 cover the page.
 review_gate: codex {verdict:pass}
 budget: 120
 hygiene: R4 mutants, each must fail a named test - the failure of a note names the status (A1); the failure of a status names the note (A1); the failure of a note does not say what Keep recorded note does (A1)
