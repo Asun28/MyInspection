@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-PDF-LABELS
 title: The PDF labels a remediation, its urgency in a word and a supplement, names the room and the item in each appendix caption, and prints all photos of a room before its items
-status: todo
+status: merged
 depends_on: [T3-REPORT-READABLE-WORDS]
 parallelizable_with: [T3-PDF-PHOTO-SAMPLE-SIZE]
 allow_paths:
@@ -88,33 +88,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and no test of the report packages and of the PDF export fails.
-
-## Attempt evidence
-Runs of 2026-12-25 on base 9a3023884. The test commit is a5cdb4e9c and the code commit 1caf6d702.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `RemediationLabelsTest`; the code name and tenant cover tests of `ReportComposerGoldenTest` | pass; mutants M4, M5, M7 and M11 fail them |
-| A2 | `ReportComposerGoldenTest`, closing tail pins exact disclaimer supplement and audience-specific blocks | passes; mutant M6 fails it |
-| A3 | `ReportComposerPaginationTest`, each photo of a room comes before its first item | passes; mutants M3, M8, M9 and M10 fail it |
-| A4 | `ReportComposerLayoutContractTest`, the caption tests and the list of measured texts; the test of A3 for the room names | pass; mutants M1, M2 and M9 fail them |
-| A5 | `ReportComposerPaginationTest`, the supplement longer than a page; the other split tests, unchanged | pass; mutants M6 and M7 fail them |
-| A6 | `ReportComposerGoldenTest`, the pinned layout | passes; mutants M1 and M2 fail it |
-| A7 | the `dod_command` on a5cdb4e9c, which changes only the four test files | exit code 1; 10 of 446 core tests failed, each on an assertion |
-| dod | the `dod_command` on 1caf6d702 | exit code 0; 446 core tests, 6 e2e tests and 78 app tests, 0 failed, 1 skipped (the fixture with the approved photos) |
-
-The 10 failed tests of A7 are two of `RemediationLabelsTest`, three of `ReportComposerGoldenTest`, three of `ReportComposerLayoutContractTest` and two of `ReportComposerPaginationTest`.
-The split test of `RemediationLabelsTest` also states the urgency as the last text. The prototype did not state it.
-
-Mutants, with a green control:
-- M1 no place in an appendix caption. M2 a photo of an item names only the room. M3 the other room photos follow the items.
-- M4 no label before the place. M5 no label before the urgency. M6 no label before a supplement.
-- M7 the fixed text keeps its old place when a block splits. M8 a room with items and more photos leaves its heading alone.
-- M9 each room photo has the name of the first room. M10 the old order for a room with two photos. M11 the urgency as a code name.
-
-Guards: the change adds one condition, `room.items.isEmpty() || roomPhotos.size > 1`.
-- With one photo in the same branch, the two tests of the reduced space of a room opening fail.
-- Without the check for a room without items, "a room with no items keeps its heading with its first photo" fails.
-
-Pictures that were looked at: the 12 pages of a landlord report of a test fixture, drawn on a computer from the real render program and the real text measurer with the font Arial. Grey boxes stand for the photos.
-Three rooms have three, two and one room photos. One room and one item have long names. No text is cut, no line is wider than its column, and each room heading stands above its first photo.
