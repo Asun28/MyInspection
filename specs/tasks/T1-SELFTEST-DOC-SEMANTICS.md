@@ -1,7 +1,7 @@
 ---
 id: T1-SELFTEST-DOC-SEMANTICS
 title: Selftest gates 14a, 14b and 15s(r) read each document fact within one Markdown block, so a line wrap or a measure word keeps their verdict
-status: todo
+status: merged
 depends_on:
   - T1-DOC-FORM-CHECK
 parallelizable_with: []
@@ -185,63 +185,3 @@ After an R3 repair that changes `scripts/selftest.ps1`, run the full selftest ag
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command`, run from the card worktree root. Expected exit code: 0.
 - Assertion: `14b fixtures: 22 cases OK`, `[SELFTEST-ONLY-PASS] gates=1,7,14` and `[DOD-PASS]`.
-
-## Attempt evidence
-Prototype of the amendment, 2026-12-23, in a scratch worktree on master 04b0f735 with T1-DOC-FORM-CHECK applied:
-- `-Only 1,7,14`: exit 0 in 435 s, `14b document forms: 81 cases OK, 5 documents OK` and `14b fixtures: 22 cases OK`. The full selftest did not run on it; A7 runs it.
-- 35 mutants of the amended text ran against the gate 14b text alone. Each fails, and the unchanged text passes.
-
-Prototype of 2026-12-21 in a scratch worktree on origin/master 2c7b3571, Windows 11, PowerShell 7.6.
-- Reproduction on base: the issue's four predicates print `True, False, True, False`. A wrap fails 15s(r), and `17 个闸` fails 14b.
-- RED, the fixture block and the call check with stubs that keep the base predicates: exit 1. 11 of the 22 cases fail, and the call check fails too.
-- GREEN: `-Only 14` exit 0, `14b fixtures: 22 cases OK`.
-- DoD: exit 0 in 435 s, `[SELFTEST-ONLY-PASS] gates=1,7,14` and `[DOD-PASS]`.
-- Mutants M1 to M20: each fails gate 14 with its named case or check. The unchanged copy M0 passes, and the restored file matches its SHA-256.
-- Base `-Only 15` passed in 906 s and printed the 15s OK line. The prototype did not run gate 15 or region 17post; A7 runs them.
-
-Card run of 2026-12-24 (UTC), Windows 11, PowerShell 7.6. RED is 33335adc. The tested script is c588b3e5, on master 475708e3. Later commits change this card file only.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | gate 14b, 7 count and 2 probe count cases | pass: `14b fixtures: 22 cases OK` |
-| A2 | gate 14b, 8 resume cases and 1 bare merge case | pass, same line |
-| A3 | gate 14b, 4 loop cases | pass, same line |
-| A4 | gate 14 on c588b3e5 | `[GATE-RESULT] 14 PASS 778.3s` |
-| A5 | gates 1 and 7 on c588b3e5 | `[GATE-RESULT] 1 PASS 381.3s`, `[GATE-RESULT] 7 PASS 105.9s` |
-| A6 | the `dod_command` on 33335adc | exit 1: 11 of 22 cases and the call check fail |
-| A7 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on 6d42cd00, clean, 2026-12-25 | exit 0 in 1339.9 s: `selftest: PASS`, all 5 shards exit 0, no failed gate, so no base comparison. OK lines: `15s 独立范围检查器 OK`, `闸15t protected-resume 特殊 Base 单次调用 + 参数保真 + 无额外命令 OK`, `闸15t / T37-REMOTEMX/4 manual diagnostics + protected ship resume OK` |
-| A8 | gate 14b, a refused second line in each document; mutants M18, M19 and M16 | pass. `Test-Count`: by reading, no test |
-
-A6 lines, each `14b fixture '<case>': expected <n> failure(s), got <m>`: count: measure word, count: wrong beside a right one, count: Chinese before the number, count: wrong after Chinese, probe count: Chinese before the number, probe count: wrong after Chinese, resume: wrap, resume: one wrapped list item, bare merge: wrapped, loop resume: wrap, loop L15: wrap. The call check: `14b: gate 15s(r) no longer calls Get-ResumeDocIssue on CLAUDE.md and the task-loop skill.` Four checks beside the cases fail too: two on letters beside a count and two on a refused line.
-Mutants: 35 loosened forms, which cover M1 to M20 and each guard, exit 1 under `-Only 14` with `SCAFFOLD_TIER_FIXTURE=1`, each with its named case or check. The unchanged text exits 0.
-They ran three at a time in scratch worktrees of c588b3e5, not one at a time in the card worktree. SHA-256 confirms each restore.
-The first card run ended in three R3 blocks on this card's own block reader. The amendment removed that reader, so its evidence does not apply.
-
-## PR summary
-
-### What
-Selftest gates 14a, 14b and 15s(r) read each document fact within one Markdown block.
-
-### Why / Intent
-Issue #604: a line wrap or `17 个闸` failed the selftest, and a second wrong count passed it.
-
-### How / Behaviour
-Three prelude functions check counts and clauses in the blocks that `Get-DocBlock` returns. A document with a Markdown form outside the accepted list fails with its file and line. Gate 14b runs 22 fixture cases.
-
-### System impact
-`scripts/selftest.ps1` only. No document, gate number or other assertion changes.
-
-### Security
-The checks read tracked files and edit copies in memory. They write nothing.
-
-### Tests and review
-22 fixture cases and a call check in gate 14, gates 1 and 7, and the full local selftest before merge. R3 reviews the diff.
-
-### Risk
-Low. A count in a selftest block that is not the gate total now fails 14b, and the message names it.
-
-### Ownership
-Card T1-SELFTEST-DOC-SEMANTICS, issue #604, card 1 of 3. The owner limited the rule to the listed Markdown forms on 2026-12-23.
-
-### Docs
-The gate 14 note in the header of `scripts/selftest.ps1`.
