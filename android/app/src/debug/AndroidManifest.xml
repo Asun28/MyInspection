@@ -19,6 +19,8 @@
             android:permission="android.permission.DUMP" />
         <activity android:name=".verification.UiVerificationActivity" android:exported="true"
             android:permission="android.permission.DUMP" />
+        <activity android:name=".feature.backup.BackupServiceProbeActivity" android:exported="true"
+            android:permission="android.permission.DUMP" />
         <receiver android:name=".platform.LocalSecretBoxLockedProbeReceiver" android:exported="true"
             android:permission="android.permission.DUMP" />
     </application>

@@ -93,6 +93,7 @@ class StoragePlacesTest {
             app/feature/schedule/WorkManagerReminderEnqueuePort enqueueUniqueWork getInstance: jobs with the id of a property
             app/feature/schedule/WorkManagerReminderQueryPort getInstance getWorkInfosForUniqueWork: reads the same jobs
             app/feature/schedule/AndroidReminderNotifierPort notify: reminders on the screen
+            app/feature/backup/BackupService startForeground: the notification of a backup that runs, with a fixed text
             app/platform/AppStoragePolicy getNoBackupFilesDir: saved passwords, imports, backups and restores that did not finish
             app/platform/AndroidAppStorageEnvironment getDataDir getExternalFilesDir getNoBackupFilesDir: the folders of the line above, and the outer app folder. Android empties that one after the marker of the erasure is gone
             app/platform/AndroidSecretKeys generateKey getInstance: the keys of the saved passwords
