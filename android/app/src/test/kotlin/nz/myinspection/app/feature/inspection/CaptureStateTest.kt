@@ -56,6 +56,12 @@ class CaptureStateTest {
     }
 
     @Test
+    fun `Needs attention offers only the adverse statuses that the item allows`() {
+        val item = room("A", emptyList()).items.single().copy(allowedStatuses = listOf("GOOD", "POOR", "FAIR", "NOT_APPLICABLE"))
+        assertEquals(listOf("POOR", "FAIR"), item.adverse("ROUTINE"))
+    }
+
+    @Test
     fun `a failed save names its status, its item and its room`() {
         val draft = draft(room("A", emptyList()), room("B", emptyList(), emptyList()))
         assertEquals(listOf("Couldn’t save Fair for Item 1 in B.", "Couldn’t save Fair."), listOf("B-1", "gone").map { draft.failure(RoomSave("i", "room-B", listOf(ItemAnswer(it, "FAIR", null)))) })
