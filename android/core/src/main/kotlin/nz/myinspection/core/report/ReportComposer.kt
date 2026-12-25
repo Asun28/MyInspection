@@ -6,6 +6,7 @@ import nz.myinspection.core.report.content.ReportContentItem
 import nz.myinspection.core.report.content.ReportContentPhoto
 import nz.myinspection.core.report.content.ReportContentRoom
 import nz.myinspection.core.report.content.ReportContentSummaryItem
+import nz.myinspection.core.report.exporting.ReportWording
 import nz.myinspection.core.report.pdf.PdfGeometry
 
 /** Pure Kotlin layout engine. Renderers consume measured runs and slots without wrapping or pagination. */
@@ -453,8 +454,18 @@ class ReportComposer(
         return sized(DisclaimerBlock(text, textRuns), 24)
     }
 
+    /** The heading, the agreement and one line to write on for each field. The gap above a line is the room for handwriting. */
     private fun tenantAgreementBlock(label: BilingualText): SizedBlock {
-        val textRuns = bilingualRuns(label, TextStyle.BODY, 180)
+        val textRuns = buildList {
+            addAll(bilingualRuns(ReportWording.signatureTitle, TextStyle.TITLE, 180))
+            addAll(bilingualRuns(label, TextStyle.BODY, 180, endY()))
+            for (field in ReportWording.signatureFields) {
+                val y = endY() + HANDWRITING_GAP_MM
+                addAll(bilingualRuns(field, TextStyle.BODY, SIGNATURE_LINE_X_MM, y))
+                val baseline = last().metricSnapshot // The writer centres the ink of each text, and an underscore alone would stand higher than its label.
+                addAll(runs("_".repeat(40), TextLanguage.EN, TextStyle.BODY, 180 - SIGNATURE_LINE_X_MM, y).map { it.copy(xMm = SIGNATURE_LINE_X_MM, metricSnapshot = baseline) })
+            }
+        }
         return sized(TenantAgreementBlock(label, textRuns), 24)
     }
 
@@ -777,6 +788,8 @@ class ReportComposer(
         /** Caption bound that keeps image slots indivisible whatever a reference string contains. */
         const val MAX_CAPTION_LINES = 3
         const val CAPTION_ELISION = "…"
+        const val HANDWRITING_GAP_MM = 6
+        const val SIGNATURE_LINE_X_MM = 60
         const val SHORT_HASH_LENGTH = 12
     }
 }

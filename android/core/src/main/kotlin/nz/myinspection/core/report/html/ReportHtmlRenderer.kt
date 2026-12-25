@@ -8,6 +8,7 @@ import nz.myinspection.core.report.content.ReportContent
 import nz.myinspection.core.report.content.ReportContentItem
 import nz.myinspection.core.report.content.ReportContentPhoto
 import nz.myinspection.core.report.content.ReportContentRoom
+import nz.myinspection.core.report.exporting.ReportWording
 import nz.myinspection.core.report.reportTime
 
 /**
@@ -283,8 +284,11 @@ class ReportHtmlRenderer(
             line("<h3>${bilingual("Disclaimer", "免责声明")}</h3>")
             line("<p class=\"${HtmlClass.DISCLAIMER.cssName}\">${bilingual(content.disclaimer)}</p>")
             content.tenantAgreement?.let {
-                line("<h3>${bilingual("Tenant agreement", "租客确认")}</h3>")
+                line("<h3>${bilingual(ReportWording.signatureTitle)}</h3>")
                 line("<p class=\"${HtmlClass.TENANT_AGREEMENT.cssName}\">${bilingual(it)}</p>")
+                ReportWording.signatureFields.forEach { field ->
+                    line("<p class=\"${HtmlClass.SIGNATURE_FIELD.cssName}\">${bilingual(field)}</p>")
+                }
             }
             line("</section>")
         }
