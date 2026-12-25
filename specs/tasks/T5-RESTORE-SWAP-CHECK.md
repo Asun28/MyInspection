@@ -80,3 +80,25 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `RestoreCheckTest`: `the database and the photos of a backup replace the old ones, and an older schema is migrated` | Pass. M5, G1, G2 and G4 fail it. |
+| A2 | `RestoreCheckTest`: `data that does not pass the check in the live place gives every old byte back` | Pass. M2, M3, M4, M6, M7, M8, M9 and G3 fail it. |
+| A3 | `RestoreCheckTest`: `a process that ends in the check leaves the old data, and nothing beside the live database` | Pass. M1, M2, M10 and G5 fail it. |
+| A4 | The `dod_command` on the test commit f1c701583, which has the final signatures and a `checkRestored` that returns NotChecked | Exit 1, 24 tests, 2 failed: the tests of A1 and A3, each on an assertion. The test of A2 passed, because the stub refuses every backup. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `expected [(COMPLETED, RESTORED)] but found [(COMPLETED, NOT_RESTORED)]`
+- A3: `actual value is not null expected [null] but found [COMPLETED]`
+
+The `dod_command` on the implementation 529feed5a ended with exit code 0 and 24 passed tests, on Windows.
+
+Mutants of 529feed5a, each with its own copy of both main files, of `DatabaseCheckTest` and of `RestoreCheckTest`. The unchanged copy passed its 9 tests. M1 to M10 are the mutants of the `hygiene` line in its order, and each fails the test that the line names.
+Guards that the `hygiene` line does not name, each caught by a test:
+- G1 folders count as files; G2 the paths keep the separator of Windows, which no input shows on Linux; G3 a folder that cannot be read gives Incomplete.
+- G4 the public constructor does not pass on the free space; G5 it does not pass on the leftovers.
+- G6 the default folder of `checkDatabase` is another one, which `DatabaseCheckTest` catches.
+
+Size by `git diff --numstat`, the card file not counted: 87 lines, main files 20 and test file 67.

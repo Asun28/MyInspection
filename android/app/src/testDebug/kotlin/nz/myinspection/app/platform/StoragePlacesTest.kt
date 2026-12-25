@@ -86,6 +86,7 @@ class StoragePlacesTest {
             app/platform/composition/AppDatabaseDriverKt <init>: the main database with its side files
             app/media/PhotoRuntimeStorage getFilesDir: photos, audio and their temporary files
             app/feature/backup/BackupDetailsStore getSharedPreferences: the name and the counts of the last backup
+            app/feature/backup/BackupAttemptStore getSharedPreferences: the name, the time and the end of the latest attempt at a backup
             app/feature/schedule/ReminderReceiptStoreKt getSharedPreferences: the reminders that were planned
             app/feature/settings/defaults/CaptureDefaultsStore getSharedPreferences: a setting
             app/feature/settings/media/PhotoQualityPreferenceStore getSharedPreferences: a setting

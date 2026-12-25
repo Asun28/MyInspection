@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-ATTEMPT
 title: A private store keeps the latest attempt at a backup, and a file that does not decode reads as no attempt
-status: todo
+status: merged
 depends_on: [T5-BACKUP-OUTCOME]
 parallelizable_with: []
 allow_paths:
