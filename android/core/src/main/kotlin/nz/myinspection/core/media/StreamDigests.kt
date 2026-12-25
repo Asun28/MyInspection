@@ -1,5 +1,6 @@
 package nz.myinspection.core.media
 
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
@@ -11,6 +12,7 @@ data class StreamDigest(val sha256: String, val sizeBytes: Long)
  * Bounded stream helpers for media staging. [writeAndClose] owns the supplied output: a caller may publish only
  * after it returns, which means the writer closed successfully. [verify] is deliberately a second bounded read of
  * the closed temporary file, proving that the bytes persisted to disk still match the first-pass digest and size.
+ * A failed write fails the whole call, also when the producer hid it, as PdfDocument.writeTo of Android does.
  */
 object StreamDigests {
     private const val VERIFY_BUFFER_BYTES = 16 * 1024
@@ -31,6 +33,7 @@ object StreamDigests {
         var primary: Throwable? = null
         try {
             producer(counted)
+            counted.failure?.let { throw it }
         } catch (failure: Throwable) {
             primary = failure
             throw failure
@@ -77,15 +80,18 @@ object StreamDigests {
     ) : OutputStream() {
         var sizeBytes = 0L
             private set
+        var failure: IOException? = null
+            private set
+        private fun keepingFailure(write: () -> Unit) = try { write() } catch (e: IOException) { failure = failure ?: e; throw e }
 
         override fun write(value: Int) {
-            target.write(value)
+            keepingFailure { target.write(value) }
             digest.update(value.toByte())
             sizeBytes += 1
         }
 
         override fun write(buffer: ByteArray, offset: Int, length: Int) {
-            target.write(buffer, offset, length)
+            keepingFailure { target.write(buffer, offset, length) }
             digest.update(buffer, offset, length)
             sizeBytes += length
         }

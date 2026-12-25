@@ -1,6 +1,7 @@
 package nz.myinspection.core.application
 
-import java.io.File
+import app.cash.sqldelight.db.SqlDriver
+import java.io.*
 import kotlin.test.*
 import nz.myinspection.core.application.ReportExportOutcome.*
 import nz.myinspection.core.db.Uuid7Generator
@@ -56,5 +57,45 @@ class ReportExportsTest {
         data.db.reportInterchangeQueries.insertImportReceipt(ready.inspectionId, "a".repeat(64), 1, "DOCX-EXTRACT-1", "b".repeat(64), "2026-09-08", "{}", "c".repeat(64), 1)
         assertIs<Made>(export())
         assertEquals(setOf("%PDF-TENANT LOW LEGACY_DOCX_IMPORT [bytes of shown]"), reports())
+    }
+
+    @Test fun `rows that give no report are damaged rows, and any other failure is thrown`() {
+        finalize()
+        assertIs<Made>(export())
+        File(data.root, "reports").walk().first { it.isFile }.run { assertTrue(delete() && mkdir()) }
+        assertFailsWith<IllegalStateException>("a folder in place of the report") { export(during = unused) }
+        // The projection refuses a photo time of zero. The reader refuses a missing item text, then a changed rating, then a missing property.
+        for (damage in listOf("UPDATE photo SET created_at = 0", "DELETE FROM check_item_def", "UPDATE inspection_item SET status = 'FAIR'", "DELETE FROM property")) {
+            data.execute(damage)
+            assertEquals(RowsDamaged, export(during = unused), damage)
+        }
+        // On Android a failed query is a RuntimeException too.
+        val failing = java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, _, _ -> throw UnsupportedOperationException() } as SqlDriver
+        val assembly = ApplicationAssembly.assemble(emptyList(), { nz.myinspection.core.db.MyInspectionDatabase(failing) }, data.assembly.clock, data.assembly.ids) as AssemblyResult.Ready
+        assertFailsWith<UnsupportedOperationException> { assembly.assembly.reportExports(data.root, data.root) { _, _, _, _ -> }.exportPdf("id", TENANT, LOW) }
+    }
+
+    @Test fun `a full disk is named, for the file and for the receipt, and another failure of the writer is thrown`() {
+        finalize()
+        assertEquals(NoSpace, export { throw IOException("write failed: ENOSPC (No space left on device)") })
+        assertFailsWith<IOException> { export { throw IOException("write failed: EIO (I/O error)") } }
+        data.execute("CREATE TRIGGER full BEFORE INSERT ON report_export_receipt BEGIN SELECT RAISE(FAIL, 'database or disk is full'); END")
+        assertEquals(NoSpace, export())
+    }
+
+    @Test fun `a new report names a missing photo, and a stored report needs none`() {
+        data.execute("UPDATE photo SET privacy_flag = 0, inspection_item_id = '${ready.itemId}', rel_path = 'photos/none/../p/i/hidden.jpg' WHERE id = 'hidden'")
+        finalize()
+        assertIs<Made>(export())
+        assertEquals(setOf("%PDF-TENANT LOW NATIVE [bytes of shown, bytes of hidden]"), reports())
+        assertTrue(File(data.root, "media/photos/p/i/hidden.jpg").renameTo(File(data.root, "hidden.jpg")))
+        // First the item photo has no file, then both photos are outside of the media folder, then only the room photo is.
+        for ((change, missing) in listOf("'photos/p/i/hidden.jpg' WHERE id = 'hidden'" to listOf("1.1.01"),
+            "'../hidden.jpg'" to listOf("1.R.01", "1.1.01"), "'photos/p/i/shown.jpg' WHERE id = 'hidden'" to listOf("1.R.01"))) {
+            data.execute("UPDATE photo SET rel_path = $change")
+            assertEquals(missing, assertIs<PhotosMissing>(export(LANDLORD, during = unused), change).references)
+        }
+        assertIs<AlreadyThere>(export(during = unused))
+        assertEquals(1, reports().size)
     }
 }
