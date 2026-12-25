@@ -43,8 +43,8 @@ acceptance:
   - "A5 [R5] Keep editing shows only after a failed note and with a draft, and the last button then reads Keep recorded note. It closes the editor and drops each change that core does not hold, also text typed after the failure. The failure of a status keeps its two buttons. All of them are disabled during a second try (reviewer-verified against the diff)."
   - "A6 [R6] Saving… appears 300 ms after isSaving starts and goes with its end, and a slow read does not show it. The line keeps its height without a text, so no control moves (reviewer-verified against the diff)."
   - "A7 [R7] The strip first shows the current room and then scrolls it to the middle. The list stops at its own ends (reviewer-verified against the diff)."
-  - "A8 [R1][R2][R3][R6] Attempt evidence holds part 3 of section Device check on the candidate APK: exit 0, with the rows fair, typed, draft and resume Met. After Fair the page shows Saved on this device and the open field. Typed text takes the words Saved on this device away. Save and exit and Continue inspection then show the note, the button Edit note and no missing note (reviewer-verified against the diff)."
-  - "A9 Attempt evidence holds part 1 and part 2 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
+  - "A8 [R1][R2][R3][R6][R8] Attempt evidence holds part 4 of section Device check on the candidate APK, run directly after part 3 with the same APK: exit 0, with the rows resume, room, ok, sheet, closed, fair, typed, kept and left Met. The flow chooses Fair with the arrow and Enter keys and stops with an error when Needs attention does not have the focus after the save. Row fair: 91 ratings · 9 photos · 1 note missing, Lounge 0/10 and Saved on this device. Row typed: the text, without Saved on this device. Row kept, after Save and exit and Continue inspection: 91 ratings · 9 photos missing, Fair · Photo needed without Note needed, the text and the button Edit note (reviewer-verified against the diff)."
+  - "A9 Attempt evidence holds the parts 1, 2 and 3 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
   - "A10 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed test, the new argument at the one caller of failure, and one stub: failure ignores it. A1 fails on its assertion."
   - "A11 [R8][R9] The page keeps the used choice with its room and its item with rememberSaveable outside the list. The choice takes the focus back when canLeave is true again, and when the sheet closes without a choice. A change of the room forgets it. A tap on a choice during a save, or on another item during a failed save, does not change it. After a failed save the message keeps the focus until the user answers it. The list scrolls to the item with the open sheet or with the used choice only when that item is not on the screen (reviewer-verified against the diff)."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.inspection.*"
@@ -60,7 +60,7 @@ doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-ma
 
 ## Deliverable
 The note of an item on the page of an inspection (issue #706, screen fix 3).
-Changed: `CaptureScreen.kt`, the failure text in `CaptureState.kt`, and part 3 of the flow.
+Changed: `CaptureScreen.kt`, the failure text in `CaptureState.kt`, and part 4 of the flow.
 
 ## Why
 Core asks for a note on each item with an adverse status. Without a field for it, no such item can be complete.
@@ -83,12 +83,16 @@ Core asks for a note on each item with an adverse status. Without a field for it
 3. Run `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out <new directory outside every worktree> -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .MainActivity -Ready 'Properties' -Flow scripts\ui-verify-main-screen.ps1`. This is part 1.
 4. Run the same command with `-Ready 'Add property'` and another new output directory. This is part 2.
 5. After part 2, run it with `-Ready 'Open property'` and a third new output directory. This is part 3.
-6. Record in Attempt evidence the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture.
+6. Directly after part 3, run it with `-Ready 'Draft inspection'` and one more new output directory. This is part 4. It opens the first draft of the list, which is the one that part 3 left.
+7. Record in Attempt evidence the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture.
 
 The meta-layer changes of this card are the skill and the flow script only. So the exemption in `CLAUDE.md` applies: the lane runs selftest gates 1 and 7 and not the full selftest.
 
 The drafter ran no emulator, so a changed row is untested. The lane may correct a step or a wait of a flow. It does not drop a row or weaken a check.
-A recording ends after 180 s. IF part 3 takes longer, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+A recording ends after 180 s. The drafter expects the last tap of part 4 at about 140 s. IF part 4 takes longer than 180 s, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+The counts of part 4 are exact. So each further run of part 4 needs a new run of part 3 just before it.
+A first tap can be lost while the computer is busy. The flow waits for the result and stops with an error without it. The lane then runs the parts again from part 3 on.
+`Mark` stays before the last tap or key press of a part, because the driver ends with exit code 2 without it.
 
 ## Order
 - T2-CAP2-UI-NOTE-STORE and T2-CAP2-UI-STATUS-BUTTONS merge before.
