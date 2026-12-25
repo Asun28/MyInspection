@@ -3,18 +3,20 @@ package nz.myinspection.core.application
 import java.io.File
 import nz.myinspection.core.application.RestoreEnd.*
 
-/** How a restore ended. RESTORED: the data of the backup counts. NOT_RESTORED: the old data is back in its place. */
-enum class RestoreEnd { RESTORED, NOT_RESTORED }
+/** How a restore ended. RESTORED: the data of the backup counts. NOT_RESTORED and LOW_STORAGE: the old data is in its place, and the unpacked data is deleted. */
+enum class RestoreEnd { RESTORED, NOT_RESTORED, LOW_STORAGE }
 
 /**
  * Replaces the live data by the data of a backup before the app opens its database. [journal] holds at most one entry, and its name is the state:
- * "run", a start began the replacement and the old data counts; or a [RestoreEnd], and all in it is waste. "run" holds the new data, and "old" in it takes the old data.
- * The new data counts from one moment on: the rename of "run" to RESTORED. A start that finds "run" goes back.
+ * "ready", the user confirmed; "run", a start began the replacement and the old data counts; or a [RestoreEnd], and all in it is waste. "run" holds the new data, and "old" in it takes the old data.
+ * The new data counts from one moment on: the rename of "run" to RESTORED. A start that finds "run" goes back. A start that finds "ready" uses it once: a later start would replace newer work.
+ * [check] opens the new database in its live place, compares it with the new media folder and closes it. It can keep temporary files in the folder that it gets.
  * PENDING: something cannot be read, renamed or synced. Then no file was deleted, and no database may open.
  */
-class RestoreSwap internal constructor(private val database: File, private val media: File, private val journal: File, private val disk: SwapDisk) : StartupRecoveryTask {
+class RestoreSwap internal constructor(private val database: File, private val media: File, private val journal: File, private val disk: SwapDisk,
+                                       private val usableBytes: () -> Long, private val check: (File) -> Boolean) : StartupRecoveryTask {
     override val name = "restore-journal"
-    private val run = File(journal, "run"); private val old = File(run, "old")
+    private val ready = File(journal, "ready"); private val run = File(journal, "run"); private val old = File(run, "old")
     /** The database comes last, because its place says whose side files are in the live folder. */
     private val databaseFiles = listOf("-journal", "-wal", "-shm", "").map { database.name + it }
 

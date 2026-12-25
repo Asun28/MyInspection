@@ -32,7 +32,7 @@ internal fun everyFault(prepare: SwapFixture.() -> Unit, swap: SwapFixture.() ->
 class RestoreBackTest {
     /** A failure keeps the app closed, except a failed deletion after the end. */
     private fun statusOf(case: String) = if ("PROCESS_ENDS" in case) null else if ("FAIL" in case && "delete" !in case) RecoveryStatus.PENDING else COMPLETED
-    private fun SwapFixture.swap() = RestoreSwap(database, media, journal, disk)
+    private fun SwapFixture.swap() = RestoreSwap(database, media, journal, disk, { fail("a way back needs no space") }, { fail("a way back checks nothing") })
     /** A swap that ended after [steps] of its changes. After the last one the new database has side files of its own. Returns the last rename. */
     private fun SwapFixture.begun(steps: Int): Pair<File, File>? {
         prepare(run)
