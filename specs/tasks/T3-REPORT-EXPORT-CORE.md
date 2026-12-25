@@ -14,7 +14,7 @@ sweep: "On dc7a1815, git grep under android/core/src/main and android/app/src/ma
 requirements:
   - R1. WHEN exportPdf gets the id of a finalized inspection, ReportExports shall read it once, project it once for the audience, and give that one ReportContent to the PDF writer and to the publisher.
   - R2. The projection shall leave out the private photos and shall carry the import source of an imported inspection.
-  - R3. exportPdf shall return Made for a file that this call wrote, AlreadyThere for the stored file of the same report, TakenByEarlier for ReceiptTaken, NotFinalized for a draft, a deleted or an unknown inspection, and Unavailable for a closed write gate.
+  - R3. exportPdf shall return Made for a file that this call wrote, AlreadyThere for the stored file of the same report, TakenByEarlier for ReceiptTaken, NotFinalized for a draft, a deleted or an unknown inspection, and Unavailable for a new report whose receipt the closed write gate refused.
   - R4. IF the result is AlreadyThere, TakenByEarlier or NotFinalized, THEN exportPdf shall not call the PDF writer.
   - R5. Only Made and AlreadyThere shall hold a VerifiedReportArtifact. No public member of a type that ReportExports reaches shall have a file, path or database type.
 forbid:
@@ -22,7 +22,7 @@ forbid:
   - A second projection, a File, a path, a hash or a Boolean in place of the artifact, or a text that says a report was sent or backed up
   - A network call or a cloud account
 non_goals:
-  - "Results for damaged rows, a missing photo and a full disk: T3-REPORT-EXPORT-FAILURES. Until then these are exceptions"
+  - "Results for damaged rows, a missing photo and a full disk: T3-REPORT-EXPORT-FAILURES. Until then these are exceptions. A write that the PDF writer hides is not seen before that card, so T3-REPORT-EXPORT-WIRING does not merge before it"
   - "The Android side: T3-REPORT-EXPORT-WIRING"
   - "The HTML export, and private photos after a confirmation: later card 6 of the plan"
 acceptance:
@@ -37,7 +37,7 @@ dod_assert: ReportExportsTest, CommandSurfaceTest and every other test of the tw
 review_gate: codex {verdict:pass}
 budget: 120
 hygiene: R4 mutants, each must fail the named test - the import source is dropped (A2); a new report is called an earlier one (A1); a stored report is called new (A1); the projection takes the private photos (A1); the projection is always for the tenant (A1); the writer gets another quality (A1); the receipt gets another quality (A1); the photo comes from another folder (A1); TakenByEarlier and Unavailable are exchanged, two mutants (A1); the publisher gets a projection of its own (A1); a draft is called Unavailable (A1); the result names a file (A3)
-doc_sync: None after merge.
+doc_sync: In the closing commit, the row T3-REPORT-EXPORT-CORE of docs/TASK-BOARD.md names the PDF export of a finalized inspection as its scope.
 ---
 
 # T3-REPORT-EXPORT-CORE
@@ -50,22 +50,24 @@ The reader, the projection, the PDF writer and the publisher are merged, and not
 
 ## Decisions
 - **This text replaces the first form of the card.** `plans/report-export-core.md` shows where each old requirement went.
-- **The writer comes from outside.** `ReportPdfWriter` is an interface, because `PdfDocument` is Android code. It gets the content, the quality, a function that opens a photo by its id, and the output.
+- **The writer comes from outside.** `ReportPdfWriter` and `ReportExports` are public `fun interface`s, because `PdfDocument` is Android code. It gets the content, the quality, a function that opens a photo by its id, and the output.
 - **Made or AlreadyThere.** The publisher calls its writer only for a new file. So a call of the writer means Made. `ReportExport`, the result of the publisher, stays as it is.
-- **TakenByEarlier** also stands for a stored file that changed or is gone. The publisher does not tell these cases apart. The way out needs a new query (plan, Open for the owner, 2).
+- **A closed write gate** still gives AlreadyThere for a stored report. The file of a new report stays without a receipt, and the next export of the same content replaces it.
+- **TakenByEarlier** also stands for a stored file that changed or is gone. A supplement or a new text of the disclaimer changes the fingerprint and gives it too. A change of the printed form alone (times, words, labels) keeps the fingerprint, so AlreadyThere gives the file with the old look. The publisher does not tell these cases apart. The way out needs a new query (plan, Open for the owner, 2).
 - **Two roots.** The receipt holds a path below the report root, and the photo row holds one below the media root. Only the assembly function sees them, and `:app` calls it once.
 - `exportPdf` blocks, for a minute or more with many photos. The caller runs it off the main thread.
 
 ## Not proven
 No PDF is made. The writer of the tests prints what it got. T3-REPORT-EXPORT-WIRING makes the first real one.
+A process that ends between the file and its receipt leaves a whole PDF without one. If the content changes before the next export, that file stays, and no code deletes it. No record leads to it.
 
 ## Order
-First of three: then T3-REPORT-EXPORT-FAILURES, then T3-REPORT-EXPORT-WIRING. The drafts for the look of the report change `ReportComposer.kt` and its neighbours, and no file of this card.
+First of three: then T3-REPORT-EXPORT-FAILURES, then T3-REPORT-EXPORT-WIRING. The cards for the look of the report are merged. They changed `ReportComposer.kt` and its neighbours, and no file of this card.
 
 ## Drafting evidence
 Runs on 177b5b49, whose code is that of c947137c. RED and the mutants ran without Gradle.
 - RED, the stub of A5: both tests of ReportExportsTest failed on an assertion, and CommandSurfaceTest passed.
-- GREEN, the `dod_command` with Gradle on 2026-12-25: exit code 0, 136 tests in 38 classes passed.
+- GREEN, the `dod_command` with Gradle on 2026-12-25: exit code 0, 136 tests in 38 classes passed. Merged cards have added tests since.
 - Mutants: 13 of 13 failed the named test, and the unchanged control passed.
 
 ## Size estimate
