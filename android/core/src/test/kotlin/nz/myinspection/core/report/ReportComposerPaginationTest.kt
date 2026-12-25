@@ -272,7 +272,7 @@ class ReportComposerPaginationTest {
 
     @Test
     fun `an individually oversized summary line is refused rather than placed beyond the body`() {
-        val oversizedSummary = "Kitchen / Lounge · Rug · POOR"
+        val oversizedSummary = "Kitchen / Lounge · Rug · Poor"
         val contentDependent = TextMeasurer { text, language, style, widthMm ->
             ReportTestFixtures.measured(text, language, style, widthMm).let { measured ->
                 if (text == oversizedSummary) measured.copy(lineHeightMm = 258) else measured
@@ -544,7 +544,7 @@ class ReportComposerPaginationTest {
      */
     @Test
     fun `the cover and the summary draw every room status row once, in order`() {
-        val countRow = Regex("Room \\d+ · [A-Z]+ · \\d+")
+        val countRow = Regex("Room \\d+ · (Good|Poor) · \\d+")
         val reports = listOf(
             manyRoomReport(rooms = 50, poorRooms = setOf(2)),
             manyRoomReport(rooms = 60),
@@ -556,7 +556,7 @@ class ReportComposerPaginationTest {
                 val drawn = plan.drawnText()
                 val rows = drawn.filter { countRow.matches(it.second) }
                 val case = "${report.rooms.size} rooms, $audience"
-                val expected = report.rooms.map { "${it.label.en} · ${it.items.single().snapshot.status} · 1" }
+                val expected = report.rooms.map { "${it.label.en} · ${if (it.items.single().snapshot.status == "POOR") "Poor" else "Good"} · 1" }
                 assertEquals(expected, rows.map { it.second }, "$case: a row is missing, repeated or out of order")
                 val onCover = rows.count { it.first == 1 }
                 val left = expected.size - onCover
@@ -571,7 +571,7 @@ class ReportComposerPaginationTest {
                 val rooms = plan.pages.first { page -> page.blocks.any { it.content is RoomTitleBlock } }.number
                 assertTrue(rows.drop(onCover).all { it.first in summary until rooms }, "$case: a row left the summary")
                 val adverse = report.rooms.filter { it.items.single().snapshot.status == "POOR" }
-                    .map { "${it.label.en} · Wall · POOR" }
+                    .map { "${it.label.en} · Wall · Poor" }
                 val texts = drawn.map { it.second }
                 assertEquals(adverse, texts.filter { it in adverse }, "$case: the adverse summary rows changed")
                 assertTrue(adverse.all { texts.indexOf(it) > texts.lastIndexOf(expected.last()) }, case)
@@ -620,12 +620,12 @@ class ReportComposerPaginationTest {
         for (poor in 1..2) for (audience in Audience.entries) {
             val texts = composer.compose(manyRoomReport(rooms = 2, poorRooms = setOf(poor)), audience)
                 .drawnText().map { it.second }
-            val status = { room: Int -> if (room == poor) "POOR" else "GOOD" }
+            val status = { room: Int -> if (room == poor) "Poor" else "Good" }
             assertEquals(
                 listOf(
                     "Room 1 · ${status(1)} · 1",
                     "Room 2 · ${status(2)} · 1",
-                    "Room $poor · Wall · POOR",
+                    "Room $poor · Wall · Poor",
                 ),
                 texts.filter { it.startsWith("Room") && " · " in it },
                 "POOR in room $poor, $audience",

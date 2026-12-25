@@ -125,7 +125,7 @@ class ReportHtmlStylesheetTest {
         val emittedStatuses = documents().flatMap { html ->
             Regex("<td class=\"item-status\">([^<]+)</td>").findAll(html).map { it.groupValues[1] }.toList()
         }.toSet()
-        assertEquals(setOf("GOOD", "POOR"), emittedStatuses, "M20 actual status words were replaced by colour")
+        assertEquals(setOf("Good", "Poor"), emittedStatuses, "M20 actual status words were replaced by colour")
     }
 
     @Test

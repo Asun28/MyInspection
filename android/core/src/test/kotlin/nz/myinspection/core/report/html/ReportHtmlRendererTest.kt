@@ -41,7 +41,7 @@ class ReportHtmlRendererTest {
         assertContains(String(bytes, Charsets.UTF_8), "需要复查")
         assertTrue(first.startsWith("<!DOCTYPE html>\n<html lang=\"en\">"), first.take(80))
         assertContains(first, "<meta charset=\"utf-8\">")
-        assertContains(first, "<title>ROUTINE · 12 Aroha Ave &amp; Lane</title>")
+        assertContains(first, "<title>Routine · 12 Aroha Ave &amp; Lane</title>")
         assertContains(first, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
         assertTrue(first.trimEnd().endsWith("</html>"), first.takeLast(40))
     }
@@ -72,7 +72,7 @@ class ReportHtmlRendererTest {
         assertContains(html, ReportHtmlFixtures.WEAR_SENTINEL)
         assertContains(html, "Follow-up inspection requested.")
         assertContains(html, ReportHtmlFixtures.REMEDIATION_SENTINEL)
-        assertContains(html, "HIGH")
+        assertContains(html, "</span>: High</p>")
         assertContains(html, "not legal, building, engineering")
     }
 

@@ -28,6 +28,9 @@ object ReportWording {
         StatusDefinition("NOT_APPLICABLE", ReportText("Not applicable"), ReportText("This item does not apply")),
     ).associateBy { it.status }
 
+    /** The words for a status or for another code name of a report. A code without words prints as itself. */
+    fun word(code: String): ReportText = ReportText(code)
+
     /** The heading and the fields of the block that the landlord and the tenant fill in by hand on the tenant report. */
     val signatureTitle = ReportText("Agreement and signatures")
     val signatureFields: List<ReportText> =
