@@ -7,16 +7,22 @@ import nz.myinspection.core.application.RestoreEnd.*
 
 /** How a restore ended. RESTORED: the data of the backup counts. NOT_RESTORED and LOW_STORAGE: the old data is in its place, and the unpacked data is deleted. */
 enum class RestoreEnd { RESTORED, NOT_RESTORED, LOW_STORAGE }
+/**
+ * STANDS: the next start uses the unpacked data, or nobody can tell whether it will. So the caller writes nothing more and ends the process. EARLIER_RESTORE: an earlier request stands, so the same counts.
+ * After one of these two the caller never asks again in this process. LOW_STORAGE and NOT_ASKED: this request does not stand. NOT_ASKED tells nothing about an earlier request, because the look for it can fail.
+ */
+enum class RestoreRequest { STANDS, EARLIER_RESTORE, LOW_STORAGE, NOT_ASKED }
 
 /**
  * Replaces the live data by the data of a backup before the app opens its database. [journal] holds at most one entry, and its name is the state:
  * "ready", the user confirmed; "run", a start began the replacement and the old data counts; or a [RestoreEnd], and all in it is waste. "run" holds the new data, and "old" in it takes the old data.
  * The new data counts from one moment on: the rename of "run" to RESTORED. A start that finds "run" goes back. A start that finds "ready" uses it once: a later start would replace newer work.
  * [check] opens the new database in its live place, compares it with the new media folder and closes it. It can keep temporary files in the folder that it gets.
+ * [leftovers] are the staging folders of a restore and of a backup. They hold copies of the data if a process ended early, so each start that does not return PENDING deletes them.
  * PENDING: something cannot be read, renamed or synced. Then no file was deleted, and no database may open.
  */
 class RestoreSwap internal constructor(private val database: File, private val media: File, private val journal: File, private val disk: SwapDisk,
-                                       private val usableBytes: () -> Long, private val check: (File) -> Boolean) : StartupRecoveryTask {
+                                       private val usableBytes: () -> Long, private val check: (File) -> Boolean, private val leftovers: List<File>) : StartupRecoveryTask {
     override val name = "restore-journal"
     private val ready = File(journal, "ready"); private val run = File(journal, "run"); private val old = File(run, "old")
     /** The database comes last, because its place says whose side files are in the live folder. */
@@ -26,6 +32,13 @@ class RestoreSwap internal constructor(private val database: File, private val m
     var end: RestoreEnd? = null; private set
     /** Something could not be deleted, so data that no longer counts is still in the app. The next start tries again. */
     var filesStay = false; private set
+
+    /** Asks for a restore at the next start, after the user confirmed. [unpacked] holds the new database and the folder "media".
+     *  The caller stops new writes first and waits until each write that began has ended. A later write would be lost. */
+    fun request(unpacked: StagingFolder): RestoreRequest = RestoreRequest.NOT_ASKED
+
+    /** Deletes the end of the last restore after the user has seen it. Returns false if something stays. */
+    fun forgetEnd(): Boolean = false
 
     override fun run(): RecoveryStatus = try {
         filesStay = disk.present(journal) && !finish()
@@ -86,6 +99,8 @@ class RestoreSwap internal constructor(private val database: File, private val m
 
     /** Empties [folder] and keeps it, because its name is the result. Returns false if something stays. */
     private fun clear(folder: File): Boolean = try {
-        !isLink(folder.toPath()) && folder.listFiles()!!.map { entry -> StagingFolder.claim(entry, disk::delete)!!.use { it.clear() } }.all { it } // Live data can be behind a link.
+        !isLink(folder.toPath()) && folder.listFiles()!!.map(::delete).all { it } // Live data can be behind a link.
     } catch (_: Exception) { false }
+
+    private fun delete(folder: File): Boolean = try { StagingFolder.claim(folder, disk::delete)!!.use { it.clear() } } catch (_: Exception) { false }
 }
