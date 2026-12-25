@@ -10,6 +10,7 @@ import nz.myinspection.core.finalize.CompletenessResult
 import nz.myinspection.core.finalize.FinalizeOutcome
 import nz.myinspection.core.history.EarlierPane
 import nz.myinspection.core.history.PhotoReadable
+import nz.myinspection.core.report.exporting.VerifiedReportArtifact
 import java.io.File
 import java.lang.reflect.GenericArrayType
 import java.lang.reflect.ParameterizedType
@@ -53,7 +54,8 @@ class CommandSurfaceTest {
     private val roots = listOf(ApplicationAssembly::class.java, AssemblyResult::class.java, RoomSaver::class.java,
         RoomSave::class.java, ItemAnswer::class.java, SaveOutcome::class.java, SaveRejection::class.java,
         InspectionFinalizer::class.java, FinalizeCommandOutcome::class.java, FinalizeOutcome::class.java,
-        roomSaveKt, inspectionFinalizeKt, draftsKt, historyKt, photoRunKt, propertiesKt, discardedDraftPhotosKt, captureReadsKt)
+        roomSaveKt, inspectionFinalizeKt, draftsKt, historyKt, photoRunKt, propertiesKt, discardedDraftPhotosKt, captureReadsKt,
+        ReportExports::class.java)
 
     /** Every class that [type] names: raw types, generic arguments, wildcard bounds and array components. */
     private fun classesOf(type: Type): List<Class<*>> = when (type) {
@@ -98,7 +100,8 @@ class CommandSurfaceTest {
             FinalizeOutcome.RejectedIncomplete::class.java, CompletenessResult::class.java, roomSaveKt, inspectionFinalizeKt,
             Drafts::class.java, DraftStart.Started::class.java, History::class.java, EarlierPane::class.java,
             PhotoRun::class.java, PhotoWrite.Done::class.java, Properties::class.java, PropertyCreation.Created::class.java,
-            PropertySummary::class.java, DiscardedDraftPhotos::class.java, CaptureReads::class.java, CaptureItem::class.java)
+            PropertySummary::class.java, DiscardedDraftPhotos::class.java, CaptureReads::class.java, CaptureItem::class.java,
+            VerifiedReportArtifact::class.java)
         assertTrue(walked.containsAll(reached), "walk stopped early: missing ${reached - walked}")
     }
 
