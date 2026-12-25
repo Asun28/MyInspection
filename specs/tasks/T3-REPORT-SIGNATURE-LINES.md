@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-SIGNATURE-LINES
 title: The tenant report ends with a block that landlord and tenant fill in by hand - name, signature and date, each with a line
-status: todo
+status: merged
 depends_on: [T3-REPORT-HTML-PHONE-ITEMS]
 parallelizable_with: []
 allow_paths:
@@ -129,29 +129,3 @@ IF a review repair takes the count above the budget of 120, THEN the lane stops 
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the report packages passes.
-
-## Attempt evidence
-Runs of 2026-12-25 on base f7fc11180. The test commit is 90765dfa4 and the code commit a255b8c3f.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ReportComposerGoldenTest`, closing tail pins exact disclaimer supplement and audience-specific blocks | passes; mutants M1 to M7, M9, M10 and G1 fail it |
-| A2 | `ReportHtmlRendererTest`, landlord-only text the projection removed is absent from the tenant document at byte level | passes; mutants M1, M8 and M9 fail it |
-| A3 | `ReportContentProjectorTest`, the sentence and both fingerprints | passes; mutants M9 and M10 fail it |
-| A4 | `ReportHtmlStylesheetTest`, each field of the signature block has a line to write on; `ReportHtmlRendererTest` and `ReportHtmlStreamTest` with the new values of section Digests | pass; mutants M11 and M12 fail the first |
-| A5 | `ReportComposerPaginationTest`, tenant disclaimer and agreement move as one final-page tail at the residual boundary; only its comment changed | passes |
-| A6 | the `dod_command` on 90765dfa4, which changes only the six test files | exit code 1, 443 core tests, 7 failed on assertions, the tests of A1 to A4 |
-| dod | the `dod_command` on a255b8c3f | exit code 0, 443 core tests and 6 e2e tests, 0 failed, 0 skipped |
-
-Digests: the lane of T3-REPORT-HTML-PHONE-ITEMS derived the new values of section Digests by text replacement, without application code. The stylesheet of a255b8c3f equals that derived text.
-
-Mutants, each unchanged control green, all killed:
-- M1 no field for the landlord; M2 the PDF draws no line; M3 the line is not EN; M4 no room above a line; M5 a fixed distance of 10 mm between the rows; M6 the line covers its label.
-- M7 the line has its own baseline; M8 the HTML has no field; M9 the landlord report has the block too; M10 the old text stays; M11 the HTML draws no line; M12 no room above a field in the HTML.
-- G1, not in `hygiene`: the line stands one row below its label.
-
-Guards: the change adds no condition and no bound. The audience check in the projector existed before; M9 removes it.
-
-Pictures that were looked at:
-- Headless Chrome with `routine-tenant.html`, the merged style and the markup of this card, at 390 px, at 360 px with text at 200 percent, and printed. Each field has a line in the full width, and no text is cut. The printed block stands on one page.
-- The last PDF page of the test fixture, drawn on a computer from the real render program and the real text measurer with the font Arial. The six lines are 86 mm long, stand beside their labels and share their baseline.
