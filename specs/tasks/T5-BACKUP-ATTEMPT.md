@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-ATTEMPT
 title: A private store keeps the latest attempt at a backup, and a file that does not decode reads as no attempt
-status: todo
+status: merged
 depends_on: [T5-BACKUP-OUTCOME]
 parallelizable_with: []
 allow_paths:
@@ -87,28 +87,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `BackupAttemptTest`: `a new store reads the latest attempt, and a failed commit says so` | Pass. M1 to M6 and M13 to M21 fail it. |
-| A2 | `BackupAttemptTest`: `a file that does not decode, or that is verified and unfinished, reads as no attempt` | Pass. M4, M7 to M16 and M20 fail it. |
-| A3 | `BackupAttempt.kt` in the diff, for the reviewer. `StoragePlacesTest` for the line of the store | `write` uses one editor: `clear`, five `putString` and one `commit`. `from` opens `latest_backup_attempt` with `MODE_PRIVATE`. `StoragePlacesTest` passes. |
-| A4 | The `dod_command` on the test commit c60e56215, whose `write` stores nothing and returns true, and whose `read` returns an empty attempt | Exit 1, 19 tests, 2 failed: both tests of `BackupAttemptTest`, each on an assertion. |
-
-The messages of the RED run (`java.lang.AssertionError`):
-- A1: `actual value is not null expected [null] but found [BackupAttempt]`
-- A2: `expected [5] but found [0]`
-
-The `dod_command` on the implementation 4abff800e ended with exit code 0 and 19 passed tests.
-
-Mutants of `BackupAttempt.kt` on 4abff800e, all in one Gradle run, each in a copy of its own. The unchanged copy passed its 2 tests. Each mutant fails a named test:
-- Not stored: M1 the time, M2 the name, M3 the outcome, M4 the unfinished document, M5 the private files. M6 swaps the two flags.
-- Read wrongly: M7 an unknown outcome is `UNEXPECTED`, M8 and M9 a wrong flag is false, M10 a name of another type is no name, M11 a wrong time is 0.
-- The guard of R3: M12 without it a verified and unfinished attempt is read, M13 it refuses each verified attempt, M14 it refuses each unfinished attempt.
-- M15 a damaged file throws. M16 `apply` takes the place of `commit`. M17 the result of the commit is lost. M18 the text form shows the name.
-- An attempt without an end: M19 says that no private file stays, M20 that its document is whole, M21 that its outcome is `UNEXPECTED`.
-
-Equivalent, not run: `write` without `clear`. Each write sets all five keys, and no other key is in the file. A3 asks for `clear`.
-
-Size by `git diff --numstat`, the card file not counted: 88 lines, main file 52 and test files 36.
