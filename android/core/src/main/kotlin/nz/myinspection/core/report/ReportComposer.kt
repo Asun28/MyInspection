@@ -30,7 +30,9 @@ class ReportComposer(
      */
     fun compose(content: ReportContent): DocumentPlan {
         validateMeasurer(content.disclaimer)
-        val photos = content.rooms.flatMap { room -> room.photos + room.items.flatMap { it.photos } }
+        val photos = content.rooms.flatMap { room ->
+            room.photos.map { it to room.label } + room.items.flatMap { item -> item.photos.map { it to content.itemLocations.getValue(item.id) } }
+        }
         val pages = mutableListOf<MutableList<PlacedBlock>>()
         val paginator = Paginator(pages)
 
@@ -50,21 +52,23 @@ class ReportComposer(
         if (content.rooms.isNotEmpty()) paginator.newPage()
         for (room in content.rooms) {
             val title = roomTitleBlock(room)
-            if (room.items.isEmpty()) {
+            val roomPhotos = room.photos.map { imageBlock(it, ImagePurpose.INLINE) }
+            if (room.items.isEmpty() || roomPhotos.size > 1) {
                 // A room reaching the layout with no items always has photographs: one carrying neither is
                 // refused by the adapter, and one the privacy filter emptied is dropped by the projection.
                 // The heading travels with its first picture, which is what stops it ending a page alone
-                // while its only content starts the next one.
-                paginator.addGroup(listOf(title, imageBlock(room.photos.first(), ImagePurpose.INLINE)))
-                room.photos.drop(1).forEach { paginator.add(imageBlock(it, ImagePurpose.INLINE)) }
+                // while its only content starts the next one. Each room photo comes before the first item:
+                // after an item it would look like the evidence of that item.
+                paginator.addGroup(listOf(title, roomPhotos.first()))
+                roomPhotos.drop(1).forEach(paginator::add)
+                room.items.forEach { paginator.add(itemBlock(it)) }
                 continue
             }
-            val firstPhoto = room.photos.firstOrNull()?.let { imageBlock(it, ImagePurpose.INLINE) }
+            val firstPhoto = roomPhotos.firstOrNull()
             val openingFixedHeight = title.heightMm + (firstPhoto?.heightMm ?: 0)
             val firstItemChunks = splitBlock(itemBlock(room.items.first()), BODY_HEIGHT_MM - openingFixedHeight)
             paginator.addGroup(listOfNotNull(title, firstPhoto, firstItemChunks.first()))
             firstItemChunks.drop(1).forEach(paginator::add)
-            room.photos.drop(1).forEach { paginator.add(imageBlock(it, ImagePurpose.INLINE)) }
             for (item in room.items.drop(1)) {
                 paginator.add(itemBlock(item))
             }
@@ -74,7 +78,7 @@ class ReportComposer(
         // carrying the longest caption the cap allows still fits the body; placing the three as one group
         // means an outsized measurer fails loudly here instead of demoting the page to a single picture
         // and leaving the follow-on page without the title that was already spent.
-        photos.map { imageBlock(it, ImagePurpose.APPENDIX) }.chunked(APPENDIX_PER_PAGE).forEach { pair ->
+        photos.map { (photo, place) -> imageBlock(photo, ImagePurpose.APPENDIX, place) }.chunked(APPENDIX_PER_PAGE).forEach { pair ->
             paginator.newPage()
             paginator.addGroup(listOf(sectionTitle(APPENDIX_TITLE_KEY, APPENDIX_TITLE)) + pair)
         }
@@ -330,10 +334,10 @@ class ReportComposer(
         return SizedBlock(maxOf(18, textRuns.endY() + 2, thumbnailHeight), block, 18)
     }
 
-    /** Room-level photography: a full-width picture that stands on its own between item rows. */
-    private fun imageBlock(photo: ReportContentPhoto, purpose: ImagePurpose): SizedBlock {
+    /** A full-width picture that stands on its own: a room photo, or an appendix photo, whose caption ends with its [place]. */
+    private fun imageBlock(photo: ReportContentPhoto, purpose: ImagePurpose, place: BilingualText? = null): SizedBlock {
         val imageHeight = if (purpose == ImagePurpose.INLINE) PANORAMA_IMAGE_MM else APPENDIX_IMAGE_MM
-        val slot = imageSlot(photo, purpose, x = 0, y = 0, widthMm = BODY_WIDTH_MM, imageHeightMm = imageHeight)
+        val slot = imageSlot(photo, purpose, x = 0, y = 0, widthMm = BODY_WIDTH_MM, imageHeightMm = imageHeight, place)
         return SizedBlock(slot.heightMm, slot, slot.heightMm)
     }
 
@@ -350,8 +354,10 @@ class ReportComposer(
         y: Int,
         widthMm: Int,
         imageHeightMm: Int,
+        place: BilingualText? = null,
     ): ImageSlotBlock {
-        val measured = measureText(photo.caption, TextLanguage.NEUTRAL, TextStyle.CAPTION, widthMm)
+        val caption = listOfNotNull(photo.caption, place?.en).joinToString(" · ")
+        val measured = measureText(caption, TextLanguage.NEUTRAL, TextStyle.CAPTION, widthMm)
         val kept = measured.lines.take(MAX_CAPTION_LINES).toMutableList()
         var lastSnapshot = measured.metricSnapshot
         if (measured.lines.size > MAX_CAPTION_LINES) {
@@ -431,19 +437,19 @@ class ReportComposer(
         }
     }
 
-    /** Draws NEUTRAL location runs after the fixed text, also across pages, so a long label cannot refuse a block. */
+    /** The labels and the order of the HTML. When the block splits, the NEUTRAL labels go after the fixed text, so a long label cannot refuse a block. */
     private fun remediationBlock(remediation: ReportRemediation, location: BilingualText): SizedBlock {
         val textRuns = buildList {
-            addAll(bilingualRuns(remediation.text, TextStyle.BODY, 180))
-            addAll(runs(location.en, TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
-            addAll(runs(remediation.urgency.name, TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
+            addAll(runs("Remediation: ${location.en}", TextLanguage.NEUTRAL, TextStyle.BODY, 180))
+            addAll(runs("Urgency: ${ReportWording.word(remediation.urgency.name).en}", TextLanguage.NEUTRAL, TextStyle.BODY, 180, endY()))
+            addAll(bilingualRuns(remediation.text, TextStyle.BODY, 180, endY()))
         }
         return sized(RemediationBlock(remediation.itemId, remediation.urgency, remediation.text, textRuns), 20)
     }
 
     private fun supplementBlock(supplement: ReportSupplement): SizedBlock {
         val textRuns = buildList {
-            addAll(runs(supplement.reference, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180))
+            addAll(runs("Supplement ${supplement.reference}", TextLanguage.NEUTRAL, TextStyle.CAPTION, 180))
             addAll(runs(supplement.text, TextLanguage.ORIGINAL, TextStyle.BODY, 180, endY()))
         }
         return sized(SupplementBlock(supplement.reference, supplement.text, textRuns), 14)
@@ -559,9 +565,10 @@ class ReportComposer(
         }
         val text = content as? TextBearingBlock
             ?: throw IllegalArgumentException("${content.describe()} is indivisible and exceeds the page body")
-        val (paired, flowing) = text.textRuns.partition {
+        val (fixed, flowing) = text.textRuns.partition {
             it.language == TextLanguage.EN || it.language == TextLanguage.ZH
         }
+        val paired = rebase(fixed)
         require(paired.endY() + 2 <= firstMaxHeightMm) {
             "${content.describe()} has a fixed text measuring ${paired.endY() + 2}mm, " +
                 "over the ${firstMaxHeightMm}mm available; a fixed text is never split across pages"
@@ -767,7 +774,7 @@ class ReportComposer(
         /** Fixed picture column for item evidence, per the card's ~40 mm inline thumbnail. */
         const val INLINE_THUMB_MM = 40
         const val THUMB_GAP_MM = 2
-        /** Full-width room panorama between item rows. */
+        /** Full-width room photo above the item rows. */
         const val PANORAMA_IMAGE_MM = 44
         const val APPENDIX_PER_PAGE = 2
         const val APPENDIX_TITLE_KEY = "photo-appendix"
