@@ -50,7 +50,7 @@ The code of these exists, but the main app does not call it yet:
 | the other folders of `no_backup`: `database`, `settings`, `receipts`, `restore-journal` | nothing yet | A/platform/AppStoragePolicy.kt:29 |
 | `Android/data/nz.myinspection.app` on external storage | nothing yet. The app reads only its state | A/platform/AndroidAppStorageEnvironment.kt:28 |
 
-Open cards add these: the preferences `latest_backup_attempt` (T5-BACKUP-ATTEMPT), and the restore journal with whole copies of the old and the new data (T5-RESTORE-SWAP). Later cards add the diagnostics database, the envelope of the automatic backup, and a lasting permission for a backup folder.
+Open cards add these: the preferences `capture_places` (T2-CAP2-UI-RESUME-PLACE), the preferences `latest_backup_attempt` (T5-BACKUP-ATTEMPT), and the restore journal with whole copies of the old and the new data (T5-RESTORE-SWAP). Later cards add the diagnostics database, the envelope of the automatic backup, and a lasting permission for a backup folder.
 The debug build also has probes. They write test data into the preferences `platform-spike`, the app folders and the Keystore. One takes real photos with the camera into the app folder on external storage. One takes a lasting permission for a folder that the user picks, and writes a text file there. That file stays.
 A document that the user saved through the file picker of Android is outside of the app: a backup, or the PDF of A/skeleton/SkeletonScreen.kt:70. The one exception is a folder with the name of the app, see "What the call does". The main app takes no lasting permission for one today.
 
