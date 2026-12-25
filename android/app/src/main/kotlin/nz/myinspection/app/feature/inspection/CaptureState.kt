@@ -6,6 +6,7 @@ import nz.myinspection.core.application.CaptureReads
 import nz.myinspection.core.application.CaptureRoom
 import nz.myinspection.core.application.RoomSave
 import nz.myinspection.core.application.okStatus
+import nz.myinspection.core.capture.AdverseStatuses
 import nz.myinspection.core.capture.EvidenceGap
 
 /** Reads the draft [id] of a route. A failed read and an inspection that is no draft both give null. Blocking. */
@@ -42,7 +43,7 @@ val CaptureItem.missing: String? get() = gaps.joinToString(" · ") {
 fun CaptureItem.summary(type: String): String = listOfNotNull(status?.let { statusWord(type, it) }, missing).joinToString(" · ")
 
 /** The statuses behind `Needs attention`, in the order of the template. */
-fun CaptureItem.adverse(type: String): List<String> = allowedStatuses
+fun CaptureItem.adverse(type: String): List<String> = allowedStatuses.filter { AdverseStatuses.isAdverse(type, it) }
 
 /** Names the status, the item and the room of the failed save [command]. An item that is not in this draft has no name here. */
 fun CaptureDraft.failure(command: RoomSave): String {
