@@ -14,7 +14,7 @@ sweep: "On 5ab40d30, git grep under android for ReminderDeliveryRunner( : Remind
 requirements:
   - R1. WHEN a planned reminder runs and Android lets the app show notifications, the worker shall read the schedule of the app, as the Schedule page does, before it prepares a notification.
   - R2. IF that schedule holds no occurrence with the property, the type and the due date of the reminder, THEN the worker shall show nothing and close the receipt as TERMINAL with the cause OCCURRENCE_SUPERSEDED.
-  - R3. IF that schedule cannot be read, or the app is in Maintenance, THEN the worker shall show nothing, keep the receipt RETRYABLE with a failure of the kind IO, and ask for a retry, at every attempt of the work.
+  - R3. IF that schedule cannot be read, or the app is in Maintenance, THEN the worker shall show nothing, keep the receipt RETRYABLE with a failure of the kind IO, and ask for a retry, at every attempt of the work. IF the receipt cannot be written, THEN the work ends with FAILURE, as before.
   - R4. A reminder that is still due shall be delivered as before.
 forbid:
   - A change to ReminderScheduler.kt, ReminderReceiptStore.kt, the text of the notification, a frozen path or a dependency
@@ -52,7 +52,7 @@ The same happens without a restore, after a new inspection moved the due date. O
 - The check runs at the delivery and not in the restore. If WorkManager still holds the cancelled work, the scheduler closes the receipt at the next request (RETAINED_WORK_CANCELLED). So a restore that cancels all planned work would take away for good the reminders that are still right.
 - The check runs after the check of the permission. Without the permission nothing shows, and the reminder ends as PERMISSION_BLOCKED, as today. A new request plans a new delivery only when the permission is there, and that delivery reads the schedule.
 - A closed reminder ends the work with SUCCESS, because nothing failed.
-- A failed read never closes the reminder. The scheduler answers each new request for a closed reminder with OCCURRENCE_CLOSED, so a close would lose a right reminder for good. Maintenance is the state of a restore that is not finished, and it can last until a later start. WorkManager makes the time between two attempts longer. A failed preparation still ends as before.
+- A failed read never closes the reminder. The scheduler answers each new request for a closed reminder with OCCURRENCE_CLOSED, so a close would lose a right reminder for good. Maintenance is the state of a restore that is not finished, and it can last until a later start. WorkManager makes the time between two attempts longer. A failed preparation still ends as before. The work has one count, so failed reads raise it for the other failures too.
 - The scheduler answers a new request for a closed reminder with OCCURRENCE_CLOSED. So IF a later restore brings back exactly that due date, THEN its reminder does not show again.
 
 ## Device check (A4)
@@ -72,7 +72,7 @@ Before the Restore page, and before the card that connects the reminders. Today 
 T4-SCHEDULE-FIRST-INSPECTION and T4-SCHEDULE-BUTTON-SIZE also set the Sync commit of verify-schedule in their closing commits. This card runs beside neither of them, in any order.
 
 ## Drafting evidence
-R3 and A2 changed on 2026-12-25 after the start check. The prototype has the old rule: its form of the failed read, its test of A2 and the mutant runs for A2 below are no evidence for this card. The estimate with the new rule is 95 of 120 lines.
+R3 and A2 changed on 2026-12-25 after the start check. The prototype has the old rule: its form of the failed read, its test of A2 and the mutant runs for A2 below are no evidence for this card. With the new rule the start check estimates 95 of 120 lines, not compiled.
 Runs of 2026-12-24 with the Kotlin 2.4.10 compiler and TestNG, without Gradle, on 5ab40d30. The other classes of the app came from a Gradle build of the same day.
 - RED, the stub of A5: the tests of A1 and A2 failed on an assertion, and the 15 other tests of ReminderWorkerTest passed.
 - GREEN, the prototype: 17 of 17 tests of ReminderWorkerTest passed.
