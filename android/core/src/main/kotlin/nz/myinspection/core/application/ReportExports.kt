@@ -33,4 +33,17 @@ fun interface ReportExports {
 }
 
 /** The exports of this assembly: the files go under [reportRoot], the photos come from [mediaRoot]. The screens get only [ReportExports], which names no file. */
-fun ApplicationAssembly.reportExports(reportRoot: File, mediaRoot: File, pdf: ReportPdfWriter) = ReportExports { _, _, _ -> ReportExportOutcome.NotFinalized }
+fun ApplicationAssembly.reportExports(reportRoot: File, mediaRoot: File, pdf: ReportPdfWriter) = ReportExports { inspectionId, audience, quality ->
+    val report = FinalizedReports(database).read(inspectionId) ?: return@ReportExports ReportExportOutcome.NotFinalized
+    val content = ReportContentAdapter().adapt(report.snapshot, audience, provenance = report.provenance)
+    var written = false
+    val export = ReportPublisher(this, reportRoot).publish(content, quality) { out ->
+        written = true
+        pdf.write(content, quality, { File(mediaRoot, database.photoQueries.selectById(it).executeAsOne().rel_path).inputStream() }, out)
+    }
+    when (export) {
+        is VerifiedReportArtifact -> if (written) ReportExportOutcome.Made(export) else ReportExportOutcome.AlreadyThere(export)
+        ReportExport.ReceiptTaken -> ReportExportOutcome.TakenByEarlier
+        ReportExport.Unavailable -> ReportExportOutcome.Unavailable
+    }
+}
