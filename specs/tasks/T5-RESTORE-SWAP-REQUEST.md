@@ -122,4 +122,4 @@ Guards that the `hygiene` line does not name:
 - G5 a failed sync of the start is ignored; G6 `filesStay` forgets the waste of the end, which `RestoreBackTest` and A2 of `RestoreSwapTest` catch; G7 the leftovers go before the restore has ended; G8 the journal folder is created although it exists; G9 a folder that another run holds is an exception; G10 `forgetEnd` deletes nothing.
 - G11 `forgetEnd` stops at the first folder that stays. No test fails. Equivalent: the journal folder holds at most one entry, so no second end folder exists.
 
-Size by `git diff --numstat`, the card file not counted: 106 lines, main file 34 and test files 72.
+Size by `git diff --numstat`, the card file not counted: 105 lines, main file 34 and test files 71.
