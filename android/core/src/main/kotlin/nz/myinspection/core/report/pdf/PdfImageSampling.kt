@@ -28,9 +28,11 @@ object PdfImageSampling {
 
     /**
      * `BitmapFactory.Options.inSampleSize`: the decoder rounds any value down to a power of two, so the only
-     * useful values are powers of two, and the right one is the largest that still leaves **both** decoded
-     * dimensions at or above the target. A source already no larger than its target therefore samples at 1 -
-     * subsampling it would throw away detail the report was meant to show.
+     * useful values are powers of two. The target is the box, and the executor fits the whole picture into it, so
+     * one side fills the box and the other stays inside. The right value is the largest that leaves the side that
+     * fills the box at or above its target: the decoded picture then has at least the pixels of the fitted one.
+     * A source no larger than its target samples at 1 - subsampling it would throw away detail the report was
+     * meant to show.
      */
     fun inSampleSize(sourceWidthPx: Int, sourceHeightPx: Int, targetWidthPx: Int, targetHeightPx: Int): Int {
         require(sourceWidthPx > 0 && sourceHeightPx > 0) {
@@ -44,7 +46,7 @@ object PdfImageSampling {
         // same answer widening to Long would give. `an enormous source still resolves to a power of two`
         // pins that boundary rather than leaving it to the reader.
         var size = 1
-        while (sourceWidthPx / (size * 2) >= targetWidthPx && sourceHeightPx / (size * 2) >= targetHeightPx) {
+        while (sourceWidthPx / (size * 2) >= targetWidthPx || sourceHeightPx / (size * 2) >= targetHeightPx) {
             size *= 2
         }
         return size

@@ -37,17 +37,34 @@ class PdfImageSamplingTest {
     }
 
     /**
-     * BitmapFactory rounds any sample size down to a power of two, so the value has to be the largest power
-     * of two that still leaves both decoded dimensions at or above the target. The halving loop from the
-     * platform's own "Loading Large Bitmaps" guide is not repeated here: a test that restates the
-     * implementation proves nothing.
+     * BitmapFactory rounds any sample size down to a power of two. The picture is fitted whole into its box, so
+     * one side fills the box. The value has to be the largest power of two that leaves that side at or above
+     * its target. The halving loop from the platform's own "Loading Large Bitmaps" guide is not repeated here:
+     * a test that restates the implementation proves nothing.
      */
     @Test
-    fun `the sample size is the largest power of two that keeps both dimensions at or above target`() {
+    fun `the sample size is the largest power of two that keeps the side that fills the box at or above target`() {
         assertEquals(4, PdfImageSampling.inSampleSize(4000, 3000, 1000, 750))
-        assertEquals(2, PdfImageSampling.inSampleSize(4000, 3000, 1001, 750))
+        assertEquals(2, PdfImageSampling.inSampleSize(4000, 3000, 1001, 751))
+        assertEquals(4, PdfImageSampling.inSampleSize(4000, 3000, 1001, 750))
+        assertEquals(4, PdfImageSampling.inSampleSize(4000, 3000, 1000, 751))
         assertEquals(2, PdfImageSampling.inSampleSize(2001, 1500, 1000, 750))
         assertEquals(8, PdfImageSampling.inSampleSize(8000, 6000, 1000, 750))
+    }
+
+    /**
+     * The three boxes of a report at Medium, 120 and 160 dpi, and a stored photo of 1920x1440. The picture fills
+     * the height of the 180x44 mm and 180x108 mm boxes, 208 and 681 pixels, and one side of the 40 mm square, 189.
+     */
+    @Test
+    fun `a stored photo decodes to the size of the fitted picture in each box of a report`() {
+        for ((width, height) in listOf(1920 to 1440, 1440 to 1920)) {
+            assertEquals(2, PdfImageSampling.inSampleSize(width, height, 1134, 681), "appendix, $width x $height")
+            assertEquals(8, PdfImageSampling.inSampleSize(width, height, 189, 189), "item, $width x $height")
+        }
+        assertEquals(2, PdfImageSampling.inSampleSize(1080, 1920, 1134, 681), "appendix, a photo narrower than the box")
+        assertEquals(4, PdfImageSampling.inSampleSize(1920, 1440, 851, 208), "room")
+        assertEquals(8, PdfImageSampling.inSampleSize(1440, 1920, 851, 208), "room, upright photo")
     }
 
     /** A source already at or below the target is decoded whole: subsampling it would lose real detail. */
