@@ -34,7 +34,7 @@ class RemediationLabelsTest {
         assertNotEquals(pdfTexts(reports[0]), pdfTexts(reports[1]))
         reports.forEachIndexed { index, report ->
             val n = index + 1
-            assertEquals(listOf(listOf("Replace carpet", pdfLine(n), "HIGH")), remediationTexts(report))
+            assertEquals(listOf(listOf(pdfLine(n), "Urgency: High", "Replace carpet")), remediationTexts(report))
             assertTrue(pdfLine(n) in pdfTexts(report), "no PdfTextOp draws the location")
             assertEquals(listOf(htmlLine(n)), htmlTargets(report))
             // The tenant reads no remediation, so neither tenant format may depend on one.
@@ -42,7 +42,7 @@ class RemediationLabelsTest {
         }
         val reversed = twoBedrooms(fix(2, "Fix two", "修二"), fix(1, "Fix one", "修一"))
         assertEquals(
-            listOf(listOf("Fix two", pdfLine(2), "HIGH"), listOf("Fix one", pdfLine(1), "HIGH")),
+            listOf(listOf(pdfLine(2), "Urgency: High", "Fix two"), listOf(pdfLine(1), "Urgency: High", "Fix one")),
             remediationTexts(reversed),
         )
         assertEquals(listOf(htmlLine(2), htmlLine(1)), htmlTargets(reversed))
@@ -61,7 +61,8 @@ class RemediationLabelsTest {
         val drawn = remediationTexts(report).single()
         val location = drawn.subList(61, drawn.lastIndex)
         assertEquals("e".repeat(3_660), drawn.take(61).joinToString(""))
-        assertEquals("${room.en} · Carpet", location.joinToString(""))
+        assertEquals("Remediation: ${room.en} · Carpet", location.joinToString(""))
+        assertEquals("Urgency: High", drawn.last())
         assertTrue(location.size > 1, "the long location did not wrap")
         pdfTexts(report) // the PDF program builder refuses a run that leaves its page
         val escaped = span("Bedroom &lt;2&gt; &amp; \"Annex\" ${"w".repeat(70)} · Carpet")
@@ -84,7 +85,7 @@ class RemediationLabelsTest {
         return base.copy(canonical = canonical, rooms = rooms, remediations = fixes.toList())
     }
 
-    private fun pdfLine(n: Int) = "Bedroom $n · Carpet"
+    private fun pdfLine(n: Int) = "Remediation: Bedroom $n · Carpet"
 
     private fun htmlLine(n: Int) = span("Bedroom $n · Carpet")
 
