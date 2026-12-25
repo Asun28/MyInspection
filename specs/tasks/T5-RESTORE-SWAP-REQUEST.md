@@ -96,3 +96,30 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `RestoreRequestTest`: `a request stands or it is not there, wherever the process ends or an operation fails` | Pass. M4, M5, M7 to M16, M21, G4, G8 and G10 fail it. |
+| A2 | `RestoreRequestTest`: `a second restore waits until the first one has ended` | Pass. M1 to M4, M20, G1 to G3, G7, G8 and G10 fail it. |
+| A3 | `RestoreRequestTest`: `without the free space nothing is asked` | Pass. M3, M6, M7 and M21 fail it. |
+| A4 | `RestoreRequestTest`: `each start deletes the leftovers of a restore and of a backup, and nothing beside them`. `RestoreSwapTest`: its A1 with an empty folder `staging`, and `a phone without data gets the data of the backup` without that folder | Pass. M16 to M19, G5, G7 and G9 fail it. |
+| A5 | The `dod_command` on the test commit 66109fcfb, which has the final signatures, a request that returns NOT_ASKED, and a start that ignores the staging folders | Exit 1, 15 tests, 4 failed: the four tests of `RestoreRequestTest`, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `without a fault expected [STANDS] but found [NOT_ASKED]`
+- A2: `also without the free space expected [EARLIER_RESTORE] but found [NOT_ASKED]`
+- A3: `expected [LOW_STORAGE] but found [NOT_ASKED]`
+- A4: `expected [(COMPLETED, true)] but found [(COMPLETED, false)]`
+
+The `dod_command` on the implementation 4a0acea02 ended with exit code 0 and 15 passed tests.
+On Linux 6.6 with ext4 and OpenJDK 17 the 13 tests of the four swap test classes passed too.
+
+Mutants of 4a0acea02, each with its own copy of the main file and of the four test classes. The unchanged copy passed its 13 tests. M1 to M21 are the 21 mutants of the `hygiene` line, and each fails a named test.
+M1 to M7 have its order. M8 is the deletion of the last end that is not synced, M9 the last end that is deleted after the syncs, M10 the parent of the journal that is not synced at the start, M11 a request that may be there, M12 a request that is there after a failure, M13 no sync at the start, M14 and M15 the staging parent, and M16 to M21 the last six: the leftovers stay, one is not told, one keeps the next one, an absent folder, a forgotten end, an unreadable folder.
+Guards that the `hygiene` line does not name:
+- G1 the free space is read before the look for an earlier request; G2 the earlier end is deleted before the look at the free space; G3 `end` is null after a failed `forgetEnd`; G4 the start syncs the same folder twice.
+- G5 a failed sync of the start is ignored; G6 `filesStay` forgets the waste of the end, which `RestoreBackTest` and A2 of `RestoreSwapTest` catch; G7 the leftovers go before the restore has ended; G8 the journal folder is created although it exists; G9 a folder that another run holds is an exception; G10 `forgetEnd` deletes nothing.
+- G11 `forgetEnd` stops at the first folder that stays. No test fails. Equivalent: the journal folder holds at most one entry, so no second end folder exists.
+
+Size by `git diff --numstat`, the card file not counted: 105 lines, main file 34 and test files 71.

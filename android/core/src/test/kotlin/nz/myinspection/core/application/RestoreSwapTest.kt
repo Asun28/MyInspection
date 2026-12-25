@@ -6,14 +6,14 @@ import nz.myinspection.core.application.RecoveryStatus.*
 import nz.myinspection.core.application.RestoreEnd.*
 
 /** The check opens the new database, so it leaves a side file beside it if the process ends in it or if it does not accept the data. */
-internal fun SwapFixture.swap(space: Long = 512L * 1024 * 1024, accepts: () -> Boolean = { true }) = RestoreSwap(database, media, journal, disk, { if (space < 0) throw java.io.IOException("no answer") else space }) { work ->
+internal fun SwapFixture.swap(space: Long = 512L * 1024 * 1024, accepts: () -> Boolean = { true }) = RestoreSwap(database, media, journal, disk, { if (space < 0) throw java.io.IOException("no answer") else space }, { work ->
     val side = File(database.path + "-journal")
     step("check begins") { assertEquals(run to NEW_DATA, work to live()); write(side, "own"); write(File(work, "schema.db"), "empty") }
     step("check ends") { accepts().also { if (it) side.delete() } }
-}
+}, listOf(staging, File(staging.parentFile, "backup")))
 
 class RestoreSwapTest {
-    private val ready: SwapFixture.() -> Unit = { prepare(File(journal, "ready")) }
+    private val ready: SwapFixture.() -> Unit = { prepare(File(journal, "ready")); staging.parentFile.mkdirs() }
 
     @Test fun `the data is wholly new or wholly old, wherever the process ends or an operation fails`() {
         fun SwapFixture.swap(last: RestoreEnd) = swap(if (last == LOW_STORAGE) 0 else 512L * 1024 * 1024) { last == RESTORED }
@@ -54,7 +54,7 @@ class RestoreSwapTest {
     }
 
     @Test fun `a phone without data gets the data of the backup`(): Unit = SwapFixture().use { phone ->
-        phone.ready(); phone.media.deleteRecursively(); phone.database.parentFile.listFiles()!!.filter { "myinspection" in it.name }.forEach { it.delete() }
-        phone.endsWith(RESTORED, NEW_DATA, phone.swap(), "no old data")
+        phone.ready(); phone.staging.parentFile.delete(); phone.media.deleteRecursively(); phone.database.parentFile.listFiles()!!.filter { "myinspection" in it.name }.forEach { it.delete() }
+        phone.endsWith(RESTORED, NEW_DATA, phone.swap(), "no old data"); assertFalse("sync staging" in phone.log, "a folder that is absent is not synced")
     }
 }
