@@ -104,6 +104,7 @@ Made from the old documents by text replacement, without application code.
 | case 3 | 59072f48a6fb4f11 | 74a878dd8722d19b |
 
 The tenant fingerprint is `d702fc37269e3c5b399116b4a8f3c7be1fb2ecc2c2a668b3d5a9df382f83fe8a`.
+The document of case 1 has another fixture and holds its own fingerprint: `59d00d0fee3404935fa2c4a131a5f1720767735bcd5a37a64f1dbd28aff09119` becomes `ce4c4a0cc2bcd17b2b509017ee798444652c243958340e4594d834710b751f5a`. Each fingerprint is the SHA-256 of the canonical content text, in which only the sentence changes.
 The style hash and the digests hold for the exact text of section Markup and style, and for the values of the middle column.
 IF the lane writes the rule or the markup differently, or IF the merged stylesheet has another hash than the middle column, THEN the lane derives the values again with the four steps in `T3-REPORT-HTML-STATUS-WIDTH.md`, never from a failing test, and records them in Attempt evidence. The replacements of step 2 are then the stylesheet, the heading, the sentence with its fields and the tenant fingerprint.
 

@@ -48,11 +48,11 @@ Measured with headless Chrome on a report with 13 item photos and made-up data (
 | Screen | Value | Today | With this card |
 |---|---|---|---|
 | 390 px | width of the cell with the item name | 57 to 104 px | 219 to 302 px |
-| 390 px | words broken in the middle | 50 | 0 |
+| 390 px | words of the item table broken in the middle | 50 | 0 |
 | 390 px | width of an item photo | 74 to 113 px | 320 px |
-| 360 px, text at 200 percent | words broken in the middle | 351 | 4, each `NOT_APPLICABLE` |
-| 645 px | words broken in the middle | 10 | 0 |
-| 768 px | words broken in the middle | 6 | 0 |
+| 360 px, text at 200 percent | words of the item table broken in the middle | 351 | 4, each `NOT_APPLICABLE` |
+| 645 px | words of the item table broken in the middle | 10 | 0 |
+| 768 px | words of the item table broken in the middle | 6 | 0 |
 | 768 px | width of an item photo | 96 to 240 px | 228 to 277 px |
 | 1280 px | width of an item photo | 136 to 320 px | 245 to 320 px |
 
@@ -69,7 +69,7 @@ On a phone the item table shares 390 px among four columns. The report has `over
 - Print resets the minimum width, because its table has four equal columns.
 
 ## Stylesheet
-The change of `ReportHtmlStylesheet.kt` in the prototype, without its comment. `...` marks lines that stay.
+The change of `ReportHtmlStylesheet.kt` in the prototype, without its comment. The lane also adds the item names and the block form to the KDoc above `css`. The KDoc is not part of the hash. `...` marks lines that stay.
 
 ```diff
          .${HtmlClass.ITEM_ROW.cssName} { background: var(--paper); }
@@ -118,7 +118,7 @@ Only Chrome was used, no Safari and no phone.
 From 753 px on, the narrowest notes column has room for a word of about 95 px. A longer one, such as a web address, breaks there. A screen reader was not used: `display: grid` on a table row can take the table role away in some browsers. The document already shows the table as a block today.
 
 ## Order
-It waits for no card. T3-REPORT-SIGNATURE-LINES changes the same four files and waits for this card. No other open card names one of them.
+It waits for no card. T3-REPORT-SIGNATURE-LINES changes the same four files and waits for this card. Each other open card that names one of them waits for T3-REPORT-SIGNATURE-LINES.
 
 ## Drafting evidence
 Runs of 2026-12-25 on c947137c. RED, GREEN and the mutants ran with the Kotlin 2.4.10 compiler and TestNG, on all test classes of the report packages except the database readers.
