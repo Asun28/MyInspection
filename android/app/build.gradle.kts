@@ -250,6 +250,12 @@ androidComponents {
                     "合并清单 <application> 属性值不符（期望 $requiredApplicationAttrs，未命中：$badAttrs）"
                 }
 
+                // T5-INSTALL-INTERNAL-ONLY: keeps the app off a volume where a power cut in a restore can lose data (plans/backup-restore.md, Risks).
+                val installLocation = manifestRoot.getAttribute("android:installLocation")
+                check(installLocation == "internalOnly") {
+                    "The merged manifest must keep the app on the internal storage: android:installLocation is '$installLocation', not 'internalOnly'"
+                }
+
                 val declaredForbidden = (0 until manifestRoot.childNodes.length)
                     .mapNotNull { manifestRoot.childNodes.item(it) as? Element }
                     .filter { it.tagName in permissionTags }
