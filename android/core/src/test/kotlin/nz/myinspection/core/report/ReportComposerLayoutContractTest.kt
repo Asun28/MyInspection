@@ -116,7 +116,8 @@ class ReportComposerLayoutContractTest {
         assertEquals("1.R.1 · imported", panorama.caption())
 
         val appendix = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.APPENDIX }
-        assertEquals("1.2.1 · camera · 16 Aug 2025, 12:10", appendix.caption())
+        assertEquals("1.2.1 · camera · 16 Aug 2025, 12:10 · Kitchen / Lounge · Carpet", appendix.caption())
+        assertEquals("1.R.1 · imported · Kitchen / Lounge", plan.slots().single { it.photoId == "photo-room" && it.purpose == ImagePurpose.APPENDIX }.caption())
 
         val expected = mapOf(
             "photo-item" to Triple("1.2.1", "camera", 1_755_303_000_000L),
@@ -144,7 +145,7 @@ class ReportComposerLayoutContractTest {
         val slots = composer.compose(ReportTestFixtures.report(item, room, canonical), Audience.TENANT).slots()
         for (purpose in ImagePurpose.entries) assertEquals(
             setOf("1.2.1 · Camera · 3 Feb 2027, 13:00", "1.2.2 · Imported", "1.R.1 · Imported", "1.R.2 · Imported · 16 Aug 2025, 12:10"),
-            slots.filter { it.purpose == purpose }.map { it.caption() }.toSet(), "$purpose",
+            slots.filter { it.purpose == purpose }.map { it.caption().substringBefore(" · Kitchen / Lounge") }.toSet(), "$purpose",
         )
     }
 
@@ -311,7 +312,7 @@ class ReportComposerLayoutContractTest {
         "reserve" to MeasureRequest("… 2 more rows", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
         "thumbnail rejected candidate" to MeasureRequest("R".repeat(13) + "…", TextLanguage.NEUTRAL, TextStyle.CAPTION, 40),
         "thumbnail successful candidate" to MeasureRequest("R".repeat(12) + "…", TextLanguage.NEUTRAL, TextStyle.CAPTION, 40),
-        "appendix item original" to MeasureRequest(longCaption, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
+        "appendix item original" to MeasureRequest("$longCaption · Kitchen / Lounge · Carpet", TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
         "footer" to MeasureRequest("ea9cd02e76bf · 1/6", TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
     )
 

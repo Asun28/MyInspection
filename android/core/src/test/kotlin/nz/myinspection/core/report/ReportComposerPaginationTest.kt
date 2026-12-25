@@ -614,6 +614,19 @@ class ReportComposerPaginationTest {
         }
     }
 
+    @Test
+    fun `each photo of a room comes before its first item`() {
+        val pages = composer.compose(twoRoomReport(secondRoomPhotos = 2), Audience.TENANT).pages.map { page -> page.blocks.map { it.content } }
+        val slots = pages.flatten().filterIsInstance<ImageSlotBlock>().groupBy { it.purpose }
+        val order = pages.flatten().mapNotNull { (it as? ImageSlotBlock)?.takeIf { slot -> slot.purpose == ImagePurpose.INLINE }?.photoId ?: (it as? ItemRowBlock)?.itemId }
+        assertEquals("photo-1 photo-2 photo-3 item-1 item-2 item-3 item-4 photo-4 photo-5 item-5", order.joinToString(" ") { it.removePrefix("room-") })
+        // The first room leaves 23 mm on its page: enough for the heading of the second, not for its first photo.
+        val second = pages.single { page -> page.any { it is RoomTitleBlock && it.roomId == "room-2" } }
+        assertTrue(slots.getValue(ImagePurpose.INLINE).single { it.photoId == "room-photo-4" } in second, "the heading of a room stands alone")
+        val places = slots.getValue(ImagePurpose.APPENDIX).map { slot -> slot.textRuns.joinToString("") { it.text }.substringAfterLast(" · ") }
+        assertEquals(List(3) { "Lounge" } + List(2) { "Bedroom" }, places)
+    }
+
     /** Issue 625. A room status row and a summary row draw the labels of their own room and item, not the ids. */
     @Test
     fun `summary rows draw the labels of their own room and item, never the ids`() {
@@ -1156,7 +1169,7 @@ class ReportComposerPaginationTest {
             "a continuation never exceeded the 247mm first-page remainder",
         )
         assertEquals(
-            listOf(boundaryText) + bodyLines,
+            listOf("Supplement $boundaryText") + bodyLines,
             chunks.flatMap { (it.content as SupplementBlock).textRuns }.map { it.text },
         )
         plan.assertNothingOverflows()
@@ -1217,13 +1230,13 @@ class ReportComposerPaginationTest {
     }
 
     /**
-     * Room 1 ends its page at y=249: a 12 mm heading, a 50 mm panorama and a first 18 mm row placed as one
-     * group, then two more panoramas and three more rows. Room 2 then has 23 mm to land in.
+     * Room 1 ends its page at y=249: a 12 mm heading and a 50 mm panorama placed as one group, then two more
+     * panoramas and four 18 mm rows. Room 2 then has 23 mm to land in.
      */
-    private fun twoRoomReport(): ReportSnapshot {
+    private fun twoRoomReport(secondRoomPhotos: Int = 0): ReportSnapshot {
         val base = ReportTestFixtures.canonical()
         val item = base.items.first()
-        val snapshots = (1..3).map {
+        val snapshots = (1..3 + secondRoomPhotos).map {
             PhotoSnapshot("room-photo-$it", "camera", 1_755_303_000_000L + it * 60_000L, isRoomLevel = true)
         }
         val photos = snapshots.mapIndexed { index, snapshot ->
@@ -1237,12 +1250,13 @@ class ReportComposerPaginationTest {
                     "room-1",
                     BilingualText("Lounge", "客厅"),
                     (1..4).map { ReportItem("item-$it", item, BilingualText("Wall $it", "墙面 $it")) },
-                    photos,
+                    photos.take(3),
                 ),
                 ReportRoom(
                     "room-2",
                     BilingualText("Bedroom", "卧室"),
                     listOf(ReportItem("item-5", item, BilingualText("Window", "窗户"))),
+                    photos.drop(3),
                 ),
             ),
             statusDefinitions = ReportTestFixtures.report().statusDefinitions,

@@ -63,7 +63,7 @@ class ReportComposerGoldenTest {
                 ),
                 listOf(
                     "section:photo-appendix@15:10", "image:photo-room:appendix@25:114",
-                    "image:photo-item:appendix@139:114", "footer@272:10",
+                    "image:photo-item:appendix@139:118", "footer@272:10",
                 ),
                 listOf(
                     "section:closing@15:10", "remediation:item-poor:HIGH@25:20",
@@ -217,7 +217,7 @@ class ReportComposerGoldenTest {
 
     @Test
     fun `neither format prints a code name`() {
-        val codes = Regex("\\b(ROUTINE|LANDLORD|TENANT|GOOD|FAIR|POOR|NOT_APPLICABLE|DAMAGE|NATIVE)\\b") // HIGH follows with the remediation block of the PDF.
+        val codes = Regex("\\b(ROUTINE|LANDLORD|TENANT|GOOD|FAIR|POOR|NOT_APPLICABLE|DAMAGE|HIGH|NATIVE)\\b")
         for (audience in Audience.entries) {
             val content = ReportContentProjector().project(ReportTestFixtures.report(), audience)
             val drawn = composer.compose(content).contents().filterIsInstance<TextBearingBlock>().flatMap { block -> block.textRuns.map { it.text } }
@@ -251,7 +251,7 @@ class ReportComposerGoldenTest {
     @Test
     fun `tenant cover and typed blocks exclude landlord-only data without scanning user notes`() {
         val tenant = composer.compose(tenantFreeTextReport(), Audience.TENANT)
-        val forbidden = listOf("remediation", "Remediation", "待处理", "建议", "紧急度") + Urgency.entries.map { it.name }
+        val forbidden = listOf("remediation", "Remediation", "待处理", "建议", "紧急度", "Low", "Medium", "High") + Urgency.entries.map { it.name }
 
         val cover = tenant.contents().filterIsInstance<CoverBlock>().single()
         assertEquals(null, cover.pendingItemCount, "the tenant cover carries the landlord's pending total")
@@ -296,7 +296,10 @@ class ReportComposerGoldenTest {
                 tail.filterIsInstance<DisclaimerBlock>().single().textRuns.map { it.language to it.text },
                 "tail contract differs for ${plan.audience}",
             )
-            assertEquals(2, tail.count { it is SupplementBlock })
+            assertEquals(
+                listOf("Supplement S1", "Follow-up inspection requested.", "Supplement S2", "Second ordered supplement."),
+                tail.filterIsInstance<SupplementBlock>().flatMap { block -> block.textRuns.map { it.text } },
+            )
         }
         assertEquals(1, landlord.contents().count { it is RemediationBlock })
         assertEquals(0, landlord.contents().count { it is TenantAgreementBlock })
