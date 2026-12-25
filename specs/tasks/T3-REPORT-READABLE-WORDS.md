@@ -121,3 +121,30 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and no test of the report packages and of the PDF export fails.
+
+## Attempt evidence
+Runs of 2026-12-25 on base 3c1071364. The test commit is 59afafe5e and the code commit 0385645d3.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerGoldenTest`, neither format prints a code name | passes; mutants M1 to M5, M8 to M15 and M17 fail it |
+| A2 | `ReportWordingTest`, every code name that a report prints has words of its own | passes; mutants M18 and M19 fail it |
+| A3 | the cover, room count and summary tests of `ReportComposerGoldenTest` and `ReportComposerPaginationTest`; without an EXIF time only a camera photo shows the time of its row, in `ReportComposerLayoutContractTest`; the content test of `PdfReportWriterTest` | pass; mutants M1 to M4 fail the first group, M7 the caption test |
+| A4 | the title and urgency tests of `ReportHtmlRendererTest`; dark and forced colours preserve a visible textual status, in `ReportHtmlStylesheetTest` | pass; mutants M8, M16 and M14 fail them |
+| A5 | `ReportHtmlStreamTest` with the four digests of section Digests | passes; mutants M8 to M17 fail it |
+| A6 | the other tests of the report packages, unchanged, `ReportContentProjectorTest` and `RemediationLabelsTest` among them | pass |
+| A7 | the `dod_command` on 59afafe5e, which changes the eight test files and adds `ReportWording.word` in the form that returns the value itself | exit code 1; 12 of 445 core tests and 1 of 78 app tests failed, each on an assertion; the tests of A1 to A5 are among them |
+| dod | the `dod_command` on 0385645d3 | exit code 0; 445 core tests, 6 e2e tests and 78 app tests, 0 failed, 1 skipped (the fixture with the approved photos) |
+
+Digests: before the GREEN commit, a script without application code derived the four values again from the recorded documents, with the words of section Deliverable. It first gave the four values of the middle column. The four new values are equal to the table.
+
+Mutants, each with a green control:
+- The code name comes back in one place. PDF: M1 type, M2 reader, M3 room counts, M4 summary, M5 item line. Both formats: M7 caption.
+- HTML: M8 title, M9 type, M10 reader, M11 glossary, M12 room counts, M13 adverse list, M14 item status, M15 wear, M16 urgency, M17 origin.
+- M18, once for each of the 16 code names in `words` and once for the statuses together: the code has no words. M19: an unknown value throws.
+
+Guards: the change adds two, both in `ReportWording.word`. Without the lookup of the statuses, or without the fallback to the value itself, the test of A2 fails (M18, M19).
+
+Pictures that were looked at, both of test fixtures:
+- The first PDF page and the page of the room, drawn on a computer from the real render program and the real text measurer with the font Arial. They print Routine, Landlord, Good, Poor, Damage, Camera and Imported.
+- The HTML in headless Chrome at 390 px. It prints the words, and the glossary prints each status once.
