@@ -19,6 +19,7 @@ import nz.myinspection.app.feature.schedule.ReminderPhase.QUARANTINED
 import nz.myinspection.app.feature.schedule.ReminderPhase.RETRYABLE
 import nz.myinspection.app.feature.schedule.ReminderPhase.TERMINAL
 import nz.myinspection.core.schedule.InspectionScheduleType
+import nz.myinspection.core.schedule.ScheduleAdvice
 
 /**
  * Black box acceptance tests for the delivery runner, driven through the same ports the production
@@ -277,6 +278,52 @@ class ReminderWorkerTest {
     }
 
     @Test
+    fun `a reminder whose inspection is gone or has another due date closes without a notification`() {
+        val cases = mapOf(
+            "no property" to emptyList(),
+            "another property" to listOf(due("property-b")),
+            "another type" to listOf(due(type = InspectionScheduleType.ANNUAL)),
+            "a later date" to listOf(due(at = DUE_AT.plusNanos(1))),
+            "no past inspection" to listOf(due().copy(advice = ScheduleAdvice.FirstInspection)),
+        )
+        for ((label, occurrences) in cases) for (phase in listOf(ADMISSION_PENDING, ENQUEUED, RETRYABLE)) {
+            val fixture = Fixture(phase, schedule = { ScheduleRead.Loaded(occurrences) })
+
+            assertEquals(ReminderRunOutcome.SUCCESS, fixture.run(), label)
+            val closed = assertIs<ReminderReceiptLookup.Present>(fixture.store.lookup(OCCURRENCE_ID)).receipt
+            assertEquals(TERMINAL to ReminderCause.OCCURRENCE_SUPERSEDED, closed.phase to closed.causeCode, label)
+            assertEquals(emptyList(), fixture.preparation.plans + fixture.notifier.posts, label)
+            assertEquals(emptyList(), fixture.diagnostics.records, label)
+        }
+        val unwritten = Fixture(ENQUEUED, schedule = { ScheduleRead.Loaded(emptyList()) })
+        unwritten.preferences.commitsBeforeFailure = unwritten.preferences.commits
+        assertEquals(ReminderRunOutcome.FAILURE, unwritten.run())
+        val writeFailed = record(LogStage.RECEIPT, LogError.RECEIPT_WRITE_FAILED, FailureCauseCode.IO, false)
+        assertEquals(writeFailed, unwritten.diagnostics.records.single())
+    }
+
+    @Test
+    fun `a schedule that cannot be read is retried at every attempt without a notification`() {
+        val unread = record(LogStage.PREPARATION, LogError.PREPARATION_FAILED, FailureCauseCode.IO, true)
+        val failures = listOf<() -> ScheduleRead>({ ScheduleRead.Failed }, { error("no database") }, { throw LinkageError() })
+        for (failure in failures) {
+            val fixture = Fixture(ENQUEUED, schedule = failure)
+            for (attempt in listOf(0, 1, 2, 10)) {
+                assertEquals(ReminderRunOutcome.RETRY to RETRYABLE, fixture.run(attempt = attempt) to fixture.phase(), "$attempt")
+            }
+            assertEquals(List(4) { unread }, fixture.diagnostics.records)
+            assertEquals(emptyList(), fixture.preparation.plans + fixture.notifier.posts)
+            fixture.schedule = { ScheduleRead.Loaded(listOf(due())) }
+            assertEquals(ReminderRunOutcome.SUCCESS to DELIVERED, fixture.run(attempt = 11) to fixture.phase())
+            assertEquals(1, fixture.notifier.posts.size)
+
+            val unwritten = Fixture(ENQUEUED, schedule = failure)
+            unwritten.preferences.commitsBeforeFailure = unwritten.preferences.commits
+            assertEquals(ReminderRunOutcome.FAILURE, unwritten.run())
+        }
+    }
+
+    @Test
     fun `a failed post leaves the delivery uncertain and is never reposted`() {
         val fixture = Fixture(ENQUEUED, notifyFailure = IOException("notification service down"))
 
@@ -388,6 +435,7 @@ private class Fixture(
     granted: Boolean = true,
     preparationFailure: Throwable? = null,
     notifyFailure: Throwable? = null,
+    var schedule: () -> ScheduleRead = { ScheduleRead.Loaded(listOf(due("property-b"), due())) },
 ) {
     val preferences = FakePreferences()
     val store = storeAt(phase, preferences)
@@ -401,7 +449,7 @@ private class Fixture(
         sdkInt: Int = 35,
         attempt: Int = 0,
     ): ReminderRunOutcome =
-        ReminderDeliveryRunner(store, permission, preparation, notifier, diagnostics)
+        ReminderDeliveryRunner(store, permission, AppReminderSchedulePort(schedule), preparation, notifier, diagnostics)
             .run(input, sdkInt, attempt)
 
     fun phase(): ReminderPhase? =
@@ -484,6 +532,12 @@ private fun input(
     workRequestId: UUID = WORK_ID_0,
 ): ReminderWorkInput =
     ReminderWorkInput(occurrenceId, propertyId, inspectionType, dueAt, generationNumber, workRequestId)
+
+private fun due(
+    property: String = PROPERTY,
+    type: InspectionScheduleType = InspectionScheduleType.ROUTINE,
+    at: Instant = DUE_AT,
+) = ScheduleOccurrence(property, "1 Sample Lane", type, ScheduleAdvice.Due(at, Instant.EPOCH))
 
 private fun receipt(phase: ReminderPhase, generationNumber: Long = 0): ReminderReceipt = ReminderReceipt(
     occurrenceId = OCCURRENCE_ID,

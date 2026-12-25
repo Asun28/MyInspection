@@ -12,10 +12,14 @@ import android.net.Uri
 import android.os.Build
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 import nz.myinspection.app.MainActivity
+import nz.myinspection.app.platform.composition.AppComposition
+import nz.myinspection.app.platform.composition.CompositionResult
 import nz.myinspection.core.schedule.InspectionScheduleType
+import nz.myinspection.core.schedule.ScheduleAdvice
 
 /** Answers whether this app may post a notification right now. */
 interface ReminderPermissionPort {
@@ -33,6 +37,22 @@ interface ReminderPreparationPort<out T : Any> {
 /** Hands a prepared notification to the platform. Anything thrown here may already have shown. */
 interface ReminderNotifierPort<in T : Any> {
     fun post(identity: NotificationIdentity, prepared: T)
+}
+
+/**
+ * Answers whether the data of the app still holds the inspection of a reminder with the same due date. Planned work
+ * outlives its data: a restore or a deletion can take the property away, and a new inspection moves the date.
+ * It throws an IOException when the data cannot be read.
+ */
+fun interface ReminderSchedulePort {
+    fun isStillDue(spec: ReminderSpec): Boolean
+}
+
+/** Reads the schedule as the Schedule page does. */
+internal class AppReminderSchedulePort(private val read: () -> ScheduleRead) : ReminderSchedulePort {
+    override fun isStillDue(spec: ReminderSpec): Boolean {
+        return true
+    }
 }
 
 /** Work input exactly as the platform hands it over, before any of it is trusted. */
@@ -67,6 +87,7 @@ private data class ValidInput(
 class ReminderDeliveryRunner<T : Any>(
     private val store: ReminderReceiptStore,
     private val permissions: ReminderPermissionPort,
+    private val schedule: ReminderSchedulePort,
     private val preparation: ReminderPreparationPort<T>,
     private val notifier: ReminderNotifierPort<T>,
     private val diagnostics: ReminderDiagnosticPort,
@@ -288,6 +309,12 @@ class ReminderWorker(appContext: Context, parameters: WorkerParameters) :
         val outcome = ReminderDeliveryRunner(
             store = reminderReceiptStore(applicationContext),
             permissions = AndroidReminderPermissionPort(applicationContext),
+            schedule = AppReminderSchedulePort {
+                when (val app = AppComposition.forProcess(applicationContext)) {
+                    is CompositionResult.Ready -> readSchedule(app.services.properties, app.services.history)
+                    is CompositionResult.Maintenance -> ScheduleRead.Failed
+                }
+            },
             preparation = AndroidReminderPreparationPort(applicationContext),
             notifier = AndroidReminderNotifierPort(applicationContext),
             diagnostics = AndroidReminderDiagnosticPort,
