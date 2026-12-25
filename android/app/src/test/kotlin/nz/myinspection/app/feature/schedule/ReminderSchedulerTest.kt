@@ -1207,7 +1207,7 @@ class ReminderSchedulerTest {
         )
 
         private fun runWorker(input: ReminderWorkInput): ReminderRunOutcome = ReminderDeliveryRunner(
-            store, permission, Preparation(), Notifier(), NoOpReminderDiagnosticPort,
+            store, permission, { true }, Preparation(), Notifier(), NoOpReminderDiagnosticPort,
         ).run(input, sdkInt = 35, runAttemptCount = 0)
 
         /** Drives this occurrence to the next generation through the store's own public API. */
