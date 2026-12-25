@@ -135,6 +135,11 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - After T5-LOCAL-MEDIA-RETENTION archives a photo, its row stays active without a file. Then T5-BACKUP-SNAPSHOT refuses every later backup. So T5-BACKUP-ARCHIVED-PHOTOS merges before that card starts, and so does the name of the older backup on the page.
 - Report PDFs are not in a v1 package, but their receipts are in the database. After a restore without T5-RESTORE-REPORT-RECEIPTS, on a phone without the PDFs, `ReportPublisher` answers `ReceiptTaken` for each audience and quality that was exported before the backup. So the app cannot make that report again.
   `cleanupEligible` also counts these receipts, so it accepts the archive of photos although no report file is on the phone. That card merges before the Restore page.
+- The swap is safe only on a file system that writes a rename whole. Ext4 with a journal (a run on Linux 6.6) and f2fs (its sources) do that. The sources of Android 8.0 and 14 format the internal storage as one of them.
+  Android 8.0 formats an adopted SD card or USB drive as ext4 without a journal, and the manifest does not keep the app off such a volume. Android 8.1 formats it with a journal.
+  There a power cut during a restore can leave a file or a folder with two names or with none. Then the app stays closed with the old data out of reach, old data is lost, or old and new data count together. ADR-0006, section 4, does not allow the last one.
+  This is a known limit (decided on 2026-12-25), and no card repairs it. A repair of two names deletes a live name before `RESTORED`, and nothing repairs a file without a name. This line replaces the card that T5-RESTORE-SWAP-BACK announces.
+  After a reinstall the user can restore the backup file again, but the old data is gone. No phone ran any of this.
 - Reminders that are planned in WorkManager stay after a restore. Without T5-RESTORE-REMINDERS one can show for a property that the backup does not hold.
 
 ## Proof
