@@ -26,7 +26,7 @@ requirements:
   - R3. The disclaimer shall start with the sentence "This report is for general reference only." and keep its other sentences.
   - R4. The new fingerprints shall be derived from the recorded texts, not read from a failing test.
 forbid:
-  - A change to a stored time, to a captured time in the content, or to the canonical JSON
+  - A change to a stored time, to a time in the content, to the code that writes the canonical JSON, or to the native data_hash
   - A change to the content contract version, or to the recorded results in docs/spike/PDF-DEVICE-ACCEPTANCE.md
   - A change to a test other than those that the acceptance list names, or to a frozen path
 non_goals:

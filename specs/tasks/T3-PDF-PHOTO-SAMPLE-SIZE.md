@@ -65,7 +65,7 @@ Pages of both kinds were compared by eye.
 - High asks for 200 dpi. A photo of 1920x1440 keeps its 339 dpi there. An upright one of 1440x1920 falls from 452 to 226 dpi. Extra High asks for 300 dpi.
 
 ## Not proven
-The new rule did not run on a device. The numbers come from the stored pictures of real files, decoded again at the new size on a PC. The compression of the PC differs from that of Android: 14.29 in place of 16.48 MB for the same pictures.
+The new rule did not run on a device. The nameplate check at High was made with the old sizes. Of the 19 nameplates only 4.1.02 changes there, from 515 to 257 dpi, the density at which the run at Low passed. The numbers come from the stored pictures of real files, decoded again at the new size on a PC. The compression of the PC differs from that of Android: 14.29 in place of 16.48 MB for the same pictures.
 
 ## Order
 It waits for no card and shares no file with another card of the plan.

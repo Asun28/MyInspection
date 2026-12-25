@@ -26,7 +26,7 @@ requirements:
   - R3. IF a value has no words, THEN the report shall print the value itself.
   - R4. The content, its fields, the fingerprints and the drawn order shall stay as they are.
 forbid:
-  - A change to a stored value, to the content or to the projector
+  - A change to a stored value, to a value in the content or to the projector
   - A change to a test other than those that the acceptance list names, or to a frozen path
 non_goals:
   - "The remediation block of the PDF, which prints HIGH until T3-REPORT-PDF-LABELS changes its order, its labels and the word of its urgency"
