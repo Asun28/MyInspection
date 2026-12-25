@@ -1,6 +1,7 @@
 package nz.myinspection.core.media
 
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.io.OutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +56,16 @@ class StreamDigestsTest {
 
         assertSame(sink.closeFailure, thrown)
         assertEquals(1, sink.closeCalls)
+    }
+
+    @Test
+    fun `a failed write that the producer hides fails the call with the first failure`() {
+        for (write in listOf<(OutputStream) -> Unit>({ it.write(1) }, { it.write(byteArrayOf(1)) })) {
+            var writes = 0
+            val full = object : OutputStream() { override fun write(value: Int) { if (++writes > 1) throw IOException("write $writes") } }
+            val thrown = assertFailsWith<IOException> { StreamDigests.writeAndClose(full) { out -> repeat(3) { runCatching { write(out) } } } }
+            assertEquals("write 2", thrown.message)
+        }
     }
 
     private class CloseFailingSink : OutputStream() {

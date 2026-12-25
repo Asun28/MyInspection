@@ -22,6 +22,12 @@ sealed interface ReportExportOutcome {
     data object TakenByEarlier : ReportExportOutcome
     /** No finalized inspection has this id: it is a draft, deleted or unknown. */
     data object NotFinalized : ReportExportOutcome
+    /** The stored rows do not give the data hash of the inspection, or a report cannot show them. */
+    data object RowsDamaged : ReportExportOutcome
+    /** The photos that the report names with [references] have no stored file. No report was made. */
+    class PhotosMissing internal constructor(val references: List<String>) : ReportExportOutcome
+    /** The device has no room for the file or for its receipt. */
+    data object NoSpace : ReportExportOutcome
     /** The closed write gate of the assembly refused the receipt of a new report. A stored report still gives [AlreadyThere]. */
     data object Unavailable : ReportExportOutcome
 }
