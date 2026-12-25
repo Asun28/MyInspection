@@ -18,6 +18,8 @@ const val MAX_RESTORE_FILES = 588_674
 /** The free space that a restore leaves (ADR-0006, section 4), and what a file can take on the disk beside its bytes. */
 private const val SPARE_BYTES = 512L * 1024 * 1024
 private const val BLOCK_BYTES = 4096L
+/** The bytes that a restore can take of [usableBytes]. Below zero, it does not begin. */
+internal fun roomFor(usableBytes: Long): Long = usableBytes - maxOf(SPARE_BYTES, usableBytes / 10)
 
 /** Checks a full backup and unpacks all its files into [staging], which the caller holds as long as it uses them. It never touches the live data.
  *  [usableBytes] reads the free space of the volume. [syncDirectory] throws an IOException if it fails. Blocking: call it off the main thread. */
@@ -25,7 +27,7 @@ fun unpackFullBackup(archive: InputStream, passphrase: CharArray, staging: Stagi
     val database = File(staging.folder, "myinspection.db"); val media = File(staging.folder, "media")
     var stop = RestoreRefusal.WRITE_FAILED
     fun refuseIf(refused: Boolean, reason: RestoreRefusal) { if (refused) { stop = reason; throw IOException("the archive is refused") } }
-    fun room() = usableBytes().let { it - maxOf(SPARE_BYTES, it / 10) }
+    fun room() = roomFor(usableBytes())
     val sink = object : BackupSink {
         override fun onManifest(manifest: BackupManifest) {
             refuseIf(manifest.scope != BackupScope.Full, RestoreRefusal.NOT_A_FULL_BACKUP)
