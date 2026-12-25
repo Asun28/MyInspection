@@ -3,7 +3,7 @@ id: T5-RESTORE-SWAP
 title: The app ends an open restore at its start, before it opens the database
 status: todo
 depends_on: [T5-RESTORE-SWAP-CHECK, T2-CAP2-DB-KEEP-DAMAGED-FILE]
-parallelizable_with: []
+parallelizable_with: [T5-RESTORE-REPORT-RECEIPTS]
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppComposition.kt
   - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/RestoreSwapTask.kt

@@ -34,7 +34,7 @@ dod_assert: RestoreCheckTest passes on SQLite files - a restore leaves no report
 review_gate: codex {verdict:pass}
 budget: 120
 hygiene: R4 mutants, each must fail a named test - only the PDF receipts are deleted (A1); the import receipts are deleted too (A1); the backup receipts are deleted too (A1); the state of the photos is deleted too (A1); the photo rows are deleted too (A1); a failed deletion counts as done (A2); only an error of the statement counts as done (A2); a value of another table changes (A1); the deletion comes before the check (A3); the connection of the deletion stays open (A2)
-doc_sync: None after merge.
+doc_sync: In the closing commit, docs/DATABASE-DESIGN.md, row report_export_receipt, gets the sentence "A restore deletes all rows."
 ---
 
 # T5-RESTORE-REPORT-RECEIPTS
@@ -54,6 +54,7 @@ A backup holds the receipts and not the report files. `ReportPublisher` answers 
 - The deletion uses SQL text through the driver, because the folder with the queries is frozen. `DatabaseCheck.kt` also reads through the driver.
 - An old report file can have the same name as a new one. `ReportFiles.write` replaces a file without a receipt, so the new export works.
 - The app shows no report from before the restore after this, because only a receipt leads to a file. The user makes the report again.
+- Windows refuses to rename a file that is open. So on Windows the mutant that leaves the connection of the deletion open fails A2. A Linux run does not show it.
 
 ## Not proven
 - The deletion with the Android driver on a phone. The Restore page takes that evidence with its full round.

@@ -13,9 +13,9 @@ sweep: "git grep -n 'NoteEdit(\\|page\\.type(\\|::type\\|CapturePage(' on origin
 requirements:
   - R1. WHEN the screen inserts a phrase, CapturePage shall add it behind the typed text as a sentence of its own. A text that ends without one of the marks . ! ? shall get a full stop before the spaces at its end, and one space shall come only when none is there.
   - R2. IF another note or another text is open than the one that the screen names, THEN CapturePage shall add nothing.
-  - R3. WHEN the screen asks to undo a phrase, CapturePage shall give back the exact text before it. It shall do so for 6 s after the phrase, and only until the user types or another note opens.
+  - R3. WHEN the screen asks to undo a phrase, CapturePage shall give back the exact text before it. It shall do so for 6 s after the phrase, and only until the user types, the note closes or another note opens.
   - R4. The time of an earlier phrase shall not end the undo of a later one.
-  - R5. IF the text is blank or has a line break at its end, THEN CapturePage shall leave it as it is and add only the phrase.
+  - R5. IF the text is blank or the white space at its end holds a line break, THEN CapturePage shall leave it as it is and add only the phrase.
   - R6. After the pause of T2-CAP2-UI-NOTE-AUTOSAVE, CapturePage shall store the text with its phrase.
 forbid:
   - A change to a frozen path or to context/DESIGN.md, or a new dependency
@@ -27,8 +27,8 @@ non_goals:
   - "The insertion at the cursor: the phrase goes to the end of the note, so it never splits a typed sentence"
   - "An undo of typed text"
 acceptance:
-  - "A1 [R1][R3][R4][R5] CapturePageTest - a phrase follows a text without an end mark after a full stop and a space, a text with a mark at its end after a space, also with ?, and an empty text alone. With one space, two spaces or a tab at the end, the full stop goes before them and no other space comes. White space alone and a text with a line break at its end stay as they are. The cases hold a text of two lines. After each of them Undo gives back the exact text before the phrase. It does nothing after the user typed again and after its time, and the end of an older time leaves it. A note that opens after the phrase has no undo (dod)."
-  - "A2 [R2][R6] CapturePageTest - a second tap with the text from before the phrase adds nothing. A late tap leaves the text that the user typed since, and a tap from the note of another room, or of another item of the same room with the same text, adds nothing. After a pause has stored the text, a tap still adds its phrase, and core gets the text with it. A new request for the same note keeps the undo (dod)."
+  - "A1 [R1][R3][R4][R5] CapturePageTest - a phrase follows a text without an end mark after a full stop and a space, a text with a mark at its end after a space, also with ?, and an empty text alone. With one space, two spaces or a tab at the end, the full stop goes before them and no other space comes. White space alone and a text with a line break at its end stay as they are. The cases hold a text of two lines. After each of them Undo gives back the exact text before the phrase. It does nothing after the user typed again and after its time, and the end of an older time leaves it. (dod)."
+  - "A2 [R2][R3][R6] CapturePageTest - a second tap with the text from before the phrase adds nothing. A late tap leaves the text that the user typed since, and a tap from the note of another room, or of another item of the same room with the same text, adds nothing. After a pause has stored the text, a tap still adds its phrase, and core gets the text with it. A new request for the same note keeps the undo. A note that opens after the phrase has no undo (dod)."
   - "A3 [R3] The default of the time is delay(6_000) in the scope of CapturePage (reviewer-verified against the diff)."
   - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed test, the new part undo of NoteEdit and the new parameter, both without a use, and stubs: insert replaces the text by the phrase, and undoPhrase does nothing. A1 and A2 fail on their assertions."
   - "A5 Attempt evidence holds the parts 1, 2, 3 and 4 of section Device check on the candidate APK, with the flow unchanged: exit 0, every row Met (reviewer-verified against the diff)."
@@ -72,7 +72,7 @@ This card changes neither the flow nor the skill, and verify-main-screen covers 
 The counts of part 4 are exact. So each further run of part 4 needs a new run of part 3 just before it.
 
 ## Order
-- T2-CAP2-UI-NOTE-AUTOSAVE merges before; both change the same two files.
+- T2-CAP2-UI-NOTE-AUTOSAVE merges before; both change the same two files. IF a merged card names a type or a member differently, THEN this card takes the merged name.
 - This card changes neither the page nor the flow, so it can run beside each card that leaves `CapturePage.kt`, the flow and the skill alone. Its closing commit moves the Sync commit of the skill.
 - T2-CAP2-UI-PHRASES follows and shows the phrases.
 
