@@ -8,6 +8,7 @@ import nz.myinspection.core.report.ReportOptions
 import nz.myinspection.core.report.ReportSnapshot
 import nz.myinspection.core.report.ReportSupplement
 import nz.myinspection.core.report.StatusDefinition
+import nz.myinspection.core.report.exporting.ReportWording
 import nz.myinspection.core.report.reportTime
 
 /** Whether a report may hold private photos. Both formats print [words] after `Private photos`. The fingerprint holds the name. */
@@ -53,7 +54,7 @@ data class ReportContentPhoto(
     val privacy: Boolean,
 ) {
     /** The caption of the photo in each format, without a time that nobody knows. */
-    internal val caption: String get() = listOfNotNull(reference, source, capturedAt?.let(::reportTime)).joinToString(" · ")
+    internal val caption: String get() = listOfNotNull(reference, ReportWording.word(source).en, capturedAt?.let(::reportTime)).joinToString(" · ")
 }
 
 data class ReportContentItem(
