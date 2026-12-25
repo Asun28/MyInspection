@@ -48,6 +48,7 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-REPORT-RECEIPTS | A restore deletes the report receipts in the restored database, so that a report can be made again. It merges before the Restore page | T5-RESTORE-SWAP-CHECK | Registered |
 | T5-RESTORE-SWAP | The app ends an open restore at its start, before it opens the database | T5-RESTORE-SWAP-CHECK, T2-CAP2-DB-KEEP-DAMAGED-FILE | Registered |
 | T5-RESTORE-REMINDERS | A planned reminder shows only if the data of the app still holds its inspection with the same due date. It merges before the Restore page | - | Registered |
+| T5-INSTALL-INTERNAL-ONLY | The manifest keeps the app off an SD card or USB drive that is used as internal storage. It merges before the first release | - | Registered |
 
 T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
 
@@ -124,6 +125,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreSwap.kt (T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-REQUEST, T5-RESTORE-SWAP-CHECK, T5-RESTORE-REPORT-RECEIPTS)
 - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/ (T5-RESTORE-SWAP)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ReminderWorker.kt (T5-RESTORE-REMINDERS)
+- android/app/src/main/AndroidManifest.xml and android/app/build.gradle.kts (T5-INSTALL-INTERNAL-ONLY)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
 
 ## Risks
