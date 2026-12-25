@@ -102,3 +102,30 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the named packages passes.
+
+## Attempt evidence
+Runs of 2026-12-24 on Windows with the command of `dod_command`, its quotes left out because no argument holds a space. The test commits are 649060f5, which changes the seven test files, and 567dcdbb, which adds a text of one space to the test of A3. The change is 666c6ed0. Later commits change only this card file. The loop runs the exact `dod_command` on the candidate.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `TemplateStoreTest`: `an item without Chinese text is accepted, stored and read back without it` | Pass. Mutant M1 fails it. |
+| A2 | `PhraseLoaderTest`: `a phrase without Chinese text is accepted` | Pass. Mutants M2 and M5 fail it. |
+| A3 | `ReportRoomsTest`: `an item without Chinese text is read with its English name`, for an empty text and for one space; `rooms, items and photos come in template order with their names, and a room without an item and a photo is left out`, unchanged, for a stored Chinese text | Pass. Mutants M6 and M11 fail the first test, and M7 fails the second. |
+| A4 | `TemplateLoaderTest`: `a blank required field is rejected and the error names the item and the field` and `every defect is reported in one pass, in template order`; `RoutineContextV2Test`: `existing loader rejects duplicated IDs and a missing English text in v2`; `PhraseLoaderTest`: `a blank required field is rejected and the error names the phrase by position` | Pass. Mutant M3 fails the first three, M9 the second, and M4 and M8 the fourth. |
+| A5 | `an unknown field is rejected rather than silently ignored` in `TemplateLoaderTest` and in `PhraseLoaderTest`; `PhraseLibraryContentTest`: `phrases-v1 json passes full engine validation`; the digests of `RoutineContentTest` and `RoutineContextV2Test`, unchanged | Pass. Mutant M10 fails the test of `PhraseLibraryContentTest`. |
+| A6 | The command on 649060f5 and again on 567dcdbb | Exit 1 each: 112 tests, 5 failed, the five that A6 names, each on an assertion. |
+| DoD | The command on 666c6ed0 | Exit 0: 112 tests, 0 failed, 0 skipped. |
+| Size | `git diff --numstat` from the base 1c8b0af7, this card file not counted | 55 added and 28 deleted, 83 lines. The budget is 120. |
+
+Messages of the RED run on 567dcdbb (`java.lang.AssertionError`):
+- A1: `expected [[]] but found [[KIT-BENCH-01: textZh is blank, KIT-BENCH-02: textZh is blank]]`
+- A2: `expected [[]] but found [[phrase[0]: zh is blank]]`
+- A3: `did not expect to find [(KIT-BENCH-01, {})] but found [null]`
+- `every defect is reported in one pass, in template order`: `expected [[KIT-BENCH-01: textEn is blank, ...`
+- `a blank required field is rejected and the error names the phrase by position`: `expected [[phrase[0]: en is blank]] but found [[phrase[0]: en is blank, phrase[0]: zh is blank]]`
+
+Mutants on 666c6ed0, in a second worktree. The control passed with 112 tests, and the worktree was clean after the runs. A run held at most one mutant for each of the template, phrase and report packages, and each mutant is judged by the failed tests of its own package.
+- `TemplateLoader.kt`: M1 a blank Chinese text is refused. M3 a blank English text is accepted. M9 the English text is checked only beside a Chinese text.
+- `PhraseLoader.kt`: M2, M4 and M8 are the same three changes. M10 the Chinese text of the first phrase is dropped.
+- `Phrase.kt`: M5 the key `zh` is required.
+- `ReportRooms.kt`: M6 a blank Chinese text is a translation. M7 each Chinese text is lost. M11 the one guard that the change adds, `isNotBlank`, is loosened to `isNotEmpty`.
