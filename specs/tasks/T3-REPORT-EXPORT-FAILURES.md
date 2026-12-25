@@ -13,7 +13,7 @@ allow_paths:
 plan_ref: plans/report-export-core.md
 sweep: "On dc7a1815, StreamDigests.writeAndClose has one caller in main code, StreamFileStager, and one in the e2eTest harness. StreamFileStager has four callers: ReportFiles, ImportMediaStaging, ImportPhotoPublishing and VerifiedAssetWorkflow. None of them hides a failed write on purpose."
 requirements:
-  - R1. IF reading the rows or projecting them throws IllegalStateException, IllegalArgumentException, NoSuchElementException or NullPointerException, THEN exportPdf shall return RowsDamaged and write nothing. Every other failure of these two steps shall be thrown.
+  - R1. IF reading the rows or projecting them throws IllegalStateException, IllegalArgumentException, NoSuchElementException or NullPointerException, THEN exportPdf shall return RowsDamaged and write nothing. Every other failure of these two steps shall be thrown. A closed database is not told apart from damaged rows.
   - R2. IF a photo of the report has a path outside of the media root, a path over an alias, or no file, THEN exportPdf shall return PhotosMissing with the printed references of all such photos, and shall not call the PDF writer.
   - R3. IF the publisher holds the report already, THEN exportPdf shall check no photo.
   - R4. IF the disk has no room for the file or for its receipt, THEN exportPdf shall return NoSpace. Every other failure of the writer or the publisher shall be thrown.
@@ -24,7 +24,7 @@ forbid:
   - A use of photoFiles or keepingPhotoFiles (section Decisions says why)
 non_goals:
   - "The photo of an item that was turned off after the photo. The projection refuses it, so the export gives RowsDamaged. No product code turns an item off yet, and the plan asks for a decision before a screen does"
-  - "A check of the bytes of a photo against content_hash. An imported photo keeps the hash of its source"
+  - "A check of the bytes of a photo against content_hash. An imported photo keeps the hash of its source. So a changed photo file that decodes still gives Made. A follow-up issue covers camera photos, which store the hash of their own file"
   - "A photo that Android cannot decode. It stays an exception"
   - "The texts for the user: T3-REPORT-EXPORT-UI"
 acceptance:
@@ -40,7 +40,7 @@ dod_assert: ReportExportsTest, StreamDigestsTest and every other test of the thr
 review_gate: codex {verdict:pass}
 budget: 120
 hygiene: R4 mutants, each must fail the named test - one of the four refusals is thrown, four mutants (A1); a failed query is called damaged rows (A1); a failure of the publisher is called damaged rows (A1, A3); a photo without a file, or outside of the media root, is taken, two mutants (A2); the photos of the items, or of the rooms, are not checked, three mutants (A2); a missing room photo is not named, only the first missing photo is, or a stored one is too, three mutants (A2); a missing photo has its id and not its reference (A2); a stored report checks its photos (A2); a full disk for the file, or for the receipt, is thrown, two mutants (A3); every failed write is called a full disk (A3); a hidden failure is lost, or the last one is thrown, two mutants (A4); a failed write of one byte, or of a block, is lost, two mutants (A4)
-doc_sync: After merge, T5-LOCAL-MEDIA-RETENTION names that guard and allows ReportExports.kt.
+doc_sync: After merge, T5-LOCAL-MEDIA-RETENTION names the guard `keepingPhotoFiles` and allows ReportExports.kt.
 ---
 
 # T3-REPORT-EXPORT-FAILURES
@@ -49,13 +49,15 @@ doc_sync: After merge, T5-LOCAL-MEDIA-RETENTION names that guard and allows Repo
 `ReportExportOutcome` gets `RowsDamaged`, `PhotosMissing(references)` and `NoSpace`.
 
 ## Why
-A user can act on each of the three: restore a backup, find the photo, or free storage.
+A user can act on each of the three: restore a backup, find the photo, or free storage. RowsDamaged also stands for whole rows that the projection refuses, and a backup holds the same rows. So the text for the user does not promise that a backup helps.
 On a full disk Android even reports success. `PdfDocument.writeTo` drops each failure of its output: `SkJavaOutputStream` clears the Java exception, and `PdfDocument.cpp` does not read the result (sources of Android 8.0 and 15). `StreamDigests` counts the bytes that were written, so a cut file passes its check and gets a receipt.
 
 ## Decisions
 - **The hidden failure belongs into `StreamDigests`.** All four callers get the repair.
 - **No guard against the photo cleanup.** `photo.softDelete` refuses a photo of a finalized inspection, so `orphanedAssets` never names its file, and the cleanup of pending files keeps a file that an active row names. A guard would only make an export wait for a backup. T5-LOCAL-MEDIA-RETENTION deletes such files later and then needs the guard on both sides.
-- **No room.** Java has no type for it. The code reads two texts: `No space left on device` of the system, and `database or disk is full` of SQLite. If only the receipt had no room, the file stays without one, and the next export replaces it.
+- **No room.** Java has no type for it. The code reads two texts: `No space left on device` of the system, and `database or disk is full` of SQLite. If only the receipt had no room, the file stays without one, and the next export of the same content replaces it.
+- **The path that was checked is the path that is opened.** The code opens the normalized path, so a link inside the path cannot lead out of the media root.
+- **Comment.** The comment on `TakenByEarlier` also names the case where a receipt of another report names the path (issue 879).
 - **Four exceptions for the rows.** The reader and the projection use `check`, `require`, `getValue` and `executeAsOne`. On Android a failed query is a RuntimeException too, and it says nothing about the rows.
 
 ## Not proven
