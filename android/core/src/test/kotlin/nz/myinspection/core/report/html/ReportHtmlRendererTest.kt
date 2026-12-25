@@ -25,7 +25,7 @@ class ReportHtmlRendererTest {
      * calling the production styleHash to build the expectation would keep agreeing with it even if it
      * switched digest algorithm, while every browser rejected the stylesheet as unhashed (L165).
      */
-    private val STYLE_SHA256 = "6cw+0h8DF3WSwfrjzfK6+eHQJInclkv+gZOy1uG0bIs="
+    private val STYLE_SHA256 = "Hd0w4K9+6VdVvO2R0sEx9rIFHyJ4zW2QfNr1qlpoIzk="
 
     // ---- A1: structure ------------------------------------------------------------------------------
 

@@ -13,7 +13,7 @@ class ReportHtmlStylesheetTest {
 
     @Test
     fun `phone and enlarged text keep relative sizing and scrollable evidence`() {
-        val narrow = media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*40rem\\)"), "M01 width query")
+        val narrow = media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*47rem\\)"), "M01 width query")
         assertTrue(declarations(narrow, ".report").containsKey("padding"), "M01 narrow report padding removed")
         val report = declarations(css, ".report")
         assertEquals("100%", report["font-size"], "M02 text no longer respects the reader's font size")
@@ -33,11 +33,28 @@ class ReportHtmlStylesheetTest {
 
     @Test
     fun `headings and status words keep their words, and on a phone the status column has room for a short one`() {
-        for (selector in listOf(".item-table thead th", ".item-status")) {
+        for (selector in listOf(".item-table th", ".item-status")) {
             assertEquals("break-word", declarations(css, selector)["overflow-wrap"], "$selector lets its column shrink to one character")
         }
-        val narrow = declarations(media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*40rem\\)"), "width query"), ".item-status")
+        val narrow = declarations(media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*47rem\\)"), "width query"), ".item-status")
         assertEquals("4rem" to "anywhere", narrow["min-width"] to narrow["overflow-wrap"], "a long status takes the width of the item column")
+    }
+
+    @Test
+    fun `on a phone an item is a block, and its notes and photo area take the full width`() {
+        val narrow = media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*47rem\\)"), "width query")
+        val row = declarations(narrow, ".item-row")
+        assertEquals("grid" to "minmax(min-content, 1fr) auto", row["display"] to row["grid-template-columns"], "the four columns share a phone's width")
+        assertEquals("1 / -1", declarations(narrow, ".item-row td:nth-child(n + 3)")["grid-column"], "notes and photos stay in one column")
+        for (part in listOf("caption", "thead", "tbody")) assertEquals("block", declarations(narrow, ".item-table $part")["display"], part)
+    }
+
+    @Test
+    fun `the photos of an item keep 14rem beside the other columns, but not on a phone or on paper`() {
+        val print = media(Regex("@media\\s+print"), "print query")
+        val narrow = media(Regex("@media\\s+screen\\s+and\\s+\\(max-width:\\s*47rem\\)"), "width query")
+        val widths = listOf(css, narrow, print).map { declarations(it, ".item-row .evidence-gallery")["min-width"] }
+        assertEquals(listOf<String?>("14rem", "0", "0"), widths, "wide, phone, paper")
     }
 
     @Test
