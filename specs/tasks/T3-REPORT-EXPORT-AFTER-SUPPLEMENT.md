@@ -161,3 +161,126 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, check-secrets prints `check-secrets: PASS`, and the node step prints `[DOD-PASS]`.
+
+## Attempt evidence
+Run of 2026-12-25 (UTC) in the orch lane, goal g-20261225200050-9d0ef4, on base 1b4c8df17.
+On that base `ReportInterchange.sq` is blob 23408f8067b17cc9966f9a1433ecb2c54af5c523 and `scripts/_config.ps1` is blob 46501396168eab5b79eb464a99e9ab88b7aab4fc. The owner's approval of section Frozen text was in the card on that base, before the lane started.
+
+| Step | Result |
+|---|---|
+| RED (A7), the `dod_command` on the test commit 9ab379c30, which holds only the two test files | Exit 1, 200 tests in 46 classes, 3 failed: the two new tests and the first test of ReportExportsTest |
+| Step 2, script of section Step-3 script of T2-CAP2-SCHEMA-V7 | 167 lines, SHA-256 c0cc41433fd6b01644d2d302f3f38a26eb525eedbb5f781a6edc8f12b845c881 |
+| Step 2, prompt of section Step-3 prompt | 11 lines, SHA-256 f82101fc39fcb5948d3a5bb7ef974ba4a1df7535665d62f1117c6f2e422f2be4. Its text equals section Frozen text |
+| Step 3, command of section Step-3 invocation | Exit 0 |
+| Check after step 3 | `ReportInterchange.sq` is blob 431e1d9bbb07a060d6c0c4988bbdd57c93e0c745, numstat `6 0`. `scripts/_config.ps1` is the baseline blob, with no `git diff` |
+| GREEN, the `dod_command` on the implementation 8306cd5e1 | Exit 0, 200 tests in 46 classes, 0 failed, 0 skipped. The migration verification passed. `check-secrets: PASS`. `[DOD-PASS]` |
+
+First messages of the RED run, package names left out:
+- ReportExportsTest: `Expected value to be of type <ReportExportOutcome$Made>, actual <class ReportExportOutcome$TakenByEarlier>`
+- Both new tests of ReportPublisherTest: `Expected an exception to be thrown, but was completed successfully with the result: <ReceiptTaken>`
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | ReportPublisherTest: `another content of a report gets its own file and the receipt, and the earlier file and receipt stay as proof` | Pass |
+| A2 | ReportPublisherTest: `a full disk at the receipt of another content is named and loses no proof, and the next export adds the receipt` | Pass |
+| A3 | ReportExportsTest: `an export makes one verified file for each audience and quality, and the same export again gives the stored one` | Pass |
+| A4 | ReportPublisherTest: `a changed file and a lost file each stop a repeat before a write`, `a receipt of another inspection that names the path stops a report before its file is replaced` and `a second publisher waits until the first one has stored its receipt` | Pass |
+| A5 | The GREEN row | Pass |
+| A6 | Section Frozen-path version review, and the five step-3 files below | Recorded |
+| A7 | The RED row | Exit 1 |
+
+Mutants and guard sweep on 8306cd5e1, all in one Gradle run, each in a copy of its own. The unchanged copies passed. Each mutant fails the named test:
+
+| Mutant | Fails |
+|---|---|
+| The statement changes the hash of the earlier receipt | A1, A2 |
+| The statement changes its time | A1, A2 |
+| The mark lacks the receipt id | A1, A2 |
+| The receipt of the other audience is superseded too | A1 |
+| The two statements run in one transaction | A2 |
+| The earlier receipt is not superseded | A1, A2, A3 |
+| The oldest receipt is superseded in place of the current one | A2 |
+| It is superseded before the file is written | A1, A2 |
+| It is superseded outside the gate | A1, A2 |
+| A superseded receipt does not give its report | A1, A2 |
+| No receipt of another report stops a path | A4 |
+| Another content is still refused | A1, A2, A3 |
+| A stored file that changed or is gone counts as the report | A1, A3, A4 |
+| The earlier file is deleted | A1, A3 |
+| The publisher takes no lock | A4 |
+| Not in `hygiene`: the receipts of the report are not filtered by audience | A1, and `an exact repeat gives the stored report without a write, and each audience and quality has its own` |
+| Not in `hygiene`: they are not filtered by quality | `an exact repeat gives the stored report without a write, and each audience and quality has its own` |
+
+- The four mutants of the statement ran in a scratch copy of `ReportPublisher.kt` that sends the changed statement to the same driver. The same copy with the unchanged statement passed. The frozen file did not change.
+- For A3 the copy of `ReportExports.kt` held the mutant of the publisher. The same copy with the unchanged publisher passed.
+
+Size by `git diff --numstat`, the card file not counted: 84 lines, as in section Size estimate.
+No `.claude/skills/verify-*/SKILL.md` covers a file of this diff.
+
+The five step-3 files:
+
+`config-removed.txt`:
+```text
+2026-12-25T20:06:07.8311116Z
+diff --git a/scripts/_config.ps1 b/scripts/_config.ps1
+index 465013961..2054f13e0 100644
+--- a/scripts/_config.ps1
++++ b/scripts/_config.ps1
+@@ -60,7 +60,6 @@ $script:ScaffoldConfig = @{
+   FrozenPaths = @(
+     'android/core/src/main/kotlin/nz/myinspection/core/backup/format/',
+     'android/core/src/test/kotlin/nz/myinspection/core/backup/format/',
+-    'android/core/src/main/sqldelight/',
+     'android/core/src/main/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/test/kotlin/nz/myinspection/core/canon/',
+     'android/core/src/main/kotlin/nz/myinspection/core/template/Template\.kt'
+```
+
+`stop.txt`:
+```text
+2026-12-25T20:06:34.7813653Z
+tree=17632,17120,23240,37420,15552,39584,39148,32884,22048,14560,21848,35044,36028,26928,29324,26584,20456,19864,25700,31484,5280,8628,3424,38356,21920,5680,34428,19652,2512,30484,21224,17480,38952,37572,4080,33728,36780,39340,33232,9196,29496,33816,13524,28888,3956,33612,30656,31184,512,21392,26904,34420,31232,31428,34776,5028,29060,12904,39892,17432,39888,27792,6592,33580,28260,26092,33412,36208,37312,34944,468,35124,32576,24892,31956,29020,16212,2616,32164,35508,35200,31460,32792,10088,30968,21312,4172,2200,11260,12044,39820,3784,31544,6916,24444,21488,31532,32120,21284,21480,27280,19508,19724,28604,26400,31324
+stopped=
+kill_error=
+left=
+```
+
+`config-restored.txt`:
+```text
+2026-12-25T20:06:35.9952722Z
+sha256=1159885c67112ee84cc6c1193df430cace804ebee9351b15ca58f06271d2d9da
+```
+
+`run.json`:
+```text
+{
+  "tools": "Read,Edit",
+  "claude": "C:\\Users\\Admin\\.local\\bin\\claude.exe",
+  "session_id": "e272f7a2-c871-44d4-858e-87af9ece766f",
+  "cwd": "D:\\wt\\MyInspection\\T3-REPORT-EXPORT-AFTER-SUPPLEMENT",
+  "targets": "android/core/src/main/sqldelight/nz/myinspection/core/db/ReportInterchange.sq=23408f8067b17cc9966f9a1433ecb2c54af5c523:431e1d9bbb07a060d6c0c4988bbdd57c93e0c745:6",
+  "timeout_sec": 900,
+  "started_utc": "2026-12-25T20:06:07.9198736Z",
+  "prompt": "Change one file, android/core/src/main/sqldelight/nz/myinspection/core/db/ReportInterchange.sq, and nothing else. The text below is every line between its \"=== begin\" and \"=== end\" marker lines; the marker lines are not part of it. Copy the text byte for byte, with LF line ends.\nUse the Read tool, then the Edit tool once, on android/core/src/main/sqldelight/nz/myinspection/core/db/ReportInterchange.sq. After its last line, which starts with \"    CASE quality WHEN 'LOW'\" and ends with \"WHEN 'NONE' THEN 4 END;\", append these 6 lines. The first of them is an empty line, and the file then ends with one LF:\n=== begin ReportInterchange.sq\n\n-- Takes a receipt out of the identity of its report, so that another content of the same report can get a receipt.\n-- The row stays as the proof of the file that was exported before: only inspection_id changes, to '<inspection id>#<receipt id>'.\n-- A UUID holds no '#', so no query for an inspection finds the row.\nsupersedeFormatExportReceipt:\nUPDATE report_export_receipt SET inspection_id = inspection_id || '#' || id WHERE id = :id;\n=== end ReportInterchange.sq\nWrite no other file and run no command. If a hook refuses a Write or an Edit, stop and print the refusal text.\n",
+  "pid": 17632
+}
+```
+
+`evidence.txt`:
+```text
+claude_exit=0
+claude_code_version=2.1.358
+init_cwd=D:\wt\MyInspection\T3-REPORT-EXPORT-AFTER-SUPPLEMENT
+init_session=e272f7a2-c871-44d4-858e-87af9ece766f
+init_model=claude-sonnet-5-6
+init_tools=Edit,Read
+tool_use Edit id=toolu_01F9citq1JM5MbQniRAoM67y path=D:\wt\MyInspection\T3-REPORT-EXPORT-AFTER-SUPPLEMENT\android\core\src\main\sqldelight\nz\myinspection\core\db\ReportInterchange.sq
+tool_result id=toolu_01F9citq1JM5MbQniRAoM67y error=
+target android/core/src/main/sqldelight/nz/myinspection/core/db/ReportInterchange.sq tool_uses=1 blob=431e1d9bbb07a060d6c0c4988bbdd57c93e0c745 expected=431e1d9bbb07a060d6c0c4988bbdd57c93e0c745 numstat=6 0 expected_numstat=6 0
+frozen_strays=
+hook hook_started PreToolUse:Edit id=ce5650f4-9eb6-40dd-80f6-d1b0a6e265d4 exit= outcome= output= at=12/25/2026 20:06:19
+hook hook_started PreToolUse:Edit id=8a7e8f17-0081-469c-b7f0-18c9b5098236 exit= outcome= output= at=12/25/2026 20:06:19
+hook hook_response PreToolUse:Edit id=8a7e8f17-0081-469c-b7f0-18c9b5098236 exit=0 outcome=success output= at=12/25/2026 20:06:19
+hook hook_response PreToolUse:Edit id=ce5650f4-9eb6-40dd-80f6-d1b0a6e265d4 exit=0 outcome=success output= at=12/25/2026 20:06:19
+guard_process pid=30968 name=pwsh.exe created=2026-12-25T20:06:19.1991960Z command="C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File D:/wt/MyInspection/T3-REPORT-EXPORT-AFTER-SUPPLEMENT/.claude/hooks/guard-frozen.ps1
+```
