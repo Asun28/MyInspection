@@ -40,8 +40,8 @@ class PhraseLibraryContentTest {
     @Test
     fun `phrases-v1 json passes full engine validation`() {
         // loadPhrases() 本身即断言：validate() 非空清单会在这里 fail，带着全部错误文案
-        // （含重复 en/shortcut、分类域、双语非空——engine 已判定，本类不另开重复用例）。
-        loadPhrases()
+        // （含重复 en/shortcut、分类域、英文非空——engine 已判定，本类不另开重复用例）。
+        assertEquals(emptyList(), loadPhrases().library.phrases.filter { it.zh.isBlank() }, "a stored phrase lost its Chinese text")
     }
 
     @Test

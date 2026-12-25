@@ -16,6 +16,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 /**
  * 入库/读回的往返测试，跑在 JdbcSqliteDriver 内存库上（真 SQLite，非 mock——`check_item_def` 的
@@ -102,6 +103,17 @@ class TemplateStoreTest {
         val versionId = store.persist(loaded)
 
         assertEquals(loaded.template, store.read(versionId))
+    }
+
+    @Test
+    fun `an item without Chinese text is accepted, stored and read back without it`() {
+        val blank = TemplateTestFixtures.item(textZh = "")
+        val missing = TemplateTestFixtures.item(stableId = "KIT-BENCH-02", textZh = "").replace("\"textZh\":\"\",", "")
+        val json = TemplateTestFixtures.template(items = listOf(blank, missing))
+        assertEquals(emptyList(), TemplateLoader.validate(Json.decodeFromString<Template>(json)))
+        val loaded = TemplateLoader.load(json.byteInputStream())
+        assertEquals(listOf("", ""), loaded.template.items.map { it.textZh })
+        assertEquals(loaded.template, store.read(store.persist(loaded)))
     }
 
     @Test

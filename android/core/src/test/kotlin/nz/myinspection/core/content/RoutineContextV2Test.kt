@@ -117,7 +117,7 @@ class RoutineContextV2Test {
     }
 
     @Test
-    fun `existing loader rejects duplicated IDs and a missing translation in v2`() {
+    fun `existing loader rejects duplicated IDs and a missing English text in v2`() {
         val template = v2().template
         val duplicate = template.copy(items = template.items + template.items.first())
         val duplicateError = assertFailsWith<TemplateValidationException> {
@@ -125,13 +125,13 @@ class RoutineContextV2Test {
         }
         assertEquals(listOf("${template.items.first().stableId}: duplicate stableId"), duplicateError.errors)
         val summaryIndex = template.items.indexOfFirst { it.stableId == "GEN-SUMMARY-01" }
-        val missingTranslation = template.copy(items = template.items.mapIndexed { index, item ->
-            if (index == summaryIndex) item.copy(textZh = "") else item
+        val missingEnglish = template.copy(items = template.items.mapIndexed { index, item ->
+            if (index == summaryIndex) item.copy(textEn = "") else item
         })
-        val translationError = assertFailsWith<TemplateValidationException> {
-            LoadedTemplate.parse(Json.encodeToString(missingTranslation).toByteArray(Charsets.UTF_8))
+        val englishError = assertFailsWith<TemplateValidationException> {
+            LoadedTemplate.parse(Json.encodeToString(missingEnglish).toByteArray(Charsets.UTF_8))
         }
-        assertEquals(listOf("GEN-SUMMARY-01: textZh is blank"), translationError.errors)
+        assertEquals(listOf("GEN-SUMMARY-01: textEn is blank"), englishError.errors)
     }
 
     private fun additions(): List<TemplateItem> = listOf(

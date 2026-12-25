@@ -29,7 +29,7 @@ internal class ReportRooms(private val db: MyInspectionDatabase) {
             val own = items[room.id].orEmpty()
             val photos = ReportPhotos(db).of(room.id, index + 1, own.map { it.id })
             val printed = own.map { item ->
-                val label = definitions.getValue(item.stable_id).let { ReportText(it.text_en, mapOf("zh" to it.text_zh)) }
+                val label = definitions.getValue(item.stable_id).let { ReportText(it.text_en, mapOf("zh" to it.text_zh).filterValues(String::isNotBlank)) }
                 ReportItem(item.id, InspectionItemSnapshot(item.stable_id, item.status, item.note, item.wear_or_damage), label, photos.byItem.getValue(item.id))
             }
             ReportRoom(room.id, ReportWording.room(room.room_key, number), printed, photos.room)

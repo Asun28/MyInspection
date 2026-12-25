@@ -184,8 +184,7 @@ class TemplateLoaderTest {
 
     @Test
     fun `an unknown field is rejected rather than silently ignored`() {
-        // 大小写拼错的键（textZH）：若被忽略，textZh 会取空默认值，作者只会看到一句
-        // "textZh is blank" 而完全看不出真正的病因是键名拼错。
+        // A misspelt key (textZH) that is ignored would lose the Chinese text without any message.
         val typo =
             """{"stableId":"KIT-BENCH-01","area":"INTERIOR","room":"KITCHEN","textEn":"Bench","textZH":"台面","allowedStatuses":$RENTAL_STATUSES,"photoRule":null}"""
 
@@ -289,11 +288,11 @@ class TemplateLoaderTest {
         )
 
         // 整个键漏抄（内容作者最常见的形态）：解码补空串，校验才点得到是哪一条。
-        val missingTextZh =
-            """{"stableId":"KIT-BENCH-01","area":"INTERIOR","room":"KITCHEN","textEn":"Bench","allowedStatuses":$RENTAL_STATUSES,"photoRule":null}"""
+        val missingTextEn =
+            """{"stableId":"KIT-BENCH-01","area":"INTERIOR","room":"KITCHEN","textZh":"台面","allowedStatuses":$RENTAL_STATUSES,"photoRule":null}"""
         assertEquals(
-            listOf("KIT-BENCH-01: textZh is blank"),
-            errorsOf(template(items = listOf(missingTextZh))),
+            listOf("KIT-BENCH-01: textEn is blank"),
+            errorsOf(template(items = listOf(missingTextEn))),
         )
     }
 
@@ -330,7 +329,7 @@ class TemplateLoaderTest {
     fun `every defect is reported in one pass, in template order`() {
         val json = template(
             items = listOf(
-                item(textZh = ""),
+                item(textEn = "", textZh = ""),
                 item(stableId = "BED-WALL-01", allowedStatuses = """["MONITOR"]"""),
                 item(stableId = "BED-WALL-01", photoRule = "\"PANORAMA\""),
             ),
@@ -338,7 +337,7 @@ class TemplateLoaderTest {
 
         assertEquals(
             listOf(
-                "KIT-BENCH-01: textZh is blank",
+                "KIT-BENCH-01: textEn is blank",
                 "BED-WALL-01: status MONITOR is not allowed for template type ROUTINE",
                 "BED-WALL-01: duplicate stableId",
                 "BED-WALL-01: unknown photoRule PANORAMA",

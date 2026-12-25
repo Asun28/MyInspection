@@ -58,8 +58,8 @@ object TemplateLoader {
      * 静默漂移的检出手段。
      *
      * 不关闭 [input]——流的归属留给调用方（:app 侧从 assets 开的流有自己的生命周期）。
-     * 未知字段**不忽略**（kotlinx 默认严格）：`textZH` 这种拼错的键必须当场报错，而不是
-     * 静默变成空文案，再由校验器报一句让人摸不着头脑的 "textZh is blank"。
+     * 未知字段**不忽略**（kotlinx 默认严格）：`textZH` 这种拼错的键必须当场报错，而不是静默丢掉中文。
+     * [TemplateItem.textZh] may be blank (owner ruling, 2026-12-24).
      *
      * @throws java.nio.charset.CharacterCodingException 字节不是合法 UTF-8
      * @throws kotlinx.serialization.SerializationException JSON 语法错误或出现未知字段
@@ -110,7 +110,6 @@ object TemplateLoader {
                 errors += "$label: room ${item.room} is not declared in rooms"
             }
             if (item.textEn.isBlank()) errors += "$label: textEn is blank"
-            if (item.textZh.isBlank()) errors += "$label: textZh is blank"
             if (item.allowedStatuses.isEmpty()) {
                 // 空集与模板类型无关（哪一类都不允许"一个合法评级都没有"），故不在下面的域判分支里。
                 errors += "$label: allowedStatuses is empty"
