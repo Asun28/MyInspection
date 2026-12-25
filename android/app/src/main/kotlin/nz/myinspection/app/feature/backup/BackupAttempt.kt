@@ -23,10 +23,20 @@ data class BackupAttempt(
 /** The latest attempt, in one private preferences file, so that a new process can show it. Blocking: call it off the main thread. */
 class BackupAttemptStore(private val sharedPreferences: SharedPreferences) {
     /** The latest attempt, or null: nothing is stored, it does not decode, or it is verified and unfinished at once. */
-    fun read(): BackupAttempt? = BackupAttempt(0, null)
+    fun read(): BackupAttempt? = try {
+        val stored = sharedPreferences.all
+        BackupAttempt((stored[STARTED] as String).toLong(), stored[NAME] as String?, BackupOutcome.valueOf(stored[OUTCOME] as String),
+            (stored[UNFINISHED] as String).toBooleanStrict(), (stored[FILES_STAY] as String).toBooleanStrict())
+            .takeUnless { it.unfinished && it.outcome == BackupOutcome.VERIFIED }
+    } catch (_: Exception) {
+        null
+    }
 
     /** Replaces the stored attempt in one synchronous commit, and returns its result. */
-    fun write(attempt: BackupAttempt): Boolean = true
+    fun write(attempt: BackupAttempt): Boolean = sharedPreferences.edit().clear()
+        .putString(STARTED, attempt.startedAtMs.toString()).putString(NAME, attempt.documentName)
+        .putString(OUTCOME, attempt.outcome.name).putString(UNFINISHED, attempt.unfinished.toString()).putString(FILES_STAY, attempt.filesStay.toString())
+        .commit()
 
     companion object {
         private const val PREFERENCES_NAME = "latest_backup_attempt"
