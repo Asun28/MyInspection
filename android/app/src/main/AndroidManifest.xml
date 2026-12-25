@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- internalOnly: Android keeps the app and its data off an SD card or a USB drive that is used as internal storage. A power cut
+     in a restore can lose data on such a volume (plans/backup-restore.md, Risks). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    android:installLocation="internalOnly">
 
     <!-- Reminder delivery only. Declared here so API 33+ can grant it; the runner still asks the
          permission port at every run and never posts while it is denied. -->
