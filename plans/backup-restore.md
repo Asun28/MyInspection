@@ -75,7 +75,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - The swap deletes no old file before `RESTORED` is on the disk, and it copies nothing. The name of one folder in `restore-journal` is the state, and the rename to `RESTORED` is the one moment at which the new data counts.
 - The order of the renames of the swap is fixed. A start that finds an unfinished swap reads from it which folder got the last file, and syncs that folder first. In another order a power cut could take both names of a file.
 - A start that finds a confirmed restore begins it. A start that finds a swap that had begun puts the old data back and does not go on. A check that ends the process would otherwise run at each start.
-- No page and no worker gets the database before the recovery has completed. Until then only the swap opens it, for its check. With too little space the restore ends, and the user starts it again. If it waited, a later start would replace newer work.
+- No page and no worker gets the database before the recovery has completed. Until then only the swap opens it, for its check and to delete the report receipts. With too little space the restore ends, and the user starts it again. If it waited, a later start would replace newer work.
 - The check of T5-BACKUP-DATABASE-CHECK runs twice in a restore: before the user confirms, and in the swap after the renames.
 - A backup compares the numbers of its copy with the live database (T5-BACKUP-SNAPSHOT-CHECK). A restore has nothing to compare, so the Restore page shows the numbers and the user confirms them.
 - One missing photo file refuses the backup, as ADR-0006 requires. The result names each file. Ruling: yes, for now.

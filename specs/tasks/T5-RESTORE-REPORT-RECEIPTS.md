@@ -9,7 +9,7 @@ allow_paths:
   - android/core/src/test/kotlin/nz/myinspection/core/application/RestoreCheckTest.kt
   - specs/tasks/T5-RESTORE-REPORT-RECEIPTS.md
 plan_ref: plans/backup-restore.md
-sweep: "On 5ab40d30, git grep for report_export_receipt under android/core/src/main outside the frozen folder: no hit. MediaArchiveLedger.kt and ReportPublisher.kt read and write the table through queries. No query deletes a receipt, and no trigger refuses the deletion."
+sweep: "On 2080d01d, git grep for report_export_receipt under android/core/src/main outside the frozen folder: no hit. MediaArchiveLedger.kt and ReportPublisher.kt read and write the table through queries. No query deletes a receipt, and no trigger refuses the deletion."
 requirements:
   - R1. WHEN the check of a restored database gives Complete, the swap shall delete each row of report_export_receipt in the live place before it ends with RESTORED.
   - R2. IF the deletion fails or the process ends in it, THEN the old database, its side files and the old photos shall be back byte for byte.
@@ -24,8 +24,8 @@ non_goals:
   - "The list or the deletion of old report files on the phone"
   - "The photos of an archived inspection, which a new report needs. T5-LOCAL-MEDIA-RETENTION gets them back from the older backup"
 acceptance:
-  - "A1 [R1][R3][R4] RestoreCheckTest, a restore deletes the report receipts and no other row or file, so a report can be made again - a backup with a PDF receipt, an HTML receipt and an import receipt. After the start the table of report receipts is empty, and each other table has the rows of the backup with every value. The PDF on the phone keeps its bytes. Then ReportPublisher gives an artifact for the same report and writes its file (dod)."
-  - "A2 [R2] RestoreCheckTest, a deletion of the report receipts that fails or ends the process gives every old byte back - an error of the statement, an error of the close after it, and a process that ends at either place. The next start ends with NOT_RESTORED and does not run the swap again (dod)."
+  - "A1 [R1][R3][R4] RestoreCheckTest, a restore deletes the report receipts and no other row or file, so a report can be made again - a backup with a PDF receipt, an HTML receipt, an import receipt, a backup receipt with an entry, and the state of a photo. After the start the table of report receipts is empty, and each other table has the rows of the backup with every value. The PDF on the phone keeps its bytes. Then ReportPublisher gives an artifact for the same report, writes its file and stores one receipt (dod)."
+  - "A2 [R2] RestoreCheckTest, a deletion of the report receipts that fails or ends the process gives every old byte back - an error of the statement, an error of the close after it, and a process that ends at either place. After an error the same start ends with NOT_RESTORED and has every old byte back. The next start ends with NOT_RESTORED and does not run the swap again (dod)."
   - "A3 The other tests of the command pass without a change (dod)."
   - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit changes only RestoreCheckTest.kt. The tests of A1 and A2 fail on an assertion."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.application.DatabaseCheckTest" --tests "nz.myinspection.core.application.SwapDiskTest" --tests "nz.myinspection.core.application.Restore*Test"
@@ -33,7 +33,7 @@ dod_exit: 0
 dod_assert: RestoreCheckTest passes on SQLite files - a restore leaves no report receipt and changes no other row, and a failed deletion leaves every old byte. Without the change of RestoreSwap.kt the command exits 1.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants, each must fail a named test - only the PDF receipts are deleted (A1); the import receipts are deleted too (A1); the photo rows are deleted too (A1); a failed deletion counts as done (A2); only an error of the statement counts as done (A2); a value of another table changes (A1); the deletion comes before the check (A3); the connection of the deletion stays open (A2)
+hygiene: R4 mutants, each must fail a named test - only the PDF receipts are deleted (A1); the import receipts are deleted too (A1); the backup receipts are deleted too (A1); the state of the photos is deleted too (A1); the photo rows are deleted too (A1); a failed deletion counts as done (A2); only an error of the statement counts as done (A2); a value of another table changes (A1); the deletion comes before the check (A3); the connection of the deletion stays open (A2)
 doc_sync: None after merge.
 ---
 
@@ -63,14 +63,15 @@ A backup holds the receipts and not the report files. `ReportPublisher` answers 
 After T5-RESTORE-SWAP-CHECK and before the Restore page. T5-RESTORE-SWAP shares no file with this card, so the two can run at the same time.
 
 ## Drafting evidence
-Runs of 2026-12-24 with the Kotlin 2.4.10 compiler and TestNG on Windows, without Gradle, on 0adb2748 with the prototypes of the four open swap cards up to T5-RESTORE-SWAP-CHECK.
-- RED, the tests alone: the tests of A1 and A2 failed on an assertion, and 22 passed.
-- GREEN, the prototype: 24 of 24 passed.
-- Mutants: 8 of 8 failed a named test, and the unchanged control passed.
-- Not run: the `dod_command` with Gradle.
+Runs of 2026-12-25 with the prototypes of the swap cards up to T5-RESTORE-SWAP-CHECK, with the Kotlin 2.4.10 compiler and TestNG on Windows, with RestoreCheckTest and DatabaseCheckTest.
+- RED: without the change of RestoreSwap.kt, 2 tests failed on an assertion and 9 passed.
+- GREEN: with the prototype, 11 tests passed and 0 failed.
+- Mutants: 10 of 10 failed a named test.
+- Gradle: the `dod_command` on c947137c with the prototypes ended with exit code 0 and 26 passed tests. RED was not run with Gradle.
+- The files that this card builds on are the same on 2080d01d.
 
 ## Size estimate
-A prototype changes 48 lines by `git diff --numstat`, added/deleted: `RestoreSwap.kt` 5/2, `RestoreCheckTest.kt` 39/2.
+A prototype changes 52 lines by `git diff --numstat`, added/deleted: `RestoreSwap.kt` 5/2, `RestoreCheckTest.kt` 43/2.
 The budget of 120 is the stop limit of the owner. The card file does not count.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 

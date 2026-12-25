@@ -16,7 +16,7 @@ requirements:
   - R3. WHEN the backup holds an older schema, the swap shall migrate its database before it ends with RESTORED.
   - R4. checkDatabase shall create its temporary database in the given folder. The swap shall give the folder `run`.
   - R5. IF checkRestored returns another result, THEN the old database, its side files and the old photos shall be back byte for byte.
-  - R6. IF a folder of the media cannot be listed, THEN checkRestored shall return NotChecked.
+  - R6. IF the media folder is absent or a folder in it cannot be listed, THEN checkRestored shall return NotChecked.
 forbid:
   - A change under android/core/src/main/sqldelight/, data/templates/ or to another frozen path
   - A call of RestoreSwap from android/app before T5-RESTORE-SWAP
@@ -27,8 +27,8 @@ non_goals:
   - "A sample of the photo bytes. The paths are compared, and the bytes were checked at the unpack"
   - "The numbers on the Restore page. checkRestored gives them"
 acceptance:
-  - "A1 [R1][R2][R3] RestoreCheckTest - an unpacked backup with schema 7 and two photos replaces a database with one photo. Nothing opened the unpacked database before. After the start its file has the schema version of the app, checkRestored gives its numbers, and the media folder holds only the new files (dod)."
-  - "A2 [R1][R2][R5] RestoreCheckTest - a missing photo, one file more, a damaged page, an empty database file and a database of a newer app each end with NOT_RESTORED and every old byte, side files included. A media folder that cannot be listed gives NotChecked and the same end (dod)."
+  - "A1 [R1][R2][R3] RestoreCheckTest - an unpacked backup with schema 7 and two photos replaces a database with one photo. The swap is the first that migrates it. After the start its file has the schema version of the app, checkRestored gives its numbers, and the media folder holds only the new files. The swap synced the two live folders and the journal folder with the given function (dod)."
+  - "A2 [R1][R2][R5] RestoreCheckTest - a missing photo, one file more, a damaged page, an empty database file and a database of a newer app each end with NOT_RESTORED and every old byte, side files included. A media folder that cannot be listed gives NotChecked and the same end. An absent one gives NotChecked too, and so does one with a folder that cannot be listed (dod)."
   - "A3 [R4][R5] RestoreCheckTest - an Error ends the start in the check, after the migration. The temporary database was in `run`. The next start does not check again, deletes a temporary file that was left there, and the live folders hold exactly the old bytes (dod)."
   - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit has the final signatures, and checkRestored returns NotChecked. The tests of A1 and A3 fail on an assertion. The test of A2 passes there, because the stub refuses every backup, and the mutants prove it."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.application.DatabaseCheckTest" --tests "nz.myinspection.core.application.SwapDiskTest" --tests "nz.myinspection.core.application.Restore*Test"
@@ -36,7 +36,7 @@ dod_exit: 0
 dod_assert: RestoreCheckTest passes on SQLite files - a good backup is migrated and used, and a refused one leaves every old byte. DatabaseCheckTest still passes. With the stub of A4 the command exits 1.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants, each must fail a named test - the temporary database lies beside the live one (A3); the files beside the database are not read (A2); photos that cannot be listed count as absent (A2); a database that was not checked is taken (A2); a refused database is taken (A2); the database of a newer app is taken (A2); the swap does not give its folder (A3)
+hygiene: R4 mutants, each must fail a named test - the temporary database lies beside the live one (A3); the files beside the database are not read (A2); photos that cannot be listed count as absent (A2); a folder in the media folder that cannot be listed counts as absent (A2); the public constructor does not pass on the sync (A1); an absent folder of photos counts as empty (A2); a database that was not checked is taken (A2); a refused database is taken (A2); the database of a newer app is taken (A2); the swap does not give its folder (A3)
 doc_sync: None after merge.
 ---
 
@@ -50,6 +50,7 @@ The plan rules that the check of T5-BACKUP-DATABASE-CHECK runs twice in a restor
 `checkDatabase` makes a temporary database beside the file that it checks. In the swap that is the folder of the live databases, where a process that ends would leave it for good.
 
 ## Decisions
+- The interface: `checkRestored(database, media, open, work = database.parentFile): DatabaseCheck`, a last parameter `work` with the same default for `checkDatabase`, and a public constructor `RestoreSwap(database, media, journal, leftovers, usableBytes, syncDirectory, open)`.
 - The temporary database now lies in `run`. So it is deleted with the waste, also after a process that ended.
 - `checkRestored` has no `absent` parameter. The rows of the backup say which photos are archived, and only those can be absent (T5-BACKUP-ARCHIVED-PHOTOS).
 - Windows refuses to rename a file that is open. So on Windows the way back after a refused check also shows that the check closed the database. A Linux run does not show it.
@@ -62,14 +63,15 @@ The plan rules that the check of T5-BACKUP-DATABASE-CHECK runs twice in a restor
 T5-RESTORE-SWAP-DISK, T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-REQUEST, T5-RESTORE-SWAP-CHECK, T5-RESTORE-SWAP. Only the last one makes the app call the swap.
 
 ## Drafting evidence
-Runs of 2026-12-24 with the Kotlin 2.4.10 compiler and TestNG on Windows, without Gradle.
+Runs of 2026-12-25 with the prototypes of the cards before it, with the Kotlin 2.4.10 compiler and TestNG on Windows, with RestoreCheckTest and DatabaseCheckTest.
 - RED: with the stub, 2 tests failed on an assertion and 7 passed.
 - GREEN: with the prototype, 9 tests passed and 0 failed.
-- Mutants: 7 of 7 failed a named test.
-- Gradle: one run on the state after all six cards, with the test classes of all six commands, ended with exit code 0 (43 tests). 24 of these tests belong to this command. The `dod_command` was not run on the state of this card alone.
+- Mutants: 10 of 10 failed a named test.
+- Gradle: the `dod_command` on c947137c with the prototypes ended with exit code 0 and 24 passed tests. RED was not run with Gradle.
+- The files that this card builds on are the same on 2080d01d.
 
 ## Size estimate
-A prototype changes 80 lines by `git diff --numstat`, added/deleted: `DatabaseCheck.kt` 11/2, `RestoreSwap.kt` 5/0, `RestoreCheckTest.kt` 62/0.
+A prototype changes 85 lines by `git diff --numstat`, added/deleted: `DatabaseCheck.kt` 12/2, `RestoreSwap.kt` 5/0, `RestoreCheckTest.kt` 66/0.
 The budget of 120 is the stop limit of the owner. The card file does not count.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 
