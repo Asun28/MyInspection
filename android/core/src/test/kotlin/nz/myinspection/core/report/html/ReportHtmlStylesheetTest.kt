@@ -58,6 +58,12 @@ class ReportHtmlStylesheetTest {
     }
 
     @Test
+    fun `each field of the signature block has a line to write on`() {
+        val field = declarations(css, ".signature-field")
+        assertEquals("1px solid var(--ink)" to "2rem", field["border-bottom"] to field["padding-top"], "no line, or no room above it")
+    }
+
+    @Test
     fun `a rule reads each colour of the palettes`() {
         val declared = Regex("(--[a-z]+):").findAll(css).map { it.groupValues[1] }.toSet()
         assertEquals(declared, Regex("var\\((--[a-z]+)\\)").findAll(css).map { it.groupValues[1] }.toSet())

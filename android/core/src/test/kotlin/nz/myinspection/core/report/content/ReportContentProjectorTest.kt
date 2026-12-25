@@ -131,7 +131,7 @@ class ReportContentProjectorTest {
         assertNull(tenant.summary.pendingRemediationCount)
         assertNull(tenant.rooms.single().items.last().wearOrDamage)
         assertEquals("DAMAGE remediation 建议 HIGH", tenant.rooms.single().items.last().note)
-        assertEquals(BilingualText("Tenant agreement / signature"), tenant.tenantAgreement)
+        assertEquals(BilingualText("Sign only if you agree with this report."), tenant.tenantAgreement)
         assertNull(landlord.tenantAgreement)
     }
 
@@ -208,7 +208,7 @@ class ReportContentProjectorTest {
 
         assertEquals(first.semanticFingerprint, repeated.semanticFingerprint)
         assertEquals("ebf1b402c629d4b008e78d564cdd595e1e119440d2f69bd5dd8002314306f874", first.semanticFingerprint)
-        assertEquals("ab3ca3483c569d133c093633309c593edf7b7284dc22474ad5ece3cdb4f5d677", tenant.semanticFingerprint)
+        assertEquals("d702fc37269e3c5b399116b4a8f3c7be1fb2ecc2c2a668b3d5a9df382f83fe8a", tenant.semanticFingerprint)
         mutations.forEach { (name, changed) ->
             assertNotEquals(
                 first.semanticFingerprint,

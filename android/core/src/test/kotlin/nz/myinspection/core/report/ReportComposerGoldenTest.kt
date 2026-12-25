@@ -257,7 +257,13 @@ class ReportComposerGoldenTest {
             ),
         )
         val landlord = composer.compose(report, Audience.LANDLORD)
-        val tenant = composer.compose(report, Audience.TENANT)
+        val (tenant, printed) = listOf(ReportTestFixtures.typography, ReportTypography.DEFAULT).map { typography ->
+            val inkOfEachText = TextMeasurer { text, language, style, widthMm ->
+                val measured = ReportTestFixtures.measured(text, language, style, widthMm, typography)
+                if (text.startsWith("_")) measured.copy(metricSnapshot = measured.metricSnapshot.copy(baselineOffsetPt = 5.0, glyphTopPt = 0.0, glyphBottomPt = 1.0)) else measured
+            }
+            ReportComposer(inkOfEachText, typography).compose(report, Audience.TENANT)
+        }
         val expectedDisclaimerRuns = listOf(
             TextLanguage.EN to "This report records visible conditions at the inspection tim",
             TextLanguage.EN to "e. It is not legal, building, engineering, property, health ",
@@ -280,10 +286,20 @@ class ReportComposerGoldenTest {
         assertEquals(0, landlord.contents().count { it is TenantAgreementBlock })
         assertEquals(0, tenant.contents().count { it is RemediationBlock })
         assertEquals(1, tenant.contents().count { it is TenantAgreementBlock })
+        val agreement = tenant.contents().filterIsInstance<TenantAgreementBlock>().single().textRuns
+        val fields = listOf("Landlord name", "Landlord signature", "Date signed", "Tenant name", "Tenant signature", "Date signed")
         assertEquals(
-            listOf(TextLanguage.EN to "Tenant agreement / signature"),
-            tenant.contents().filterIsInstance<TenantAgreementBlock>().single().textRuns.map { it.language to it.text },
+            listOf("Agreement and signatures", "Sign only if you agree with this report.") + fields.flatMap { listOf(it, "_".repeat(40)) },
+            agreement.map { it.text },
         )
+        assertEquals(setOf(TextLanguage.EN), agreement.map { it.language }.toSet(), "the font of another language has no underscore")
+        val (labels, lines) = agreement.drop(2).partition { it.xMm == 0 }
+        assertEquals(List(6) { 60 to 0 }, lines.zip(labels) { line, label -> line.xMm to line.yMm - label.yMm }, "a line is not beside its label")
+        assertEquals(labels.map { it.metricSnapshot }, lines.map { it.metricSnapshot }, "a line is not on the baseline of its label")
+        for ((plan, bodyLineMm) in listOf(tenant to 4, printed to 6)) {
+            val rows = plan.contents().filterIsInstance<TenantAgreementBlock>().single().textRuns.filter { it.xMm == 0 }.drop(1).map { it.yMm }
+            assertEquals(List(6) { bodyLineMm + 6 }, rows.zipWithNext { above, row -> row - above }, "no 6 mm to write by hand")
+        }
     }
 
     @Test
