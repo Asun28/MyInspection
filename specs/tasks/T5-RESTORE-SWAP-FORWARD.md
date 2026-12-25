@@ -17,7 +17,7 @@ requirements:
   - R3. IF an operation after the sync of the rename to `run`, up to the answer of the check, fails, or the check does not accept the data, THEN the same start shall try to put the old data back and end with NOT_RESTORED. IF a look for the journal folder or an entry in it, a sync of the journal folder, or `SwapDisk.move` of `ready` or `run` fails, its look at the target included, THEN run shall return PENDING, and the next start shall go on from the name that it finds.
   - R4. IF less than `max(512 MiB, 10 %)` is free, THEN RestoreSwap shall rename `ready` to `LOW_STORAGE` and move no live file.
   - R5. IF the names in `ready` are not exactly those of the database and the media folder, or `ready` is a link or holds one, or a look at it or at the free space fails, THEN RestoreSwap shall rename `ready` to `NOT_RESTORED`, move no live file, and delete nothing behind a link.
-  - R6. RestoreSwap shall try the way forward once for each confirmed restore.
+  - R6. RestoreSwap shall try the way forward at most once for each confirmed restore.
   - R7. WHEN the process ended between a rename of R1 and its syncs, the next start shall sync the folder that got the file before the folder that it left.
 forbid:
   - A change under android/core/src/main/sqldelight/, data/templates/ or to another frozen path

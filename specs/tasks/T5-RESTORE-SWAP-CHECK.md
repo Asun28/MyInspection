@@ -51,6 +51,7 @@ The plan rules that the check of T5-BACKUP-DATABASE-CHECK runs twice in a restor
 
 ## Decisions
 - The interface: `checkRestored(database, media, open, work = database.parentFile): DatabaseCheck`, a last parameter `work` with the same default for `checkDatabase`, and a public constructor `RestoreSwap(database, media, journal, leftovers, usableBytes, syncDirectory, open)`.
+- `checkDatabase` deletes the journal beside the file that it checks. So the KDoc of `checkRestored` says: never call it for a database that the app has open.
 - The temporary database now lies in `run`. So it is deleted with the waste, also after a process that ended.
 - `checkRestored` has no `absent` parameter. The rows of the backup say which photos are archived, and only those can be absent (T5-BACKUP-ARCHIVED-PHOTOS).
 - Windows refuses to rename a file that is open. So on Windows the way back after a refused check also shows that the check closed the database. A Linux run does not show it.
