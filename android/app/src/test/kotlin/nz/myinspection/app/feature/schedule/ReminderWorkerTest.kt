@@ -295,6 +295,8 @@ class ReminderWorkerTest {
             assertEquals(emptyList(), fixture.preparation.plans + fixture.notifier.posts, label)
             assertEquals(emptyList(), fixture.diagnostics.records, label)
         }
+        val denied = Fixture(ENQUEUED, granted = false, schedule = { ScheduleRead.Loaded(emptyList()) })
+        assertEquals(ReminderRunOutcome.RETRY to RETRYABLE, denied.run() to denied.phase(), "the permission is asked first")
         val unwritten = Fixture(ENQUEUED, schedule = { ScheduleRead.Loaded(emptyList()) })
         unwritten.preferences.commitsBeforeFailure = unwritten.preferences.commits
         assertEquals(ReminderRunOutcome.FAILURE, unwritten.run())

@@ -42,7 +42,7 @@ interface ReminderNotifierPort<in T : Any> {
 /**
  * Answers whether the data of the app still holds the inspection of a reminder with the same due date. Planned work
  * outlives its data: a restore or a deletion can take the property away, and a new inspection moves the date.
- * It throws an IOException when the data cannot be read.
+ * It throws when the data cannot be read.
  */
 fun interface ReminderSchedulePort {
     fun isStillDue(spec: ReminderSpec): Boolean
@@ -51,7 +51,11 @@ fun interface ReminderSchedulePort {
 /** Reads the schedule as the Schedule page does. */
 internal class AppReminderSchedulePort(private val read: () -> ScheduleRead) : ReminderSchedulePort {
     override fun isStillDue(spec: ReminderSpec): Boolean {
-        return true
+        val schedule = read() as? ScheduleRead.Loaded ?: throw IOException("the schedule cannot be read")
+        return schedule.occurrences.any {
+            ScheduleRoute(it.propertyId, it.inspectionType) == spec.route &&
+                (it.advice as? ScheduleAdvice.Due)?.dueAt == spec.dueAt
+        }
     }
 }
 
@@ -107,6 +111,17 @@ class ReminderDeliveryRunner<T : Any>(
                 FailureDisposition(FailureKind.TRANSIENT, FailureCauseCode.SECURITY),
                 ReminderPhase.PERMISSION_BLOCKED,
             )
+        }
+        val stillDue = try {
+            schedule.isStillDue(valid.spec)
+        } catch (_: Throwable) {
+            // Never a close, at any attempt: the scheduler refuses a new request for a closed reminder, so a right
+            // one would be lost for good. Maintenance can last until a later start of the app.
+            note(valid, LogStage.PREPARATION, LogError.PREPARATION_FAILED, FailureCauseCode.IO, true)
+            return settle(valid, held, ReminderPhase.RETRYABLE, null, ReminderRunOutcome.RETRY)
+        }
+        if (!stillDue) { // This is no failure, so nothing is reported.
+            return settle(valid, held, ReminderPhase.TERMINAL, ReminderCause.OCCURRENCE_SUPERSEDED, ReminderRunOutcome.SUCCESS)
         }
         val prepared = try {
             preparation.prepare(plan)
@@ -214,9 +229,15 @@ class ReminderDeliveryRunner<T : Any>(
         val next = if (retry) ReminderPhase.RETRYABLE else exhausted
         val closingCause = ReminderCause.PERMANENT_DELIVERY_FAILURE
             .takeIf { next == ReminderPhase.TERMINAL }
-        return when (transition(valid, held, next, closingCause)) {
-            is ReminderReceiptTransitionResult.Applied ->
-                if (retry) ReminderRunOutcome.RETRY else ReminderRunOutcome.FAILURE
+        return settle(valid, held, next, closingCause, if (retry) ReminderRunOutcome.RETRY else ReminderRunOutcome.FAILURE)
+    }
+
+    /** Moves the receipt to [next] and ends the run as [recorded]. */
+    private fun settle(
+        valid: ValidInput, held: ReminderPhase, next: ReminderPhase, cause: ReminderCause?, recorded: ReminderRunOutcome,
+    ): ReminderRunOutcome {
+        return when (transition(valid, held, next, cause)) {
+            is ReminderReceiptTransitionResult.Applied -> recorded
             // Asking for a retry this run could not record durably would leave the attempt count
             // as the only survivor of the decision, so an unrecorded outcome is always a failure.
             ReminderReceiptTransitionResult.WriteUncertain -> noteWriteUncertain(valid)
