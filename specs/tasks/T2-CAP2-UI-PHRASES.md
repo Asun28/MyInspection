@@ -13,10 +13,10 @@ allow_paths:
   - .claude/skills/verify-main-screen/SKILL.md
   - specs/tasks/T2-CAP2-UI-PHRASES.md
 plan_ref: plans/capture-2.md
-sweep: "git grep -n 'suggestFor\\|phrasesFor' on the prototype of T2-CAP2-UI-PHRASE-RULES (2026-12-24), android/app/src/main: none, so no screen reads the phrase library yet. git grep -n 'SnackbarHost' there: none."
+sweep: "git grep -n 'suggestFor\\|phrasesFor' on origin/master at 30dc7dee with the prototype of T2-CAP2-UI-PHRASE-RULES (2026-12-25), android/app/src/main: none, so no screen reads the phrase library yet. git grep -n 'SnackbarHost' there: none."
 requirements:
   - R1. WHILE a note is open and the library has phrases for the status of its item, the item shall offer the button Suggested phrases.
-  - R2. WHEN the user taps that button, the page shall open a sheet with exactly the phrases that suggestFor gives, under one heading for each category, with a filter by category and Close. A change of the status shall reset the filter.
+  - R2. WHEN the user taps that button, the page shall open a sheet with exactly the phrases that suggestFor gives, under one heading for each category, with a filter by category. The header of the sheet shall have the button Close before the title Suggested phrases. A change to a status with other phrases shall reset the filter.
   - R3. WHEN the user taps a phrase, the page shall add it to the note of that sheet and then close the sheet.
   - R4. WHILE CapturePage holds a text to go back to, the page shall show Phrase added with the action Undo.
   - R5. WHEN the sheet closes, the focus shall return to the note. After a phrase or its undo, the cursor shall stand at the end of the text.
@@ -29,13 +29,13 @@ non_goals:
   - "The way in which a phrase joins the text, and the 6 s of Undo (T2-CAP2-UI-PHRASE-RULES)"
   - "The shortcuts of the phrase library, and its Chinese texts: V1 shows English"
   - "Phrases that fit the kind of an item: suggestFor filters by status only"
-  - "An open sheet of phrases after a rotation: it can close when its item is not on the screen. No typed text is lost, and one tap opens it again"
+  - "An open sheet of phrases after a rotation or a failed read of the draft: it closes, and the focus does not return to the note. No typed text is lost, and one tap opens it again"
 acceptance:
   - "A1 [R2] CaptureStateTest - each category of PhraseDomains has its heading in words, so a new category fails the test (dod)."
-  - "A2 [R1][R2] AppHost passes suggestFor of the Ready template catalog. The sheet has the pane title Suggested phrases and takes the focus to its heading. An item without a status asks for no phrases. The filter belongs to one list of phrases, so another status resets it, and the chips wrap (reviewer-verified against the diff)."
+  - "A2 [R1][R2] AppHost passes suggestFor of the Ready template catalog. The sheet starts with one row that holds Close and then the heading Suggested phrases. It has that text as its pane title too and takes the focus to the heading. An item without a status asks for no phrases. The filter belongs to one list of phrases, so a status with other phrases resets it, and the chips wrap. The button, the header, the chips and the phrases have 8 dp between them. The page saves neither the open sheet nor the filter, so only a tap opens the sheet and no old filter comes back with other phrases (reviewer-verified against the diff)."
   - "A3 [R3][R5] A tap adds the phrase first and then closes the sheet. It names the note that the sheet belongs to. The sheet gives the focus to the text field. The field sets the cursor to the end when its text changes from outside, and keeps the cursor of the user over a rotation. It compares a change with its own last text, so two changes before the next frame both count (reviewer-verified against the diff)."
   - "A4 [R4] The snackbar goes when CapturePage drops the text to go back to. The page itself measures no time, so a new activity does not start the 6 s again (reviewer-verified against the diff)."
-  - "A5 [R1][R2][R3][R4] Attempt evidence holds part 5 of section Device check on the candidate APK, run directly after part 4 with the same APK: exit 0, with the rows phrases, wear, undone and end Met. The sheet for Fair shows Action needed and Wear, and no Damage. The filter Wear hides the phrases of Action needed. The flow taps a phrase and at once Undo, and stops with an error when the whole phrase did not stand behind the note in between. The database then holds exactly the text from before the phrase (reviewer-verified against the diff)."
+  - "A5 [R1][R2][R3][R4][R5] Attempt evidence holds part 5 of section Device check on the candidate APK, run directly after part 4 with the same APK: exit 0, with the rows phrases, wear, undone and end Met. The sheet for Fair shows Close above the first phrase, Action needed and Wear, and no Damage. The filter Wear hides the phrases of Action needed. The flow taps a phrase and at once Undo, and stops with an error when Phrase added did not show, the note did not have the focus, or the whole phrase did not stand behind the note in between. The database then holds exactly the text from before the phrase (reviewer-verified against the diff)."
   - "A6 Attempt evidence holds the parts 1, 2, 3 and 4 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
   - "A7 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed test and one stub: phraseGroup gives the key. A1 fails on its assertion."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.inspection.*" --tests "nz.myinspection.app.navigation.*"
@@ -58,10 +58,13 @@ Changed: `CaptureScreen.kt` with the sheet, the snackbar and the field, `Capture
 `context/DESIGN.md`, `PHRASE_SHEET`: insert and dismiss give the focus back to the note field.
 
 ## Design notes
+- Part 4 comes near the 180 s of a recording. So the rows of the phrases are part 5. Its `-Ready` text is `Draft`, the start of `Draft inspection`, because the driver waits for a text that starts so and the flow needs its own value for each part.
 - The headings are `General`, `Wear`, `Damage`, `Cleaning`, `Action needed` and `Healthy homes`. The library holds only keys, and DESIGN.md gives no words for them.
+- `context/DESIGN.md` gives a `MODAL_SHEET` a header with Close as its leading action, and asks for at least 8 dp between adjacent targets. So the sheet has the same header as the sheet of statuses, and each new target has that space.
+- `context/DESIGN.md` names two places for the focus after the sheet: the trigger (`phrase-sheet`) and the insertion point of the field (`PHRASE_SHEET(fieldId)`). This card takes the field, because the user goes on to type there.
 - `showSnackbar` has fixed lengths of 4 s and 10 s. DESIGN.md asks for 6000 ms, so `CapturePage` ends it.
 - A field that takes a plain text keeps its old cursor when a phrase comes. The user would then type in front of the phrase, so the field holds the cursor itself.
-- The prototype stands on the lane candidates and the prototypes of the registered property cards. IF a merged card names a type or a member differently, THEN this card takes the merged name.
+- The prototype stands on origin/master at 30dc7dee with the prototype of T2-CAP2-UI-PHRASE-RULES. IF a merged card names a type or a member differently, THEN this card takes the merged name.
 
 ## Device check
 1. Check with `Get-NetTCPConnection` that nothing listens on 5037, 5580 or 5581. If an adb server runs, stop and ask its owner. Do not run `adb devices`: it starts a server.
@@ -87,8 +90,8 @@ A first tap can be lost while the computer is busy. The flow waits for the resul
 - This card changes the page, the flow and the skill. No other card that changes `CaptureScreen.kt`, `AppHost.kt` or one of these two files runs at the same time, T2-CAP2-UI-SETTINGS and T4-SCHEDULE-PAGE included.
 
 ## Size estimate
-A prototype changes 79 lines: `SKILL.md` 2, `CaptureScreen.kt` 59, `CaptureState.kt` 7, `AppHost.kt` 3, `CaptureStateTest.kt` 5, `ui-verify-main-screen.ps1` 3. It uses star imports where a file takes several names of a package, as `PropertiesScreen.kt` does.
-Checked by the drafter, 2026-12-24: the page passes a type check with the Kotlin compiler and the Compose plugin. Five test classes of the inspection package pass on this version (CapturePageTest, CaptureStateTest, CapturePlaceTest, InspectionReviewTest, InspectionFinishTest). An earlier version of the stack of the prototypes also passed the inspection, property, navigation and composition tests in one Gradle run. After that run the failure text of a note, the place of the full stop before a phrase, a comment, some tests and two comparisons in the flow changed. The version with these changes has no Gradle run. In a run with TestNG and without Gradle each mutant of the hygiene line fails a test that it names, and the copy with the stubs of the RED fails the tests of each item that the RED names. Not run: the changed flow, the RED run and the device check.
+A prototype changes 88 lines: `SKILL.md` 4, `CaptureScreen.kt` 61, `CaptureState.kt` 7, `AppHost.kt` 3, `CaptureStateTest.kt` 5, `ui-verify-main-screen.ps1` 8. It uses star imports where a file takes several names of a package, as `PropertiesScreen.kt` does.
+Checked by the drafter, 2026-12-25: the DoD command ran on this version with Gradle and ended with exit code 0. In a run with TestNG and without Gradle CaptureStateTest, CapturePageTest and CapturePlaceTest pass on this version. Each mutant of the hygiene line fails a test that it names, and the copy with the stubs of the RED fails the tests of each item that the RED names. Part 5 of the flow ran against a small model of the page with the real check functions of the driver. The model shows the order and the texts of the rows, not the layout. Not run: the changed flow on a device, the RED run with Gradle and the device check.
 The owner limit of 2026-12-22 is 120 lines by `git diff --numstat`, the card file not counted; the budget is that limit.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 

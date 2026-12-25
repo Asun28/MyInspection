@@ -416,8 +416,8 @@ The fourth set, of 2026-12-24, continues screen fix 3 and starts fix 8. Its card
 | T2-CAP2-UI-NOTE-STORE | 3 | The open note can be stored without a step; the page tells what is saved and whether core got a rating | T2-CAP2-UI-NOTE-RECOVERY | 120 (77) |
 | T2-CAP2-UI-NOTE | 3 | The note of an item with its field, the failure of its save, `Saving…` and `Saved on this device`, the current room in the middle of the strip, and the focus back on the used choice | T2-CAP2-UI-NOTE-STORE, T2-CAP2-UI-STATUS-BUTTONS | 120 (94) |
 | T2-CAP2-UI-NOTE-AUTOSAVE | 3 | A save of the typed note after a pause of 2 s, without a new read of the draft, and a request for it at most 10 s after the first unsaved change; the end of the process can lose all edits since the last confirmed save | T2-CAP2-UI-NOTE | 120 (109) |
-| T2-CAP2-UI-PHRASE-RULES | 3 | A suggested phrase goes once behind the text of its own note as a sentence, and for 6 s Undo gives back the exact text before it | T2-CAP2-UI-NOTE-AUTOSAVE | 120 (64) |
-| T2-CAP2-UI-PHRASES | 3 | The sheet `Suggested phrases` with its headings and filter, and the snackbar with `Undo` | T2-CAP2-UI-PHRASE-RULES | 120 (79) |
+| T2-CAP2-UI-PHRASE-RULES | 3 | A suggested phrase goes once behind the text of its own note as a sentence, and for 6 s Undo gives back the exact text before it | T2-CAP2-UI-NOTE-AUTOSAVE | 120 (67) |
+| T2-CAP2-UI-PHRASES | 3 | The sheet `Suggested phrases` with its headings and filter, and the snackbar with `Undo` | T2-CAP2-UI-PHRASE-RULES | 120 (88) |
 | T2-CAP2-UI-RESUME-PLACE | 3 | A continued inspection opens at the room, the position, the item and the open note where the user left it, also in a new process | T2-CAP2-UI-PHRASES, T2-CAP2-UI-PLACE-RULES | 120 (105) |
 
 T2-CAP2-UI-PLACE-RULES adds two new files, so it runs beside every other registered card. The card that restores the page needs it and follows.

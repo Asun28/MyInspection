@@ -19,7 +19,7 @@ requirements:
   - R2. WHEN the user taps the arrow, AppHost shall show the page below, with the same call as its BackHandler.
   - R3. The accessible name and the tooltip of the arrow shall be Back to, a blank and the title of the page below.
   - R4. The button of the arrow shall be 48dp wide and high, and its symbol shall point the other way in a right-to-left layout.
-  - R5. The three root pages, Add property and New inspection shall show no Back arrow.
+  - R5. The three root pages, Add property, New inspection and Inspection shall show no Back arrow.
   - R6. The title of each page shall stay a heading, and a long title shall wrap in full.
   - R7. The page Photo quality shall have one title, the one in the bar. The line that starts with Applies only to photos saved after this change shall stay.
 forbid:
@@ -33,7 +33,7 @@ non_goals:
   - "The answers that the skeleton demo loses when it closes. System Back drops them today, and the demo goes with a later card"
   - "The bar of a page that later cards add. A page has no arrow until its entry in AppPage says so"
 acceptance:
-  - "A1 [R3][R4][R5] AppNavigationTest, the Back arrow names the page below, and a root page and a page with its own Cancel have none - the names for Photo quality, for a property opened from Schedule, for the demo, and for a page two levels above the root; none for the three root pages, Add property and New inspection; the symbol mirrors (dod)."
+  - "A1 [R3][R4][R5] AppNavigationTest, the Back arrow names the page below, and a root page and a page with its own Cancel have none - the names for Photo quality, for a property opened from Schedule, for the demo, and for a page two levels above the root; none for the three root pages, Add property, New inspection and Inspection; the symbol mirrors (dod)."
   - "A2 [R1][R2][R3][R4][R6][R7] The DoD reads three sources without their comments. The host draws the bar with backLabel and pops on a tap, and draws no other title. The bar holds a named button of 48dp and a tooltip with the same name. Its row and its title are those of section Bar, without regard to white space, so the title is a heading without a line limit and without a fixed height. Photo quality holds no second title and keeps its line (dod)."
   - "A3 [R1][R2][R3][R4][R5][R7] Attempt evidence holds each part of the main screen flow that the skill names, on the candidate APK: exit 0, each row Met. The flow stops with an error unless the arrows of Photo quality, Property and Skeleton demo are seen, have their names and are at least 48dp wide and high at the density of the device. It taps the first two, and each opens the page below. System Back does the same on both pages. It also stops when Add property has an arrow (reviewer-verified against the diff)."
   - "A4 [R1][R6] Attempt evidence states for the pictures of Photo quality, Property and the demo whether the arrow and the title are whole and beside each other. No title of the app needs two lines on this emulator, so the wrap is checked in the source only (reviewer-verified against the diff)."
@@ -44,8 +44,8 @@ dod_exit: 0
 dod_assert: The node check prints one [DOD-PASS] or [DOD-FAIL] line for the bar and the page Photo quality. Then the Gradle run compiles :app and runs the navigation tests, and [DOD-GRADLE] gives its exit code. The command exits 0 only when both pass. It runs no device.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants of the state, each must fail the test of A1 - no name at all; the name of the page on top; the name of the root page in place of the page below; Add property has an arrow; New inspection has an arrow; a root page has an arrow; Photo quality has none; Property has none; the symbol does not mirror. Mutants of the source, each must make the DoD exit 1 with its [DOD-FAIL] line - the host passes no name; a tap does not pop; the host draws a second title, in two spellings of the call; the button is 40dp; the symbol has no name; the tooltip says Back only; the title is no heading; the title has one line only; the title has a fixed size, in four spellings of the call; the row has a fixed height; the title, the row or the bar stands in a box of a fixed height (three mutants); the second title stays; the line of Photo quality is gone.
-sweep: "git grep on c8d34005 under android/app/src, scripts, .claude, specs and plans for page.title, New photo quality, contentDescription and TopAppBar: AppHost.kt draws every title. New photo quality stands in PhotoQualitySettings.kt, in three rows of the main screen flow and in the merged card T2-CAP2-UI-SETTINGS. No source uses a Material app bar. FieldLedgerNavigationBar.kt holds the only other icon paths."
+hygiene: R4 mutants of the state, each must fail the test of A1 - no name at all; the name of the page on top; the name of the root page in place of the page below; Add property has an arrow; New inspection has an arrow; Inspection has an arrow; a root page has an arrow; Photo quality has none; Property has none; the symbol does not mirror. Mutants of the source, each must make the DoD exit 1 with its [DOD-FAIL] line - the host passes no name; a tap does not pop; the host draws a second title, in two spellings of the call; the button is 40dp; the symbol has no name; the tooltip says Back only; the title is no heading; the title has one line only; the title has a fixed size, in four spellings of the call; the row has a fixed height; the title, the row or the bar stands in a box of a fixed height (three mutants); the second title stays; the line of Photo quality is gone.
+sweep: "git grep on 30dc7dee under android/app/src, scripts, .claude, specs and plans for page.title, New photo quality, contentDescription and TopAppBar: AppHost.kt draws every title. New photo quality stands in PhotoQualitySettings.kt, in three rows of the main screen flow and in the merged card T2-CAP2-UI-SETTINGS. No source uses a Material app bar. FieldLedgerNavigationBar.kt holds the only other icon paths."
 doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-main-screen/SKILL.md to the squash merge commit of this card. In the same commit, add to docs/LICENSE-POLICY.md below the row of the navigation bar icons a row for the icon path arrow_back in FieldLedgerTopAppBar.kt - Apache-2.0, Material Design Icons by Google, commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7, src/navigation, covered by the packaged NOTICE.
 ---
 
@@ -66,7 +66,7 @@ The first part of the top app bar that `plans/capture-2.md` leaves to a later ca
 | Rule | Line | This card |
 |---|---|---|
 | `HUB_STATIC` and `PUSH_DETAIL` have Back as the leading action, `ROOT_STATIC` has none | 912 on | The three pages get it, the three roots do not |
-| `FULLSCREEN_TASK` has Cancel | 912 on | `Add property` and `New inspection` keep their own Cancel, which asks before it drops an answer |
+| `FULLSCREEN_TASK` has Cancel | 912 on | `Add property` and `New inspection` keep their own Cancel, which asks before it drops an answer. Until the later card brings `FieldLedgerTaskTopAppBar` (line 922), the host draws this bar for them, without an arrow |
 | The name is `Back to {parent}`, and a bar icon has a tooltip | 1713, 912 on | Both use `backLabel` |
 | The title has heading semantics | 1713 | Kept |
 | Code name `FieldLedgerTopAppBar` in `FieldLedgerTopAppBar.kt` | 1636 | Used. The variant type comes with the later card |
@@ -76,10 +76,17 @@ The owner ruled on 2026-12-24: the bar at the top of a page grows with its title
 The Material `TopAppBar` has a fixed `expandedHeight` of 64dp by default. Line 1982 asks that labels wrap at 200% text, and a title of two lines at that size needs more than 64dp. Today the title is a plain text that wraps. So the bar is a `Row` with the same padding and the same text style, and no page loses a line. Its padding and one line of the title take 62dp at normal text, as today. Whether the Material bar cuts such a title was not tested.
 
 ## Bar
-The DoD compares the row and the title of the bar with this text, without regard to white space and comments. The button and the tooltip stand between the two parts.
+The DoD compares the row and the title of the bar with this text, without regard to white space and comments. The button and the tooltip stand between the two parts. There it compares only `PlainTooltip { Text(backLabel) }` and the line of the `IconButton`, and the spelling and the spaces count. It also compares the call of the host, `FieldLedgerTopAppBar(page.title, navigation.backLabel) { go(navigation.pop()) }`, directly before its `when (page)`.
 ```kotlin
 fun FieldLedgerTopAppBar(title: String, backLabel: String?, onBack: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
-    if (backLabel != null) TooltipBox(/* the button with the tooltip */)
+    if (backLabel != null) TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+        tooltip = { PlainTooltip { Text(backLabel) } },
+        state = rememberTooltipState(),
+        modifier = Modifier.padding(start = 4.dp),
+    ) {
+        IconButton(onBack, Modifier.size(48.dp)) { Icon(backSymbol, contentDescription = backLabel) }
+    }
     Text(
         title,
         Modifier.padding(start = if (backLabel == null) 16.dp else 4.dp, top = 16.dp, end = 16.dp, bottom = 16.dp).semantics { heading() },
@@ -87,7 +94,7 @@ fun FieldLedgerTopAppBar(title: String, backLabel: String?, onBack: () -> Unit) 
     )
 }
 ```
-IF a review asks for another row or title, THEN the lane stops and reports, because the `dod_command` holds this text.
+IF a review asks for another row, title, button, tooltip or call of the host, THEN the lane stops and reports, because the `dod_command` holds this text.
 
 ## Owner ruling on the second title
 The owner ruled on 2026-12-24: the second heading `New photo quality` goes, and only `Photo quality` stays.
@@ -102,7 +109,7 @@ The owner ruled on 2026-12-24: the second heading `New photo quality` goes, and 
 | between the two taps on `Open property`, before `hub` | System Back stays. The arrow `Back to Properties` and one more tap on `Open property` follow |
 | `demo` | Stops with an error unless the arrow `Back to Properties` is there. System Back still closes the demo |
 
-System Back stays covered on each of the three pages: `left-<choice>`, the second tap on `Open property`, `back` and `returned`. With an open keyboard, system Back closes the keyboard first, and the arrow closes the page at once. Part 3 does not change.
+System Back stays covered on each of the three pages: `left-<choice>`, the second tap on `Open property`, `back` and `returned`. With an open keyboard, system Back closes the keyboard first, and the arrow closes the page at once. The parts from 3 on do not change.
 No row of `scripts/ui-verify-schedule*.ps1` changes, and verify-schedule covers none of these files, so its Sync commit stays.
 The Sync commit of verify-main-screen moves (`doc_sync`). Its coverage gets the new file.
 
@@ -117,15 +124,24 @@ The drafter ran no emulator. The lane may correct a step or a wait. It does not 
 Part 1 gets one more visit to `Photo quality`, and part 2 one more to the page of the property. IF a part ends with an Unverified video row, THEN the lane stops and reports.
 The meta-layer changes are the skill and `scripts/ui-verify-main-screen.ps1` only. So the exemption in `CLAUDE.md` applies: selftest gates 1 and 7, and not the full selftest.
 
+## Skill
+The four edits of `.claude/skills/verify-main-screen/SKILL.md`. Each old text stands once in the file, also after the capture cards. The Sync commit stands beside the first one, and each card of a page changes it when it closes. IF `git apply` refuses the file for that, THEN the lane makes the four edits by hand:
+1. Coverage: `navigation/FieldLedgerTopAppBar.kt` comes after `navigation/FieldLedgerNavigationBar.kt`.
+2. Part 1: after `each time go Back and open the page again` comes `go Back, open it once more, take the Back arrow`.
+3. Part 2: after `open the new property, go Back, open it again` comes `take the Back arrow, open it again`.
+4. Part 2: after the sentence that names the row of this address comes: Parts 1 and 2 stop with an error unless the Back arrow of `Photo quality`, `Property` and `Skeleton demo` is seen, names the page below and is at least 48dp in size, and unless `Add property` has none.
+
 ## Order
-- After T4-SCHEDULE-FIRST-INSPECTION, which changes neighbouring lines of the same flow and skill. The prototype stands on a master without it. So the lane makes the same edits on the merged text and keeps `First inspection` in `OwnRow` and in the skill.
+- After T4-SCHEDULE-FIRST-INSPECTION, which changes neighbouring lines of the same flow and skill. The prototype stands on a master without it. `OwnRow` stands beside the first change of the flow, so `git apply` refuses the prototype there. The lane makes the same edits on the merged text and keeps `First inspection` in `OwnRow` and in the skill.
 - T4-SCHEDULE-BUTTON-SIZE also sets the Sync commit of verify-main-screen in its closing commit. The two cards run one after the other, in either order.
-- T2-CAP2-UI-SETUP has merged. The flow has three parts since then, and this card runs all three.
-- T2-CAP2-UI-CAPTURE-ROOMS and the cards after it change `AppHost.kt`, `AppNavigation.kt`, the flow or the skill. This card runs beside none of them, in either order.
+- T2-CAP2-UI-SETUP and T2-CAP2-UI-CAPTURE-ROOMS have merged. The flow has four parts since then, and five after T2-CAP2-UI-PHRASES. This card runs each part that the skill names at its base.
+- T2-CAP2-UI-STATUS-BUTTONS and the cards after it, up to T2-CAP2-UI-RESUME-PLACE, change `AppHost.kt`, the flow or the skill. T2-CAP2-UI-PHRASE-RULES changes only the Sync commit of the skill, in its closing commit. This card runs beside none of them, and neither side waits for the other. Both orders give the same text:
+  - WHEN one of them has merged before this card, the changes of the prototype in the Kotlin files and in the flow still fit as they are, apart from `OwnRow` above. Only `SKILL.md` conflicts, because both change the same long lines. The lane keeps the merged lines and makes the four edits of section Skill in them.
+  - WHEN this card merges first, the lane of the next capture card keeps the four edits of section Skill and makes its own edits in the same lines.
 - A page that one of those cards adds has no arrow by default. The capture page names its Back `Save and exit`.
 
 ## Size estimate
-The prototype changes 104 lines by `git diff --numstat`: the new file 52, `AppNavigation.kt` 11, `AppHost.kt` 5, `PhotoQualitySettings.kt` 1, `AppNavigationTest.kt` 13, the flow 16, the skill 6. The card file does not count.
+The prototype on dc7a1815 changes 104 lines by `git diff --numstat`: the new file 52, `AppNavigation.kt` 11, `AppHost.kt` 5, `PhotoQualitySettings.kt` 1, `AppNavigationTest.kt` 13, the flow 16, the skill 6. The card file does not count.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 
 ## Drafting evidence
@@ -135,7 +151,10 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - The flow parsed. Its functions `BackTo` and `Arrow` accepted two forms of a right arrow on made-up dumps. It stopped at another name, the name Back only, 40dp, 42dp at density 480, an arrow under the status bar and one that takes no tap.
 - The path data equals the file of the named commit.
 - The prototype was then moved to c8d34005, after the merge of T2-CAP2-UI-SETUP. Every main source of :app compiled there with the Kotlin 2.4.10 compiler and the Compose plugin, without Gradle. `AppNavigationTest` passed with 9 tests, and the mutant with an arrow on New inspection failed the test of A1. The node check of the DoD, with the same stub, printed the line of A6 on the base and [DOD-PASS] on the prototype. Since then only the Sync commit of the skill changed in a file of `allow_paths`, up to e20396ef.
-- Not run: the emulator, the selftest and the DoD with the real Gradle.
+- 2026-12-25: the prototype was moved to dc7a1815, which has the page Inspection. The Gradle command of the DoD ended there with exit code 0: `AppNavigationTest` 9 tests and `FieldLedgerNavigationBarTest` 4. On that version all mutants ran again. Each of the 10 mutants of the state, the one with an arrow on Inspection included, fails the test of A1, and so do the stubs of A6 (Kotlin compiler and TestNG, without Gradle). Each of the 19 mutants of the source makes the whole `dod_command` exit 1 with the line of its rule, with a stub in the place of `gradlew.bat`. On the base the command prints the line of A6.
+- 2026-12-25: this card and the prototypes of the capture cards up to T2-CAP2-UI-RESUME-PLACE were applied in both orders, on a master without T4-SCHEDULE-FIRST-INSPECTION. The two trees are equal.
+- 2026-12-25: the same prototype applies to 30dc7dee without a change, and the whole `dod_command` ended there with exit code 0: the node check prints [DOD-PASS], `AppNavigationTest` has 9 tests and `FieldLedgerNavigationBarTest` 4. The app files that changed between the two commits belong to the backup service. This card changes none of them.
+- Not run: the emulator and the selftest.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root. aidlc runs it under `cmd.exe`.
