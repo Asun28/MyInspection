@@ -187,7 +187,7 @@ internal object ReportContentProjectionBuilder {
     private val SHA256 = Regex("[0-9a-f]{64}")
     /** The language of each report. A translation into another one is neither printed nor in the semantic fingerprint. */
     private const val REPORT_LANGUAGE = "en"
-    private val TENANT_AGREEMENT = BilingualText("Tenant agreement / signature", "租客同意 / 签名")
+    private val TENANT_AGREEMENT = BilingualText("Sign only if you agree with this report.", "仅在同意本报告时签名。")
 }
 
 internal fun reportContentFingerprint(content: ReportContent): String =

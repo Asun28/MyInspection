@@ -28,6 +28,11 @@ object ReportWording {
         StatusDefinition("NOT_APPLICABLE", ReportText("Not applicable"), ReportText("This item does not apply")),
     ).associateBy { it.status }
 
+    /** The heading and the fields of the block that the landlord and the tenant fill in by hand on the tenant report. */
+    val signatureTitle = ReportText("Agreement and signatures")
+    val signatureFields: List<ReportText> =
+        listOf("Landlord name", "Landlord signature", "Date signed", "Tenant name", "Tenant signature", "Date signed").map { ReportText(it) }
+
     /** The name of room [key], with [number] when the inspection has more than one room of that key. A key without a name prints as itself. */
     fun room(key: String, number: Long?): ReportText {
         val name = rooms[key] ?: ReportText(key)

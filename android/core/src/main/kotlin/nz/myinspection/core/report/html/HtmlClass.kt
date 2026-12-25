@@ -38,6 +38,7 @@ enum class HtmlClass {
     PROVENANCE,
     DISCLAIMER,
     TENANT_AGREEMENT,
+    SIGNATURE_FIELD,
     INTEGRITY,
     INTEGRITY_LABEL,
     TEXT_EN,

@@ -25,7 +25,7 @@ class ReportHtmlRendererTest {
      * calling the production styleHash to build the expectation would keep agreeing with it even if it
      * switched digest algorithm, while every browser rejected the stylesheet as unhashed (L165).
      */
-    private val STYLE_SHA256 = "Hd0w4K9+6VdVvO2R0sEx9rIFHyJ4zW2QfNr1qlpoIzk="
+    private val STYLE_SHA256 = "9WhAlrwhZKflVGozRfBAjA4Gaj2jDZdFfFkWszG07h0="
 
     // ---- A1: structure ------------------------------------------------------------------------------
 
@@ -346,7 +346,13 @@ class ReportHtmlRendererTest {
         val tenant = renderer.render(ReportHtmlFixtures.content(Audience.TENANT))
         assertFalse(tenant.contains(ReportHtmlFixtures.WEAR_SENTINEL), "wear or damage reached the tenant")
         assertFalse(tenant.contains(ReportHtmlFixtures.REMEDIATION_SENTINEL), "remediation reached the tenant")
-        assertContains(tenant, "Tenant agreement")
+        assertContains(tenant, "Agreement and signatures")
+        val fields = Regex("<p class=\"signature-field\"><span class=\"text-en\" lang=\"en\">([^<]+)</span></p>")
+        assertEquals(
+            listOf("Landlord name", "Landlord signature", "Date signed", "Tenant name", "Tenant signature", "Date signed"),
+            fields.findAll(tenant).map { it.groupValues[1] }.toList(),
+        )
+        assertEquals(0, fields.findAll(landlord).count(), "the landlord report has a signature block")
     }
 
     @Test

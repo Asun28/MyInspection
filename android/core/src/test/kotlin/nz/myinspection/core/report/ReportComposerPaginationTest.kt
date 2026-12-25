@@ -1166,7 +1166,7 @@ class ReportComposerPaginationTest {
     fun `tenant disclaimer and agreement move as one final-page tail at the residual boundary`() {
         // 53 BODY lines plus the one-line reference make a 218 mm supplement. After the 10 mm closing
         // heading it ends at 243 mm, leaving 29 mm: enough for the 24 mm disclaimer alone, but not the
-        // 48 mm disclaimer+agreement tail. Independent placement strands the agreement on a disclaimer-free page.
+        // disclaimer+agreement tail. Independent placement strands the agreement on a disclaimer-free page.
         val report = ReportTestFixtures.report().copy(
             remediations = emptyList(),
             supplements = listOf(ReportSupplement("BOUNDARY", "x".repeat(53 * 60))),

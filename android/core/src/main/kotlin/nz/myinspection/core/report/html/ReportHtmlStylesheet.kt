@@ -62,6 +62,7 @@ internal object ReportHtmlStylesheet {
         .${HtmlClass.PROVENANCE.cssName} { border: 1px solid var(--line); padding: 1rem; }
         .${HtmlClass.PROVENANCE.cssName} dd { margin: 0 0 0.75rem; }
         .${HtmlClass.DISCLAIMER.cssName}, .${HtmlClass.TENANT_AGREEMENT.cssName} { line-height: 1.7; }
+        .${HtmlClass.SIGNATURE_FIELD.cssName} { border-bottom: 1px solid var(--ink); margin: 0; padding-top: 2rem; break-inside: avoid; }
         .${HtmlClass.INTEGRITY.cssName} { border-top: 0.2rem solid var(--ink); padding-top: 1rem; }
         .${HtmlClass.INTEGRITY_LABEL.cssName} { margin-block: 0.75rem; }
         .${HtmlClass.INTEGRITY_LABEL.cssName} dd { margin: 0; font-family: ui-monospace, monospace; }
