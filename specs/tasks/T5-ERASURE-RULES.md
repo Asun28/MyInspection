@@ -93,3 +93,24 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+Runs of 2026-12-24 and 2026-12-25 on Windows with the exact `dod_command`. Commit 09bb63f6 holds the tests, the texts and the stub of A5. Commit fc0759db holds the rule.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ErasureRulesTest`, before the deletion, in the `dod_command` on fc0759db | pass; mutants 1 to 6, 15 and 16 fail this test |
+| A2 | `ErasureRulesTest`, while the deletion runs, same run | pass; mutants 7, 8 and 17 fail this test |
+| A3 | `ErasureRulesTest`, what stays and what no backup brings back, same run | pass; mutants 9 to 14 and 18 fail this test |
+| A4 | A script read section Texts and `ErasureTexts` of fc0759db and compared each text | 19 of 19 rows equal, in the order of the table, and no constant without a row |
+| A5 | `dod_command` on 09bb63f6 | exit 1: 13 tests, 2 failures, 0 errors. The tests of A1 and A2 failed, the test of A3 passed. |
+| DoD | `dod_command` on fc0759db | exit 0: 13 tests, 0 failures, 0 errors, 0 skipped |
+
+### Mutants
+Each mutant ran in a copy of its own, in two Gradle runs on fc0759db. The unchanged copy passed in both runs. Each mutant failed one test on an assertion. Mutants 1 to 14 are those of `hygiene`, in its order. Mutants 15 to 18 are for the order of the messages and the guards:
+- 15: a mismatch comes before a running backup.
+- 16: a deletion that did not start comes before a mismatch.
+- 17: a running deletion has no branch of its own.
+- 18: the check for a verified backup is reversed.
+
+Size by `git diff --numstat`, the card file not counted: 100 lines added, 0 deleted.
