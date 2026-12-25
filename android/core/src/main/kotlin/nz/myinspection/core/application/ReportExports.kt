@@ -1,6 +1,7 @@
 package nz.myinspection.core.application
 
 import java.io.*
+import nz.myinspection.core.media.NoFollowLeafDeletion
 import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.ReportContentAdapter
 import nz.myinspection.core.report.content.ReportContent
@@ -18,7 +19,7 @@ sealed interface ReportExportOutcome {
     class Made internal constructor(val artifact: VerifiedReportArtifact) : ReportExportOutcome
     /** An earlier export made this same report, and its file still has the stored hash. Nothing was written. */
     class AlreadyThere internal constructor(val artifact: VerifiedReportArtifact) : ReportExportOutcome
-    /** The one receipt for this audience and quality is of an earlier version of the report, or the stored file changed or is gone. Nothing was written. */
+    /** The one receipt for this audience and quality is of an earlier version of the report, the stored file changed or is gone, or a receipt of another report names the path. Nothing was written. */
     data object TakenByEarlier : ReportExportOutcome
     /** No finalized inspection has this id: it is a draft, deleted or unknown. */
     data object NotFinalized : ReportExportOutcome
@@ -40,16 +41,48 @@ fun interface ReportExports {
 
 /** The exports of this assembly: the files go under [reportRoot], the photos come from [mediaRoot]. The screens get only [ReportExports], which names no file. */
 fun ApplicationAssembly.reportExports(reportRoot: File, mediaRoot: File, pdf: ReportPdfWriter) = ReportExports { inspectionId, audience, quality ->
-    val report = FinalizedReports(database).read(inspectionId) ?: return@ReportExports ReportExportOutcome.NotFinalized
-    val content = ReportContentAdapter().adapt(report.snapshot, audience, provenance = report.provenance)
+    val content = try {
+        val report = FinalizedReports(database).read(inspectionId) ?: return@ReportExports ReportExportOutcome.NotFinalized
+        ReportContentAdapter().adapt(report.snapshot, audience, provenance = report.provenance)
+    } catch (refusal: RuntimeException) {
+        // The reader and the projection refuse rows with these four. On Android a failed query is a RuntimeException too, and it says nothing about the rows.
+        if (refusal is IllegalStateException || refusal is IllegalArgumentException || refusal is NoSuchElementException || refusal is NullPointerException)
+            return@ReportExports ReportExportOutcome.RowsDamaged
+        throw refusal
+    }
     var written = false
-    val export = ReportPublisher(this, reportRoot).publish(content, quality) { out ->
-        written = true
-        pdf.write(content, quality, { File(mediaRoot, database.photoQueries.selectById(it).executeAsOne().rel_path).inputStream() }, out)
+    val export = try {
+        ReportPublisher(this, reportRoot).publish(content, quality) { out ->
+            written = true
+            // Only a new report needs the photos. It takes no guard, because no photo cleanup deletes a photo of a finalized inspection.
+            val photos = storedPhotos(content, mediaRoot)
+            pdf.write(content, quality, { photos.getValue(it).inputStream() }, out)
+        }
+    } catch (failure: Exception) {
+        if (failure is MissingPhotos) return@ReportExports ReportExportOutcome.PhotosMissing(failure.references)
+        // The first text comes from the system, the second one from SQLite for the receipt.
+        val text = failure.message.orEmpty()
+        if ("No space left on device" in text || "database or disk is full" in text) return@ReportExports ReportExportOutcome.NoSpace
+        throw failure
     }
     when (export) {
         is VerifiedReportArtifact -> if (written) ReportExportOutcome.Made(export) else ReportExportOutcome.AlreadyThere(export)
         ReportExport.ReceiptTaken -> ReportExportOutcome.TakenByEarlier
         ReportExport.Unavailable -> ReportExportOutcome.Unavailable
     }
+}
+
+private class MissingPhotos(val references: List<String>) : Exception()
+
+/** The stored file of each photo in [content] by its id. It throws [MissingPhotos] for a path that leaves [mediaRoot], that reaches an alias or that has no file. */
+private fun ApplicationAssembly.storedPhotos(content: ReportContent, mediaRoot: File): Map<String, File> {
+    val photos = content.rooms.flatMap { room -> room.photos + room.items.flatMap { it.photos } }
+    val files = photos.associateWith { photo ->
+        val path = database.photoQueries.selectById(photo.id).executeAsOne().rel_path
+        // isSafe checks the normalized path, so that one is opened: a link before a ".." must not lead out of the root.
+        File(mediaRoot, path).normalize().takeIf { NoFollowLeafDeletion.isSafe(mediaRoot, path) && it.isFile }
+    }
+    val missing = files.filterValues { it == null }.keys
+    if (missing.isNotEmpty()) throw MissingPhotos(missing.map { it.reference })
+    return files.entries.associate { (photo, file) -> photo.id to checkNotNull(file) }
 }
