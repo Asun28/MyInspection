@@ -19,9 +19,11 @@ This plan holds the cards that repair the faults of that look. [report-export-co
 | T3-REPORT-HTML-PHONE-ITEMS | on a phone each item of the HTML is a block, with whole words in its name and its notes and photos below it | none | 48 |
 | T3-REPORT-SIGNATURE-LINES | the tenant report ends with name, signature and date for landlord and tenant, each with a line | T3-REPORT-HTML-PHONE-ITEMS | 78 |
 | T3-REPORT-READABLE-TIMES | a time prints as "22 Dec 2026, 09:00", each format names New Zealand time once, and the disclaimer says that the report is for general reference only | T3-REPORT-SIGNATURE-LINES | 82 |
+| T3-REPORT-READABLE-WORDS | both formats print words in place of code names such as NOT_APPLICABLE and LANDLORD | T3-REPORT-READABLE-TIMES | 106 |
+| T3-REPORT-PDF-LABELS | the PDF labels a remediation, its urgency in a word and a supplement, names the place in each appendix caption, and prints all photos of a room before its items | T3-REPORT-READABLE-WORDS | 97 |
 | T3-PDF-PHOTO-SAMPLE-SIZE | the PDF decodes a photo at the size that the fitted picture needs. A landlord report of 14 MB at Medium becomes one of 5 MB | none | 45 |
 
-The first three cards share files and go one after another. They change pinned digests of `ReportHtmlStreamTest`. Each holds the values after the card before it.
+The first five cards share files and go one after another. The first four change pinned digests of `ReportHtmlStreamTest`. Each holds the values after the card before it.
 T3-PDF-PHOTO-SAMPLE-SIZE has files of its own and can go at any time.
 Each card shows the text to which its digests belong. A lane that writes another text derives them again as T3-REPORT-HTML-STATUS-WIDTH describes.
 
@@ -35,10 +37,6 @@ Each card shows the text to which its digests belong. A lane that writes another
 
 The signature block has six fields and the sentence "Sign only if you agree with this report." A time prints as "22 Dec 2026, 09:00", with "New Zealand time" stated once. The disclaimer gets the sentence "This report is for general reference only."
 The form of a time replaces the ruling of 2026-12-23 (`2026-12-22T09:00:00+13`), which T3-REPORT-TIME-NZ carried out.
-
-## Later cards, not registered in this form
-
-Readable words in place of code names, then labels and the order of the room photos in the PDF. Both come after T3-REPORT-READABLE-TIMES.
 
 ## Not in these cards
 
