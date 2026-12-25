@@ -207,8 +207,8 @@ class ReportContentProjectorTest {
         )
 
         assertEquals(first.semanticFingerprint, repeated.semanticFingerprint)
-        assertEquals("ebf1b402c629d4b008e78d564cdd595e1e119440d2f69bd5dd8002314306f874", first.semanticFingerprint)
-        assertEquals("d702fc37269e3c5b399116b4a8f3c7be1fb2ecc2c2a668b3d5a9df382f83fe8a", tenant.semanticFingerprint)
+        assertEquals("1c0674f32e486240ae0db7bcf8971101e4c019f273968734349be48daa864e35", first.semanticFingerprint)
+        assertEquals("3d3d515cd52eca3b4eb30645c4dbb53e08c0a26c5c65cd87052c5cc516a8e15e", tenant.semanticFingerprint)
         mutations.forEach { (name, changed) ->
             assertNotEquals(
                 first.semanticFingerprint,

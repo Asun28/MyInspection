@@ -28,7 +28,7 @@ import org.testng.SkipException
  */
 class PdfDeviceFixtureTest {
     private val expectedNative = "f8573b3252196b7ac36201755a2e6dbb9fcd91b2485899679aa5230c32751023"
-    private val expectedSemantic = "5d49f0121254cb055a828861c53637bdf9c14a94fab009fcefb1372b15ed9992"
+    private val expectedSemantic = "84f5408f714e48fc92edb2e0f57d0509fe2d1ad1c8e62be54e7bfb85b9116b0d"
     private val approvedManifest = "8721160680e73a2ce3570666ac416e31515bbd16fefb2a106e180790884ccad5"
 
     @Test
