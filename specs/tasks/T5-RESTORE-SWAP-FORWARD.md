@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-SWAP-FORWARD
 title: A start that finds a confirmed restore replaces the live data once, or puts every old file back
-status: todo
+status: merged
 depends_on: [T5-RESTORE-SWAP-BACK, T5-RESTORE-UNPACK]
 parallelizable_with: []
 allow_paths:
@@ -101,30 +101,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `RestoreSwapTest`: `the data is wholly new or wholly old, wherever the process ends or an operation fails` | Pass. M1, M2, M6 to M16, M18 to M24, M28, G1, G2 and G5 to G8 fail it. |
-| A2 | `RestoreSwapTest`: `data that cannot be used stays out of the live place` | Pass. M1 to M6, M17, M25 to M27, G3, G4 (on Linux) and G8 fail it. |
-| A3 | `RestoreSwapTest`: `a check that throws puts the old data back, and it does not run again` | Pass. M2, M7, M8, M11, M12, M14 and G5 to G7 fail it. |
-| A4 | `RestoreSwapTest`: `a phone without data gets the data of the backup` | Pass. M2, M7, G2, G6 and G7 fail it. |
-| A5 | The `dod_command` on the test commit c6bc27219, which has the final signatures and a start that ignores `ready` | Exit 1, 11 tests, 4 failed: the four tests of `RestoreSwapTest`, each on an assertion. |
-
-The messages of the RED run (`java.lang.AssertionError`), shortened:
-- A1: `without a fault did not expect to find [RESTORED] but found [null]`
-- A2: `LOW_STORAGE expected [[LOW_STORAGE, false, {...old data...`
-- A3: `it throws expected [[NOT_RESTORED, false, {...old data...`
-- A4: `no old data expected [[RESTORED, false, {...new data...`
-
-The `dod_command` on the implementation 9693f029e ended with exit code 0 and 11 passed tests.
-
-Mutants of 9693f029e, each with its own copy of the main file and of the three test classes. The unchanged copy passed its 9 tests in each run. M1 to M28 are the 28 mutants of the `hygiene` line, and each fails a named test. M1 to M16 and M18 have its order; M28 is the fixed order of the syncs, M17 the end behind a link, and M19 to M27 the nine after that one.
-M19, M21, M22 and M23 gave no result in the first run and ran again with short names.
-Guards that the `hygiene` line does not name:
-- G1 refused data is replaced too; G2 the way back also runs after accepted data; G5 no look for `ready`; G6 the sync after the new folder `old` is of `old` and not of `run`; G7 the check gets `run/old`; G8 LOW_STORAGE keeps the unpacked data.
-- G3 a junction does not count as a link, killed on Windows. G4 a symbolic link does not count as a link: Windows and the CI cannot see it, because the tests make a junction there.
-  On Linux 6.6 with ext4 and OpenJDK 17 the 9 tests passed with symbolic links, and G4 failed A2: the check saw the old photos through the link.
-- `roomFor` moved out of `unpackFullBackup`: without the 10 %, without the 512 MiB, or not used there, a test of `RestorePackageTest` fails.
-
-Size by `git diff --numstat`, the card file not counted: 110 lines, main files 48 and test files 62.
