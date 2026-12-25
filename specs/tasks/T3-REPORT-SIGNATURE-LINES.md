@@ -2,7 +2,7 @@
 id: T3-REPORT-SIGNATURE-LINES
 title: The tenant report ends with a block that landlord and tenant fill in by hand - name, signature and date, each with a line
 status: todo
-depends_on: []
+depends_on: [T3-REPORT-HTML-PHONE-ITEMS]
 parallelizable_with: []
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/report/ReportComposer.kt
@@ -16,12 +16,13 @@ allow_paths:
   - android/core/src/test/kotlin/nz/myinspection/core/report/content/ReportContentProjectorTest.kt
   - android/core/src/test/kotlin/nz/myinspection/core/report/html/ReportHtmlRendererTest.kt
   - android/core/src/test/kotlin/nz/myinspection/core/report/html/ReportHtmlStreamTest.kt
+  - android/core/src/test/kotlin/nz/myinspection/core/report/html/ReportHtmlStylesheetTest.kt
   - specs/tasks/T3-REPORT-SIGNATURE-LINES.md
 plan_ref: plans/report-look.md
 sweep: "On dc7a1815, git grep for Tenant agreement and TenantAgreementBlock: the text stands in ReportContentProjector.kt and ReportHtmlRenderer.kt, ReportComposer.kt draws it, and five test files of core/report name it. No document names the printed text."
 requirements:
   - R1. The tenant report shall end with the heading "Agreement and signatures", the sentence "Sign only if you agree with this report." and six fields - Landlord name, Landlord signature, Date signed, Tenant name, Tenant signature, Date signed.
-  - R2. The PDF shall draw a line of 40 underscores beside each field, on the baseline of its label, with 6 mm of free room above it. The HTML shall draw a line in the full width below each field.
+  - R2. The PDF shall draw a line of 40 underscores beside each field, on the baseline of its label, with 6 mm of free room above it. The HTML shall draw a line in the full width below each field, with 2rem of free room above the field.
   - R3. The heading and the fields shall come from ReportWording in both formats.
   - R4. The PDF shall keep the disclaimer and the whole block together on the last page.
   - R5. The landlord report shall have no such block, and its semantic fingerprint shall stay as it is.
@@ -34,18 +35,18 @@ non_goals:
   - "The words of the disclaimer, and labels of other parts of the report: later cards of plans/report-look.md"
   - "A line for comments of the tenant, and fields for a second tenant"
 acceptance:
-  - "A1 [R1][R2][R3] ReportComposerGoldenTest, closing tail pins exact disclaimer supplement and audience-specific blocks - the block holds the texts of R1 and six lines in the language EN. Each line stands 60 mm from the left on the baseline of its label, and the rows are 10 mm apart (dod)."
+  - "A1 [R1][R2][R3] ReportComposerGoldenTest, closing tail pins exact disclaimer supplement and audience-specific blocks - the block holds the texts of R1 and six lines in the language EN. Each line stands 60 mm from the left. It has the metrics of its label, although the measurer of the test gives underscores other glyph bounds. The rows are 10 mm apart with the body lines of 4 mm of the test, and 12 mm with those of 6 mm of ReportTypography.DEFAULT (dod)."
   - "A2 [R1][R2][R3][R5] ReportHtmlRendererTest, landlord-only text the projection removed is absent from the tenant document at byte level - the tenant document holds the heading and the six fields in order, and the landlord document holds none (dod)."
   - "A3 [R1][R5] ReportContentProjectorTest - the sentence of the tenant report and its fingerprint are those of section Digests, and the fingerprint of the landlord report has not changed (dod)."
-  - "A4 [R2] ReportHtmlRendererTest and ReportHtmlStreamTest pass with the style hash and the four digests of section Digests (dod)."
+  - "A4 [R2] ReportHtmlStylesheetTest, each field of the signature block has a line to write on - new, it reads border-bottom and padding-top of .signature-field. ReportHtmlRendererTest and ReportHtmlStreamTest pass with the style hash and the four digests of section Digests, or with those that the lane derived by its steps (dod)."
   - "A5 [R4] ReportComposerPaginationTest, tenant disclaimer and agreement move as one final-page tail at the residual boundary - passes, and only a comment in it loses the number 48 mm (dod)."
-  - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit changes only the five test files. The tests of A1 to A4 fail on their assertions."
+  - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit changes only the six test files. The tests of A1 to A4 fail on their assertions."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.report.*" :core:e2eTest
 dod_exit: 0
 dod_assert: every test of the report packages passes, ReportComposerGoldenTest, ReportHtmlRendererTest and ReportContentProjectorTest among them. Without the change of the six main files the command exits 1.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants, each must fail the named test - no field for the landlord (A1, A2); the PDF draws no line (A1); the line is not in the language EN (A1); no room above a line (A1); the line covers its label (A1); the line has its own baseline (A1); the HTML has no field (A2); the landlord report has the block too (A1, A2); the old text stays (A1, A3); the HTML draws no line (A4)
+hygiene: R4 mutants, each must fail the named test - no field for the landlord (A1, A2); the PDF draws no line (A1); the line is not in the language EN (A1); no room above a line (A1); a fixed distance of 10 mm between the rows (A1); the line covers its label (A1); the line has its own baseline (A1); the HTML has no field (A2); the landlord report has the block too (A1, A2); the old text stays (A1, A3); the HTML draws no line (A4, in ReportHtmlStylesheetTest); the HTML has no room above a field (A4, in ReportHtmlStylesheetTest)
 doc_sync: None after merge.
 ---
 
@@ -70,39 +71,57 @@ Date signed         ____________
 Today both formats print the words "Tenant agreement / signature" and nothing else: no line, no name, no date and no place for the landlord.
 
 ## Decisions
-- The block is for a pen on a printed copy. `docs/inspection-app-requirements.md` line 14 says that the tenant signs nothing in the app, and that stays.
+- The block is for a pen on a printed copy. `docs/inspection-app-requirements.md` line 14 says that the tenant is no user of the app and signs nothing. This card reads that as "signs nothing in the app". The app still asks for no signature and stores none.
 - Both parties sign, as `docs/research/synthesis.md` line 51 records for the official form MB_TEN0004.
 - The owner approved the texts on 2026-12-25 (`plans/report-look.md`).
 - The line is text, because the PDF program draws only text and pictures. The run is EN: the bundled font of the other languages has no underscore. It takes the metrics of its label, because the writer centres the ink of each text by itself.
+- The distance between the rows is one body line and 6 mm. A fixed distance would take the room for the pen away when the type gets larger.
+
+## Markup and style
+The end of the closing section of the tenant document. The other five fields follow the first in the order of R1, each in a line of its own.
+
+```html
+<h3><span class="text-en" lang="en">Agreement and signatures</span></h3>
+<p class="tenant-agreement"><span class="text-en" lang="en">Sign only if you agree with this report.</span></p>
+<p class="signature-field"><span class="text-en" lang="en">Landlord name</span></p>
+```
+
+The new rule stands in `ReportHtmlStylesheet.kt` right after the rule for `DISCLAIMER` and `TENANT_AGREEMENT`. The constant `SIGNATURE_FIELD` stands after `TENANT_AGREEMENT` in `HtmlClass`.
+
+```
+        .${HtmlClass.SIGNATURE_FIELD.cssName} { border-bottom: 1px solid var(--ink); margin: 0; padding-top: 2rem; break-inside: avoid; }
+```
 
 ## Digests
-Made from the old documents by text replacement. IF the merged stylesheet differs from the prototype, THEN the lane derives them again and records them in Attempt evidence.
+Made from the old documents by text replacement, without application code.
 
-| Value | Without the phone card T3-REPORT-HTML-PHONE-ITEMS | After it |
+| Value | After T3-REPORT-HTML-PHONE-ITEMS | New |
 |---|---|---|
-| style | `taKaC28blSQd/rbJJVX4ZC5QfJrfKGUQEtfuIExvlXw=` | `boSm5vPmXAQb9Ct0WIhq2JXBs+0NWuKjDNFeoXH/nJ8=` |
-| case 0 | e579ea205da36681 | 1baf8a3b8866f4f2 |
-| case 1 | c8c50ad2c7b11d5d | fc9987578639de3a |
-| case 2 | 293a2d3c6f617bed | 3f8bd5b958d3e428 |
-| case 3 | 4b9d370cfbf9c563 | aafec0c11efbf3d0 |
+| style | `Hd0w4K9+6VdVvO2R0sEx9rIFHyJ4zW2QfNr1qlpoIzk=` | `9WhAlrwhZKflVGozRfBAjA4Gaj2jDZdFfFkWszG07h0=` |
+| case 0 | 36fe43019176c810 | ed692f1455898c26 |
+| case 1 | 7f7fcbacf890b672 | 227da093f2e4833b |
+| case 2 | 00f5428c8c1a37d4 | f3b00390746f4bc1 |
+| case 3 | 59072f48a6fb4f11 | 74a878dd8722d19b |
 
-The tenant fingerprint is `d702fc37269e3c5b399116b4a8f3c7be1fb2ecc2c2a668b3d5a9df382f83fe8a` in both.
+The tenant fingerprint is `d702fc37269e3c5b399116b4a8f3c7be1fb2ecc2c2a668b3d5a9df382f83fe8a`.
+The style hash and the digests hold for the exact text of section Markup and style, and for the values of the middle column.
+IF the lane writes the rule or the markup differently, or IF the merged stylesheet has another hash than the middle column, THEN the lane derives the values again with the four steps in `T3-REPORT-HTML-STATUS-WIDTH.md`, never from a failing test, and records them in Attempt evidence. The replacements of step 2 are then the stylesheet, the heading, the sentence with its fields and the tenant fingerprint.
 
 ## Not proven
 The Android PDF writer was not run, and no page was printed.
 
 ## Order
-It waits for no card and does not run beside T3-REPORT-HTML-PHONE-ITEMS. It merges before the first screen that exports a report, because it changes the tenant fingerprint, which is part of the file name.
+It waits for T3-REPORT-HTML-PHONE-ITEMS, which changes four of its files. It merges before the first screen that exports a report, because it changes the tenant fingerprint, which is part of the file name.
 
 ## Drafting evidence
-Runs of 2026-12-25 with the Kotlin compiler and TestNG, without Gradle, after the prototype of T3-REPORT-HTML-PHONE-ITEMS.
-- RED: 6 tests failed on their assertions, 185 passed.
-- GREEN: 191 of 191 passed.
-- Mutants: each of the 10 fails its named test.
-- Not run: the `dod_command` with Gradle, and the e2e tests.
+Runs of 2026-12-25 on c947137c, after the prototype of T3-REPORT-HTML-PHONE-ITEMS. RED, GREEN and the mutants ran with the Kotlin 2.4.10 compiler and TestNG, on all test classes of the report packages except the database readers.
+- RED, the tests alone: 7 tests failed on their assertions, 185 passed.
+- GREEN, the prototype: 192 of 192 passed. The four documents and both fingerprint texts that the prototype writes are equal to the derived ones, byte for byte.
+- Mutants: each of the 12 mutants of `hygiene` fails its named test, and both control runs are green.
+- `dod_command` with Gradle on the prototype: exit code 0, 448 tests with the e2e tests, 0 failed, 0 skipped.
 
 ## Size estimate
-A prototype changes 67 lines by `git diff --numstat`: 30 in the six main files, 37 in the five test files.
+A prototype changes 78 lines by `git diff --numstat`: 30 in the six main files, 48 in the six test files.
 IF a review repair takes the count above the budget of 120, THEN the lane stops before ship and reports.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
