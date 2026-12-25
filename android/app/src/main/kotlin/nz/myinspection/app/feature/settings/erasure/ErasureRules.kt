@@ -47,4 +47,14 @@ fun backupLines(lastBackup: String?): List<String> =
 
 /** What the page allows and says. */
 fun erasureUi(step: ErasureStep, match: ConfirmationState, backupRunning: Boolean): ErasureUi =
-    ErasureUi(canLeave = false, canErase = false, message = null)
+    if (step == ErasureStep.ERASING) ErasureUi(canLeave = false, canErase = false, ErasureTexts.ERASING)
+    else ErasureUi(
+        canLeave = true,
+        canErase = match == ConfirmationState.MATCHED && !backupRunning,
+        message = when {
+            backupRunning -> ErasureTexts.BACKUP_RUNNING
+            match == ConfirmationState.MISMATCH -> ErasureTexts.MISMATCH
+            step == ErasureStep.NOT_STARTED -> ErasureTexts.NOT_STARTED
+            else -> null
+        },
+    )
