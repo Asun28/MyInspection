@@ -136,3 +136,25 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the report packages passes.
+
+## Attempt evidence
+Runs of 2026-12-25 on base 24a3ab3b2. The test commit is 2dbdfe741 and the code commit 532d973ff.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportHtmlStylesheetTest`, headings and status words keep their words, and on a phone the status column has room for a short one | passes; mutant M1 fails it |
+| A2 | `ReportHtmlStylesheetTest`, on a phone an item is a block, and its notes and photo area take the full width; and phone and enlarged text keep relative sizing and scrollable evidence | both pass; mutants M2 to M6 and M10 fail the first, M6 also the second |
+| A3 | `ReportHtmlStylesheetTest`, the photos of an item keep 14rem beside the other columns, but not on a phone or on paper | passes; mutants M7 to M9 fail it |
+| A4 | `ReportHtmlRendererTest` and `ReportHtmlStreamTest` with the values of section Digests | pass |
+| A5 | the `dod_command` on 532d973ff | exit code 0, 442 tests, 0 failed, 0 skipped |
+| A6 | the `dod_command` on 2dbdfe741, which changes only the three test files | exit code 1, 442 tests, 6 failed on assertions, the tests of A1 to A4 |
+
+Digests: a script without application code applied the diff of section Stylesheet to the stylesheet of master and put the result into the four old documents. It gave the five old and the five new values of section Digests. The stylesheet of 532d973ff equals that text.
+
+Mutants, one Gradle run, unchanged control green, 10 of 10 killed: M1 the item names keep the rule `anywhere`; M2 the row keeps four columns on a phone; M3 notes and photos stay in one column; M4 the name column has no smallest width on a phone; M5 the caption stays a table caption on a phone; M6 the block form ends at 40rem; M7 no minimum width beside the other columns; M8 14rem on a phone; M9 14rem on paper; M10 the full width starts at the photos, not at the notes.
+
+Headless Chrome with `routine-landlord.html`, with the stylesheet text of 532d973ff:
+- The values of section Deliverable came out again at 390, 645, 768 and 1280 px, and at 360 px with text at 200 percent.
+- With a scroll bar of 15 px beside the page, 345 px are left. With text at 200 percent, 6 words of the item table break there, `GOOD` among them. No item name breaks.
+- The printed PDF of 18 pages is byte-identical before and after, without its dates and its id.
+- The pictures at 360, 390, 700, 768 and 1280 px were looked at: no text or photo is cut or covered.

@@ -3,7 +3,11 @@ package nz.myinspection.core.report.html
 /** The document's only stylesheet. Content, reading order and privacy remain the renderer's inputs. */
 internal object ReportHtmlStylesheet {
 
-    /** `anywhere` on the report lets a table column shrink to one character, so the headings and the status words use `break-word`. */
+    /**
+     * `anywhere` on the report lets a table column shrink to one character, so the headings, the item names and the status words use
+     * `break-word`. Up to 47rem an item is a block: its name and status, then its notes and its photo area in the full width. Four
+     * columns would break words of the notes there.
+     */
     val css: String = """
         .${HtmlClass.REPORT.cssName}, .${HtmlClass.REPORT.cssName} * { box-sizing: border-box; }
         .${HtmlClass.REPORT.cssName} {
@@ -38,7 +42,7 @@ internal object ReportHtmlStylesheet {
         .${HtmlClass.ROOM.cssName} { border-top: 1px solid var(--line); padding-top: 0.5rem; }
         .${HtmlClass.ITEM_TABLE.cssName} { display: block; overflow-x: auto; }
         .${HtmlClass.ITEM_ROW.cssName} { background: var(--paper); }
-        .${HtmlClass.ITEM_TABLE.cssName} thead th, .${HtmlClass.ITEM_STATUS.cssName} { overflow-wrap: break-word; }
+        .${HtmlClass.ITEM_TABLE.cssName} th, .${HtmlClass.ITEM_STATUS.cssName} { overflow-wrap: break-word; }
         .${HtmlClass.ITEM_STATUS.cssName} {
           font-weight: 700; white-space: normal; background: var(--wash); border: 1px solid var(--line);
         }
@@ -47,6 +51,7 @@ internal object ReportHtmlStylesheet {
         .${HtmlClass.EVIDENCE_GALLERY.cssName} {
           display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem;
         }
+        .${HtmlClass.ITEM_ROW.cssName} .${HtmlClass.EVIDENCE_GALLERY.cssName} { min-width: 14rem; }
         .${HtmlClass.EVIDENCE_FIGURE.cssName} { margin: 0; width: 100%; max-width: 20rem; }
         .${HtmlClass.EVIDENCE_FIGURE.cssName} img { display: block; width: 100%; height: auto; }
         .${HtmlClass.EVIDENCE_CAPTION.cssName} { margin-top: 0.4rem; font-size: 0.9rem; }
@@ -63,12 +68,18 @@ internal object ReportHtmlStylesheet {
         .${HtmlClass.TEXT_EN.cssName} { font-weight: 600; }
         .${HtmlClass.TEXT_ORIGINAL.cssName} { white-space: pre-wrap; }
 
-        @media screen and (max-width: 40rem) {
+        @media screen and (max-width: 47rem) {
           .${HtmlClass.REPORT.cssName} { padding: 0.75rem; }
           .${HtmlClass.IDENTITY_FIELD.cssName} { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
           .${HtmlClass.IDENTITY_FIELD.cssName} dd { margin-bottom: 0.75rem; }
           .${HtmlClass.ITEM_TABLE.cssName} th, .${HtmlClass.ITEM_TABLE.cssName} td { padding: 0.4rem; }
           .${HtmlClass.ITEM_STATUS.cssName} { min-width: 4rem; overflow-wrap: anywhere; }
+          .${HtmlClass.ITEM_TABLE.cssName} caption, .${HtmlClass.ITEM_TABLE.cssName} thead, .${HtmlClass.ITEM_TABLE.cssName} tbody { display: block; }
+          .${HtmlClass.ITEM_TABLE.cssName} thead tr { display: flex; flex-wrap: wrap; }
+          .${HtmlClass.ITEM_ROW.cssName} { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; }
+          .${HtmlClass.ITEM_ROW.cssName} td:nth-child(n + 3) { grid-column: 1 / -1; border: 0; padding-block: 0; }
+          .${HtmlClass.ITEM_ROW.cssName} .${HtmlClass.EVIDENCE_GALLERY.cssName} { min-width: 0; }
+          .${HtmlClass.ITEM_NOTE.cssName}, .${HtmlClass.ITEM_WEAR.cssName}, .${HtmlClass.ITEM_ROW.cssName} .${HtmlClass.EVIDENCE_GALLERY.cssName} { margin-block: 0.5rem; }
         }
 
         @media screen and (prefers-color-scheme: dark) {
@@ -95,7 +106,7 @@ internal object ReportHtmlStylesheet {
           }
           .${HtmlClass.ITEM_TABLE.cssName} { display: table; overflow: visible; table-layout: fixed; }
           .${HtmlClass.ITEM_TABLE.cssName} th, .${HtmlClass.ITEM_TABLE.cssName} td { width: 25%; padding: 0.35rem; }
-          .${HtmlClass.EVIDENCE_GALLERY.cssName} { display: block; }
+          .${HtmlClass.EVIDENCE_GALLERY.cssName}, .${HtmlClass.ITEM_ROW.cssName} .${HtmlClass.EVIDENCE_GALLERY.cssName} { display: block; min-width: 0; }
           .${HtmlClass.EVIDENCE_FIGURE.cssName} { break-inside: avoid; margin-block: 0.5rem; }
           .${HtmlClass.ITEM_ROW.cssName} { break-inside: avoid; }
           .${HtmlClass.SECTION.cssName} h2, .${HtmlClass.SECTION.cssName} h3 { break-after: avoid; }
