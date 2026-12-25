@@ -30,7 +30,7 @@ non_goals:
 acceptance:
   - "A1 [R1][R4][R5][R6] BackupAttemptTest, a new store reads the latest attempt, and a failed commit says so - each outcome comes back with its time, name and flags, once without a name. The values without an end and the text form are those of R5 and R6 (dod)."
   - "A2 [R2][R3] BackupAttemptTest, a file that does not decode, or that is verified and unfinished, reads as no attempt - each of the five keys gets a value of another type, a wrong text where a text can be wrong, and is removed. Only the name may be missing (dod)."
-  - "A3 [R1] write uses one editor with clear, all values and one commit, and not apply. The store has a preferences file of its own with MODE_PRIVATE (reviewer-verified against the diff)."
+  - "A3 [R1] write uses one editor with clear, all values and one commit, and not apply. The store has a preferences file of its own with MODE_PRIVATE (reviewer-verified against the diff). StoragePlacesTest names the store: `app/feature/backup/BackupAttemptStore getSharedPreferences: the name, the time and the end of the latest attempt at a backup` (dod)."
   - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the tests and a store whose write stores nothing and returns true, and whose read returns an empty attempt. Both tests fail on an assertion."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.backup.*" --tests "nz.myinspection.app.platform.StoragePlacesTest"
 dod_exit: 0
@@ -51,7 +51,9 @@ doc_sync: None after merge.
 A backup goes on when the user leaves the app. If it fails there and Android ends the process, only a file can tell the user.
 
 ## Decisions
-- The values without an end are those that a process leaves that ends at any point of the backup. So one write at the start is enough. The picker made the document, so `unfinished` can also mean an empty one.
+- The values without an end are those that a process leaves that ends at any point of the backup. So one write at the start is enough. The picker can also return a file that exists, such as an older backup. If the process ends before the run looked at its content, `unfinished` can name a whole older backup that this run did not change.
+- The test cases hold one attempt with `filesStay` true and `unfinished` false: `filesStay = it == BackupOutcome.VERIFIED`. So a write that swaps the two flags fails.
+- The KDoc of `filesStay` says that the next backup tries to delete the files first, as `BackupTexts.kt` does.
 - The store is a preferences file of its own, in the form of `BackupDetailsStore`. It adds no file format.
 - The names of `BackupOutcome` are the stored form. A changed file with another valid value still decodes. R3 refuses the one mix that could call an unfinished document verified.
 
@@ -60,7 +62,7 @@ A backup goes on when the user leaves the app. If it fails there and Android end
 - The user can put an address or a name of a person into the document name. So the text form of an attempt leaves every value out.
 - The file stays in the private storage of the app. `allowBackup` is false, and both rule files exclude the preferences.
 - The next attempt replaces the file. The erasure of `plans/local-data-erasure.md` must reach `latest_backup_attempt` too.
-- StoragePlacesTest of T5-ERASURE-PLACES is on the base (1c8b0af7). This card adds one line for its store there, in the group that Android deletes with the data of the app.
+- StoragePlacesTest of T5-ERASURE-PLACES is on the base (1c8b0af7). This card adds the line of A3 for its store there, under `BackupDetailsStore`, in the group that Android deletes with the data of the app.
 
 ## Not proven
 - The tests play the preferences file with a map on the desktop JVM. No test ends a process in the middle of a write.

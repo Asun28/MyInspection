@@ -58,6 +58,10 @@ doc_sync: None after merge.
 ## Not proven
 - No test ends a real process. A2 constructs a second run on the same files instead.
 
+## Repair before the start
+Found by the start check of T5-BACKUP-ATTEMPT on 2026-12-25. The picker can return an older backup. R1 and A2 store the attempt with `unfinished` true before the run looked at the content of that file. IF the process ends there, THEN the next start names the older backup and tells the user to delete it if it is not needed (`BackupTexts.kt`).
+Repair: the run stores the start with `unfinished` false, and stores true at the phase ENCRYPTING, before it opens the document for writing. R1, A2, the decision on the one write at the start and the prototype change with it. No lane starts this card before that.
+
 ## Order
 After T5-BACKUP-RUN. The card Composition of the plan waits for it.
 
