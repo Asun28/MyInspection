@@ -23,6 +23,7 @@ allow_paths:
   - android/app/src/test/kotlin/nz/myinspection/app/media/archive/
   - android/app/src/main/kotlin/nz/myinspection/app/feature/settings/media/
   - android/app/src/test/kotlin/nz/myinspection/app/feature/settings/media/
+  - android/core/src/main/kotlin/nz/myinspection/core/application/ReportExports.kt
 forbid:
   - 删除 inspection/photo/report/hash 行、PDF、音频或任何云端/SAF 目标文件
   - 未经预览确认自动删除本机照片；把 Google Photos 状态当归档回执
@@ -53,9 +54,11 @@ doc_sync: 需求 §11、TD133 与 TASK-BOARD 备注（R5）
 
 ## 执行安全
 候选计算生成不可变计划；确认前重新检查所有保护条件和文件身份，防止预览后状态变化。删除逐文件记账，中途杀进程后可继续或准确报告剩余项。
+This card is the first to delete photo files of a finalized inspection. `ReportExports.exportPdf` opens them without a guard until then (T3-REPORT-EXPORT-FAILURES, Decisions).
+So the export takes `ApplicationAssembly.keepingPhotoFiles` for a new report, from the check of its photos until the PDF writer returned, and the executor deletes only while it holds the same guard.
 
 ## 右尺寸说明
-六条 allow_paths 是一个安全闭环的 core 计划器、app 执行器、设置/预览薄壳及对应测试。若把删除与回填拆开，首张卡会制造“可释放但不可恢复”的危险中间状态；因此以一张 H 卡交付，并用子包边界限制改动。
+七条 allow_paths 是一个安全闭环的 core 计划器、app 执行器、设置/预览薄壳、报告导出的照片保护及对应测试。若把删除与回填拆开，首张卡会制造“可释放但不可恢复”的危险中间状态；因此以一张 H 卡交付，并用子包边界限制改动。
 
 ## 验收
 见 front-matter。首选 Sonnet 5 · max；备选 Opus 5。难度 H。

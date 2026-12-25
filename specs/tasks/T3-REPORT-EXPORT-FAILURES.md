@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-EXPORT-FAILURES
 title: The export names damaged rows, missing photos and a full disk, and a write that Android hides fails it
-status: todo
+status: merged
 depends_on: [T3-REPORT-EXPORT-CORE]
 parallelizable_with: []
 allow_paths:
@@ -81,31 +81,3 @@ IF a review repair takes the count above 120, the limit of the owner, THEN the l
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the three packages passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `ReportExportsTest`: `rows that give no report are damaged rows, and any other failure is thrown` | Pass. M1 to M6 fail it. |
-| A2 | `ReportExportsTest`: `a new report names a missing photo, and a stored report needs none` | Pass. M7 to M16 fail it. |
-| A3 | `ReportExportsTest`: `a full disk is named, for the file and for the receipt, and another failure of the writer is thrown` | Pass. M6 and M17 to M19 fail it. |
-| A4 | `StreamDigestsTest`: `a failed write that the producer hides fails the call with the first failure` | Pass. M20 to M23 fail it. |
-| A5 | The `dod_command` on the implementation 47cb5bb6c | Exit 0, 416 tests in 69 classes, 0 failed. 4 symlink tests skipped themselves, because this computer gives no right to make a link. No other test file changed. |
-| A6 | The `dod_command` on the test commit fcba57a71, which holds the tests and the three unused result types | Exit 1, 416 tests in 69 classes, 4 failed: the four tests of A1 to A4. |
-
-First messages of the RED run, package names left out:
-- A1: `IllegalArgumentException: report photos require a positive rendered capture time`
-- A2: `AssertionError: the PDF writer ran`
-- A3: `IOException: write failed: ENOSPC (No space left on device)`
-- A4: `AssertionError: Expected an exception of class IOException to be thrown, but was completed successfully`
-
-Mutants on 47cb5bb6c, all in one Gradle run, each in a copy of its own. The unchanged copies passed. Each one of M1 to M23 fails the named test:
-- Rows: M1 to M4 throw one of the four refusals each (state, argument, missing key, null). M5 calls a failed query damaged rows. M6 calls a failure of the publisher damaged rows.
-- Photos taken or not checked: M7 takes a photo without a file, M8 one outside of the media root. M9 skips the photos of the items, M10 those of the rooms, M11 looks only at the photos of the items.
-- Photos named: M12 leaves out a room photo, M13 names only the first, M14 names a stored one too, M15 gives the id in place of the reference. M16 checks the photos of a stored report.
-- Full disk: M17 throws it for the file, M18 for the receipt. M19 calls every failed write a full disk.
-- Hidden failure: M20 loses it, M21 throws the last one. M22 loses a failed write of one byte, M23 one of a block.
-
-M24 opens the path without the normalization. No test on Windows can fail it, because Windows itself removes `none/..` from a path. The photo path `photos/none/../p/i/hidden.jpg` of the A2 test is there for Linux, where CI runs: the folder `none` does not exist, so the path as it stands finds no file. M24 itself did not run on Linux.
-Not in a test, as the card says: a path over an alias.
-
-Size by `git diff --numstat`, the card file not counted: 115 lines, main files 61 and test files 54.
