@@ -26,7 +26,7 @@ fun checkRestored(database: File, media: File, open: (File) -> SqlDriver, work: 
         if (!media.isDirectory) throw IOException("no folder of photos")
         media.walk().onFail { _, failure -> throw failure }.filterNot { it.isDirectory }.map { it.relativeTo(media).invariantSeparatorsPath }.toSet()
     } catch (_: IOException) { return DatabaseCheck.NotChecked } // A folder that cannot be read says nothing about its files.
-    return DatabaseCheck.NotChecked
+    return checkDatabase(database, paths, open, work = work)
 }
 
 /** Checks the copy [file] of a database against the [assetPaths] beside it. Only the file of an archived photo can be absent. A backup knows the [absent] ones, and the copy must name exactly those. [open] opens a file as the app does: it migrates an older one and throws for a damaged one. */
