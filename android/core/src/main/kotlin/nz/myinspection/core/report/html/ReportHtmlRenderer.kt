@@ -3,6 +3,7 @@ package nz.myinspection.core.report.html
 import java.security.MessageDigest
 import java.util.Base64
 import nz.myinspection.core.report.BilingualText
+import nz.myinspection.core.report.REPORT_TIME_ZONE
 import nz.myinspection.core.report.content.LegacyImportProvenance
 import nz.myinspection.core.report.content.ReportContent
 import nz.myinspection.core.report.content.ReportContentItem
@@ -79,6 +80,7 @@ class ReportHtmlRenderer(
             field("Inspection type", "巡检类型", identity.inspectionType)
             field("Scheduled", "计划时间", reportTime(identity.scheduledAt))
             field("Finalized", "定稿时间", reportTime(identity.finalizedAt))
+            field("Times", "时间", REPORT_TIME_ZONE)
             identity.tenancyReference?.let { field("Tenancy reference", "租约编号", it) }
             field("Template", "模板", "${identity.templateId} v${identity.templateVersion}")
             field("Audience", "受众", content.audience.name)

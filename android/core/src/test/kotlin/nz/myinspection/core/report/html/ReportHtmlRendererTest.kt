@@ -83,22 +83,22 @@ class ReportHtmlRendererTest {
     @Test
     fun `identity timestamps are spelled as the composer spells them`() {
         val html = renderer.render(ReportHtmlFixtures.content())
-        assertContains(html, "2025-08-16T12:00:00+12")
-        assertContains(html, "2025-08-16T14:00:00+12")
-        assertContains(html, "2025-08-16T12:10:00+12")
+        assertContains(html, "<dd>16 Aug 2025, 12:00</dd>")
+        assertContains(html, "<dd>16 Aug 2025, 14:00</dd>")
+        assertContains(html, " · 16 Aug 2025, 12:10</figcaption>")
         assertContains(html, "12 Aroha Ave &amp; Lane")
         // Exact: an identity value and a figure caption are both element text, escaped without quotes.
         assertContains(html, "<dd>TENANCY-42 &amp; &lt;b&gt;</dd>")
         assertContains(
             html,
-            "<figcaption class=\"evidence-caption\">1.R.1 &amp; &lt;a&gt; · camera · 2025-08-16T12:16:40+12</figcaption>",
+            "<figcaption class=\"evidence-caption\">1.R.1 &amp; &lt;a&gt; · camera · 16 Aug 2025, 12:16</figcaption>",
         )
         val private = renderer.render(ReportHtmlFixtures.content(includePrivacyPhotos = true))
         assertContains(private, "<figcaption class=\"evidence-caption\">${ReportHtmlFixtures.PRIVATE_PHOTO_SENTINEL} · imported</figcaption>")
         // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
         val summer = ReportTestFixtures.report().let { it.copy(canonical = it.canonical.copy(scheduledAt = 1_797_883_200_000L)) }
         val visit = ReportHtmlRenderer(ReportHtmlFixtures.noImages).render(ReportContentProjector().project(summer, Audience.LANDLORD))
-        assertContains(visit, "<dd>2026-12-22T09:00:00+13</dd>")
+        assertContains(visit, "<dd>22 Dec 2026, 09:00</dd>")
     }
 
     @Test

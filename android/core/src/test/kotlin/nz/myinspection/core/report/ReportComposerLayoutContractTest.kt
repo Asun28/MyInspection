@@ -99,16 +99,16 @@ class ReportComposerLayoutContractTest {
 
     /**
      * Every photo carries its own provenance line: reference, source and, when it is known, the capture instant.
-     * That is the EXIF time. Without one, a camera photo shows the time of its row and any other photo shows none. It is always a
-     * fixed-offset ISO-8601 string - a renderer must never be handed raw epoch milliseconds to format.
+     * That is the EXIF time. Without one, a camera photo shows the time of its row and any other photo shows none. It is always the
+     * New Zealand day and time - a renderer must never be handed raw epoch milliseconds to format.
      */
     @Test
-    fun `photo captions render reference, source and a fixed ISO-8601 instant`() {
+    fun `photo captions render reference, source and the New Zealand day and time`() {
         val plan = composer.compose(ReportTestFixtures.report(), Audience.LANDLORD)
 
         // exifTimeMs 1_755_303_000_000 == 2025-08-16T00:10:00Z; the capture time wins over the import time.
         val thumbnail = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.INLINE }
-        assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", thumbnail.caption())
+        assertEquals("1.2.1 · camera · 16 Aug 2025, 12:10", thumbnail.caption())
         assertEquals(1_755_303_000_000L, thumbnail.capturedAt)
 
         // The room panorama is imported and has no EXIF, so nobody knows its time.
@@ -116,7 +116,7 @@ class ReportComposerLayoutContractTest {
         assertEquals("1.R.1 · imported", panorama.caption())
 
         val appendix = plan.slots().single { it.photoId == "photo-item" && it.purpose == ImagePurpose.APPENDIX }
-        assertEquals("1.2.1 · camera · 2025-08-16T12:10:00+12", appendix.caption())
+        assertEquals("1.2.1 · camera · 16 Aug 2025, 12:10", appendix.caption())
 
         val expected = mapOf(
             "photo-item" to Triple("1.2.1", "camera", 1_755_303_000_000L),
@@ -143,7 +143,7 @@ class ReportComposerLayoutContractTest {
         val canonical = ReportTestFixtures.canonical().copy(photos = (item + room).map { it.snapshot })
         val slots = composer.compose(ReportTestFixtures.report(item, room, canonical), Audience.TENANT).slots()
         for (purpose in ImagePurpose.entries) assertEquals(
-            setOf("1.2.1 · CAMERA · 2027-02-03T13:00:00+13", "1.2.2 · IMPORTED", "1.R.1 · IMPORTED", "1.R.2 · IMPORTED · 2025-08-16T12:10:00+12"),
+            setOf("1.2.1 · CAMERA · 3 Feb 2027, 13:00", "1.2.2 · IMPORTED", "1.R.1 · IMPORTED", "1.R.2 · IMPORTED · 16 Aug 2025, 12:10"),
             slots.filter { it.purpose == purpose }.map { it.caption() }.toSet(), "$purpose",
         )
     }
@@ -300,7 +300,7 @@ class ReportComposerLayoutContractTest {
 
     private data class MeasureRequest(val text: String, val language: TextLanguage, val style: TextStyle, val widthMm: Int)
 
-    private val longCaption = "R".repeat(300) + " · camera · 2025-08-16T12:10:00+12"
+    private val longCaption = "R".repeat(300) + " · camera · 16 Aug 2025, 12:10"
     private val roomCaption = "1.R.1 · imported"
     private val requestReport get() = reportWithItemReference("R".repeat(300))
 

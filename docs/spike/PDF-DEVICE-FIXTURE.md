@@ -51,7 +51,8 @@ rooms follow group order, so the semantic traversal is BED-LIGHT-01, HAL-WALL-01
 ## Expected digests
 
 - native `data_hash` = `f8573b3252196b7ac36201755a2e6dbb9fcd91b2485899679aa5230c32751023` (canonical object 12,564 UTF-8 bytes)
-- `semanticFingerprint` = `5d49f0121254cb055a828861c53637bdf9c14a94fab009fcefb1372b15ed9992` (canonical object 20,159 bytes; derived from the old object without its `zh` keys)
+- `semanticFingerprint` = `84f5408f714e48fc92edb2e0f57d0509fe2d1ad1c8e62be54e7bfb85b9116b0d` (canonical object 19,482 bytes; derived from the object before it: no time for the 80 imported photos, as T3-REPORT-IMPORTED-PHOTO-TIME has it, and the new first sentence of the disclaimer)
+- Old `semanticFingerprint`, before these two changes: `5d49f0121254cb055a828861c53637bdf9c14a94fab009fcefb1372b15ed9992` (20,159 bytes). The code stopped giving it with T3-REPORT-IMPORTED-PHOTO-TIME (2026-12-24).
 - Old `semanticFingerprint`, before the content was English only (2026-12-24): `af17258a955afaa0dc73bab853db8ed9fa2424b043274f31bafa01c974a7287c` (20,711 bytes). The recorded device acceptance used it.
 
 Derived before RED by a Python-stdlib oracle that imports no application code (calibrated against the three published

@@ -124,3 +124,36 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the report packages and of the PDF export passes.
+
+## Attempt evidence
+Runs of 2026-12-25 on base 8717db15a. The test commit is cfb79063f and the code commit f32cbdc51.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerGoldenTest`, the cover draws labelled totals and readable New Zealand times rather than epoch milliseconds | passes; mutants M1, M2 and M4 to M9 fail it |
+| A2 | `ReportComposerLayoutContractTest`, photo captions render reference, source and the New Zealand day and time; without an EXIF time only a camera photo shows the time of its row; the two tests with the list of measured texts | pass; mutant M1 fails all four, M3 fails the second |
+| A3 | `ReportComposerGoldenTest`, the cover states the finalized time, the audience, the template and the photo scope in the words of the HTML | passes; mutants M1, M2, M4 and M7 to M10 fail it |
+| A4 | `ReportHtmlRendererTest`, identity timestamps are spelled as the composer spells them | passes; mutants M1, M2, M4, M7 and M8 fail it |
+| A5 | `ReportComposerGoldenTest`, closing tail pins exact disclaimer supplement and audience-specific blocks | passes; mutant M11 fails it |
+| A6 | `ReportContentProjectorTest`, `ReportHtmlStreamTest` and `PdfDeviceFixtureTest` with the values of section Digests; `PDF-DEVICE-FIXTURE.md` states the new value and names the old one | pass |
+| A7 | `PdfDeviceFixtureTest` on f32cbdc51 with MYINSPECTION_REAL80_DIR set, `--rerun-tasks --no-build-cache` | exit code 0, 11 tests, 0 failed, 0 skipped; the line stands below |
+| A8 | the `dod_command` on cfb79063f, which changes only the six test files | exit code 1; 10 of 443 core tests and 1 of 78 app tests failed, each on an assertion; the tests of A1 to A6 are among them |
+| dod | the `dod_command` on f32cbdc51 | exit code 0; 443 core tests, 6 e2e tests and 78 app tests, 0 failed, 1 skipped (the test of A7 without its variable) |
+
+The line of A7:
+
+```
+[REAL80-FIXTURE] manifest=8721160680e73a2ce3570666ac416e31515bbd16fefb2a106e180790884ccad5 photos=80 native=f8573b3252196b7ac36201755a2e6dbb9fcd91b2485899679aa5230c32751023 semantic=84f5408f714e48fc92edb2e0f57d0509fe2d1ad1c8e62be54e7bfb85b9116b0d
+```
+
+Digests: before the GREEN commit, a script without application code derived all seven values again from the recorded texts. It first gave the seven values of the middle column. The seven new values are equal to the table. The fixture text goes from 20,159 bytes to 19,439 without the times of the 80 imported photos, and to 19,482 with the sentence.
+
+Mutants, one full run of the report tests for each, with a green control of 443 tests. Each fails the test that `hygiene` names:
+- M1 the old form; M2 a clock with twelve hours; M3 a day with two digits; M4 German month names; M5 no language named; M6 the year of the week.
+- M7 UTC; M8 each time names the zone; M9 the PDF does not name the zone; M10 the HTML does not name the zone; M11 the disclaimer without its first sentence.
+
+Guards: the change adds no condition, no bound and no filter.
+
+Pictures that were looked at, both of test fixtures:
+- The first PDF page, drawn on a computer from the real render program and the real text measurer with the font Arial. The line with the zone stands on one line below the address.
+- The HTML in headless Chrome at 390 px. The field Times stands below Finalized, and the page does not scroll sideways.

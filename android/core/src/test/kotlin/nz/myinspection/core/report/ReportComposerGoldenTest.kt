@@ -143,7 +143,7 @@ class ReportComposerGoldenTest {
 
     /** 封面即答案: the totals and the instant have to reach paper, not merely sit in the block's fields. */
     @Test
-    fun `the cover draws labelled totals and ISO-8601 times rather than epoch milliseconds`() {
+    fun `the cover draws labelled totals and readable New Zealand times rather than epoch milliseconds`() {
         val report = ReportTestFixtures.report()
         val plan = composer.compose(report, Audience.LANDLORD)
         val cover = plan.contents().filterIsInstance<CoverBlock>().single()
@@ -151,12 +151,15 @@ class ReportComposerGoldenTest {
 
         assertTrue(drawn.contains("|Adverse items: 1|Pending remediation: 1|Kitchen / Lounge"), "cover does not draw the two totals: $drawn")
         // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, drawn in New Zealand time and locale-independent.
-        assertTrue(drawn.contains("ROUTINE · 2025-08-16T12:00:00+12"), "cover draws a raw epoch value: $drawn")
+        assertTrue(drawn.contains("ROUTINE · 16 Aug 2025, 12:00"), "cover draws a raw epoch value: $drawn")
         assertTrue(!drawn.contains("1755302400000"), "epoch milliseconds reached the rendered cover")
         // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
         val summer = report.copy(canonical = report.canonical.copy(scheduledAt = 1_797_883_200_000L))
         val visit = composer.compose(summer, Audience.LANDLORD).contents().filterIsInstance<CoverBlock>().single().textRuns.map { it.text }
-        assertTrue("ROUTINE · 2026-12-22T09:00:00+13" in visit, "the cover does not state the day of the visit: $visit")
+        assertTrue("ROUTINE · 22 Dec 2026, 09:00 · Times: New Zealand time" in visit, "the cover does not state the day of the visit: $visit")
+        // A day whose week belongs to the next year, and a language that does not follow the phone.
+        val form = Class.forName("nz.myinspection.core.report.ReportTimeKt").getDeclaredField("REPORT_TIME").apply { isAccessible = true }.get(null) as java.time.format.DateTimeFormatter
+        assertEquals("28 Dec 2026, 13:00" to java.util.Locale.ENGLISH, reportTime(1_798_416_000_000L) to form.locale)
         assertTrue(drawn.contains("Kitchen / Lounge · GOOD · 1"), "the room breakdown is not drawn: $drawn")
 
         val rawEpochs = buildSet {
@@ -196,16 +199,18 @@ class ReportComposerGoldenTest {
 
             // The tenancy reference follows the two lines, so a longer value fails too. A line can wrap.
             val drawn = cover.textRuns.joinToString("") { it.text }
-            val lines = "Finalized: 2025-08-16T14:00:00+12 · Audience: $reader" +
+            val lines = " · Times: New Zealand timeFinalized: 16 Aug 2025, 14:00 · Audience: $reader" +
                 "Template: tpl-routine-v3 v3 · Private photos: ${scope}TENANCY-42"
-            assertTrue(lines in drawn, "$case: the cover does not state the four facts: $drawn")
+            assertTrue(lines in drawn, "$case: the cover does not state the five facts: $drawn")
             val facts = listOf(
-                "Finalized" to "2025-08-16T14:00:00+12", "Audience" to reader,
+                "Finalized" to "16 Aug 2025, 14:00", "Times" to "New Zealand time", "Audience" to reader,
                 "Template" to "tpl-routine-v3 v3", "Private photos" to scope,
             )
             for ((label, value) in facts) {
                 assertTrue(">$label</span></dt>\n<dd>$value</dd>" in html, "$case: the HTML words $label differently")
             }
+            val pdf = composer.compose(content).contents().filterIsInstance<TextBearingBlock>().joinToString("") { block -> block.textRuns.joinToString("") { it.text } }
+            for (report in listOf(pdf, html)) assertEquals(2, report.split("New Zealand time").size, "$case: the zone is not stated once")
             for (old in PrivatePhotoScope.entries.map { it.name } + "Photo scope") assertFalse(old in drawn + html, "$case: a report prints $old")
         }
     }
@@ -265,10 +270,11 @@ class ReportComposerGoldenTest {
             ReportComposer(inkOfEachText, typography).compose(report, Audience.TENANT)
         }
         val expectedDisclaimerRuns = listOf(
-            TextLanguage.EN to "This report records visible conditions at the inspection tim",
-            TextLanguage.EN to "e. It is not legal, building, engineering, property, health ",
-            TextLanguage.EN to "or safety advice. Requirements and standards may change. Con",
-            TextLanguage.EN to "sult appropriately licensed professionals before acting.",
+            TextLanguage.EN to "This report is for general reference only. This report recor",
+            TextLanguage.EN to "ds visible conditions at the inspection time. It is not lega",
+            TextLanguage.EN to "l, building, engineering, property, health or safety advice.",
+            TextLanguage.EN to " Requirements and standards may change. Consult appropriatel",
+            TextLanguage.EN to "y licensed professionals before acting.",
         )
 
         listOf(landlord, tenant).forEach { plan ->

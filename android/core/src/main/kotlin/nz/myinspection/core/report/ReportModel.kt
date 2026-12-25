@@ -112,9 +112,10 @@ fun interface TextMeasurer {
 enum class TextStyle { TITLE, BODY, CAPTION }
 
 val REPORT_DISCLAIMER = BilingualText(
-    en = "This report records visible conditions at the inspection time. It is not legal, building, engineering, " +
+    en = "This report is for general reference only. " +
+        "This report records visible conditions at the inspection time. It is not legal, building, engineering, " +
         "property, health or safety advice. Requirements and standards may change. Consult appropriately licensed " +
         "professionals before acting.",
-    zh = "本报告仅记录检查时可见的状况，不构成法律、建筑、工程、物业、健康或安全建议。要求和标准可能变化，" +
+    zh = "本报告仅供一般参考。本报告仅记录检查时可见的状况，不构成法律、建筑、工程、物业、健康或安全建议。要求和标准可能变化，" +
         "采取行动前请咨询具备相应执照的专业人士。",
 )
