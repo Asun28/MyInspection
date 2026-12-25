@@ -35,8 +35,8 @@ acceptance:
   - "A2 [R1][R2] AppHost passes suggestFor of the Ready template catalog. The sheet has the pane title Suggested phrases and takes the focus to its heading. An item without a status asks for no phrases. The filter belongs to one list of phrases, so another status resets it, and the chips wrap (reviewer-verified against the diff)."
   - "A3 [R3][R5] A tap adds the phrase first and then closes the sheet. It names the note that the sheet belongs to. The sheet gives the focus to the text field. The field sets the cursor to the end when its text changes from outside, and keeps the cursor of the user over a rotation. It compares a change with its own last text, so two changes before the next frame both count (reviewer-verified against the diff)."
   - "A4 [R4] The snackbar goes when CapturePage drops the text to go back to. The page itself measures no time, so a new activity does not start the 6 s again (reviewer-verified against the diff)."
-  - "A5 [R1][R2][R3][R4] Attempt evidence holds part 3 of section Device check on the candidate APK: exit 0, with the rows phrases, wear, undone and resume Met. The sheet for Fair shows Action needed and Wear, and no Damage. The filter Wear hides the phrases of Action needed. The flow taps a phrase and at once Undo, and stops with an error when the whole phrase did not stand behind the note in between. The database then holds exactly the text from before the phrase (reviewer-verified against the diff)."
-  - "A6 Attempt evidence holds part 1 and part 2 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
+  - "A5 [R1][R2][R3][R4] Attempt evidence holds part 5 of section Device check on the candidate APK, run directly after part 4 with the same APK: exit 0, with the rows phrases, wear, undone and end Met. The sheet for Fair shows Action needed and Wear, and no Damage. The filter Wear hides the phrases of Action needed. The flow taps a phrase and at once Undo, and stops with an error when the whole phrase did not stand behind the note in between. The database then holds exactly the text from before the phrase (reviewer-verified against the diff)."
+  - "A6 Attempt evidence holds the parts 1, 2, 3 and 4 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
   - "A7 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed test and one stub: phraseGroup gives the key. A1 fails on its assertion."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.inspection.*" --tests "nz.myinspection.app.navigation.*"
 dod_exit: 0
@@ -51,7 +51,7 @@ doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-ma
 
 ## Deliverable
 The suggested phrases of a note (issue #706, screen fix 3).
-Changed: `CaptureScreen.kt` with the sheet, the snackbar and the field, `CaptureState.kt` with the headings, `AppHost` and part 3 of the flow.
+Changed: `CaptureScreen.kt` with the sheet, the snackbar and the field, `CaptureState.kt` with the headings, `AppHost` and the flow, which gets a part 5.
 
 ## Why
 `context/DESIGN.md`, notes: V1 input is preset phrases first and the keyboard for specific descriptions. An insertion is immediate, reversible and never sets a rating.
@@ -69,12 +69,17 @@ Changed: `CaptureScreen.kt` with the sheet, the snackbar and the field, `Capture
 3. Run `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out <new directory outside every worktree> -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .MainActivity -Ready 'Properties' -Flow scripts\ui-verify-main-screen.ps1`. This is part 1.
 4. Run the same command with `-Ready 'Add property'` and another new output directory. This is part 2.
 5. After part 2, run it with `-Ready 'Open property'` and a third new output directory. This is part 3.
-6. Record in Attempt evidence the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture.
+6. Directly after part 3, run it with `-Ready 'Draft inspection'` and one more new output directory. This is part 4. It opens the first draft of the list, which is the one that part 3 left.
+7. Directly after part 4, run it with `-Ready 'Draft'` and one more new output directory. This is part 5. It opens the same draft, which part 4 left with the note.
+8. Record in Attempt evidence the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture.
 
 The meta-layer changes of this card are the skill and the flow script only. So the exemption in `CLAUDE.md` applies: the lane runs selftest gates 1 and 7 and not the full selftest.
 
 The drafter ran no emulator, so a changed row is untested. The lane may correct a step or a wait of a flow. It does not drop a row or weaken a check.
-A recording ends after 180 s. IF part 3 takes longer, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+A recording ends after 180 s. IF a part takes longer than 180 s, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+The counts of part 4 are exact. So each further run of part 4 needs a new run of part 3 just before it, and part 5 needs the note that part 4 leaves.
+A first tap can be lost while the computer is busy. The flow waits for the result and stops with an error without it. The lane then runs the parts again from part 3 on.
+`Mark` stays before the last tap or key press of a part, because the driver ends with exit code 2 without it.
 
 ## Order
 - T2-CAP2-UI-PHRASE-RULES merges before and gives `insert` and `undoPhrase`.

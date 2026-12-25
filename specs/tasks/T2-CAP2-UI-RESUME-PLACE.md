@@ -34,8 +34,8 @@ acceptance:
   - "A2 [R3] CapturePlaceTest - the focus goes to the last item among the names on the screen, else to the first name, else to the first item, and to none on an empty screen (dod)."
   - "A3 [R1][R2][R5] The page shows no room before it has read the place on Dispatchers.IO and has a draft, so a failed first read does not lose the open note. It opens the note in the same frame as the room, so the scroll position fits. It keeps the place under the id of the inspection, in a preferences file of its own. It keeps the place at once when the list leaves the page. The text holds stable ids, a scroll offset and no typed text, status, address or name (reviewer-verified against the diff)."
   - "A4 [R3] A choice, a typed note, a phrase and the button of a note each set the last item. The focus goes to the name of the item, once for each time that the rooms appear. It does not go there while a failed save waits, the sheet of statuses is open, or the used choice takes the focus back. Each room and each list of items has its own focus targets, so a change of either cannot leave a request behind (reviewer-verified against the diff)."
-  - "A5 [R1][R2][R3] Attempt evidence holds part 3 and part 4 of section Device check on the candidate APK: exit 0, with the rows resume, place, restored and note Met. In part 3 the note is open again after Continue inspection. In part 4 the flow rates the second item of the second room, scrolls and stops the app. After the new start each text of the page stands at the same position, the note is open, and the second item has the focus, or the flow stops with an error (reviewer-verified against the diff)."
-  - "A6 Attempt evidence holds part 1 and part 2 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
+  - "A5 [R1][R2][R3] Attempt evidence holds part 4 and part 5 of section Device check on the candidate APK, run one after the other directly after part 3 with the same APK: exit 0, every row Met. In row kept of part 4 the note is open again after Continue inspection. In part 5, with the rows place and restored, the flow rates the second item of the second room, scrolls and stops the app. After the new start each text of the page stands at the same position, the note is open, and the second item has the focus, or the flow stops with an error (reviewer-verified against the diff)."
+  - "A6 Attempt evidence holds the parts 1, 2 and 3 of section Device check: exit 0, every row Met (reviewer-verified against the diff)."
   - "A7 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed test and stubs: place takes the last item and the open note of any room, and focus gives the last item. A1 and A2 fail on their assertions."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.inspection.*" --tests "nz.myinspection.app.navigation.*"
 dod_exit: 0
@@ -50,7 +50,7 @@ doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-ma
 
 ## Deliverable
 The return to the exact item (issue #706, last part of screen fix 3 before the photos).
-Changed: `CaptureScreen.kt`, `CapturePlace.kt` with two rules, `AppHost` and the flow, which gets a part 4.
+Changed: `CaptureScreen.kt`, `CapturePlace.kt` with two rules, `AppHost` and the parts 4 and 5 of the flow.
 
 ## Why
 `context/DESIGN.md`, `inspection-capture-scaffold`: restore returns to the exact item.
@@ -63,7 +63,7 @@ The plan asks for the return by `inspectionId`, `roomInstanceId` and `stableId`,
 - `getString` throws for a preference of another type. Such a preference counts as absent, so the page opens as without a kept place.
 - The effects that keep the place and set the focus have the ids of the room and the item as their keys, and no index and no `Unit`. After each wait they look again whether another part of the page has asked for the focus.
 - Rotation uses the same way, so the page needs no second rule for it.
-- The rows for the new process are part 4 of the flow, because a recording ends after 180 s. Part 4 starts from the draft that part 3 leaves.
+- The rows for the new process stand at the end of part 5 of the flow. Part 4 has no room for them before the 180 s of a recording.
 - A restored page can start below the heading of its room. So the flow reads the current room from the selected segment of the strip.
 - The prototype stands on the lane candidates and the prototypes of the registered property cards. IF a merged card names a type or a member differently, THEN this card takes the merged name.
 
@@ -73,13 +73,17 @@ The plan asks for the return by `inspectionId`, `roomInstanceId` and `stableId`,
 3. Run `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out <new directory outside every worktree> -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .MainActivity -Ready 'Properties' -Flow scripts\ui-verify-main-screen.ps1`. This is part 1.
 4. Run the same command with `-Ready 'Add property'` and another new output directory. This is part 2.
 5. After part 2, run it with `-Ready 'Open property'` and a third new output directory. This is part 3.
-6. After part 3, run it with `-Ready 'Draft inspection'` and a fourth new output directory. This is part 4.
-7. Record in Attempt evidence the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture.
+6. Directly after part 3, run it with `-Ready 'Draft inspection'` and one more new output directory. This is part 4. It opens the first draft of the list, which is the one that part 3 left.
+7. Directly after part 4, run it with `-Ready 'Draft'` and one more new output directory. This is part 5. It opens the same draft, which part 4 left with the note.
+8. Record in Attempt evidence the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture.
 
 The meta-layer changes of this card are the skill and the flow script only. So the exemption in `CLAUDE.md` applies: the lane runs selftest gates 1 and 7 and not the full selftest.
 
 The drafter ran no emulator, so a changed row is untested. The lane may correct a step or a wait of a flow. It does not drop a row or weaken a check.
-A recording ends after 180 s. IF part 3 or part 4 takes longer, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+A recording ends after 180 s. IF a part takes longer than 180 s, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+The counts of part 4 are exact. So each further run of part 4 needs a new run of part 3 just before it, and part 5 needs the note that part 4 leaves.
+A first tap can be lost while the computer is busy. The flow waits for the result and stops with an error without it. The lane then runs the parts again from part 3 on.
+`Mark` stays before the last tap or key press of a part, because the driver ends with exit code 2 without it.
 
 ## Order
 - T2-CAP2-UI-PHRASES merges before; both change `CaptureScreen.kt` and `AppHost.kt`. T2-CAP2-UI-PLACE-RULES merges before and gives the place.
