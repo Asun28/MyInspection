@@ -1,7 +1,7 @@
 ---
 id: T3-PDF-PHOTO-SAMPLE-SIZE
 title: The PDF decodes a photo at the size that the fitted picture needs, so a landlord report of 14 MB at Medium becomes one of 5 MB
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T3-REPORT-HTML-PHONE-ITEMS, T3-REPORT-SIGNATURE-LINES, T3-REPORT-READABLE-TIMES]
 allow_paths:
@@ -87,22 +87,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and no test of both packages fails.
-
-## Attempt evidence
-Runs of 2026-12-25 on base ec189bf70. The test commit is 7ad7816b6 and the code commit 313400fca.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `PdfImageSamplingTest`, the sample size is the largest power of two that keeps the side that fills the box at or above target; the KDoc of `inSampleSize` | passes; mutants M1 to M6 fail it |
-| A2 | `PdfImageSamplingTest`, a stored photo decodes to the size of the fitted picture in each box of a report | passes; mutants M1, M2, M3, M5, M6 and M7 fail it |
-| A3 | `PdfImageBridgeTest`, the upright photo of 1000x2000 and the source of 3999x1999 | both pass; the old rule (the run of A5) and mutant M6 fail the first |
-| A4 | the other tests of both classes and of `core.report.pdf`, unchanged | pass |
-| A5 | the `dod_command` on 7ad7816b6, which changes only the two test files | exit code 1; 3 tests failed, each on its assertion: A1 "expected [4] but found [2]", A2 "expected [2] but found [1]", A3 "expected [decode:4] but found [decode:1]". The test with 3999x1999 passed |
-| dod | the `dod_command` on 313400fca | exit code 0; 38 core tests and 78 app tests, 0 failed, 1 skipped (the fixture with the approved photos) |
-
-Mutants of `PdfImageSampling.kt`, with a green control. Each fails its named tests on an assertion:
-- M1 the old rule with both sides. M2 only the width counts. M3 only the height counts.
-- M4 a side must stay above its target, not at it: for both sides, for the width alone and for the height alone.
-- M5 the size is one step larger. M6 the size is always 1. M7 the size is 1 as soon as one side is below its target.
-
-Guards: the change adds one condition, the two comparisons of the loop joined by "or". M1 to M4 change it in each part.
