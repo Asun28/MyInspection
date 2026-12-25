@@ -4,7 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import nz.myinspection.core.media.PhotoSource
+import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.ReportText
+import nz.myinspection.core.report.Urgency
+import nz.myinspection.core.report.content.ReportOrigin
 import nz.myinspection.core.template.TemplateDomains
 import nz.myinspection.core.template.TemplateLoader
 
@@ -25,6 +29,15 @@ class ReportWordingTest {
     fun `a numbered room carries its number, and an unknown key prints as itself`() {
         assertEquals(ReportText("Bedroom 2"), ReportWording.room("BEDROOM", 2))
         assertEquals(ReportText("GARAGE"), ReportWording.room("GARAGE", null))
+    }
+
+    @Test
+    fun `every code name that a report prints has words of its own`() {
+        val codes = listOf("ROUTINE", "INGOING", "EXIT", "ANNUAL", "FAIR_WEAR", "DAMAGE", "UNDETERMINED") + TemplateDomains.RENTAL_STATUSES +
+            TemplateDomains.ANNUAL_STATUSES + (Audience.entries + Urgency.entries + PhotoSource.entries + ReportOrigin.entries).map { it.name }
+        val words = "Routine, Ingoing, Exit, Annual, Fair wear and tear, Damage, Cause not determined, Good, Fair, Poor, Not applicable, No issue, Monitor, " +
+            "Maintenance item, Significant defect, Not applicable, Landlord, Tenant, Low, Medium, High, Camera, Imported, Recorded in the MyInspection app, Imported from a Word report"
+        assertEquals("$words, other", (codes + "other").joinToString { ReportWording.word(it).en })
     }
 
     @Test

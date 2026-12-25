@@ -164,7 +164,7 @@ class ReportComposer(
             addAll(runs(identity.propertyAddress, TextLanguage.ORIGINAL, TextStyle.TITLE, BODY_WIDTH_MM))
             addAll(
                 runs(
-                    "${identity.inspectionType} · ${reportTime(identity.scheduledAt)} · Times: $REPORT_TIME_ZONE",
+                    "${ReportWording.word(identity.inspectionType).en} · ${reportTime(identity.scheduledAt)} · Times: $REPORT_TIME_ZONE",
                     TextLanguage.NEUTRAL,
                     TextStyle.BODY,
                     BODY_WIDTH_MM,
@@ -173,7 +173,7 @@ class ReportComposer(
             )
             // The labels and values of the HTML report.
             listOf(
-                "Finalized: ${reportTime(identity.finalizedAt)} · Audience: ${content.audience.name}",
+                "Finalized: ${reportTime(identity.finalizedAt)} · Audience: ${ReportWording.word(content.audience.name).en}",
                 "Template: ${identity.templateId} v${identity.templateVersion} · " +
                     "Private photos: ${content.privatePhotoScope.words}",
             ).forEach { addAll(runs(it, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, endY())) }
@@ -244,7 +244,7 @@ class ReportComposer(
 
     /** Draws the room label, never the room id; the cover and the summary draw the same text. */
     private fun roomStatusCountRuns(count: RoomStatusCount, label: BilingualText, startY: Int = 0): List<TextRun> {
-        val text = "${label.en} · ${count.status} · ${count.count}"
+        val text = "${label.en} · ${ReportWording.word(count.status).en} · ${count.count}"
         return runs(text, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, startY)
     }
 
@@ -273,7 +273,7 @@ class ReportComposer(
     /** Draws the itemLocations label of the adverse item, never the ids of its room and item. */
     private fun summaryBlock(item: ReportContentSummaryItem, location: BilingualText): SizedBlock {
         val textRuns =
-            runs("${location.en} · ${item.status}", TextLanguage.NEUTRAL, TextStyle.BODY, 180)
+            runs("${location.en} · ${ReportWording.word(item.status).en}", TextLanguage.NEUTRAL, TextStyle.BODY, 180)
         return sized(SummaryItemBlock(item.itemId, item.roomId, item.status, textRuns), 16)
     }
 
@@ -293,7 +293,7 @@ class ReportComposer(
             addAll(bilingualRuns(item.label, TextStyle.BODY, textWidth))
             addAll(
                 runs(
-                    listOfNotNull(item.status, item.wearOrDamage).joinToString(" · "),
+                    listOfNotNull(item.status, item.wearOrDamage).joinToString(" · ") { ReportWording.word(it).en },
                     TextLanguage.NEUTRAL,
                     TextStyle.BODY,
                     textWidth,

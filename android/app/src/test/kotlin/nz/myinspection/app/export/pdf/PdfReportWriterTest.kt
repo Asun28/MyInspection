@@ -56,9 +56,9 @@ class PdfReportWriterTest {
         val open = { path: String -> opened += path; "PICTURE of $path".byteInputStream() }
         val tenant = write(Audience.TENANT, PdfExportQuality.LOW, open)
         assertTrue(listOf("1 Test St", "a scratch", "PICTURE of path/p1", "1.R.01").all { it in tenant }, tenant)
-        assertEquals(emptyList(), listOf("DAMAGE", "REPAIR", "1.R.02").filter { it in tenant })
+        assertEquals(emptyList(), listOf("Damage", "REPAIR", "1.R.02").filter { it in tenant })
         val landlord = write(Audience.LANDLORD, PdfExportQuality.LOW, open)
-        assertTrue(listOf("DAMAGE", "REPAIR").all { it in landlord }, landlord)
+        assertTrue(listOf("Damage", "REPAIR").all { it in landlord }, landlord)
         assertNotEquals(tenant, write(Audience.TENANT, PdfExportQuality.HIGH, open), "the quality sets the pixels of a picture")
         assertEquals(setOf("path/p1"), opened)
         assertEquals(List(3) { "close" }, calls)

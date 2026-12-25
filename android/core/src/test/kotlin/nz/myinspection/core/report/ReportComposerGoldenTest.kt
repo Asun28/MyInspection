@@ -151,16 +151,16 @@ class ReportComposerGoldenTest {
 
         assertTrue(drawn.contains("|Adverse items: 1|Pending remediation: 1|Kitchen / Lounge"), "cover does not draw the two totals: $drawn")
         // scheduledAt 1_755_302_400_000 == 2025-08-16T00:00:00Z, drawn in New Zealand time and locale-independent.
-        assertTrue(drawn.contains("ROUTINE · 16 Aug 2025, 12:00"), "cover draws a raw epoch value: $drawn")
+        assertTrue(drawn.contains("Routine · 16 Aug 2025, 12:00"), "cover draws a raw epoch value: $drawn")
         assertTrue(!drawn.contains("1755302400000"), "epoch milliseconds reached the rendered cover")
         // 1_797_883_200_000 == 2026-12-21T20:00:00Z, the morning of 22 December in New Zealand.
         val summer = report.copy(canonical = report.canonical.copy(scheduledAt = 1_797_883_200_000L))
         val visit = composer.compose(summer, Audience.LANDLORD).contents().filterIsInstance<CoverBlock>().single().textRuns.map { it.text }
-        assertTrue("ROUTINE · 22 Dec 2026, 09:00 · Times: New Zealand time" in visit, "the cover does not state the day of the visit: $visit")
+        assertTrue("Routine · 22 Dec 2026, 09:00 · Times: New Zealand time" in visit, "the cover does not state the day of the visit: $visit")
         // A day whose week belongs to the next year, and a language that does not follow the phone.
         val form = Class.forName("nz.myinspection.core.report.ReportTimeKt").getDeclaredField("REPORT_TIME").apply { isAccessible = true }.get(null) as java.time.format.DateTimeFormatter
         assertEquals("28 Dec 2026, 13:00" to java.util.Locale.ENGLISH, reportTime(1_798_416_000_000L) to form.locale)
-        assertTrue(drawn.contains("Kitchen / Lounge · GOOD · 1"), "the room breakdown is not drawn: $drawn")
+        assertTrue(drawn.contains("Kitchen / Lounge · Good · 1"), "the room breakdown is not drawn: $drawn")
 
         val rawEpochs = buildSet {
             add(report.canonical.scheduledAt.toString())
@@ -193,7 +193,7 @@ class ReportComposerGoldenTest {
             val content = ReportContentProjector().project(ReportTestFixtures.report(), audience, ReportOptions(private))
             val cover = composer.compose(content).contents().filterIsInstance<CoverBlock>().single()
             val html = ReportHtmlRenderer({ _, _ -> null }).render(content)
-            val reader = if (audience == Audience.LANDLORD) "LANDLORD" else "TENANT"
+            val reader = if (audience == Audience.LANDLORD) "Landlord" else "Tenant"
             val scope = if (private) "allowed" else "left out"
             val case = "$audience, private photos $private"
 
@@ -212,6 +212,16 @@ class ReportComposerGoldenTest {
             val pdf = composer.compose(content).contents().filterIsInstance<TextBearingBlock>().joinToString("") { block -> block.textRuns.joinToString("") { it.text } }
             for (report in listOf(pdf, html)) assertEquals(2, report.split("New Zealand time").size, "$case: the zone is not stated once")
             for (old in PrivatePhotoScope.entries.map { it.name } + "Photo scope") assertFalse(old in drawn + html, "$case: a report prints $old")
+        }
+    }
+
+    @Test
+    fun `neither format prints a code name`() {
+        val codes = Regex("\\b(ROUTINE|LANDLORD|TENANT|GOOD|FAIR|POOR|NOT_APPLICABLE|DAMAGE|NATIVE)\\b") // HIGH follows with the remediation block of the PDF.
+        for (audience in Audience.entries) {
+            val content = ReportContentProjector().project(ReportTestFixtures.report(), audience)
+            val drawn = composer.compose(content).contents().filterIsInstance<TextBearingBlock>().flatMap { block -> block.textRuns.map { it.text } }
+            assertEquals(emptyList(), (drawn + ReportHtmlRenderer({ _, _ -> null }).render(content)).flatMap { text -> codes.findAll(text).map { it.value } }, "$audience")
         }
     }
 

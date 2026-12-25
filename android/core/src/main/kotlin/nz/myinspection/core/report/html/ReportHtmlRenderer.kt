@@ -54,7 +54,7 @@ class ReportHtmlRenderer(
             line("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
             val css = ReportHtmlStylesheet.css
             line("<meta http-equiv=\"Content-Security-Policy\" content=\"$POLICY_HEAD" + "'sha256-${styleHash(css)}'; $POLICY_TAIL\">")
-            line("<title>${text("${identity.inspectionType} · ${identity.propertyAddress}")}</title>")
+            line("<title>${text("${ReportWording.word(identity.inspectionType).en} · ${identity.propertyAddress}")}</title>")
             // One line, so the element's content is exactly the stylesheet text the hash covers.
             line("<style>$css</style>")
             line("</head>")
@@ -77,13 +77,13 @@ class ReportHtmlRenderer(
             line("<header class=\"${HtmlClass.IDENTITY.cssName}\">")
             line("<h1>${original(identity.propertyAddress)}</h1>")
             line("<dl class=\"${HtmlClass.IDENTITY_FIELD.cssName}\">")
-            field("Inspection type", "巡检类型", identity.inspectionType)
+            field("Inspection type", "巡检类型", ReportWording.word(identity.inspectionType).en)
             field("Scheduled", "计划时间", reportTime(identity.scheduledAt))
             field("Finalized", "定稿时间", reportTime(identity.finalizedAt))
             field("Times", "时间", REPORT_TIME_ZONE)
             identity.tenancyReference?.let { field("Tenancy reference", "租约编号", it) }
             field("Template", "模板", "${identity.templateId} v${identity.templateVersion}")
-            field("Audience", "受众", content.audience.name)
+            field("Audience", "受众", ReportWording.word(content.audience.name).en)
             line("</dl>")
             line("</header>")
         }
@@ -94,7 +94,7 @@ class ReportHtmlRenderer(
             line("<dl>")
             content.statusDefinitions.forEach { definition ->
                 line("<div class=\"${HtmlClass.GLOSSARY_ENTRY.cssName}\">")
-                line("<dt>${text(definition.status)} ${bilingual(definition.label)}</dt>")
+                line("<dt>${bilingual(definition.label)}</dt>")
                 line("<dd>${bilingual(definition.description)}</dd>")
                 line("</div>")
             }
@@ -118,7 +118,7 @@ class ReportHtmlRenderer(
                 val label = roomLabels[count.roomId]
                 line(
                     "<tr><th scope=\"row\">${label?.let(::bilingual) ?: text(count.roomId)}</th>" +
-                        "<td>${text(count.status)}</td><td>${count.count}</td></tr>",
+                        "<td>${text(ReportWording.word(count.status).en)}</td><td>${count.count}</td></tr>",
                 )
             }
             line("</tbody>")
@@ -128,7 +128,7 @@ class ReportHtmlRenderer(
                 summary.adverseItems.forEach { item ->
                     val room = roomLabels[item.roomId]?.let(::bilingual) ?: text(item.roomId)
                     val note = item.note?.let { " — ${original(it)}" }.orEmpty()
-                    line("<li>$room: ${bilingual(item.label)} (${text(item.status)})$note</li>")
+                    line("<li>$room: ${bilingual(item.label)} (${text(ReportWording.word(item.status).en)})$note</li>")
                 }
                 line("</ul>")
             }
@@ -158,13 +158,13 @@ class ReportHtmlRenderer(
             line("<th scope=\"row\">${bilingual(item.label)}</th>")
             // The status word itself is in the cell, never a colour alone: a reader in forced-colours mode,
             // in greyscale print, or with a colour vision deficiency reads exactly what everyone else reads.
-            line("<td class=\"${HtmlClass.ITEM_STATUS.cssName}\">${text(item.status)}</td>")
+            line("<td class=\"${HtmlClass.ITEM_STATUS.cssName}\">${text(ReportWording.word(item.status).en)}</td>")
             line("<td>")
             item.note?.let { line("<p class=\"${HtmlClass.ITEM_NOTE.cssName}\">${original(it)}</p>") }
             item.wearOrDamage?.let {
                 line(
                     "<p class=\"${HtmlClass.ITEM_WEAR.cssName}\">" +
-                        "${bilingual("Wear or damage", "损耗或损坏")}: ${original(it)}</p>",
+                        "${bilingual("Wear or damage", "损耗或损坏")}: ${bilingual(ReportWording.word(it))}</p>",
                 )
             }
             line("</td>")
@@ -268,7 +268,7 @@ class ReportHtmlRenderer(
                     line("<p>${bilingual(content.itemLocations.getValue(remediation.itemId))}</p>")
                     line(
                         "<p class=\"${HtmlClass.REMEDIATION_URGENCY.cssName}\">" +
-                            "${bilingual("Urgency", "紧急度")}: ${text(remediation.urgency.name)}</p>",
+                            "${bilingual("Urgency", "紧急度")}: ${text(ReportWording.word(remediation.urgency.name).en)}</p>",
                     )
                     line("<p>${bilingual(remediation.text)}</p>")
                     line("</div>")
@@ -302,7 +302,7 @@ class ReportHtmlRenderer(
             integrityField("Semantic fingerprint", "语义指纹", content.semanticFingerprint)
             integrityField("Content contract version", "内容合同版本", content.contractVersion.toString())
             integrityField("Private photos", "私密照片", content.privatePhotoScope.words)
-            integrityField("Origin", "来源", content.origin.name)
+            integrityField("Origin", "来源", ReportWording.word(content.origin.name).en)
             line("</dl>")
             line("</footer>")
         }

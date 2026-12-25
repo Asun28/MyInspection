@@ -143,7 +143,7 @@ class ReportComposerLayoutContractTest {
         val canonical = ReportTestFixtures.canonical().copy(photos = (item + room).map { it.snapshot })
         val slots = composer.compose(ReportTestFixtures.report(item, room, canonical), Audience.TENANT).slots()
         for (purpose in ImagePurpose.entries) assertEquals(
-            setOf("1.2.1 · CAMERA · 3 Feb 2027, 13:00", "1.2.2 · IMPORTED", "1.R.1 · IMPORTED", "1.R.2 · IMPORTED · 16 Aug 2025, 12:10"),
+            setOf("1.2.1 · Camera · 3 Feb 2027, 13:00", "1.2.2 · Imported", "1.R.1 · Imported", "1.R.2 · Imported · 16 Aug 2025, 12:10"),
             slots.filter { it.purpose == purpose }.map { it.caption() }.toSet(), "$purpose",
         )
     }

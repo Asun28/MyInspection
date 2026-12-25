@@ -4,7 +4,7 @@ import nz.myinspection.core.report.ReportText
 import nz.myinspection.core.report.StatusDefinition
 import nz.myinspection.core.template.TemplateDomains
 
-/** The printed wording that no table holds: the room names and the status glossary of a report. A text can take a translation later. */
+/** The printed wording that no table holds: the room names, the status glossary, the words for code names and the signature block of a report. A text can take a translation later. */
 object ReportWording {
     private val rooms = mapOf(
         "LOUNGE" to ReportText("Lounge"),
@@ -27,6 +27,18 @@ object ReportWording {
         StatusDefinition("SIGNIFICANT_DEFECT", ReportText("Significant defect"), ReportText("Attention is needed soon")),
         StatusDefinition("NOT_APPLICABLE", ReportText("Not applicable"), ReportText("This item does not apply")),
     ).associateBy { it.status }
+
+    /** The words for the code names of a report other than the statuses. */
+    private val words = mapOf(
+        "ROUTINE" to ReportText("Routine"), "INGOING" to ReportText("Ingoing"), "EXIT" to ReportText("Exit"), "ANNUAL" to ReportText("Annual"),
+        "LANDLORD" to ReportText("Landlord"), "TENANT" to ReportText("Tenant"), "CAMERA" to ReportText("Camera"), "IMPORTED" to ReportText("Imported"),
+        "FAIR_WEAR" to ReportText("Fair wear and tear"), "DAMAGE" to ReportText("Damage"), "UNDETERMINED" to ReportText("Cause not determined"),
+        "LOW" to ReportText("Low"), "MEDIUM" to ReportText("Medium"), "HIGH" to ReportText("High"),
+        "NATIVE" to ReportText("Recorded in the MyInspection app"), "LEGACY_DOCX_IMPORT" to ReportText("Imported from a Word report"),
+    )
+
+    /** The words for a status or for another code name of a report. A code without words prints as itself. */
+    fun word(code: String): ReportText = words[code] ?: statuses[code]?.label ?: ReportText(code)
 
     /** The heading and the fields of the block that the landlord and the tenant fill in by hand on the tenant report. */
     val signatureTitle = ReportText("Agreement and signatures")
