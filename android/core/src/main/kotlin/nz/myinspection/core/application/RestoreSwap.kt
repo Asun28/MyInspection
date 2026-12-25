@@ -35,13 +35,26 @@ class RestoreSwap internal constructor(private val database: File, private val m
 
     /** Asks for a restore at the next start, after the user confirmed. [unpacked] holds the new database and the folder "media".
      *  The caller stops new writes first and waits until each write that began has ended. A later write would be lost. */
-    fun request(unpacked: StagingFolder): RestoreRequest = RestoreRequest.NOT_ASKED
+    fun request(unpacked: StagingFolder): RestoreRequest {
+        try {
+            if (disk.present(ready) || disk.present(run)) return RestoreRequest.EARLIER_RESTORE
+            if (roomFor(usableBytes()) < 0) return RestoreRequest.LOW_STORAGE
+            if (!forgetEnd()) return RestoreRequest.NOT_ASKED
+            if (!disk.present(journal)) disk.createFolder(journal)
+            disk.sync(journal.parentFile); disk.sync(journal) // An earlier request can have made the folder without its sync, and a power cut could bring the last end back.
+        } catch (_: Exception) { return RestoreRequest.NOT_ASKED }
+        val stands = try { disk.move(unpacked.folder, ready); true } catch (_: Exception) {
+            try { disk.present(ready) } catch (_: Exception) { true } // A request that may be there counts, because the next start would use it.
+        }
+        return if (stands) RestoreRequest.STANDS else RestoreRequest.NOT_ASKED
+    }
 
     /** Deletes the end of the last restore after the user has seen it. Returns false if something stays. */
-    fun forgetEnd(): Boolean = false
+    fun forgetEnd(): Boolean = RestoreEnd.entries.map { delete(File(journal, it.name)) }.all { it }.also { if (it) end = null }
 
     override fun run(): RecoveryStatus = try {
         filesStay = disk.present(journal) && !finish()
+        if (!leftovers.map(::delete).all { it }) filesStay = true
         RecoveryStatus.COMPLETED
     } catch (_: Exception) { RecoveryStatus.PENDING }
 
@@ -49,6 +62,8 @@ class RestoreSwap internal constructor(private val database: File, private val m
     private fun finish(): Boolean {
         var next = NOT_RESTORED
         if (disk.present(ready)) {
+            // The process of the request can have ended before its syncs. The journal got the folder, so it is synced before the staging parent, as in SwapDisk.move.
+            (listOf(journal.parentFile, journal) + leftovers.map { it.parentFile }).distinct().filter(disk::present).forEach(disk::sync)
             val refused = try { refusal() } catch (_: Exception) { NOT_RESTORED }
             disk.move(ready, if (refused == null) run else File(journal, refused.name))
             if (refused == null && try { replace() } catch (_: Exception) { false }) next = RESTORED

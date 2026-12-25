@@ -47,6 +47,7 @@ class RestoreRequestTest {
     @Test fun `each start deletes the leftovers of a restore and of a backup, and nothing beside them`(): Unit = SwapFixture().use { phone ->
         val marker = phone.write(File(phone.staging.parentFile, "report-import/m.import"), "marker")
         phone.prepare(phone.staging); phone.prepare(File(phone.staging.parentFile, "backup"))
+        val whole = phone.texts(phone.root); phone.fault = Fault.FAILS; phone.at = 1; assertEquals(RecoveryStatus.PENDING to whole, phone.start(phone.swap()::run) to phone.texts(phone.root), "a start that keeps the app closed deletes nothing")
         phone.fault = Fault.ALL_FAIL_FROM_HERE; phone.at = 2 // the read of the journal folder works, each deletion fails
         val first = phone.swap(); assertEquals(RecoveryStatus.COMPLETED to true, phone.start(first::run) to first.filesStay)
         phone.fault = null; val next = phone.swap()
