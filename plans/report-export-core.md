@@ -38,6 +38,7 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-EXPORT-CORE | `exportPdf` joins the reader, the projection, the PDF writer and the publisher, and names what came of it | every card above | 114 |
 | T3-REPORT-EXPORT-FAILURES | damaged rows, missing photos and a full disk as results, and no receipt for a file whose write failed | T3-REPORT-EXPORT-CORE | 109 |
 | T3-REPORT-EXPORT-WIRING | the Android writer in `AppServices`, and a device check that makes the first PDF from database rows | T3-REPORT-EXPORT-FAILURES, and T3-REPORT-SIGNATURE-LINES of [report-look.md](report-look.md) | 114 |
+| T3-REPORT-EXPORT-AFTER-SUPPLEMENT | a report with another content, for example after a supplement, gets its own file and the receipt, and the earlier receipt stays as proof. Frozen path: the owner approved the query and its exact text on 2026-12-25 | T3-REPORT-EXPORT-FAILURES | 84 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.
@@ -72,7 +73,7 @@ A report prints English only since the owner ruling of 2026-12-24. [report-langu
 ## Decisions of this plan
 
 - The content fingerprint is part of the file name. The receipt table has no column for it, and its schema file is frozen.
-- One receipt stands for each inspection, audience, format and quality. When the content changes after an export, for example through a supplement, the same audience and quality give `ReceiptTaken` and nothing is overwritten.
+- One receipt stands for each inspection, audience, format and quality. When the content changes after an export, for example through a supplement, the same audience and quality give `ReceiptTaken` and nothing is overwritten. T3-REPORT-EXPORT-AFTER-SUPPLEMENT changes that: the report gets a new file and a new receipt. The earlier file stays, and the earlier receipt keeps each value but its inspection id.
 - The table does not check the path of a receipt. A report whose path another PDF receipt names gives `ReceiptTaken` before a file is written.
 - The PDF comes first, because ADR-0007 makes it the default and HTML optional.
 - Report files stay in the private files folder of the app, under `reports/`.
@@ -85,5 +86,5 @@ The projector also refuses a photo of an item that was suppressed after the phot
 ## Open for the owner
 
 1. The room names and status texts of T3-REPORT-WORDING.
-2. An update query for a receipt in `ReportInterchange.sq`, so that a report can be exported again after a supplement. The file is frozen, so this needs a version review. It needs no migration.
+2. An update query for a receipt in `ReportInterchange.sq`, so that a report can be exported again after a supplement. Closed by the rulings of 2026-12-25: one new query, without a migration, with the exact text in section Frozen text of T3-REPORT-EXPORT-AFTER-SUPPLEMENT. The earlier receipt stays.
 3. The name of the tenant on the report. The first release prints none.
