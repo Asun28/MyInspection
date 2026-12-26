@@ -51,3 +51,12 @@ Each value of the config back to `claude-opus-5-5`; each sentence of `CLAUDE.md`
 
 ## Merge timing
 aidlc reads `aidlc.config.json` of the main checkout at each review dispatch, so this card's own R3 runs with the old fallback.
+
+## Attempt evidence
+RED on 6c7da5359, before a change of the two files: the `dod_command` exits 1 in its node check and prints:
+```text
+[DOD-FAIL] fallback --model is claude-opus-5-5
+[DOD-FAIL] fallback reviewer is claude-opus-5-5
+[DOD-FAIL] CLAUDE.md does not name Opus 5.6 in the sentence 1
+[DOD-FAIL] CLAUDE.md does not name Opus 5.6 in the sentence 2
+```
