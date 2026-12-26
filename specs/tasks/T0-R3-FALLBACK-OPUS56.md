@@ -1,7 +1,7 @@
 ---
 id: T0-R3-FALLBACK-OPUS56
 title: The R3 fallback of this repository runs claude-opus-5-6 instead of claude-opus-5-5, with the same arguments and effort policy
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -51,36 +51,3 @@ Each value of the config back to `claude-opus-5-5`; each sentence of `CLAUDE.md`
 
 ## Merge timing
 aidlc reads `aidlc.config.json` of the main checkout at each review dispatch, so this card's own R3 runs with the old fallback.
-
-## Attempt evidence
-RED on 6c7da5359, before a change of the two files: the `dod_command` exits 1 in its node check and prints:
-```text
-[DOD-FAIL] fallback --model is claude-opus-5-5
-[DOD-FAIL] fallback reviewer is claude-opus-5-5
-[DOD-FAIL] CLAUDE.md does not name Opus 5.6 in the sentence 1
-[DOD-FAIL] CLAUDE.md does not name Opus 5.6 in the sentence 2
-```
-
-GREEN with the four changes, on Windows:
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | node check of the `dod_command` | `[DOD-PASS]` |
-| A2 | node check of the `dod_command` | `[DOD-PASS]` |
-| A3 | `git diff --numstat 6c7da5359` | `2 2 CLAUDE.md`, `2 2 aidlc.config.json` |
-| A4 | the `dod_command` on 6c7da5359 | exit 1 with the four lines above |
-| A5 | the two selftest runs of the `dod_command` | `[SELFTEST-ONLY-PASS] gates=11` and `gates=14`; the whole command exits 0 |
-
-Mutants: the node check on copies of the two files outside the worktree.
-
-| Copy | Output | Exit |
-|---|---|---|
-| unchanged | `[DOD-PASS]` | 0 |
-| value after `--model` back to `claude-opus-5-5` | `fallback --model is claude-opus-5-5` | 1 |
-| `reviewer` back to `claude-opus-5-5` | `fallback reviewer is claude-opus-5-5` | 1 |
-| sentence 1 back to `claude-opus-5-5` | `CLAUDE.md does not name Opus 5.6 in the sentence 1` | 1 |
-| sentence 2 back to `Opus 5.5` | `CLAUDE.md does not name Opus 5.6 in the sentence 2` | 1 |
-| value after `--model` is `claude-opus-5-60` | `fallback --model is claude-opus-5-60` | 1 |
-| `reviewer` is `claude-opus-5-60` | `fallback reviewer is claude-opus-5-60` | 1 |
-
-Not run: a review by the fallback (a non-goal).
