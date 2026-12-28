@@ -55,6 +55,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     private var typing: Job? = null
     private var isPauseOver = false // a pause ended during a read or a save, so the text goes to core after it, unless the user types on
     private var limit: Job? = null
+    private var undoing: Job? = null
     /** True when core has a newer note than [draft]. Each step but [KeepNote] then reads the draft first. */
     private var isBehind = false
     private var asked by mutableStateOf<CaptureStep?>(null)
@@ -80,17 +81,30 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     }
 
     /** Replaces the text of [note]. A step that the screen has not done yet waits until this text is stored too. */
-    fun type(text: String) {
-        note = note?.copy(text = text)
+    fun type(text: String) = setText(text, undo = null)
+
+    /** Adds [phrase] behind the text of [at] as a sentence of its own. A missing full stop goes before the spaces at the end. A blank text, and one that ends with a new line, stays as it is.
+     * Does nothing when another note or another text is open now, for example after a second tap. */
+    fun insert(at: NoteEdit, phrase: String) {
+        if (note?.place != at.place || note?.text != at.text) return
+        val typed = at.text.trimEnd()
+        val space = at.text.drop(typed.length)
+        val before = if (typed.isEmpty() || '\n' in space) at.text else typed + (if (typed.last() in ".!?") "" else ".") + space.ifEmpty { " " }
+        setText(before + phrase, undo = at.text)
+    }
+
+    /** Gives back the text before the last phrase, while [NoteEdit.undo] holds it. */
+    fun undoPhrase() { note?.undo?.let(::type) }
+
+    private fun setText(text: String, undo: String?) {
+        note = note?.copy(text = text, undo = undo)
+        undoing?.cancel()
+        if (undo != null) undoing = scope.launch { undoTime(); note = note?.copy(undo = null) }
         goOn()
         typing?.cancel(); isPauseOver = false
         typing = scope.launch { pause(); if (isBusy) isPauseOver = true else ask(KeepNote) }
         if (!isStored && limit?.isActive != true) limit = scope.launch { longest(); ask(KeepNote) } // a later change does not move it
     }
-
-    fun insert(at: NoteEdit, phrase: String) = type(phrase)
-
-    fun undoPhrase() {}
 
     /** Gives [next] to the screen, at once or after the running save and the save of typed text. [OpenNote] is done here. While a failed save has no answer, no new step is taken, but [KeepNote] waits for that answer. */
     fun ask(next: CaptureStep) {
