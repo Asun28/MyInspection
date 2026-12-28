@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.*
+import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextRange
@@ -39,7 +40,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
     var lists by remember { mutableStateOf(emptyList<LazyListState>()) } // one for each room; empty until the page knows the kept place, and it then shows the rooms
     var named by remember { mutableStateOf<Pair<String, String>?>(null) } // the room and the item whose name takes the focus once, after the page has opened at a kept place
     val name = remember { FocusRequester() }
-    val nameHeight = with(LocalDensity.current) { 64.dp.roundToPx() } // the space above a name and two lines of it
+    val names = remember { mutableMapOf<Pair<String, String>, LayoutCoordinates>() } // where the name of each room and item is
     LaunchedEffect(page) {
         val kept = keptPlace()
         val draft = snapshotFlow { page.draft?.takeIf { it.rooms.isNotEmpty() && page.step == null } }.filterNotNull().first() // after a failed first read the page waits for a later one, and a step asked for during the read comes first
@@ -55,8 +56,8 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         if (start == null || start.roomId != chosenRoom || !isFree()) return@LaunchedEffect // no late focus when the user comes back to this room, and none after a used choice took it
         val list = lists[draft.roomIndex(start.roomId)]
         val items = snapshotFlow { list.layoutInfo.visibleItemsInfo.filter { it.key is String } }.first { it.isNotEmpty() }
-        val names = items.filter { it.offset >= 0 && it.offset + nameHeight <= list.layoutInfo.viewportEndOffset }
-        if (isFree() && page.failed == null) named = start.focus(items.map { "${it.key}" }, names.map { "${it.key}" })?.let { start.roomId to it }
+        val inFull = items.filter { names[start.roomId to it.key]?.run { isAttached && boundsInWindow().height >= size.height } == true } // the bounds are without what the list cuts off
+        if (isFree() && page.failed == null) named = start.focus(items.map { "${it.key}" }, inFull.map { "${it.key}" })?.let { start.roomId to it }
     }
     LaunchedEffect(named) { if (named != null) name.requestFocus() }
     val failure = remember { FocusRequester() }
@@ -103,7 +104,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         val back = used?.takeIf { page.canLeave } // a choice takes no focus during a save, and the message keeps it during a failed one
         if (shown != null || isSlow) Text(if (isSlow) "Saving…" else if (page.isStored) "Saved on this device" else "", style = MaterialTheme.typography.bodySmall)
         if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), lists, choosing ?: back?.let { it.first to it.second }, { room, list -> room.place(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, last, page.note) }, onPlace,
-            { room, id -> if (named == room to id) Modifier.focusRequester(name).focusable() else Modifier }, { ask(OpenRoom(it)) }) { room, item ->
+            { room, id -> (if (named == room to id) Modifier.focusRequester(name).focusable() else Modifier).onGloballyPositioned { names[room to id] = it } }, { ask(OpenRoom(it)) }) { room, item ->
             val choice = back?.takeIf { it.first == room && it.second == item.stableId }?.third
             StatusChoice(shown.type, item, !page.isBusy, choice, { used = null }, { rate(room, item.stableId, okStatus(shown.type), 0) }) { ask(ChooseStatus(room, item.stableId)) }
             ItemNote(page, phrases, room, item) { chosenRoom = room; ask(OpenNote(room, item.stableId)) }
