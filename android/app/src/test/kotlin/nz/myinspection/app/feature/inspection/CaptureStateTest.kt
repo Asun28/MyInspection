@@ -10,6 +10,7 @@ import nz.myinspection.core.capture.EvidenceGap
 import nz.myinspection.core.capture.EvidenceGap.*
 import nz.myinspection.core.capture.ItemPhotoPolicy
 import nz.myinspection.core.capture.RoomProgress
+import nz.myinspection.core.phrase.PhraseDomains
 
 /** The texts of the capture page and the room that it opens. */
 class CaptureStateTest {
@@ -60,6 +61,10 @@ class CaptureStateTest {
         val item = room("A", emptyList()).items.single().copy(allowedStatuses = listOf("GOOD", "POOR", "FAIR", "NOT_APPLICABLE"))
         assertEquals(listOf("POOR", "FAIR"), item.adverse("ROUTINE"))
     }
+
+    @Test
+    fun `each phrase category has a heading in words`() =
+        assertEquals(listOf("General", "Wear", "Damage", "Cleaning", "Action needed", "Healthy homes"), PhraseDomains.CATEGORIES.map(::phraseGroup))
 
     @Test
     fun `a failed save names its status or the note, its item and its room`() {
