@@ -62,7 +62,18 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         val inFull = items.filter { names[start.roomId to it.key]?.run { isAttached && boundsInWindow().height >= size.height } == true } // the bounds are without what the list cuts off
         if (isFree() && page.failed == null) named = start.focus(items.map { "${it.key}" }, inFull.map { "${it.key}" })?.let { start.roomId to it }
     }
-    LaunchedEffect(named, page.failedPhoto) { if (named != null && page.failedPhoto == null) name.requestFocus() } // also after the answer to a failed photo
+    LaunchedEffect(named, page.failedPhoto) { // also after the answer to a failed photo
+        val (room, item) = named?.takeIf { page.failedPhoto == null } ?: return@LaunchedEffect
+        val index = page.draft?.rooms.orEmpty().indexOfFirst { it.progress.roomInstanceId == room }
+        val entry = page.draft?.rooms?.getOrNull(index)?.entry(item) ?: 0
+        val list = lists.getOrNull(index)?.takeIf { entry > 0 } ?: return@LaunchedEffect
+        chosenRoom = room
+        repeat(5) { // the room and the item each need a frame to come on the screen. A scroll of the user cancels scrollToItem and so ends this effect
+            if (list.layoutInfo.visibleItemsInfo.none { it.key == item }) list.scrollToItem(entry)
+            else if (name.requestFocus(FocusDirection.Enter)) return@LaunchedEffect
+            withFrameNanos {}
+        }
+    }
     val failure = remember { FocusRequester() }
     var photoOf by rememberSaveable { mutableStateOf<Triple<String, String, Boolean>?>(null) } // the room and the item of the last picker, and whether its photo is one of the room. Android can end the process while the picker is open
     var isNews by remember { mutableStateOf(true) } // the message of a failed photo still has to take the focus. Without it each stored note would take the user out of the field
