@@ -15,10 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import nz.myinspection.app.ui.theme.*
 import nz.myinspection.core.application.*
+import nz.myinspection.core.phrase.Phrase
 
 private data object Leave : CaptureStep
 private data class OpenRoom(val roomId: String) : CaptureStep
@@ -26,7 +29,7 @@ private data class ChooseStatus(val roomId: String, val stableId: String) : Capt
 
 /** The page `INSPECTION_CAPTURE` of the draft that [read] gives. [read] and [save] run off the main thread. The page retains them, so they hold no activity. Leaving keeps the draft. */
 @Composable
-fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, onClose: () -> Unit) {
+fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, phrases: (String, String) -> List<Phrase>, onClose: () -> Unit) {
     val page = retain { CapturePage(CoroutineScope(Dispatchers.Main), read, save) }
     var chosenRoom by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) } // the room and the item with the open sheet
@@ -57,6 +60,10 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         isSlow = false
         if (page.isSaving) { delay(300); isSlow = true }
     }
+    val undo = remember { SnackbarHostState() }
+    LaunchedEffect(page.note?.undo) { // the page ends the time, so a new activity does not start it again
+        if (page.note?.undo != null && undo.showSnackbar("Phrase added", "Undo", duration = SnackbarDuration.Indefinite) == SnackbarResult.ActionPerformed) page.undoPhrase()
+    }
     BackHandler { ask(Leave) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         TextButton({ ask(Leave) }, Modifier.heightIn(min = 48.dp)) { Text("Save and exit") }
@@ -72,9 +79,10 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), choosing ?: back?.let { it.first to it.second }, { ask(OpenRoom(it)) }) { room, item ->
             val choice = back?.takeIf { it.first == room && it.second == item.stableId }?.third
             StatusChoice(shown.type, item, !page.isBusy, choice, { used = null }, { rate(room, item.stableId, okStatus(shown.type), 0) }) { ask(ChooseStatus(room, item.stableId)) }
-            ItemNote(page, room, item) { chosenRoom = room; ask(OpenNote(room, item.stableId)) }
+            ItemNote(page, phrases, room, item) { chosenRoom = room; ask(OpenNote(room, item.stableId)) }
         }
         else if (!page.isBusy && page.failed == null) { Text("Couldn’t open the inspection on this device."); FieldLedgerPrimaryButton(page::reread) { Text("Try again") } }
+        SnackbarHost(undo)
         choosing?.let { (room, id) -> // outside the list, so the sheet also stays when a new activity shows the list from its top
             val item = shown?.rooms?.find { it.progress.roomInstanceId == room }?.items?.find { it.stableId == id }
             if (shown != null && item != null) StatusSheet(shown.type, item, !page.isBusy, { choosing = null; used = Triple(room, id, 1) }) { rate(room, id, it, 1); choosing = null }
@@ -123,13 +131,58 @@ private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, back: Pair
 
 /** The note of [item]: the field while it is open, else the stored text with the way to open it. An item without a status has none. */
 @Composable
-private fun ItemNote(page: CapturePage, room: String, item: CaptureItem, onOpen: () -> Unit) {
+private fun ItemNote(page: CapturePage, phrases: (String, String) -> List<Phrase>, room: String, item: CaptureItem, onOpen: () -> Unit) {
     val open = page.note?.takeIf { it.place == room to item.stableId }
     fun type(text: String) { if (page.note?.place == open?.place) page.type(text) } // a late key press does not reach the note of another item
-    if (open != null) OutlinedTextField(open.text, ::type, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Note") })
+    val field = remember { FocusRequester() }
+    if (open != null) {
+        NoteField(open.text, field, ::type)
+        PhraseChoice(remember(item.status) { item.status?.let { phrases(item.stableId, it) }.orEmpty() }, { field.requestFocus() }) { page.insert(open, it) }
+    }
     else if (item.status != null) {
         item.note?.let { Text(it) }
         TextButton(onOpen, Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) { Text(if (item.note == null) "Add note" else "Edit note") }
+    }
+}
+
+/** The text field of the open note. A phrase and its undo put the cursor at the end, so the user types on behind them. */
+@Composable
+private fun NoteField(text: String, field: FocusRequester, onText: (String) -> Unit) {
+    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    if (value.text != text) value = TextFieldValue(text, TextRange(text.length))
+    fun change(new: TextFieldValue) {
+        val old = value
+        value = new
+        if (new.text != old.text) onText(new.text) // against the field and not the page, because two changes can come before the next frame
+    }
+    OutlinedTextField(value, ::change, Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(field), label = { Text("Note") })
+}
+
+/** The button `Suggested phrases` with its sheet: the phrases that fit the status, under one heading for each category. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun PhraseChoice(phrases: List<Phrase>, onClose: () -> Unit, onPhrase: (String) -> Unit) {
+    var isOpen by remember { mutableStateOf(false) } // not saved: the list would open the sheet by itself when the item comes back on the screen
+    var chosen by remember(phrases) { mutableStateOf<String?>(null) } // other phrases can have other categories, and a saved filter would come back with them
+    val title = remember { FocusRequester() }
+    val groups = phrases.groupBy { it.category }
+    fun close() { isOpen = false; onClose() }
+    if (phrases.isNotEmpty()) TextButton({ isOpen = true }, Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) { Text("Suggested phrases") }
+    if (isOpen) ModalBottomSheet(::close, Modifier.semantics { paneTitle = "Suggested phrases" }) {
+        LaunchedEffect(Unit) { title.requestFocus() }
+        Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            TextButton(::close, Modifier.heightIn(min = 48.dp)) { Text("Close") }
+            Text("Suggested phrases", Modifier.focusRequester(title).focusable().semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        }
+        FlowRow(Modifier.padding(16.dp, 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+            for (category in groups.keys) FilterChip(category == chosen, { chosen = category.takeIf { it != chosen } }, { Text(phraseGroup(category)) }, Modifier.heightIn(min = 48.dp))
+        }
+        LazyColumn(Modifier.weight(1f, fill = false).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((category, group) in groups) if (chosen == null || category == chosen) {
+                item { Text(phraseGroup(category), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall) }
+                items(group) { TextButton({ onPhrase(it.en); close() }, Modifier.heightIn(min = 48.dp)) { Text(it.en) } }
+            }
+        }
     }
 }
 
