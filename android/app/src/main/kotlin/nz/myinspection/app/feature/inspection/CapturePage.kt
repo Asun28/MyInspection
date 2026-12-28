@@ -22,7 +22,7 @@ data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String
 
 /** The draft of one open capture page, its status saves and its open note. It reads the draft at once and holds no activity, and [scope] must outlive the page.
  * [read] gives null and [save] gives false when they fail; neither throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. [undoTime] ends the undo of a phrase. */
-class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }, private val undoTime: suspend () -> Unit = { delay(6_000) }) {
+class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }, private val undoTime: suspend () -> Unit = { delay(6_000) }, private val savePhoto: suspend (PhotoPick) -> PhotoProblem? = { PhotoProblem.NOT_STORED }) {
     /** The draft as core last gave it. Null while [isBusy] is false means that the read failed. */
     var draft by mutableStateOf<CaptureDraft?>(null)
         private set
@@ -34,6 +34,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         private set
     /** The save that core did not confirm. */
     var failed by mutableStateOf<RoomSave?>(null)
+        private set
+    /** The chosen photo that core did not take, until a second try stores it or the user gives it up. */
+    var failedPhoto by mutableStateOf<Pair<PhotoPick, PhotoProblem>?>(null)
         private set
     private var lastRead: CaptureDraft? = null
     private var draftOfSave: CaptureDraft? = null
@@ -79,6 +82,12 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         if (status != item.status) answer(roomId, ItemAnswer(stableId, status, if (open != null) open.stored.note else item.note), isNote = false)
         return true
     }
+
+    fun addPhoto(photo: PhotoPick) {}
+
+    fun retryPhoto() {}
+
+    fun dropPhoto() {}
 
     /** Replaces the text of [note]. A step that the screen has not done yet waits until this text is stored too. */
     fun type(text: String) = setText(text, undo = null)

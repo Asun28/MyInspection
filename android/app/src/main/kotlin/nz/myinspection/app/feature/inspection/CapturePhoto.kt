@@ -1,0 +1,19 @@
+package nz.myinspection.app.feature.inspection
+
+import nz.myinspection.core.application.CaptureDraft
+
+/** A photo that the user chose for a room, or for the item [stableId] in it. [source] is its address outside the app. */
+data class PhotoPick(val roomId: String, val stableId: String?, val source: String)
+
+/** Why core did not take a chosen photo, in the [words] of the page. */
+enum class PhotoProblem(val words: String) {
+    NOT_READABLE("This file can’t be read as a photo."), TOO_LARGE("The photo needs more memory than is free now."),
+    ALREADY_IN_ROOM("This photo is already used in this room."), NOT_STORED("It is not stored on this device.")
+}
+
+/** Names the target of the photo [pick] that core did not take, and what the user can do. An item or a room that is not in this draft has no name here. */
+fun CaptureDraft?.failure(pick: PhotoPick, problem: PhotoProblem): String {
+    val room = this?.rooms?.find { it.progress.roomInstanceId == pick.roomId }
+    val item = room?.items?.find { it.stableId == pick.stableId }?.let { " for ${it.text}" }.orEmpty()
+    return "Couldn’t save the ${if (pick.stableId == null) "room photo" else "photo"}$item${room?.let { " in ${it.name}" }.orEmpty()}. ${problem.words}"
+}
