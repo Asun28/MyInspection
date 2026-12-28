@@ -22,7 +22,7 @@ data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String
 
 /** The draft of one open capture page, its status saves and its open note. It reads the draft at once and holds no activity, and [scope] must outlive the page.
  * [read] gives null and [save] gives false when they fail; neither throws. */
-class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean) {
+class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }) {
     /** The draft as core last gave it. Null while [isBusy] is false means that the read failed. */
     var draft by mutableStateOf<CaptureDraft?>(null)
         private set
