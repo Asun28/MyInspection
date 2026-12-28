@@ -29,8 +29,8 @@ acceptance:
   - "A2 [R3] The three scripts parse, and gate 7 of the selftest finds nothing in them (dod)."
   - "A3 [R2][R4] In the flow only the line of Card with -Top changes, and in the driver only the number of the time limit (reviewer-verified against the diff)."
   - "A4 [R1] Attempt evidence holds the parts 2, 3 and 4 of section Device check on the candidate: exit 0, every row Met, and the length of each video (reviewer-verified against the diff)."
-  - "A6 The full local selftest passes on the candidate commit, because the driver is a script of the meta layer (CLAUDE.md, CI). Attempt evidence records the commit, the command and the result lines. A failing gate stops the card for a decision."
   - "A5 RED first - with the checks script and the flow and driver of master, the DoD exits 1 and prints FAIL for the first case, with the words of the failed device run (no card of P1 shows Draft inspection), for the case of two searches, which starts with the same step, and for the case of the recorder. Attempt evidence holds the exit code and the lines."
+  - "A6 The full local selftest passes on the candidate commit, because the driver is a script of the meta layer (CLAUDE.md, CI). Attempt evidence records the commit, the command and the result lines. A failing gate stops the card for a decision."
 dod_command: pwsh -NoProfile -File scripts/ui-verify-main-screen-checks.ps1 && pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7 && echo [DOD-PASS]
 dod_exit: 0
 dod_assert: The checks script takes the function Card out of the flow with the PowerShell parser and runs it on the simulated list, so a change to that function is what it tests. Gates 1 and 7 of the selftest cover the skeleton and the scripts.
