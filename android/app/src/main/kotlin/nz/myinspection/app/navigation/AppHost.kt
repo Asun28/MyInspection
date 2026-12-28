@@ -1,5 +1,6 @@
 package nz.myinspection.app.navigation
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,9 @@ import nz.myinspection.core.application.TemplateCatalog
 
 private val navigationSaver = listSaver<AppNavigation, String>(save = { it.save() }, restore = { AppNavigation.restore(it) })
 
+/** The place of the user in each inspection, by its id. It holds ids and a scroll position, and no answer. */
+private fun places(context: Context) = context.getSharedPreferences("capture_places", Context.MODE_PRIVATE)
+
 /** The one navigation host of the app: the title and the content of the page on top (context/DESIGN.md, Bottom navigation and independent stacks). */
 @Composable
 fun AppHost(services: AppServices) {
@@ -77,7 +81,8 @@ fun AppHost(services: AppServices) {
                     AppPage.INSPECTION_SETUP -> InspectionSetupScreen({ withContext(Dispatchers.IO) { readSetup(services.properties, id, (services.templates as? TemplateCatalog.Ready)?.routineV2Id, { CaptureDefaultsStore.from(context).read() }, System.currentTimeMillis()) } },
                         { withContext(Dispatchers.IO) { it.startIn(services.drafts, tenancyId = null) } }, { go(navigation.pop()) }) { go(navigation.pop().push(RouteEntry(AppPage.INSPECTION_CAPTURE, it))) }
                     AppPage.INSPECTION_CAPTURE -> CaptureScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }, { withContext(Dispatchers.IO) { services.roomSaver.stores(it) } },
-                        { item, status -> (services.templates as? TemplateCatalog.Ready)?.phrases?.suggestFor(item, status).orEmpty() }) { go(navigation.pop()) }
+                        { item, status -> (services.templates as? TemplateCatalog.Ready)?.phrases?.suggestFor(item, status).orEmpty() },
+                        { withContext(Dispatchers.IO) { CapturePlace.decode(places(context).all[id] as? String) } }, { places(context).edit().putString(id, it.encode()).apply() }) { go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },

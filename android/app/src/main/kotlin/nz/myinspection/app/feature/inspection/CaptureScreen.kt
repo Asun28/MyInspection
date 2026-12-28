@@ -13,12 +13,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.*
+import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import nz.myinspection.app.ui.theme.*
 import nz.myinspection.core.application.*
 import nz.myinspection.core.phrase.Phrase
@@ -29,16 +31,41 @@ private data class ChooseStatus(val roomId: String, val stableId: String) : Capt
 
 /** The page `INSPECTION_CAPTURE` of the draft that [read] gives. [read] and [save] run off the main thread. The page retains them, so they hold no activity. Leaving keeps the draft. */
 @Composable
-fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, phrases: (String, String) -> List<Phrase>, onClose: () -> Unit) {
+fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, phrases: (String, String) -> List<Phrase>, keptPlace: suspend () -> CapturePlace?, onPlace: (CapturePlace) -> Unit, onClose: () -> Unit) {
     val page = retain { CapturePage(CoroutineScope(Dispatchers.Main), read, save) }
     var chosenRoom by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) } // the room and the item with the open sheet
     var used by rememberSaveable { mutableStateOf<Triple<String, String, Int>?>(null) } // the room, the item, and which of its two choices takes the focus back
+    var last by remember { mutableStateOf<Pair<String, String>?>(null) } // the room and the item that the user touched last
+    var lists by remember { mutableStateOf(emptyList<LazyListState>()) } // one for each room; empty until the page knows the kept place, and it then shows the rooms
+    var named by remember { mutableStateOf<Pair<String, String>?>(null) } // the room and the item whose name takes the focus once, after the page has opened at a kept place
+    val name = remember { FocusRequester() }
+    val names = remember { mutableMapOf<Pair<String, String>, LayoutCoordinates>() } // where the name of each room and item is
+    LaunchedEffect(page) {
+        val kept = keptPlace()
+        val draft = snapshotFlow { page.draft?.takeIf { it.rooms.isNotEmpty() && page.step == null } }.filterNotNull().first() // after a failed first read the page waits for a later one, and a step asked for during the read comes first
+        val start = kept?.within(draft)
+        fun isFree() = choosing == null && used == null // the item of an open sheet or of a used choice comes first
+        if (start != null) {
+            chosenRoom = chosenRoom ?: start.roomId
+            last = start.last?.let { start.roomId to it }
+            if (start.openNote != null && page.note == null) page.ask(OpenNote(start.roomId, start.openNote))
+        }
+        lists = draft.rooms.map { if (it.progress.roomInstanceId == start?.roomId && isFree()) LazyListState(it.entry(start.top), start.offset) else LazyListState() }
+        launch { snapshotFlow { page.note?.let { it.place to it.text } }.drop(1).filterNotNull().collect { last = it.first } } // a note that opens, and each change of its text
+        if (start == null || start.roomId != chosenRoom || !isFree()) return@LaunchedEffect // no late focus when the user comes back to this room, and none after a used choice took it
+        val list = lists[draft.roomIndex(start.roomId)]
+        val items = snapshotFlow { list.layoutInfo.visibleItemsInfo.filter { it.key is String } }.first { it.isNotEmpty() }
+        val inFull = items.filter { names[start.roomId to it.key]?.run { isAttached && boundsInWindow().height >= size.height } == true } // the bounds are without what the list cuts off
+        if (isFree() && page.failed == null) named = start.focus(items.map { "${it.key}" }, inFull.map { "${it.key}" })?.let { start.roomId to it }
+    }
+    LaunchedEffect(named) { if (named != null) name.requestFocus() }
     val failure = remember { FocusRequester() }
     fun ask(next: CaptureStep) { page.ask(next); if (page.failed != null) failure.requestFocus() }
     fun rate(roomId: String, stableId: String, status: String, choice: Int) {
         if (page.failed != null) failure.requestFocus()
         if (!page.canLeave) return
+        last = roomId to stableId
         used = Triple(roomId, stableId, choice) // also when the page only reads the draft again, because core can hold another note
         if (!page.rate(roomId, stableId, status)) return
         chosenRoom = roomId // it stays when its last gap goes
@@ -48,7 +75,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         when (val step = page.step) {
             Leave -> onClose()
             is OpenRoom -> { chosenRoom = step.roomId; used = null }
-            is ChooseStatus -> choosing = step.roomId to step.stableId
+            is ChooseStatus -> { choosing = step.roomId to step.stableId; last = choosing }
         }
         page.stepDone()
     }
@@ -67,7 +94,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
     BackHandler { ask(Leave) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         TextButton({ ask(Leave) }, Modifier.heightIn(min = 48.dp)) { Text("Save and exit") }
-        val shown = page.draft?.takeIf { it.rooms.isNotEmpty() }
+        val shown = page.draft?.takeIf { lists.isNotEmpty() && it.rooms.isNotEmpty() }
         page.failed?.let { Column(Modifier.verticalScroll(rememberScrollState())) { // above the rooms, so its buttons stay within reach on a low screen
             Text(page.lastDraft?.failure(it, page.isNoteFailed).orEmpty(), Modifier.focusRequester(failure).focusable().semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
             FieldLedgerPrimaryButton(page::retry, enabled = !page.isBusy) { Text("Try again") }
@@ -76,12 +103,13 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         } }
         val back = used?.takeIf { page.canLeave } // a choice takes no focus during a save, and the message keeps it during a failed one
         if (shown != null || isSlow) Text(if (isSlow) "Saving…" else if (page.isStored) "Saved on this device" else "", style = MaterialTheme.typography.bodySmall)
-        if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), choosing ?: back?.let { it.first to it.second }, { ask(OpenRoom(it)) }) { room, item ->
+        if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), lists, choosing ?: back?.let { it.first to it.second }, { room, list -> room.place(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, last, page.note) }, onPlace,
+            { room, id -> (if (named == room to id) Modifier.focusRequester(name).focusable() else Modifier).onGloballyPositioned { names[room to id] = it } }, { ask(OpenRoom(it)) }) { room, item ->
             val choice = back?.takeIf { it.first == room && it.second == item.stableId }?.third
             StatusChoice(shown.type, item, !page.isBusy, choice, { used = null }, { rate(room, item.stableId, okStatus(shown.type), 0) }) { ask(ChooseStatus(room, item.stableId)) }
             ItemNote(page, phrases, room, item) { chosenRoom = room; ask(OpenNote(room, item.stableId)) }
         }
-        else if (!page.isBusy && page.failed == null) { Text("Couldn’t open the inspection on this device."); FieldLedgerPrimaryButton(page::reread) { Text("Try again") } }
+        else if (!page.isBusy && page.failed == null && page.draft?.rooms.isNullOrEmpty()) { Text("Couldn’t open the inspection on this device."); FieldLedgerPrimaryButton(page::reread) { Text("Try again") } }
         SnackbarHost(undo)
         choosing?.let { (room, id) -> // outside the list, so the sheet also stays when a new activity shows the list from its top
             val item = shown?.rooms?.find { it.progress.roomInstanceId == room }?.items?.find { it.stableId == id }
@@ -91,15 +119,18 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
 }
 
 @Composable
-private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, back: Pair<String, String>?, onRoom: (String) -> Unit, choice: @Composable (String, CaptureItem) -> Unit) {
+private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, lists: List<LazyListState>, back: Pair<String, String>?, place: (CaptureRoom, LazyListState) -> CapturePlace, onPlace: (CapturePlace) -> Unit, title: (String, String) -> Modifier, onRoom: (String) -> Unit, choice: @Composable (String, CaptureItem) -> Unit) {
     val strip = rememberLazyListState(index)
-    val lists = remember { draft.rooms.map { LazyListState() } }
+    val room = draft.rooms[index]
+    val ids = listOf(room.progress.roomInstanceId) + room.items.map { it.stableId }
+    LaunchedEffect(ids) { snapshotFlow { place(room, lists[index]) }.collectLatest { delay(100); onPlace(it) } } // not for each frame of a scroll
+    DisposableEffect(ids) { onDispose { onPlace(place(room, lists[index])) } } // also the last 100 ms
     fun open(room: Int) = onRoom(draft.rooms[room].progress.roomInstanceId)
     LaunchedEffect(index) {
         strip.scrollToItem(index) // and then to the middle of the strip
         with(strip.layoutInfo) { visibleItemsInfo.find { it.index == index }?.let { strip.scrollBy(it.offset + (it.size - viewportEndOffset) / 2f) } }
     }
-    LaunchedEffect(index, back) { // the list starts at its top in a new activity and after a failed read
+    LaunchedEffect(index, back) { // the list starts at its top in a new activity with an open sheet or a waiting choice
         val entry = draft.rooms[index].entry(back?.takeIf { it.first == draft.rooms[index].progress.roomInstanceId }?.second)
         if (entry > 0 && !lists[index].canScrollBackward && lists[index].layoutInfo.visibleItemsInfo.none { it.index == entry }) lists[index].scrollToItem(entry)
     }
@@ -115,7 +146,7 @@ private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, back: Pair
             items(draft.rooms[index].items, { it.stableId }) { item ->
                 Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.padding(16.dp)) {
-                        Text(item.text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                        Text(item.text, title(room.progress.roomInstanceId, item.stableId).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                         Text(item.summary(draft.type), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         choice(draft.rooms[index].progress.roomInstanceId, item)
                     }
