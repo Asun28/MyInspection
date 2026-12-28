@@ -12,8 +12,8 @@ data class OpenNote(val roomId: String, val stableId: String) : CaptureStep
 /** Stores the typed text and does nothing else, not even a new read of the draft. A step that waits keeps its place. */
 data object KeepNote : CaptureStep
 
-/** The open note of one item. [stored] is the answer that core last confirmed, so a lost draft cannot hide typed text. */
-data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String) {
+/** The open note of one item. [stored] is the answer that core last confirmed, so a lost draft cannot hide typed text. [undo] is the text before the last phrase. */
+data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String, val undo: String? = null) {
     /** The room and the item. */
     val place: Pair<String, String> get() = roomId to stored.stableId
     /** The answer with [text]. New text loses its outer spaces, and a blank note is stored as none, because core counts it as missing. */
@@ -21,8 +21,8 @@ data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String
 }
 
 /** The draft of one open capture page, its status saves and its open note. It reads the draft at once and holds no activity, and [scope] must outlive the page.
- * [read] gives null and [save] gives false when they fail; neither throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. */
-class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }) {
+ * [read] gives null and [save] gives false when they fail; neither throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. [undoTime] ends the undo of a phrase. */
+class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }, private val undoTime: suspend () -> Unit = { delay(6_000) }) {
     /** The draft as core last gave it. Null while [isBusy] is false means that the read failed. */
     var draft by mutableStateOf<CaptureDraft?>(null)
         private set
@@ -55,6 +55,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     private var typing: Job? = null
     private var isPauseOver = false // a pause ended during a read or a save, so the text goes to core after it, unless the user types on
     private var limit: Job? = null
+    private var undoing: Job? = null
     /** True when core has a newer note than [draft]. Each step but [KeepNote] then reads the draft first. */
     private var isBehind = false
     private var asked by mutableStateOf<CaptureStep?>(null)
@@ -80,8 +81,25 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     }
 
     /** Replaces the text of [note]. A step that the screen has not done yet waits until this text is stored too. */
-    fun type(text: String) {
-        note = note?.copy(text = text)
+    fun type(text: String) = setText(text, undo = null)
+
+    /** Adds [phrase] behind the text of [at] as a sentence of its own. A missing full stop goes before the spaces at the end. A blank text, and one that ends with a new line, stays as it is.
+     * Does nothing when another note or another text is open now, for example after a second tap. */
+    fun insert(at: NoteEdit, phrase: String) {
+        if (note?.place != at.place || note?.text != at.text) return
+        val typed = at.text.trimEnd()
+        val space = at.text.drop(typed.length)
+        val before = if (typed.isEmpty() || space.any { it in "\n\u000B\u000C\r\u2028\u2029" }) at.text else typed + (if (typed.last() in ".!?") "" else ".") + space.ifEmpty { " " }
+        setText(before + phrase, undo = at.text)
+    }
+
+    /** Gives back the text before the last phrase, while [NoteEdit.undo] holds it. */
+    fun undoPhrase() { note?.undo?.let(::type) }
+
+    private fun setText(text: String, undo: String?) {
+        note = note?.copy(text = text, undo = undo)
+        undoing?.cancel()
+        if (undo != null) undoing = scope.launch { undoTime(); note = note?.copy(undo = null) }
         goOn()
         typing?.cancel(); isPauseOver = false
         typing = scope.launch { pause(); if (isBusy) isPauseOver = true else ask(KeepNote) }
