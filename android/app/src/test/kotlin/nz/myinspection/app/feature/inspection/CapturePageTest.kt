@@ -319,13 +319,13 @@ class CapturePageTest {
     fun `a pause that ends during a save stores the text after that save, unless the user types on`() = listOf(1 to "Dry", 2 to "Gone again").forEach { (saves, text) -> with(Run()) {
         fun end() = pause.also { pause = CompletableDeferred() }.complete(Unit)
         page.ask(OpenNote("r0", "wall")); page.type("Gone"); end(); page.type("Gone again"); end(); if (saves == 1) page.type(text)
-        answers[0].complete(true); assertEquals(saves, saved.size); end(); assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", text)), last())
+        answers[0].complete(true); assertEquals(saves, saved.size); end(); assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", text)), last()); answers[1].complete(false); page.keepEditing(); page.reread(); assertEquals(2, saved.size)
     } }
 
     @Test
     fun `a step during the save after a pause waits for the new draft`() = with(Run()) {
         pause.complete(Unit)
-        page.ask(OpenNote("r0", "wall")); page.type("Gone"); assertEquals(1, saved.size); page.ask(Step("leave")); assertNull(page.step)
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); assertEquals(1, saved.size); page.ask(Step("leave")); page.type("Gone"); assertNull(page.step)
         stored = after; answers[0].complete(true)
         assertEquals(listOf(after, Step("leave")), listOf(page.draft, page.step))
     }
