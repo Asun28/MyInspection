@@ -28,7 +28,7 @@ forbid:
   - The words Backed up, Report ready or Notice sent
   - Any use of the physical phone, adb kill-server, an adb device call without -s, or a capture or an APK written inside a worktree (the ignored Gradle output is allowed)
 non_goals:
-  - "The report after the finish: the page REPORT_EXPORT takes the place of Inspection finished when its card is registered"
+  - "The report after the finish: T3-REPORT-EXPORT-UI builds the page REPORT_EXPORT and puts it in the place of Inspection finished. Until its merge, Inspection finished is a temporary exception from the row Finalize succeeds of context/DESIGN.md"
   - "The finished inspection on the page of its property (Past inspections, screen fix 5)"
   - "A read that gives the same answer as finalize (plans/capture-2.md). Core stays the authority, and R5 shows its refusal"
   - "The end of the process after core has finished the inspection: Review and the inspection then say that they cannot open the draft, and Back leads over both to the property"
@@ -61,7 +61,7 @@ The finalizer of core and `InspectionFinish` are merged, and no screen calls the
 - `InspectionFinish` holds one run at a time. The page retains it, so a new activity shows the run or its result and starts no second one.
 - Core can finish the inspection and then fail to answer. The draft is gone then, so a new activity reads nothing. Its Try again runs the finish again, and core answers that the inspection is finished.
 - Review can list no gap, and finalize can still refuse. Finalize also checks for a room without its record and for a status that the item does not allow. No page of the app writes such a draft. So R5 is a message and no dead end that a user meets in normal work.
-- `context/DESIGN.md` replaces the inspection with `REPORT_EXPORT` after the finish. That page has no card yet. So Review says Inspection finished, and the user leaves it for the property.
+- `context/DESIGN.md` replaces the inspection with `REPORT_EXPORT` after the finish. T3-REPORT-EXPORT-UI builds that page later. Until then Review says Inspection finished, and the user leaves it for the property.
 - The confirm button repeats the verb of the action (`context/DESIGN.md`). The title is another text, so a screen reader does not say the same words twice.
 - The kept place of the inspection goes after the finish, because nobody opens the draft again.
 

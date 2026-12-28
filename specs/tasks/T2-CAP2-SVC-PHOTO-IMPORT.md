@@ -21,7 +21,7 @@ requirements:
   - R3. While one import runs in the process, a second one shall wait for its end, also from another PhotoImport.
   - R4. The copy of the original shall be in the folder photo-import beside the media root, and the end of the import shall delete it. WHEN an import starts, PhotoImport shall delete each copy that an earlier import left there. A failed delete shall be logged without a path, and the next import shall try it again.
   - R5. PhotoImport shall close the stream that it gets, also after a failure, and shall throw the failure of the stream.
-  - R6. Each answer of PhotoRun.record shall have its own outcome of the pipelines, and a refused new file shall be deleted under the media root. For AlreadyInRoom and Unavailable the publication lease shall keep its marker, so the photo cleanup can delete an unrecorded file.
+  - R6. Each answer of PhotoRun.record shall have its own outcome of the pipelines. A new file that record discards shall be deleted under the media root. For AlreadyInRoom, for Unavailable and for a RejectedByGuard with orphanedFileRemains true, the publication lease shall keep its marker, so the photo cleanup can delete an unrecorded file.
 forbid:
   - A change to a frozen path, a manifest or a stored photo, or a new dependency
   - A MediaFileStore reference outside of the media package
@@ -34,7 +34,7 @@ non_goals:
 acceptance:
   - "A1 [R1][R2][R4][R5] PhotoImportTest - PhotoRuntimeStorage.photoImport runs the real pipeline up to a stream that fails. The path context is asked for the room of the target. The copy is in photo-import beside the media root, with another photo id for each import. The old copy is gone before the first read and the new copy after the failure. The failure of the stream is thrown, and the stream is closed (dod)."
   - "A2 [R3] PhotoImportTest - a second import from another PhotoImport is blocked while the first one reads its stream. It runs after the end of the first one (dod)."
-  - "A3 [R2][R6] PhotoImportTest - the record step gives PhotoRun the plan, the id, the target, the source and the time. Recorded, AlreadyInRoom, Unavailable and RejectedByGuard each have their own outcome, and the discard deletes the refused file under the media root. The lease closes with RECORDED for a recorded photo and with RETAIN for AlreadyInRoom and Unavailable (dod)."
+  - "A3 [R2][R6] PhotoImportTest - the record step gives PhotoRun the plan, the id, the target, the source and the time. Recorded, AlreadyInRoom, Unavailable and RejectedByGuard each have their own outcome, and the discard deletes its file under the media root. The lease closes with RECORDED for a recorded photo, and with RETAIN for AlreadyInRoom, for Unavailable and for a RejectedByGuard with orphanedFileRemains true (dod)."
   - "A4 [R2] PhotoStreamingWiringTest and PhotoOrphanCleanupWiringTest in :core, and MediaSurfaceTest, StoragePlacesTest, SafeLogTest and ImportIdentityTest in :app pass unchanged (dod)."
   - "A5 [R1] photoImport passes photoRun::activeAssets, its own media root and the given quality source to PhotoImportPipeline.ingest (reviewer-verified against the diff)."
   - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the new test, a save that only returns AlreadyInRoom, and AlreadyInRoom for each recorded photo. Both tests fail on their assertions."
