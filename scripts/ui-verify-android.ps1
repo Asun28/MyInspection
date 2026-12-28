@@ -32,7 +32,7 @@ $clean = 0; $waits = 0; foreach ($n in 1..40) { try { Dump; if ((Find 'System UI
 $tag = [guid]::NewGuid().ToString('N'); $recErr = $null; $cut = 'unknown'; $at = 0; $len = 0; Remove-Item "$Out\video.mp4" -ErrorAction Ignore # the tag in its file name makes the recorder ours
 function Rec([string]$sig) { if ($qemu.HasExited) { return 'unknown' }; $o = "$(& $adb -s $Serial shell "$(if ($sig) { "pkill -$sig -f '[f]low-$tag'; " })p=`$(pgrep -f '[f]low-$tag'); echo rc=`$? `$p" 2>$null)".Trim(); if ($LASTEXITCODE) { 'unknown' } elseif ($o -match '^rc=0 ([\d ]+)$') { $script:recPid = $Matches[1]; 'alive' } elseif ($o -eq 'rc=1') { 'gone' } else { 'unknown' } }
 try {
-try { Dev shell "screenrecord --time-limit 180 /sdcard/flow-$tag.mp4 </dev/null >/dev/null 2>&1 &"; foreach ($n in 1..10) { Start-Sleep 1; if (($s = Rec) -eq 'alive') { break } }; if ($s -ne 'alive') { throw "the recorder is $s" } } catch { $recErr = "$_" }; $sw = [Diagnostics.Stopwatch]::StartNew(); Start-Sleep 1
+try { Dev shell "screenrecord --time-limit 0 /sdcard/flow-$tag.mp4 </dev/null >/dev/null 2>&1 &"; foreach ($n in 1..10) { Start-Sleep 1; if (($s = Rec) -eq 'alive') { break } }; if ($s -ne 'alive') { throw "the recorder is $s" } } catch { $recErr = "$_" }; $sw = [Diagnostics.Stopwatch]::StartNew(); Start-Sleep 1
 . $Flow; $cut = Rec
 } finally {
   $left = Rec 2; foreach ($n in 1..20) { if ($left -eq 'gone') { break }; Start-Sleep 1; $left = Rec $(if ($n -eq 18) { '9' }) }; "recorder: device screenrecord pid $recPid, file tag ${tag}: $left"; if ($left -ne 'gone') { $bad++ }
