@@ -2,6 +2,7 @@ package nz.myinspection.app.feature.inspection
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -12,7 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.*
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
@@ -29,47 +30,71 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
     val page = retain { CapturePage(CoroutineScope(Dispatchers.Main), read, save) }
     var chosenRoom by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) } // the room and the item with the open sheet
+    var used by rememberSaveable { mutableStateOf<Triple<String, String, Int>?>(null) } // the room, the item, and which of its two choices takes the focus back
     val failure = remember { FocusRequester() }
     fun ask(next: CaptureStep) { page.ask(next); if (page.failed != null) failure.requestFocus() }
-    fun rate(roomId: String, stableId: String, status: String) {
+    fun rate(roomId: String, stableId: String, status: String, choice: Int) {
         if (page.failed != null) failure.requestFocus()
-        else if (page.rate(roomId, stableId, status)) chosenRoom = roomId // it stays when its last gap goes
+        if (!page.canLeave) return
+        used = Triple(roomId, stableId, choice) // also when the page only reads the draft again, because core can hold another note
+        if (!page.rate(roomId, stableId, status)) return
+        chosenRoom = roomId // it stays when its last gap goes
+        if (choice == 1) page.ask(OpenNote(roomId, stableId))
     }
     if (page.step != null) SideEffect { // a LaunchedEffect with the step as its key would miss the same step asked again before the next frame
         when (val step = page.step) {
             Leave -> onClose()
-            is OpenRoom -> chosenRoom = step.roomId
+            is OpenRoom -> { chosenRoom = step.roomId; used = null }
             is ChooseStatus -> choosing = step.roomId to step.stableId
         }
         page.stepDone()
     }
-    LaunchedEffect(page.isBusy, page.failed) { if (!page.isBusy && page.failed != null) failure.requestFocus() }
+    LaunchedEffect(page.isBusy, page.failed) { if (!page.isBusy && page.failed != null && (page.isStepAsked || !page.isNoteFailed)) failure.requestFocus() } // without a step the user types on in the field
+    val window = LocalWindowInfo.current
+    LaunchedEffect(window) { snapshotFlow { window.isWindowFocused }.collect { if (!it) page.ask(KeepNote) } } // another app, the lock screen or a sheet comes in front, also when no further frame is drawn
+    var isSlow by remember { mutableStateOf(false) }
+    LaunchedEffect(page.isSaving) {
+        isSlow = false
+        if (page.isSaving) { delay(300); isSlow = true }
+    }
     BackHandler { ask(Leave) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         TextButton({ ask(Leave) }, Modifier.heightIn(min = 48.dp)) { Text("Save and exit") }
         val shown = page.draft?.takeIf { it.rooms.isNotEmpty() }
         page.failed?.let { Column(Modifier.verticalScroll(rememberScrollState())) { // above the rooms, so its buttons stay within reach on a low screen
-            Text(page.lastDraft?.failure(it, page.isNoteFailed).orEmpty(), Modifier.focusRequester(failure).focusable(), color = MaterialTheme.colorScheme.error)
+            Text(page.lastDraft?.failure(it, page.isNoteFailed).orEmpty(), Modifier.focusRequester(failure).focusable().semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
             FieldLedgerPrimaryButton(page::retry, enabled = !page.isBusy) { Text("Try again") }
-            FieldLedgerSecondaryButton(page::keepRecorded, Modifier.padding(vertical = 8.dp), !page.isBusy) { Text("Keep recorded status") }
+            if (page.isNoteFailed && shown != null) FieldLedgerSecondaryButton(page::keepEditing, Modifier.padding(top = 8.dp), !page.isBusy) { Text("Keep editing") }
+            FieldLedgerSecondaryButton(page::keepRecorded, Modifier.padding(vertical = 8.dp), !page.isBusy) { Text(if (page.isNoteFailed) "Keep recorded note" else "Keep recorded status") }
         } }
-        if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), { ask(OpenRoom(it)) }) { room, item ->
-            StatusChoice(shown.type, item, !page.isBusy, { rate(room, item.stableId, okStatus(shown.type)) }) { ask(ChooseStatus(room, item.stableId)) }
+        val back = used?.takeIf { page.canLeave } // a choice takes no focus during a save, and the message keeps it during a failed one
+        if (shown != null || isSlow) Text(if (isSlow) "Saving…" else if (page.isStored) "Saved on this device" else "", style = MaterialTheme.typography.bodySmall)
+        if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), choosing ?: back?.let { it.first to it.second }, { ask(OpenRoom(it)) }) { room, item ->
+            val choice = back?.takeIf { it.first == room && it.second == item.stableId }?.third
+            StatusChoice(shown.type, item, !page.isBusy, choice, { used = null }, { rate(room, item.stableId, okStatus(shown.type), 0) }) { ask(ChooseStatus(room, item.stableId)) }
+            ItemNote(page, room, item) { chosenRoom = room; ask(OpenNote(room, item.stableId)) }
         }
         else if (!page.isBusy && page.failed == null) { Text("Couldn’t open the inspection on this device."); FieldLedgerPrimaryButton(page::reread) { Text("Try again") } }
         choosing?.let { (room, id) -> // outside the list, so the sheet also stays when a new activity shows the list from its top
             val item = shown?.rooms?.find { it.progress.roomInstanceId == room }?.items?.find { it.stableId == id }
-            if (shown != null && item != null) StatusSheet(shown.type, item, !page.isBusy, { choosing = null }) { rate(room, id, it); choosing = null }
+            if (shown != null && item != null) StatusSheet(shown.type, item, !page.isBusy, { choosing = null; used = Triple(room, id, 1) }) { rate(room, id, it, 1); choosing = null }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, onRoom: (String) -> Unit, choice: @Composable (String, CaptureItem) -> Unit) {
+private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, back: Pair<String, String>?, onRoom: (String) -> Unit, choice: @Composable (String, CaptureItem) -> Unit) {
     val strip = rememberLazyListState(index)
     val lists = remember { draft.rooms.map { LazyListState() } }
     fun open(room: Int) = onRoom(draft.rooms[room].progress.roomInstanceId)
-    LaunchedEffect(index) { strip.scrollToItem(index) }
+    LaunchedEffect(index) {
+        strip.scrollToItem(index) // and then to the middle of the strip
+        with(strip.layoutInfo) { visibleItemsInfo.find { it.index == index }?.let { strip.scrollBy(it.offset + (it.size - viewportEndOffset) / 2f) } }
+    }
+    LaunchedEffect(index, back) { // the list starts at its top in a new activity and after a failed read
+        val entry = draft.rooms[index].entry(back?.takeIf { it.first == draft.rooms[index].progress.roomInstanceId }?.second)
+        if (entry > 0 && !lists[index].canScrollBackward && lists[index].layoutInfo.visibleItemsInfo.none { it.index == entry }) lists[index].scrollToItem(entry)
+    }
     draft.missing?.let { Text(it) }
     LazyRow(Modifier.selectableGroup(), strip, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(draft.rooms, { _, room -> room.progress.roomInstanceId }) { i, room ->
@@ -96,12 +121,26 @@ private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, onRoom: (S
     }
 }
 
-/** `OK` and `Needs attention` with the same width, one below the other where the labels do not fit beside each other. */
+/** The note of [item]: the field while it is open, else the stored text with the way to open it. An item without a status has none. */
 @Composable
-private fun StatusChoice(type: String, item: CaptureItem, isEnabled: Boolean, onOk: () -> Unit, onAttention: () -> Unit) = BoxWithConstraints(Modifier.selectableGroup()) {
+private fun ItemNote(page: CapturePage, room: String, item: CaptureItem, onOpen: () -> Unit) {
+    val open = page.note?.takeIf { it.place == room to item.stableId }
+    fun type(text: String) { if (page.note?.place == open?.place) page.type(text) } // a late key press does not reach the note of another item
+    if (open != null) OutlinedTextField(open.text, ::type, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Note") })
+    else if (item.status != null) {
+        item.note?.let { Text(it) }
+        TextButton(onOpen, Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) { Text(if (item.note == null) "Add note" else "Edit note") }
+    }
+}
+
+/** `OK` and `Needs attention` with the same width, one below the other where the labels do not fit beside each other. A disabled choice loses the focus, so the choice [back] takes it again. */
+@Composable
+private fun StatusChoice(type: String, item: CaptureItem, isEnabled: Boolean, back: Int?, onBack: () -> Unit, onOk: () -> Unit, onAttention: () -> Unit) = BoxWithConstraints(Modifier.selectableGroup()) {
+    val focus = remember { List(2) { FocusRequester() } }
+    LaunchedEffect(back) { if (back != null) { focus[back].requestFocus(); onBack() } }
     val choices = @Composable { width: Modifier ->
-        FieldLedgerRadioRow(item.status == okStatus(type), onOk, width, isEnabled) { Text("OK") }
-        FieldLedgerRadioRow(item.status in item.adverse(type), onAttention, width, isEnabled) { Text("Needs attention") }
+        FieldLedgerRadioRow(item.status == okStatus(type), onOk, width.focusRequester(focus[0]), isEnabled) { Text("OK") }
+        FieldLedgerRadioRow(item.status in item.adverse(type), onAttention, width.focusRequester(focus[1]), isEnabled) { Text("Needs attention") }
     }
     if (maxWidth < 328.dp * LocalDensity.current.fontScale) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { choices(Modifier) } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { choices(Modifier.weight(1f)) }
 }

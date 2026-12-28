@@ -45,12 +45,12 @@ fun CaptureItem.summary(type: String): String = listOfNotNull(status?.let { stat
 /** The statuses behind `Needs attention`, in the order of the template. */
 fun CaptureItem.adverse(type: String): List<String> = allowedStatuses.filter { AdverseStatuses.isAdverse(type, it) }
 
-/** Names the status, the item and the room of the failed save [command]. An item that is not in this draft has no name here. */
+/** Names the item and the room of the failed save [command], and its status, or the note when [isNote]. An item that is not in this draft has no name here. */
 fun CaptureDraft.failure(command: RoomSave, isNote: Boolean): String {
     val (id, status) = command.answers.single()
     val room = rooms.find { it.progress.roomInstanceId == command.roomInstanceId }
     val place = room?.items?.find { it.stableId == id }?.let { " for ${it.text} in ${room.name}" }.orEmpty()
-    return "Couldn’t save ${statusWord(type, status)}$place."
+    return if (isNote) "Couldn’t save the note$place. Keep recorded note closes the editor and discards any changes not already recorded." else "Couldn’t save ${statusWord(type, status)}$place."
 }
 
 /** The exact missing evidence of the inspection, or null when core reports none. A room photo counts once for its room. */
