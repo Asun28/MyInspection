@@ -46,7 +46,7 @@ class PdfReportWriterTest {
 
     private fun write(audience: Audience, quality: PdfExportQuality, open: (String) -> InputStream) = Out().also { out ->
         val content = ReportContentProjector().project(report, audience)
-        PdfReportWriter(measurer, ::Recording, open).write(content, quality, { "path/$it" }, out)
+        PdfReportWriter(measurer, ::Recording) { open("path/$it") }.write(content, quality, out)
     }.toString()
 
     @Test
@@ -70,7 +70,7 @@ class PdfReportWriterTest {
         val out = Out()
         val content = ReportContentProjector().project(report, Audience.TENANT)
         val writer = PdfReportWriter(measurer, ::Recording) { throw FileNotFoundException(it) }
-        assertFailsWith<FileNotFoundException> { writer.write(content, PdfExportQuality.LOW, { it }, out) }
+        assertFailsWith<FileNotFoundException> { writer.write(content, PdfExportQuality.LOW, out) }
         assertEquals(0 to listOf("close"), out.size() to calls.toList())
     }
 }

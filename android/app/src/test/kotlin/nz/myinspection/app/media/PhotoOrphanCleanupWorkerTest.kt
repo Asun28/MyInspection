@@ -20,7 +20,7 @@ class PhotoOrphanCleanupWorkerTest {
                 opened++
                 MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
                     fail("SQL ran: ${m.name}") } as SqlDriver)
-            }, TemplateAssetSource { null }, readable = { false }) },
+            }, TemplateAssetSource { null }, readable = { false }, exports = { ReportExports { _, _, _ -> fail("a report was exported") } }) },
             cleanup = { cleaned++; PhotoOrphanCleanupDecision.SUCCESS },
             retryable = { false },
         )

@@ -1,6 +1,7 @@
 package nz.myinspection.app.platform.composition
 
 import android.content.Context
+import nz.myinspection.app.export.pdf.PdfReportWriter
 import nz.myinspection.app.media.PhotoRuntimeStorage
 import nz.myinspection.core.application.*
 import nz.myinspection.core.db.MyInspectionDatabase
@@ -16,6 +17,7 @@ class AppServices internal constructor(
     val photoRun: PhotoRun,
     val properties: Properties,
     val captureReads: CaptureReads,
+    val reportExports: ReportExports,
 )
 
 sealed interface CompositionResult {
@@ -34,7 +36,9 @@ object AppComposition {
         val app = context.applicationContext
         return closingOnFailure({ appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME) }) { driver ->
             compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
-                PhotoRuntimeStorage.from(app).photoReadable())
+                PhotoRuntimeStorage.from(app).photoReadable()) {
+                it.reportExports(app.filesDir, PhotoRuntimeStorage.from(app).mediaRoot, PdfReportWriter.of(app.assets))
+            }
         }
     }
 
@@ -47,7 +51,8 @@ object AppComposition {
         synchronized(this) { kept ?: compose().also { kept = it as? CompositionResult.Ready } }
 
     internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
-                         assets: TemplateAssetSource, readable: PhotoReadable): CompositionResult =
+                         assets: TemplateAssetSource, readable: PhotoReadable,
+                         exports: (ApplicationAssembly) -> ReportExports): CompositionResult =
         when (val result = ApplicationAssembly.assemble(recovery, openDatabase, SystemClockMs, Uuid7Generator())) {
             is AssemblyResult.Maintenance -> CompositionResult.Maintenance(result.task)
             is AssemblyResult.Ready -> with(result.assembly) {
@@ -57,6 +62,7 @@ object AppComposition {
                     photoRun(),
                     properties(),
                     captureReads(),
+                    exports(this),
                 ), photoCleanup())
             }
         }
