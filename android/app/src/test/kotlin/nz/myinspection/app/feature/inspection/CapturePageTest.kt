@@ -269,7 +269,7 @@ class CapturePageTest {
         page.ask(OpenNote("r0", "wall")); page.type("G")
         val first = pause; pause = CompletableDeferred(); page.type("Gone"); first.complete(Unit)
         assertEquals(0, saved.size)
-        stored = draft("Gone", "A stain"); pause.complete(Unit); answers[0].complete(true)
+        stored = draft("Gone", "A stain"); pause.complete(Unit); answers[0].complete(true); page.ask(KeepNote)
         assertEquals(listOf(true, before, null), listOf(page.isStored, page.draft, page.step))
         assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone")), last())
         page.ask(Step("leave")); assertEquals(listOf(1, stored, Step("leave")), listOf(saved.size, page.draft, page.step))
@@ -284,6 +284,8 @@ class CapturePageTest {
         stored = before; page.type("Gone again"); answers[2].complete(false)
         assertEquals(listOf(true, false, "Gone again", before), listOf(page.isNoteFailed, page.isStepAsked, page.note?.text, page.draft))
         page.retry(); assertEquals(4, saved.size)
+        with(Run()) { pause.complete(Unit); page.ask(OpenNote("r0", "wall")); page.type("Gone"); answers[0].complete(true); page.rate("r1", "wall", "FAIR"); assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "A stain")), last()) }
+        with(Run()) { page.ask(OpenNote("r1", "wall")); stored = after; page.reread(); page.rate("r1", "wall", "FAIR"); assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "A dry stain")), last()) }
     }
 
     @Test
