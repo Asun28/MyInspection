@@ -9,7 +9,7 @@ interface CaptureStep
 /** Opens the note of a rated item. Core stores no note without a status. */
 data class OpenNote(val roomId: String, val stableId: String) : CaptureStep
 
-/** Stores the typed text and does nothing else. A step that waits keeps its place. */
+/** Stores the typed text and does nothing else, not even a new read of the draft. A step that waits keeps its place. */
 data object KeepNote : CaptureStep
 
 /** The open note of one item. [stored] is the answer that core last confirmed, so a lost draft cannot hide typed text. */
@@ -21,8 +21,8 @@ data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String
 }
 
 /** The draft of one open capture page, its status saves and its open note. It reads the draft at once and holds no activity, and [scope] must outlive the page.
- * [read] gives null and [save] gives false when they fail; neither throws. */
-class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean) {
+ * [read] gives null and [save] gives false when they fail; neither throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. */
+class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }) {
     /** The draft as core last gave it. Null while [isBusy] is false means that the read failed. */
     var draft by mutableStateOf<CaptureDraft?>(null)
         private set
@@ -52,6 +52,11 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     private var unsure by mutableStateOf(emptySet<Pair<String, String>>())
     /** False while an answer is on its way to core, while typed text or a failed save waits, or while nobody knows what core holds for the open note. */
     val isStored: Boolean get() = !isSaving && failed == null && note.let { it == null || it.place !in unsure && it.typed == it.stored }
+    private var typing: Job? = null
+    private var isPauseOver = false // a pause ended during a read or a save, so the text goes to core after it, unless the user types on
+    private var limit: Job? = null
+    /** True when core has a newer note than [draft]. Each step but [KeepNote] then reads the draft first. */
+    private var isBehind = false
     private var asked by mutableStateOf<CaptureStep?>(null)
     /** The step that the screen can do now. It goes when a save starts or the user types, and comes back when all is stored, so the screen reads it at the moment that it does the step. */
     val step: CaptureStep? get() = asked.takeIf { canLeave }
@@ -61,7 +66,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     init { reread() }
 
     /** Reads the draft again. Does nothing while a read or a save runs. */
-    fun reread() = update {}
+    fun reread() = update { isBehind = false }
 
     /** Stores [status] for an item of [draft] with the note that the item has there, because core replaces the note. While core can hold another one, it only reads the draft again.
      * True when core gets the status from this call or already has it, and false for each rating during a save or a read. */
@@ -69,12 +74,19 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         if ((roomId to stableId) in unsure) { reread(); return false }
         val item = item(roomId, stableId)
         if (item == null || isBusy || failed != null && status != item.status) return false
-        if (status != item.status) answer(roomId, ItemAnswer(stableId, status, item.note), isNote = false)
+        val open = note?.takeIf { isBehind && it.place == roomId to stableId }
+        if (status != item.status) answer(roomId, ItemAnswer(stableId, status, if (open != null) open.stored.note else item.note), isNote = false)
         return true
     }
 
     /** Replaces the text of [note]. A step that the screen has not done yet waits until this text is stored too. */
-    fun type(text: String) { note = note?.copy(text = text); goOn() }
+    fun type(text: String) {
+        note = note?.copy(text = text)
+        goOn()
+        typing?.cancel(); isPauseOver = false
+        typing = scope.launch { pause(); if (isBusy) isPauseOver = true else ask(KeepNote) }
+        if (!isStored && limit?.isActive != true) limit = scope.launch { longest(); ask(KeepNote) } // a later change does not move it
+    }
 
     /** Gives [next] to the screen, at once or after the running save and the save of typed text. [OpenNote] is done here. While a failed save has no answer, no new step is taken, but [KeepNote] waits for that answer. */
     fun ask(next: CaptureStep) {
@@ -97,11 +109,12 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         goOn()
     }
 
-    /** Goes back to the text of a failed note. The step that waits for it is dropped. */
-    fun keepEditing() { if (isNoteFailed) { failed = null; asked = null } }
+    /** Goes back to the text of a failed note. The step that waits for it is dropped, and the pause and the longest time end: only the next change, step or request stores the text. */
+    fun keepEditing() { if (isNoteFailed) { failed = null; asked = null; typing?.cancel(); limit?.cancel() } }
 
     /** Stores typed text for the step that was asked for, and opens the note that was asked for. [hasRead] is true right after a read, so a read is not repeated without end. */
     private fun goOn(hasRead: Boolean = false) {
+        if (isStored) limit?.cancel() // the next change starts a new time
         val next = asked
         val open = note
         if (!canLeave || next == null) return
@@ -111,7 +124,8 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
             failed = RoomSave(lastDraft?.inspectionId.orEmpty(), open.roomId, listOf(open.typed)) // not sent, because its status can be old
             return
         }
-        if (open != null && open.typed != open.stored) return answer(open.roomId, open.typed, isNote = true)
+        if (open != null && open.typed != open.stored) { if (next == KeepNote) asked = null; return answer(open.roomId, open.typed, isNote = true) } // text typed during this save waits for its own pause
+        if (isBehind && next != KeepNote) return reread()
         if (next != KeepNote && next !is OpenNote) return
         asked = null
         if (next is OpenNote && open?.place != next.roomId to next.stableId) item(next.roomId, next.stableId)?.let { item -> item.status?.let { note = NoteEdit(next.roomId, ItemAnswer(item.stableId, it, item.note), item.note.orEmpty()) } }
@@ -128,6 +142,8 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         draftOfSave = shown
         isSaving = true
         failed = command.takeUnless { save(it) }
+        isBehind = failed == null && isNoteSave && (asked ?: KeepNote) == KeepNote
+        if (failed != null && isNoteSave) asked = asked ?: KeepNote // for a second try
         isSaving = false
         val answer = command.answers.single()
         val place = command.roomInstanceId to answer.stableId
@@ -140,7 +156,13 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     private fun update(write: suspend () -> Unit) {
         if (isBusy) return
         isBusy = true
-        scope.launch { write(); draft = read(); lastRead = draft ?: lastRead; endDoubts(); isBusy = false; goOn(hasRead = true) }
+        scope.launch {
+            write()
+            if (!isBehind) { draft = read(); lastRead = draft ?: lastRead; endDoubts() }
+            isBusy = false
+            if (isPauseOver) { isPauseOver = false; asked = asked ?: KeepNote }
+            goOn(hasRead = !isBehind)
+        }
     }
 
     /** A read that shows the status of an item ends its doubt, and its open note takes that answer. [NoteEdit.text] stays as the user typed it. */

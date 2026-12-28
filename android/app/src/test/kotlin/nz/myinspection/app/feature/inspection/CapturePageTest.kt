@@ -22,7 +22,9 @@ class CapturePageTest {
         val answers = List(5) { CompletableDeferred<Boolean>() }
         var stored: CaptureDraft? = before
         var reading = CompletableDeferred(Unit)
-        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }) { saved += it; answers[saved.size - 1].await() }
+        var pause = CompletableDeferred<Unit>()
+        var longest = CompletableDeferred<Unit>()
+        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }, { saved += it; answers[saved.size - 1].await() }, { longest.await() }) { pause.await() }
         fun last() = saved.last().let { listOf<Any>(it.inspectionId, it.roomInstanceId, it.answers.single()) }
     }
 
@@ -80,7 +82,7 @@ class CapturePageTest {
 
     @Test
     fun `a read that throws in core ends without a draft, so the page is not busy for ever`() {
-        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { readCapture({ throw IllegalStateException("disk") }, "i") }) { false }
+        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { readCapture({ throw IllegalStateException("disk") }, "i") }, { false })
         assertEquals(listOf(null, false), listOf(page.draft, page.isBusy))
     }
 
@@ -260,6 +262,72 @@ class CapturePageTest {
             page.rate("r0", "wall", "FAIR"); answers[0].complete(false)
             assertEquals(listOf(true, false, false, 1), listOf(page.rate("r1", "wall", "GOOD"), page.rate("r1", "wall", "FAIR"), page.rate("r9", "wall", "GOOD"), saved.size))
         }
+    }
+
+    @Test
+    fun `typed text is stored after a pause without a new read, and the next step reads the draft first`() = with(Run()) {
+        page.ask(OpenNote("r0", "wall")); page.type("G")
+        val first = pause; pause = CompletableDeferred(); page.type("Gone"); first.complete(Unit)
+        assertEquals(0, saved.size)
+        stored = draft("Gone", "A stain"); pause.complete(Unit); answers[0].complete(true)
+        assertEquals(listOf(1, true, before, null), listOf(saved.size, page.isStored, page.draft, page.step))
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone")), last())
+        page.ask(KeepNote); assertEquals(before, page.draft); page.ask(Step("leave")); assertEquals(listOf(1, stored, Step("leave")), listOf(saved.size, page.draft, page.step))
+    }
+
+    @Test
+    fun `a rating after a pause keeps the note that core has, and a failed save after a pause keeps the text`() = with(Run()) {
+        pause.complete(Unit)
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); answers[0].complete(true); page.rate("r0", "wall", "FAIR")
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "FAIR", "Gone")), last())
+        stored = after; answers[1].complete(true); assertEquals(after, page.draft)
+        stored = before; page.type("Gone again"); answers[2].complete(false)
+        assertEquals(listOf(true, false, "Gone again", before), listOf(page.isNoteFailed, page.isStepAsked, page.note?.text, page.draft))
+        page.retry(); assertEquals(4, saved.size)
+        with(Run()) { pause.complete(Unit); page.ask(OpenNote("r0", "wall")); page.type("Gone"); answers[0].complete(true); page.rate("r1", "wall", "FAIR"); assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "A stain")), last()) }
+        with(Run()) { page.ask(OpenNote("r1", "wall")); stored = after; page.reread(); page.rate("r1", "wall", "FAIR"); assertEquals(listOf("i", "r1", ItemAnswer("wall", "FAIR", "A dry stain")), last()) }
+    }
+
+    @Test
+    fun `typing without a pause is stored the longest time after its first unsaved change`() = with(Run()) {
+        fun next() = longest.also { longest = CompletableDeferred() }
+        page.ask(OpenNote("r0", "wall")); page.type("G"); page.type("A crack"); val none = next(); page.type("G"); none.complete(Unit); assertEquals(0, saved.size)
+        val first = next(); page.type("Gone"); first.complete(Unit); assertEquals(1, saved.size)
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone")), last())
+        answers[0].complete(true); page.type("Gone again"); val old = next(); page.ask(OpenNote("r1", "wall")); answers[1].complete(true)
+        page.type("A wet stain"); val new = next(); old.complete(Unit); assertEquals(2, saved.size)
+        new.complete(Unit); assertEquals(listOf("i", "r1", ItemAnswer("wall", "GOOD", "A wet stain")), last())
+        answers[2].complete(false); page.type("Dry"); page.keepEditing(); longest.complete(Unit); assertEquals(3, saved.size); page.type("Wet"); assertEquals(4, saved.size)
+    }
+
+    @Test
+    fun `after Keep editing no pause stores the text until the user changes it again`() = with(Run()) {
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); page.ask(Step("leave")); answers[0].complete(false)
+        page.keepEditing(); pause.complete(Unit); assertEquals(listOf<Any?>(1, "Gone"), listOf(saved.size, page.note?.text))
+        page.type("Gone again"); assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone again")), last())
+        answers[1].complete(false); page.keepEditing(); page.ask(KeepNote); assertEquals(3, saved.size)
+    }
+
+    @Test
+    fun `text typed during the save after a pause waits for its own pause or for the longest time`() = listOf(true, false).forEach { isPause -> with(Run()) {
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); val first = pause; pause = CompletableDeferred(); first.complete(Unit)
+        page.type("Gone again"); answers[0].complete(true); assertEquals(1, saved.size)
+        (if (isPause) pause else longest).complete(Unit); assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Gone again")), last())
+    } }
+
+    @Test
+    fun `a pause that ends during a save stores the text after that save, unless the user types on`() = listOf(1 to "Dry", 2 to "Gone again").forEach { (saves, text) -> with(Run()) {
+        fun end() = pause.also { pause = CompletableDeferred() }.complete(Unit)
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); end(); page.type("Gone again"); end(); if (saves == 1) page.type(text)
+        answers[0].complete(true); assertEquals(saves, saved.size); end(); assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", text)), last()); answers[1].complete(false); page.keepEditing(); page.reread(); assertEquals(2, saved.size)
+    } }
+
+    @Test
+    fun `a step during the save after a pause waits for the new draft`() = with(Run()) {
+        pause.complete(Unit)
+        page.ask(OpenNote("r0", "wall")); page.type("Gone"); assertEquals(1, saved.size); page.ask(Step("leave")); page.type("Gone"); assertNull(page.step)
+        stored = after; answers[0].complete(true)
+        assertEquals(listOf(after, Step("leave")), listOf(page.draft, page.step))
     }
 
     @Test
