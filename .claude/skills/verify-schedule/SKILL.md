@@ -20,7 +20,7 @@ As verify-main-screen, Launch: the same build command, and a new `$out` outside 
 Run the two flows one after the other, each with its own `$out` and a limit of at least 10 min:
 `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out $out -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .verification.UiVerificationActivity -Ready 'UI verification' -Flow scripts\ui-verify-schedule.ps1`
 `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out $out -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .verification.UiVerificationActivity -Ready 'UI verification' -Flow scripts\ui-verify-schedule-banners.ps1`
-Exit codes, checks, `Negative`, `Mark`, the device rules and the job: verify-main-screen, Drive. The recorder stops at 180 s, so each flow must end well before it: a video row of more than 120 s fails the check, like an Unverified one.
+Exit codes, checks, `Negative`, `Mark`, the device rules and the job: verify-main-screen, Drive. A video row of more than 120 s fails the check, like an Unverified one.
 
 ## Flows
 Both start on the host index, whose line `Last event:` shows each report of a fixture.
