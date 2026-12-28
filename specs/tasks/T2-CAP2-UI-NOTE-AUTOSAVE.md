@@ -109,7 +109,7 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
 
 ## Attempt evidence
-The RED commit is `4d8f2a8b`. The app code, the flow and the skill text are in `ce16acfb`. `9b23ba18` adds three test assertions. Later commits change only this card file.
+The RED commit is `4d8f2a8b`. The app code, the flow and the skill text are in `ce16acfb`. `9b23ba18` adds three test assertions. `bb820ef3` moves one of them after the review, see below. Later commits change only this card file.
 The size is 111 changed lines by `git diff --numstat`, the card file not counted.
 
 | Item | Proof | Result |
@@ -138,16 +138,17 @@ The `dod_command` ran on `4d8f2a8b`, ended 2026-12-28T04:40Z: exit 1, 49 tests, 
 - A10, `text typed during the save after a pause waits for its own pause or for the longest time`: `expected [1] but found [0]`.
 
 ### Mutants and guard sweep (R4)
-Copies of the class and its test in one Gradle run on `ce16acfb`. A second run on `9b23ba18` holds the three mutants that the first run did not kill and one more. The unchanged copy passed its 29 tests in both runs. The third column names one failing test.
+Copies of the class and its test in one Gradle run on `ce16acfb`. A second run on `9b23ba18` holds the three mutants that the first run did not kill and one more. A third run on `bb820ef3` holds the mutants of the test that this commit changes. The unchanged copy passed its 29 tests in each run. The third column names one failing test.
 
 | Item | Mutant | Failing test |
 |---|---|---|
 | A1 | No save after a pause | `typed text is stored after a pause without a new read, and the next step reads the draft first` |
 | A1 | A save without a pause | the same test |
+| A1 | A new character ends the pause and starts none | the same test |
 | A1 | The end of an old pause stores | the same test |
 | A2 | Each save after a pause reads the draft | the same test |
 | A2 | A step comes on the old draft | the same test |
-| A2 | A request without new text reads the draft | the same test, with an assertion of `9b23ba18` |
+| A2 | A request without new text reads the draft | the same test, with an assertion of `bb820ef3` |
 | A3 | A rating takes the note of the old draft | `a rating after a pause keeps the note that core has, and a failed save after a pause keeps the text` |
 | A3 | A rating takes the note of the open item for another item | the same test, with an assertion of `9b23ba18` |
 | A3 | A rating takes the open note although the draft is newer | the same test, with an assertion of `9b23ba18` |
@@ -167,6 +168,9 @@ Copies of the class and its test in one Gradle run on `ce16acfb`. A second run o
 | R3 | The save of typed text drops the step that waits | the same test |
 
 equivalent: `goOn(hasRead = true)` after a save without a read. The argument counts only while the stored answer of the open note is unclear. A save without a read has just succeeded for the open note, so its answer is clear.
+
+### Review
+R3 decision 1 on `fcbdccd2` blocked: `9b23ba18` asked for a save before the assertions of A1, so that request could hide a missing save after the pause. `bb820ef3` asserts the save, its text and the stored state first, and makes the request after that.
 
 ### Device check (A7, A8)
 Serial `emulator-5580`, headless, API 35, locale en-US. The candidate APK has the sha256 `3b0125acb1e25c92ca9f58d2460774bf63c8cbdc018eb7b96d49bac6abebfb41`, built from the code of `ce16acfb`. The later commits change no file of the APK. I looked at each picture, and each one shows what its row says.
