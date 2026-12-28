@@ -116,8 +116,8 @@ The size is 106 changed lines by `git diff --numstat`, the card file not counted
 | A5 | The merged manifest of `59c8c2004`, which changes no manifest against the base, and the one of the candidate are the same file, with the same 8 permissions | same |
 | A6 | The RED run below | exit 1 |
 
-GREEN: the `dod_command` with `--rerun` on `0db07af32`, 2026-12-28T21:47Z: exit 0, 74 tests, 0 failures.
-Selftest gates 1 and 7 on the commit that adds this section: `[SELFTEST-ONLY-PASS] gates=1,7`. `scripts/ui-verify-main-screen-checks.ps1` on `be1aef0c7`: `[UI-FLOW-CHECKS-PASS] 7 cases`.
+GREEN: the `dod_command` on `0db07af32`, 2026-12-28T21:47Z: exit 0, 74 tests, 0 failures.
+Selftest gates 1 and 7 on `89ee16fda`: `[SELFTEST-ONLY-PASS] gates=1,7`. `scripts/ui-verify-main-screen-checks.ps1` on `be1aef0c7`: `[UI-FLOW-CHECKS-PASS] 7 cases`.
 A cancelled save is no failed photo: the `try` of `problem` holds only blocking calls, and `withContext` in `AppHost.kt` throws the cancellation outside of it (by reading).
 
 ### RED (A6)
