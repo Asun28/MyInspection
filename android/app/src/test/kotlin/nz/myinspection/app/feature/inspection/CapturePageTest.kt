@@ -145,6 +145,8 @@ class CapturePageTest {
         assertEquals(listOf("Gone", true, null), listOf(page.note?.text, page.canLeave, page.step))
         page.rate("r0", "wall", "FAIR"); page.ask(Step("leave")); answers[3].complete(false); page.keepEditing()
         assertEquals(saved[3], page.failed)
+        assertEquals(listOf(false, true), listOf(KeepNote, Step("leave")).map { next -> with(Run()) { page.ask(OpenNote("r0", "wall")); page.type("Gone"); page.ask(next); answers[0].complete(false); page.isStepAsked } })
+        assertEquals(false, Run().page.isStepAsked)
     }
 
     @Test
