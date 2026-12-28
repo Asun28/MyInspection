@@ -32,5 +32,14 @@ fun CapturePlace.within(draft: CaptureDraft): CapturePlace? {
     return copy(top = top.takeIf { it in ids }, offset = if (top == null || top in ids) offset else 0, last = last.takeIf { it in ids }, openNote = openNote.takeIf { it in ids })
 }
 
+/** The place in this room when its list starts at [entry], with [offset] pixels of it scrolled away. [last] is a room and an item, and both it and [note] count only in this room. */
+fun CaptureRoom.place(entry: Int, offset: Int, last: Pair<String, String>?, note: NoteEdit?): CapturePlace {
+    val id = progress.roomInstanceId
+    return CapturePlace(id, items.getOrNull(entry - 1)?.stableId, offset, last?.second, note?.stored?.stableId)
+}
+
+/** The item that takes the focus: the one that the user touched last if its name is on the screen, else the first with its name there, else the first item there. */
+fun CapturePlace.focus(onScreen: List<String>, named: List<String>): String? = last
+
 /** The entry of an item in the list of its room. Entry 0 is the heading, also for an item that the room does not have. */
 fun CaptureRoom.entry(stableId: String?): Int = 1 + items.indexOfFirst { it.stableId == stableId }

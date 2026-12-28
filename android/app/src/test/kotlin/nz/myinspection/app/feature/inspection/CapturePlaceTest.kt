@@ -35,5 +35,16 @@ class CapturePlaceTest {
     }
 
     @Test
+    fun `the place of a room starts at its first item on the screen, and takes the last item and the open note only of that room`() {
+        fun note(room: String) = NoteEdit(room, ItemAnswer("door", "GOOD", null), "")
+        val room = room("r1", "wall", "floor", "door")
+        assertEquals(listOf(place, heading), listOf(room.place(2, 40, "r1" to "wall", note("r1")), room.place(0, 0, "r0" to "wall", note("r0"))))
+    }
+
+    @Test
+    fun `the focus goes to the last item when its name is on the screen, else to the first item that can take it`() = assertEquals(listOf("wall", "door", "floor", null),
+        listOf(listOf("floor", "door", "wall") to listOf("door", "wall"), listOf("floor", "door") to listOf("door"), listOf("floor", "wall") to emptyList(), emptyList<String>() to emptyList()).map { (onScreen, named) -> place.focus(onScreen, named) })
+
+    @Test
     fun `the heading is the first entry of a room`() = assertEquals(listOf(1, 2, 0, 0), listOf("wall", "floor", "gone", null).map(room("r", "wall", "floor")::entry))
 }

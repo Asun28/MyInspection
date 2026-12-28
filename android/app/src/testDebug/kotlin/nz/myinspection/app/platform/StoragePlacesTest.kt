@@ -89,6 +89,7 @@ class StoragePlacesTest {
             app/feature/backup/BackupDetailsStore getSharedPreferences: the name and the counts of the last backup
             app/feature/backup/BackupAttemptStore getSharedPreferences: the name, the time and the end of the latest attempt at a backup
             app/feature/schedule/ReminderReceiptStoreKt getSharedPreferences: the reminders that were planned
+            app/navigation/AppHostKt getSharedPreferences: the place of the user in each inspection
             app/feature/settings/defaults/CaptureDefaultsStore getSharedPreferences: a setting
             app/feature/settings/media/PhotoQualityPreferenceStore getSharedPreferences: a setting
             app/media/PhotoOrphanCleanupScheduler enqueueUniquePeriodicWork getInstance: a job, and the private database of WorkManager
