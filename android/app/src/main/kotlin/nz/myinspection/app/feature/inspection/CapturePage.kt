@@ -89,7 +89,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         if (note?.place != at.place || note?.text != at.text) return
         val typed = at.text.trimEnd()
         val space = at.text.drop(typed.length)
-        val before = if (typed.isEmpty() || '\n' in space) at.text else typed + (if (typed.last() in ".!?") "" else ".") + space.ifEmpty { " " }
+        val before = if (typed.isEmpty() || space.any { it in "\n\u000B\u000C\r\u2028\u2029" }) at.text else typed + (if (typed.last() in ".!?") "" else ".") + space.ifEmpty { " " }
         setText(before + phrase, undo = at.text)
     }
 
