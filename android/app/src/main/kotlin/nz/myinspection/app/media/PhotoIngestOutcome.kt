@@ -82,10 +82,7 @@ internal fun PhotoRun.recordLanded(
     mediaRoot: File,
 ): PhotoIngestOutcome =
     when (val write = record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot))) {
-        is PhotoWrite.Done -> when (val result = write.result) {
-            is PhotoAssociationResult.Recorded -> PhotoIngestOutcome.AlreadyInRoom
-            is PhotoAssociationResult.RejectedByGuard -> result.toOutcome(exifTimeMs)
-        }
+        is PhotoWrite.Done -> write.result.toOutcome(exifTimeMs)
         PhotoWrite.AlreadyInRoom -> PhotoIngestOutcome.AlreadyInRoom
         PhotoWrite.Unavailable -> PhotoIngestOutcome.Unavailable
     }
