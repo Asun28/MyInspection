@@ -11,7 +11,7 @@ Under `android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/`: every
 Under `android/app/src/debug/`: `AndroidManifest.xml`, `kotlin/nz/myinspection/app/verification/UiVerificationActivity.kt`, the host, and `ScheduleVerification.kt` beside it, the fixtures. Under `android/app/src/main/`: `AndroidManifest.xml` and `res/values/themes.xml`, which set the window theme of the host.
 Under `scripts/`: `ui-verify-android.ps1`, the driver, and `ui-verify-schedule.ps1` and `ui-verify-schedule-banners.ps1`, the two flows.
 
-Sync commit: `01f75e50d745859d8ce7cb37703a90ad9d910620`
+Sync commit: `0163add291e041c7ed875e4d66d90c5e216816cb`
 
 ## Launch
 As verify-main-screen, Launch: the same build command, and a new `$out` outside every worktree for each flow. The driver boots the emulator itself.
