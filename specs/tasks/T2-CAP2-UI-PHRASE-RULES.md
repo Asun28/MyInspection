@@ -31,7 +31,7 @@ acceptance:
   - "A2 [R2][R3][R6] CapturePageTest - a second tap with the text from before the phrase adds nothing. A late tap leaves the text that the user typed since, and a tap from the note of another room, or of another item of the same room with the same text, adds nothing. After a pause has stored the text, a tap still adds its phrase, and core gets the text with it. A new request for the same note keeps the undo. A note that opens after the phrase has no undo (dod)."
   - "A3 [R3] The default of the time is delay(6_000) in the scope of CapturePage (reviewer-verified against the diff)."
   - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed test, the new part undo of NoteEdit and the new parameter, both without a use, and stubs: insert replaces the text by the phrase, and undoPhrase does nothing. A1 and A2 fail on their assertions."
-  - "A5 Attempt evidence holds the parts 1, 2, 3 and 4 of section Device check on the candidate APK, with the flow unchanged: exit 0, every row Met (reviewer-verified against the diff)."
+  - "A5 Attempt evidence holds the parts 1, 2, 3 and 4 of section Device check on the candidate APK, with the flow and the driver as T0-UI-VERIFY-LIST-TOP merged them and this card changes neither: exit 0, every row Met (reviewer-verified against the diff)."
 dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.inspection.*"
 dod_exit: 0
 dod_assert: CapturePageTest passes - a phrase joins its own note once as a sentence, and Undo takes it away until the user types or its time ends. The other tests of the package pass unchanged.
@@ -68,7 +68,7 @@ Changed: `CapturePage.kt` with `insert` and `undoPhrase`, and `CapturePageTest`.
 6. Directly after part 3, run it with `-Ready 'Draft inspection'` and one more new output directory. This is part 4. It opens the first draft of the list, which is the one that part 3 left.
 7. Record in Attempt evidence the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture.
 
-This card changes neither the flow nor the skill, and verify-main-screen covers `CapturePage.kt`. So the parts run as they are.
+This card changes neither the flow nor the skill, and verify-main-screen covers `CapturePage.kt`. So the parts run as T0-UI-VERIFY-LIST-TOP merged them. That card repaired the search in a long property list and the recording limit, which stopped part 3 on 2026-12-28.
 The counts of part 4 are exact. So each further run of part 4 needs a new run of part 3 just before it.
 
 ## Order
