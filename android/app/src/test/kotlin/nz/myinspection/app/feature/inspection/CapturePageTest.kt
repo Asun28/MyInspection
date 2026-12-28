@@ -339,7 +339,7 @@ class CapturePageTest {
         assertEquals(listOf<String?>("A crack. Monitor", "A crack"), listOf(add("Monitor"), undo()))
         mapOf(
             "door" to "door. ", "door " to "door. ", "door  " to "door.  ", "door\t" to "door.\t", "door." to "door. ", "door!" to "door! ", "door! " to "door! ", "door?" to "door? ",
-            "" to "", "  " to "  ", "Worn.\n door " to "Worn.\n door. ", "door\n " to "door\n ", "door\n\n" to "door\n\n",
+            "" to "", "  " to "  ", "Worn.\n door " to "Worn.\n door. ", "door\n " to "door\n ", "door \n" to "door \n", "door\n\n" to "door\n\n",
         ).forEach { (typed, before) ->
             page.type(typed); assertEquals(listOf<String?>(before + "Monitor", typed), listOf(add("Monitor"), undo()))
         }
