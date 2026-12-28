@@ -53,6 +53,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** False while an answer is on its way to core, while typed text or a failed save waits, or while nobody knows what core holds for the open note. */
     val isStored: Boolean get() = !isSaving && failed == null && note.let { it == null || it.place !in unsure && it.typed == it.stored }
     private var typing: Job? = null
+    private var isPauseOver = false // a pause ended during a read or a save, so the text goes to core after it, unless the user types on
     private var limit: Job? = null
     /** True when core has a newer note than [draft]. Each step but [KeepNote] then reads the draft first. */
     private var isBehind = false
@@ -82,8 +83,8 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     fun type(text: String) {
         note = note?.copy(text = text)
         goOn()
-        typing?.cancel()
-        typing = scope.launch { pause(); ask(KeepNote) }
+        typing?.cancel(); isPauseOver = false
+        typing = scope.launch { pause(); if (isBusy) isPauseOver = true else ask(KeepNote) }
         if (!isStored && limit?.isActive != true) limit = scope.launch { longest(); ask(KeepNote) } // a later change does not move it
     }
 
@@ -159,6 +160,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
             write()
             if (!isBehind) { draft = read(); lastRead = draft ?: lastRead; endDoubts() }
             isBusy = false
+            if (isPauseOver) { isPauseOver = false; asked = asked ?: KeepNote }
             goOn(hasRead = !isBehind)
         }
     }
