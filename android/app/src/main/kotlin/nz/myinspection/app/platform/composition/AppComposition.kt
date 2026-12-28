@@ -1,6 +1,7 @@
 package nz.myinspection.app.platform.composition
 
 import android.content.Context
+import nz.myinspection.app.export.pdf.PdfReportWriter
 import nz.myinspection.app.media.PhotoRuntimeStorage
 import nz.myinspection.core.application.*
 import nz.myinspection.core.db.MyInspectionDatabase
@@ -36,7 +37,7 @@ object AppComposition {
         return closingOnFailure({ appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME) }) { driver ->
             compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
                 PhotoRuntimeStorage.from(app).photoReadable()) {
-                ReportExports { _, _, _ -> error("no export yet") }
+                it.reportExports(app.filesDir, PhotoRuntimeStorage.from(app).mediaRoot, PdfReportWriter.of(app.assets))
             }
         }
     }
@@ -61,7 +62,7 @@ object AppComposition {
                     photoRun(),
                     properties(),
                     captureReads(),
-                    ReportExports { _, _, _ -> error("no export yet") },
+                    exports(this),
                 ), photoCleanup())
             }
         }

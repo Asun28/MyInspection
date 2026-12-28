@@ -1,8 +1,11 @@
 package nz.myinspection.app.export.pdf
 
+import android.content.res.AssetManager
 import java.io.InputStream
 import java.io.OutputStream
+import nz.myinspection.core.application.ReportPdfWriter
 import nz.myinspection.core.report.ReportComposer
+import nz.myinspection.core.report.ReportTypography
 import nz.myinspection.core.report.TextMeasurer
 import nz.myinspection.core.report.content.ReportContent
 import nz.myinspection.core.report.pdf.PdfExportQuality
@@ -19,5 +22,14 @@ class PdfReportWriter(
         val plan = ReportComposer(measurer).compose(content)
         val program = PdfRenderProgramBuilder().build(plan, content.identity.inspectionId, content.semanticFingerprint, quality)
         PdfRenderExecutor { createDocument(openPhoto) }.execute(program, out)
+    }
+
+    companion object {
+        /** The writer of the app. It loads the font of [assets] for each report, so the start of the app loads none. */
+        fun of(assets: AssetManager) = ReportPdfWriter { content, quality, openPhoto, out ->
+            val paints = PdfTextPaints(assets)
+            val measurer = PdfReportTextMeasurer(ReportTypography.DEFAULT, AndroidPdfFontMetricsPort(paints))
+            PdfReportWriter(measurer, { AndroidPdfExecutionDocument(paints, it) }, openPhoto).write(content, quality, out)
+        }
     }
 }
