@@ -84,3 +84,117 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the inspection package passes.
+
+## PR summary
+### What
+The capture page can store one chosen photo. `CapturePage` has the new calls `addPhoto`, `retryPhoto` and `dropPhoto` and the new state `failedPhoto`. `CapturePhoto.kt` holds the chosen photo, its four problems and their words.
+
+### Why / Intent
+The page runs one save at a time for ratings and notes. A photo save beside it could show an old draft or lose a step. This is screen fix 3 of issue #706. The next card, T2-CAP2-UI-PHOTO-ADD, adds the control.
+
+### How / Behaviour
+A chosen photo goes to the store at once, or after the running save or read. After each photo save the page reads the draft again.
+A failed photo keeps its target and its problem. Until the user answers, the page does no waiting step, opens no other note and does not read "Saved on this device". Typed text still goes to core.
+Read `goOn` in `CapturePage.kt` first, then `storePhoto`, then `CapturePhoto.kt`.
+
+### System impact
+CLI/API/state compatibility: `CapturePage` has one new last parameter with a default, so `CaptureScreen.kt` does not change. No stored data changes.
+Performance and resource lifetime: The page holds the address of at most one waiting photo and one failed photo, and no bytes.
+Concurrency and locking: The photo save uses `update`, the one path of all saves and reads. It runs in the scope of the page.
+
+### Security
+Permissions and trust boundaries: Not applicable: this change opens no file and asks for no permission.
+Untrusted input: Not applicable: the page passes the address of the photo on and does not read it.
+Secrets and personal data: The words for a failed photo name the room and the item. They do not hold the address of the photo.
+Dependency changes: Not applicable: no package changes.
+
+### Tests and review
+`CapturePageTest` has four new tests. They cover a photo during a read and during a save, a failed note, a failed photo, a second try, another photo and the words.
+Failure cases: a failed note before the photo, a failed photo, a failed note while a failed photo waits, a second failure, and a lost draft.
+Evidence and verification limits: the card check passes with 60 tests on Windows. No device run: no control calls the new code yet.
+
+### Risk
+Low: no screen calls `addPhoto` yet.
+Failure and detection: the default of `savePhoto` refuses each photo with a problem, so a missing connection shows as a failed photo.
+Rollback and state recovery: revert the commit. No stored data needs a change.
+
+### Ownership
+Card T2-CAP2-UI-PHOTO-SAVE, issue #706.
+
+### Docs
+Not applicable: no document names these calls. The KDoc of `CapturePage` describes them.
+
+## Attempt evidence
+The RED commit is `494ad0f42`. The code is in `96b4e6057`. The later commit changes only this card file.
+The size is 114 changed lines by `git diff --numstat`, the card file not counted: `CapturePage.kt` 45, `CapturePhoto.kt` 19, `CapturePageTest.kt` 50.
+
+All tests are in `CapturePageTest`.
+Test 1: `a chosen photo is stored once, and the page then shows the draft that core gives`.
+Test 2: `a photo waits for the save that runs, also for one that fails, and the text typed during its own save comes next`.
+Test 3: `a photo that fails holds the step but no typed text, until a second try stores it or the user gives it up`.
+Test 4: `a failed photo names its room and its item, also when the draft is lost`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Test 1 | passed |
+| A2 | Test 2 | passed |
+| A3 | Test 3 | passed |
+| A4 | Test 4 | passed |
+| A5 | The diff of `CapturePageTest` changes one old line, the constructor call in `Run`. The 33 older tests pass. | passed |
+| A6 | The RED run below | exit 1 |
+
+The `dod_command` on `96b4e6057`, 2026-12-28T19:30Z: exit 0, 60 tests, 0 failures.
+
+Differences from the prototype:
+- A photo that waits for a read or a save also keeps `isStored` false. Otherwise the page could read "Saved on this device" during the read before the photo save. Test 1.
+- Test 2 also ends the longest time of the typing during the photo save (R7).
+- Test 3 also covers a note that fails while a failed photo waits, another photo in the place of a failed one (R4), the new draft after a failed photo, and a waiting note after the user gives the photo up.
+
+### Orders of two saves
+| First | Then | Result | Proof |
+|---|---|---|---|
+| A read runs | A photo is chosen | The photo is stored after the read | Test 1 |
+| A note save runs | A photo is chosen | The photo is stored after the save, stored or failed | Test 2 |
+| A photo save runs | The pause or the longest time ends | The text is stored after the photo | Test 2 |
+| A failed note waits | A photo save ends | The note stays failed, and `retry` stores the open text | Test 2 |
+| A failed photo waits | Text is typed | The text is stored, the photo stays failed | Test 3 |
+| A failed photo waits | A note fails | Both failures stay, and each has its own answer | Test 3 |
+| A failed photo waits | Another photo is chosen | The other photo takes its place | Test 3 |
+| A step waits | A photo fails | The step comes after the answer | Test 3 |
+| A failed photo waits | A step is asked for | The step is not taken | Test 3 |
+| A photo save runs | A rating or a second try comes | It is not taken | Test 1 |
+| A photo save runs | The user gives the photo up | Nothing changes | Test 3 |
+| A failed rating waits | A photo is chosen | The photo is stored, and the rating stays failed | by reading: `goOn` starts the photo before it looks at `failed`, and `storePhoto` does not change `failed` |
+
+### RED (A6)
+The `dod_command` ran on `494ad0f42`, ended 2026-12-28T19:25Z: exit 1, 60 tests, 3 failures. Each is a `java.lang.AssertionError`, and test 4 passed:
+- Test 1: expected that the waiting photo keeps the page from counting as saved, found a saved page.
+- Test 2: expected the photo in the store after the note save, found none.
+- Test 3: expected the failed photo with its problem, found none.
+
+### Mutants and guard sweep
+One Gradle run on `96b4e6057`: the unchanged copies pass all 37 tests of the class, and each of the 21 mutants fails the test in the table.
+
+| Mutant | Fails |
+|---|---|
+| the save of a photo does not count as saving | Test 1 (A1) |
+| the saving state does not end | Test 1 (A1) |
+| a photo that is chosen during a save is lost | Tests 1 and 2 (A2) |
+| the photo waits for the answer to a failed note | Tests 2 and 3 (A2) |
+| the photo is stored again and again | Tests 1, 2 and 3 (A1) |
+| the page keeps the old draft | Test 2 (A2) |
+| a waiting photo counts as saved | Test 1 (A1) |
+| a failed photo is forgotten | Test 3 (A3) |
+| a step leaves with a failed photo | Test 3 (A3) |
+| typed text waits for the failed photo | Test 3 (A3) |
+| the page counts as saved with a failed photo | Test 3 (A3) |
+| a new step replaces the waiting one | Test 3 (A3) |
+| another note opens during the failure | Test 3 (A3) |
+| the photo goes during a try | Test 3 (A3) |
+| giving up keeps the photo | Test 3 (A3) |
+| giving up does not open the waiting note | Test 3 (A3) |
+| a second try does nothing | Test 3 (A3) |
+| another photo is refused during the failure | Test 3 (A3) |
+| the room is not named | Test 4 (A4) |
+| the item is not named | Test 4 (A4) |
+| a room photo reads photo | Test 4 (A4) |
