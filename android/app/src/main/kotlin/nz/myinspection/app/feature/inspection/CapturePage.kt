@@ -46,6 +46,8 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     private var isNoteSave = false
     /** True when [failed] is a save of [note], which still holds the text. */
     val isNoteFailed: Boolean get() = failed != null && isNoteSave
+    /** True while a step other than [KeepNote] waits. */
+    val isStepAsked: Boolean get() = asked != null
     /** The room and the item of each failed save with an unclear result, until a read shows the status of the item: core can hold the old answer or the new one. */
     private var unsure by mutableStateOf(emptySet<Pair<String, String>>())
     /** False while an answer is on its way to core, while typed text or a failed save waits, or while nobody knows what core holds for the open note. */

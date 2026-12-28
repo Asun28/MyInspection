@@ -46,7 +46,7 @@ fun CaptureItem.summary(type: String): String = listOfNotNull(status?.let { stat
 fun CaptureItem.adverse(type: String): List<String> = allowedStatuses.filter { AdverseStatuses.isAdverse(type, it) }
 
 /** Names the status, the item and the room of the failed save [command]. An item that is not in this draft has no name here. */
-fun CaptureDraft.failure(command: RoomSave): String {
+fun CaptureDraft.failure(command: RoomSave, isNote: Boolean): String {
     val (id, status) = command.answers.single()
     val room = rooms.find { it.progress.roomInstanceId == command.roomInstanceId }
     val place = room?.items?.find { it.stableId == id }?.let { " for ${it.text} in ${room.name}" }.orEmpty()

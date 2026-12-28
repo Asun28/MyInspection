@@ -49,7 +49,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         TextButton({ ask(Leave) }, Modifier.heightIn(min = 48.dp)) { Text("Save and exit") }
         val shown = page.draft?.takeIf { it.rooms.isNotEmpty() }
         page.failed?.let { Column(Modifier.verticalScroll(rememberScrollState())) { // above the rooms, so its buttons stay within reach on a low screen
-            Text(page.lastDraft?.failure(it).orEmpty(), Modifier.focusRequester(failure).focusable(), color = MaterialTheme.colorScheme.error)
+            Text(page.lastDraft?.failure(it, page.isNoteFailed).orEmpty(), Modifier.focusRequester(failure).focusable(), color = MaterialTheme.colorScheme.error)
             FieldLedgerPrimaryButton(page::retry, enabled = !page.isBusy) { Text("Try again") }
             FieldLedgerSecondaryButton(page::keepRecorded, Modifier.padding(vertical = 8.dp), !page.isBusy) { Text("Keep recorded status") }
         } }

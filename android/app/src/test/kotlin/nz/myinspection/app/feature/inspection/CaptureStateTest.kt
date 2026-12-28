@@ -62,9 +62,10 @@ class CaptureStateTest {
     }
 
     @Test
-    fun `a failed save names its status, its item and its room`() {
+    fun `a failed save names its status or the note, its item and its room`() {
         val draft = draft(room("A", emptyList()), room("B", emptyList(), emptyList()))
-        assertEquals(listOf("Couldn’t save Fair for Item 1 in B.", "Couldn’t save Fair."), listOf("B-1", "gone").map { draft.failure(RoomSave("i", "room-B", listOf(ItemAnswer(it, "FAIR", null)))) })
+        assertEquals(listOf("Couldn’t save Fair for Item 1 in B.", "Couldn’t save Fair."), listOf("B-1", "gone").map { draft.failure(RoomSave("i", "room-B", listOf(ItemAnswer(it, "FAIR", null))), isNote = false) })
+        assertEquals("Couldn’t save the note for Item 1 in B. Keep recorded note closes the editor and discards any changes not already recorded.", draft.failure(RoomSave("i", "room-B", listOf(ItemAnswer("B-1", "FAIR", null))), isNote = true))
     }
 
     @Test
