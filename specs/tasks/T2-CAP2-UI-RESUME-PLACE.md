@@ -84,7 +84,7 @@ The plan asks for the return by `inspectionId`, `roomInstanceId` and `stableId`,
 The meta-layer changes of this card are the skill and the flow script only. So the exemption in `CLAUDE.md` applies: the lane runs selftest gates 1 and 7 and not the full selftest.
 
 The drafter ran no emulator, so a changed row is untested. The lane may correct a step or a wait of a flow. It does not drop a row or weaken a check.
-A recording ends after 180 s. IF a part takes longer than 180 s, THEN the lane moves its last rows to a further part with its own `-Ready` text and says so in the skill.
+A recording has no time limit since T0-UI-VERIFY-LIST-TOP, so a part may take longer than 180 s.
 The counts of part 4 are exact. So each further run of part 4 needs a new run of part 3 just before it, and part 5 needs the note that part 4 leaves.
 A first tap can be lost while the computer is busy. The flow waits for the result and stops with an error without it. The lane then runs the parts again from part 3 on.
 `Mark` stays before the last tap or key press of a part, because the driver ends with exit code 2 without it.
