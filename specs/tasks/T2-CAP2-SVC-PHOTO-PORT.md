@@ -81,3 +81,50 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of `PhotoRunCommandTest` and `CommandSurfaceTest` passes.
+
+## Attempt evidence
+The RED commit is `d4554624`. The code is in `2a3be2e3`. The later commit changes only this card file.
+The size is 116 changed lines by `git diff --numstat`, the card file not counted: `PhotoRun.kt` 45, `PhotoRunCommandTest.kt` 71.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `PhotoRunCommandTest`: `a photo of the room and one of an unrated item end their gaps and rate nothing` | passed |
+| A2 | `PhotoRunCommandTest`: `the path context names the property and the inspection, and a content is found in its own property only` | passed |
+| A3 | `PhotoRunCommandTest`: `the item of the room photo and a discarded draft take no photo` | passed |
+| A4 | `PhotoRunCommandTest`: `a stored photo counts once for its target, not for another one in the room, and again in another room` | passed |
+| A5 | `PhotoRunCommandTest`: `a photo that names only the row of its item fails, and a retired assembly records nothing` | passed |
+| A6 | `CommandSurfaceTest`, unchanged, both tests | see the DoD run |
+| A7 | The RED run below | exit 1 |
+
+The five tests passed on `2a3be2e3`, 2026-12-28, as the unchanged control copy of the mutant run. `aidlc card attempt` runs the whole DoD on the committed candidate.
+
+One difference from the prototype: a photo of an imported report names only the row of its item (`ImportDraftWriter`). The prototype gave AlreadyInRoom for that same item. R5 asks for Recorded, so `record` reads the stable id from the row. The test of A4 has one more assertion for it.
+
+### RED (A7)
+The `dod_command` ran on `d4554624`, ended 2026-12-28T18:15Z: exit 1, 17 tests, 5 failures. Each failure is a `java.lang.AssertionError`:
+- A1: expected two `Recorded` answers, found `[AlreadyInRoom, AlreadyInRoom]`.
+- A2: expected the ids of the property and the inspection, found `PhotoPathContext(propertyId=, inspectionId=)`.
+- A3: expected `RejectedByGuard`, found `AlreadyInRoom`.
+- A4: expected `Recorded(photoId=one, reusedExistingAsset=true)`, found `AlreadyInRoom`.
+- A5: expected an `IllegalArgumentException`, found the result `AlreadyInRoom`.
+
+### Mutants
+One Gradle run on `2a3be2e3`: the unchanged copy passes 12 tests, and each of the 15 mutants fails the test of the item in the table.
+
+| Mutant | Fails |
+|---|---|
+| `activeAssets` gives nothing | A2 |
+| `activeAssets` gives the files of every property | A2 |
+| `record` does not check the draft | A3 |
+| a refused new file is not named | A3 |
+| the file of a reuse plan is named as left | A3 |
+| the file of a refused photo is not discarded | A3, A4 |
+| the recorder reports the discard as failed and leaves the file | A3, A4 |
+| a stored content is inserted again | A4 |
+| a photo of another target counts as stored for this one | A4 |
+| a photo in another file counts as stored | A4 |
+| a photo that names only the item row counts as a room photo | A4 |
+| a new plan with a stored content takes the lookup, so it neither throws nor discards | A4 |
+| the first photo of the room counts as the stored one, whatever its content | A4 |
+| a target with an item row is taken | A5 |
+| `record` works after the assembly is retired | A5 |
