@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import nz.myinspection.core.application.ReportExports
 import nz.myinspection.core.application.TemplateCatalog
 import nz.myinspection.core.capture.InspectionRepository
 import nz.myinspection.core.db.MyInspectionDatabase
@@ -42,7 +43,7 @@ class TemplateAssetProbeActivity : Activity() {
         val open = {
             MyInspectionDatabase(appDatabaseDriver(applicationContext, PROBE_DATABASE).also { driver = it }).also { database = it }
         }
-        val first = when (val result = AppComposition.compose(emptyList(), open, source, readable = { false })) {
+        val first = when (val result = AppComposition.compose(emptyList(), open, source, { false }, { ReportExports { _, _, _ -> error("no export here") } })) {
             is CompositionResult.Maintenance -> return "composition=Maintenance_task=${result.task}"
             is CompositionResult.Ready -> result.services.templates
         }
@@ -59,7 +60,7 @@ class TemplateAssetProbeActivity : Activity() {
         val v1Items = store.read(v1Id)?.items?.size
         val v2Items = store.read(first.routineV2Id)?.items?.size
         checkNotNull(driver).close()
-        val second = (AppComposition.compose(emptyList(), open, source, readable = { false }) as? CompositionResult.Ready)
+        val second = (AppComposition.compose(emptyList(), open, source, { false }, { ReportExports { _, _, _ -> error("no export here") } }) as? CompositionResult.Ready)
             ?.services?.templates
         val rowsAfter = checkNotNull(database).templateVersionQueries.selectActive().executeAsList().size
         val unchanged = second is TemplateCatalog.Ready && second.routineV2Id == first.routineV2Id &&

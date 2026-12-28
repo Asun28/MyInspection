@@ -12,12 +12,12 @@ import nz.myinspection.core.report.pdf.PdfRenderProgramBuilder
 class PdfReportWriter(
     private val measurer: TextMeasurer,
     private val createDocument: (sourceOf: (photoId: String) -> InputStream) -> PdfExecutionDocument,
-    private val openPhoto: (relPath: String) -> InputStream,
+    private val openPhoto: (photoId: String) -> InputStream,
 ) {
-    /** Writes to [out] and leaves it open. [photoPath] gives the stored path of a photo id. A photo that does not open fails the whole report. */
-    fun write(content: ReportContent, quality: PdfExportQuality, photoPath: (photoId: String) -> String, out: OutputStream) {
+    /** Writes to [out] and leaves it open. A photo that does not open fails the whole report. */
+    fun write(content: ReportContent, quality: PdfExportQuality, out: OutputStream) {
         val plan = ReportComposer(measurer).compose(content)
         val program = PdfRenderProgramBuilder().build(plan, content.identity.inspectionId, content.semanticFingerprint, quality)
-        PdfRenderExecutor { createDocument { openPhoto(photoPath(it)) } }.execute(program, out)
+        PdfRenderExecutor { createDocument(openPhoto) }.execute(program, out)
     }
 }

@@ -19,7 +19,7 @@ class AppCompositionTest {
         }
         val result = AppComposition.compose(listOf(pending), { fail("the database opened during maintenance") },
             TemplateAssetSource { fail("an asset opened during maintenance") },
-            readable = { fail("a photo read during maintenance") })
+            readable = { fail("a photo read during maintenance") }, exports = { fail("exports built during maintenance") })
         assertEquals(CompositionResult.Maintenance("restore-journal"), result)
     }
 
@@ -39,6 +39,7 @@ class AppCompositionTest {
             PhotoRun::class.java,
             Properties::class.java,
             CaptureReads::class.java,
+            ReportExports::class.java,
         )
         assertTrue(seen.containsAll(services + AppServices::class.java), "the walk missed the services: $seen")
         assertEquals(emptyList(), seen.filter { type -> banned.any { it.isAssignableFrom(type) } })
@@ -46,11 +47,13 @@ class AppCompositionTest {
 
     private class DatabaseCalled(call: String) : AssertionError("the database was called: $call")
 
+    private val exports = ReportExports { _, _, _ -> fail("a report was exported") }
+
     /** Composes on a database whose driver throws [DatabaseCalled] on any call, with no template asset and a photo port that fails on any call. */
     private fun composeReady() = assertIs<CompositionResult.Ready>(AppComposition.compose(emptyList(), {
         MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
             throw DatabaseCalled(m.name) } as SqlDriver)
-    }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }))
+    }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }, exports = { exports }))
 
     @Test
     fun `compose builds Drafts, History, PhotoRun, Properties and CaptureReads without SQL, and the process keeps one Ready composition`() {
@@ -60,6 +63,7 @@ class AppCompositionTest {
         assertIs<PhotoRun>(ready.services.photoRun)
         assertIs<Properties>(ready.services.properties)
         assertIs<CaptureReads>(ready.services.captureReads)
+        assertSame(exports, ready.services.reportExports)
         var composed = 0
         assertIs<CompositionResult.Maintenance>(AppComposition.forProcess { composed++; CompositionResult.Maintenance("journal") })
         assertSame(ready, AppComposition.forProcess { composed++; ready })

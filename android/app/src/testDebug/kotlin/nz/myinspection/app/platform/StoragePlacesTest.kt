@@ -85,6 +85,7 @@ class StoragePlacesTest {
             # Android deletes the data of the app, and each of these with it
             app/platform/composition/AppDatabaseDriverKt <init>: the main database with its side files
             app/media/PhotoRuntimeStorage getFilesDir: photos, audio and their temporary files
+            app/platform/composition/AppComposition getFilesDir: the report files
             app/feature/backup/BackupDetailsStore getSharedPreferences: the name and the counts of the last backup
             app/feature/backup/BackupAttemptStore getSharedPreferences: the name, the time and the end of the latest attempt at a backup
             app/feature/schedule/ReminderReceiptStoreKt getSharedPreferences: the reminders that were planned
@@ -104,6 +105,7 @@ class StoragePlacesTest {
             # Debug build only: probes, with test photos of the camera, in the folders, keys and permissions of the app
             app/export/pdf/AndroidPdfDeviceAcceptanceKt getExternalFilesDir
             app/platform/AppStorageProbeActivity getFilesDir
+            app/platform/composition/ReportExportProbeActivity getCacheDir
             app/platform/LocalSecretBoxLockedProbeReceiver getFilesDir
             app/platform/LocalSecretBoxProbeActivity getFilesDir
             app/platform/LockedChecks getInstance

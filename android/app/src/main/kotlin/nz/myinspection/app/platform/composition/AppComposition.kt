@@ -16,6 +16,7 @@ class AppServices internal constructor(
     val photoRun: PhotoRun,
     val properties: Properties,
     val captureReads: CaptureReads,
+    val reportExports: ReportExports,
 )
 
 sealed interface CompositionResult {
@@ -34,7 +35,9 @@ object AppComposition {
         val app = context.applicationContext
         return closingOnFailure({ appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME) }) { driver ->
             compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
-                PhotoRuntimeStorage.from(app).photoReadable())
+                PhotoRuntimeStorage.from(app).photoReadable()) {
+                ReportExports { _, _, _ -> error("no export yet") }
+            }
         }
     }
 
@@ -47,7 +50,8 @@ object AppComposition {
         synchronized(this) { kept ?: compose().also { kept = it as? CompositionResult.Ready } }
 
     internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
-                         assets: TemplateAssetSource, readable: PhotoReadable): CompositionResult =
+                         assets: TemplateAssetSource, readable: PhotoReadable,
+                         exports: (ApplicationAssembly) -> ReportExports): CompositionResult =
         when (val result = ApplicationAssembly.assemble(recovery, openDatabase, SystemClockMs, Uuid7Generator())) {
             is AssemblyResult.Maintenance -> CompositionResult.Maintenance(result.task)
             is AssemblyResult.Ready -> with(result.assembly) {
@@ -57,6 +61,7 @@ object AppComposition {
                     photoRun(),
                     properties(),
                     captureReads(),
+                    ReportExports { _, _, _ -> error("no export yet") },
                 ), photoCleanup())
             }
         }
