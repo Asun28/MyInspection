@@ -6,15 +6,19 @@ import nz.myinspection.core.media.NewAssetDiscard
 import nz.myinspection.core.media.PhotoAssociationRecorder
 import nz.myinspection.core.media.PhotoAssociationResult
 import nz.myinspection.core.media.PhotoIngestPlan
+import nz.myinspection.core.media.PhotoPathContext
 import nz.myinspection.core.media.PhotoReplaceResult
 import nz.myinspection.core.media.PhotoReplacer
 import nz.myinspection.core.media.PhotoSource
+import nz.myinspection.core.media.PhotoTarget
 
 /** The result of a photo write in the record step of an ingest. */
 sealed interface PhotoWrite<out T> {
     data class Done<T>(val result: T) : PhotoWrite<T>
     /** The assembly is retired; nothing was written, and the publication lease of the ingest owns a new file. */
     data object Unavailable : PhotoWrite<Nothing>
+    /** The room has this photo already, for another target or in another file. Nothing was written. Only [PhotoRun.record] gives it. */
+    data object AlreadyInRoom : PhotoWrite<Nothing>
 }
 
 /** The photo writes of the capture screens (context/DESIGN.md, Photo run). Blocking: call them off the main thread. */
@@ -29,9 +33,21 @@ interface PhotoRun {
     /** Records the landed photo of [plan] on the target of [oldPhotoId] and removes the old one, in one transaction (PhotoReplacer). */
     fun replace(oldPhotoId: String, plan: PhotoIngestPlan, photoId: String, source: PhotoSource, exifTimeMs: Long?,
                 discard: NewAssetDiscard): PhotoWrite<PhotoReplaceResult>
+
+    /** The property and the inspection of the room, which name the folder of a new file. Throws without that room, as [record] does. */
+    fun pathContext(roomInstanceId: String): PhotoPathContext
+
+    /** The stored files of [propertyId] with this content, as PhotoIngest.plan takes them. */
+    fun activeAssets(propertyId: String, contentHash: String): List<String>
+
+    /** Records the landed photo of [plan] outside a run: as a photo of the room, or of the item that [target] names by its stable id. It changes no rating.
+     *  A photo that the target already has gives Recorded with the id of that photo. After the draft recheck refuses, the publication lease of the ingest owns a new file. */
+    fun record(plan: PhotoIngestPlan, photoId: String, target: PhotoTarget, source: PhotoSource, exifTimeMs: Long?,
+               discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult>
 }
 
 internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : PhotoRun {
+    private val db = assembly.database
     private val recorder = PhotoAssociationRecorder(assembly.database, assembly.clock)
     private val replacer = PhotoReplacer(assembly.database, recorder, assembly.clock)
     private val repository = InspectionRepository(assembly.database, assembly.ids, assembly.clock)
@@ -49,8 +65,33 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
                          discard: NewAssetDiscard): PhotoWrite<PhotoReplaceResult> =
         write { replacer.replace(oldPhotoId, plan, photoId, source, exifTimeMs, discard) }
 
-    private fun <T> write(block: () -> T): PhotoWrite<T> = when (val write = assembly.gatedWrite(block)) {
-        is GatedWrite.Done -> PhotoWrite.Done(write.value)
+    override fun pathContext(roomInstanceId: String): PhotoPathContext = recorder.resolvePathContext(roomInstanceId)
+
+    override fun activeAssets(propertyId: String, contentHash: String): List<String> =
+        db.photoQueries.selectActiveAssetsByPropertyAndContentHash(propertyId, contentHash).executeAsList()
+
+    override fun record(plan: PhotoIngestPlan, photoId: String, target: PhotoTarget, source: PhotoSource, exifTimeMs: Long?,
+                        discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult> = gated { db.transactionWithResult {
+        require(target.inspectionItemId == null) { "a photo outside a run names its item by the stable id, not by the row" }
+        // The insert of a room photo does not see that the draft was discarded.
+        if (recheckDraft(db, pathContext(target.roomInstanceId).inspectionId, roomInstanceId = null) != null)
+            PhotoWrite.Done(PhotoAssociationResult.RejectedByGuard(plan.relPath, orphanedFileRemains = plan is PhotoIngestPlan.WriteNewAsset))
+        else storedBefore(plan, target) ?: PhotoWrite.Done(recorder.record(plan, photoId, target, source, exifTimeMs, discard))
+    } }
+
+    /** The answer for a photo that the room has already, else null. idx_photo_active (Photo.sq) holds one active row per room and content, so a second insert would throw. */
+    private fun storedBefore(plan: PhotoIngestPlan, target: PhotoTarget): PhotoWrite<PhotoAssociationResult>? {
+        if (plan !is PhotoIngestPlan.ReuseExistingAsset) return null
+        val same = db.photoQueries.selectByRoomInstance(target.roomInstanceId).executeAsList().find { it.content_hash == plan.contentHash } ?: return null
+        // A photo of an imported report names only the row of its item. A room photo names neither.
+        val item = same.item_stable_id ?: same.inspection_item_id?.let { db.inspectionItemQueries.selectById(it).executeAsOne().stable_id }
+        return if (item == target.itemStableId && same.rel_path == plan.relPath) PhotoWrite.Done(PhotoAssociationResult.Recorded(same.id, same.rel_path, reusedExistingAsset = true)) else PhotoWrite.AlreadyInRoom
+    }
+
+    private fun <T> write(block: () -> T): PhotoWrite<T> = gated { PhotoWrite.Done(block()) }
+
+    private fun <T> gated(block: () -> PhotoWrite<T>): PhotoWrite<T> = when (val write = assembly.gatedWrite(block)) {
+        is GatedWrite.Done -> write.value
         GatedWrite.Closed -> PhotoWrite.Unavailable
     }
 }
