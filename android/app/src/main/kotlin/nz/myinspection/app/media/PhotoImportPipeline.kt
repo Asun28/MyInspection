@@ -11,10 +11,10 @@ import nz.myinspection.app.platform.SafeLogEvent
 import nz.myinspection.app.platform.SafeLogOpaqueId
 import nz.myinspection.app.platform.SafeLogOperation
 import nz.myinspection.app.platform.SafeLogReason
+import nz.myinspection.core.application.PhotoRun
 import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.media.ImportBounds
 import nz.myinspection.core.media.PhotoAssetLock
-import nz.myinspection.core.media.PhotoAssociationRecorder
 import nz.myinspection.core.media.PhotoIngestPlan
 import nz.myinspection.core.media.PhotoQualityProfileSource
 import nz.myinspection.core.media.PhotoSource
@@ -43,7 +43,7 @@ object PhotoImportPipeline {
         photoId: String,
         mediaRoot: File,
         target: PhotoTarget,
-        recorder: PhotoAssociationRecorder,
+        recorder: PhotoRun,
         activeAssetLookup: (propertyId: String, contentHash: String) -> List<String>,
         qualityProfileSource: PhotoQualityProfileSource,
         budgetBytes: Long = PhotoMemoryBudget.transientBytes(),
@@ -52,7 +52,7 @@ object PhotoImportPipeline {
         try {
             val qualityProfile = qualityProfileSource.snapshotForNewPhoto()
             // 存储路径的物业/巡检上下文从 [target] 反查 DB，不由调用方另传——见 resolvePathContext。
-            val (propertyId, inspectionId) = recorder.resolvePathContext(target.roomInstanceId)
+            val (propertyId, inspectionId) = recorder.pathContext(target.roomInstanceId)
             // 每次调用一个独立命名的临时文件（同 MediaFileStore 内部临时文件的唯一性来源
             // File.createTempFile）——同一 photoId 并发重试若共用一个确定性文件名，一次调用的 finally
             // 删除会把另一次仍在读的文件从磁盘上抽走。
