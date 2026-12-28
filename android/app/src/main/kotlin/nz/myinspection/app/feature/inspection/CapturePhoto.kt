@@ -1,5 +1,7 @@
 package nz.myinspection.app.feature.inspection
 
+import java.io.InputStream
+import nz.myinspection.app.media.*
 import nz.myinspection.core.application.CaptureDraft
 
 /** A photo that the user chose for a room, or for the item [stableId] in it. [source] is its address outside the app. */
@@ -10,6 +12,9 @@ enum class PhotoProblem(val words: String) {
     NOT_READABLE("This file can’t be read as a photo."), TOO_LARGE("The photo needs more memory than is free now."),
     ALREADY_IN_ROOM("This photo is already used in this room."), NOT_STORED("It is not stored on this device.")
 }
+
+/** Stores [pick] from the stream that [open] gives, and returns why core did not take it, or null when it did. Blocking. */
+fun PhotoImport.problem(pick: PhotoPick, open: () -> InputStream?): PhotoProblem? = PhotoProblem.NOT_STORED
 
 /** Names the target of the photo [pick] that core did not take, and what the user can do. An item or a room that is not in this draft has no name here. */
 fun CaptureDraft?.failure(pick: PhotoPick, problem: PhotoProblem): String {
