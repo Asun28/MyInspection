@@ -3,6 +3,7 @@ package nz.myinspection.app.feature.inspection
 import java.io.InputStream
 import nz.myinspection.app.media.*
 import nz.myinspection.core.application.CaptureDraft
+import nz.myinspection.core.media.PhotoTarget
 
 /** A photo that the user chose for a room, or for the item [stableId] in it. [source] is its address outside the app. */
 data class PhotoPick(val roomId: String, val stableId: String?, val source: String)
@@ -14,7 +15,15 @@ enum class PhotoProblem(val words: String) {
 }
 
 /** Stores [pick] from the stream that [open] gives, and returns why core did not take it, or null when it did. Blocking. */
-fun PhotoImport.problem(pick: PhotoPick, open: () -> InputStream?): PhotoProblem? = PhotoProblem.NOT_STORED
+fun PhotoImport.problem(pick: PhotoPick, open: () -> InputStream?): PhotoProblem? = try {
+    when (open()?.let { save(it, PhotoTarget(pick.roomId, itemStableId = pick.stableId)) }) {
+        is PhotoIngestOutcome.Recorded -> null
+        is PhotoIngestOutcome.RejectedTooLarge -> PhotoProblem.TOO_LARGE
+        null, is PhotoIngestOutcome.RejectedUndecodable -> PhotoProblem.NOT_READABLE
+        PhotoIngestOutcome.AlreadyInRoom -> PhotoProblem.ALREADY_IN_ROOM
+        is PhotoIngestOutcome.RejectedByGuard, PhotoIngestOutcome.Unavailable -> PhotoProblem.NOT_STORED
+    }
+} catch (e: Exception) { PhotoProblem.NOT_STORED }
 
 /** Names the target of the photo [pick] that core did not take, and what the user can do. An item or a room that is not in this draft has no name here. */
 fun CaptureDraft?.failure(pick: PhotoPick, problem: PhotoProblem): String {
