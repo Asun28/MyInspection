@@ -69,7 +69,7 @@ With this card each kind of gap that core reports has a control on the page: the
 - The page opens the address in the same process that got it, so it needs no lasting permission for the address.
 - A photo that comes back while a note save fails is stored all the same (T2-CAP2-UI-PHOTO-SAVE). The user answers the note first. The message of a failed photo then comes and takes the focus.
 - After Back in the picker the button that opened it still has the focus. In a new process the kept place decides the focus (T2-CAP2-UI-RESUME-PLACE).
-- `requestFocus` for a name that is scrolled away does nothing in the Compose version of the app.
+- `requestFocus` for a name that is scrolled away does nothing in the Compose version of the app. So the page first shows the room of that item and scrolls to the item, and then gives its name the focus (R7). Corrected on 2026-12-28: this note named the loss of the focus as accepted, and R7 has no such exception.
 - `AppHost` makes the import from the context, as it makes the other stores. `remember` is enough, because the lock of `PhotoImport` holds for the process.
 - Try again is offered for each problem. For a photo that the room has already it gives the same message again.
 
