@@ -24,7 +24,8 @@ class CapturePageTest {
         var reading = CompletableDeferred(Unit)
         var pause = CompletableDeferred<Unit>()
         var longest = CompletableDeferred<Unit>()
-        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }, { saved += it; answers[saved.size - 1].await() }, { longest.await() }) { pause.await() }
+        var undoTime = CompletableDeferred<Unit>()
+        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }, { saved += it; answers[saved.size - 1].await() }, { longest.await() }, { pause.await() }) { undoTime.await() }
         fun last() = saved.last().let { listOf<Any>(it.inspectionId, it.roomInstanceId, it.answers.single()) }
     }
 
@@ -328,6 +329,52 @@ class CapturePageTest {
         page.ask(OpenNote("r0", "wall")); page.type("Gone"); assertEquals(1, saved.size); page.ask(Step("leave")); page.type("Gone"); assertNull(page.step)
         stored = after; answers[0].complete(true)
         assertEquals(listOf(after, Step("leave")), listOf(page.draft, page.step))
+    }
+
+    @Test
+    fun `a phrase goes behind the typed text as a sentence, and Undo takes it away until the user types or its time ends`() = with(Run()) {
+        fun add(phrase: String): String? { page.insert(page.note!!, phrase); return page.note?.text }
+        fun undo(): String? { page.undoPhrase(); return page.note?.text }
+        page.ask(OpenNote("r0", "wall"))
+        assertEquals(listOf<String?>("A crack. Monitor", "A crack"), listOf(add("Monitor"), undo()))
+        mapOf(
+            "door" to "door. ", "door " to "door. ", "door  " to "door.  ", "door\t" to "door.\t", "door." to "door. ", "door!" to "door! ", "door! " to "door! ", "door?" to "door? ",
+            "" to "", "  " to "  ", "Worn.\n door " to "Worn.\n door. ", "door\n " to "door\n ", "door\n\n" to "door\n\n",
+        ).forEach { (typed, before) ->
+            page.type(typed); assertEquals(listOf<String?>(before + "Monitor", typed), listOf(add("Monitor"), undo()))
+        }
+        add("Monitor"); page.type("Worn"); assertEquals("Worn", undo())
+        add("Monitor"); val old = undoTime; undoTime = CompletableDeferred(); add("Clean"); old.complete(Unit)
+        assertEquals(listOf<String?>("Worn. Monitor", "Worn. Monitor"), listOf(undo(), undo()))
+        add("Clean"); undoTime.complete(Unit); assertEquals("Worn. Monitor. Clean", undo())
+    }
+
+    @Test
+    fun `a phrase for another text or another note is not added, and one for a stored text is`() = with(Run()) {
+        page.ask(OpenNote("r0", "wall")); val first = page.note!!
+        page.insert(first, "Monitor"); page.insert(first, "Monitor"); assertEquals("A crack. Monitor", page.note?.text)
+        page.type("A long crack"); page.insert(first, "Monitor"); assertEquals("A long crack", page.note?.text)
+        val second = page.note!!; pause.complete(Unit); answers[0].complete(true)
+        page.insert(second, "Clean"); assertEquals("A long crack. Clean", page.note?.text)
+        assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "A long crack. Clean")), last())
+        answers[1].complete(true); page.ask(OpenNote("r0", "wall")); assertEquals("A long crack", page.note?.undo)
+        page.ask(OpenNote("r1", "wall")); assertEquals(listOf<Any?>("r1", null), listOf(page.note?.roomId, page.note?.undo))
+        page.type(first.text); page.insert(first, "Monitor"); assertEquals("A crack", page.note?.text)
+        with(Run()) {
+            stored = before.copy(rooms = before.rooms.map { it.copy(items = it.items + it.items[0].copy(stableId = "door")) }); page.reread()
+            page.ask(OpenNote("r0", "wall")); val wall = page.note!!; page.ask(OpenNote("r0", "door")); page.insert(wall, "Monitor")
+            assertEquals(listOf<Any?>("door", wall.text), listOf(page.note?.stored?.stableId, page.note?.text))
+        }
+    }
+
+    @Test
+    fun `a phrase and its Undo during a save change the text at once, and core gets it after that save and the next pause`() = with(Run()) {
+        fun end() = pause.also { pause = CompletableDeferred() }.complete(Unit)
+        page.ask(OpenNote("r0", "wall")); page.type("Worn"); end(); page.insert(page.note!!, "Monitor")
+        assertEquals(listOf<Any?>(true, "Worn. Monitor"), listOf(page.isSaving, page.note?.text))
+        answers[0].complete(true); assertEquals(1, saved.size); end(); assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Worn. Monitor")), last())
+        page.undoPhrase(); assertEquals(listOf<Any?>(true, "Worn"), listOf(page.isSaving, page.note?.text))
+        answers[1].complete(true); assertEquals(2, saved.size); end(); assertEquals(listOf("i", "r0", ItemAnswer("wall", "GOOD", "Worn")), last())
     }
 
     @Test

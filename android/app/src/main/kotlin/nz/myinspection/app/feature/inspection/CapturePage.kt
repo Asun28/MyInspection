@@ -12,8 +12,8 @@ data class OpenNote(val roomId: String, val stableId: String) : CaptureStep
 /** Stores the typed text and does nothing else, not even a new read of the draft. A step that waits keeps its place. */
 data object KeepNote : CaptureStep
 
-/** The open note of one item. [stored] is the answer that core last confirmed, so a lost draft cannot hide typed text. */
-data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String) {
+/** The open note of one item. [stored] is the answer that core last confirmed, so a lost draft cannot hide typed text. [undo] is the text before the last phrase. */
+data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String, val undo: String? = null) {
     /** The room and the item. */
     val place: Pair<String, String> get() = roomId to stored.stableId
     /** The answer with [text]. New text loses its outer spaces, and a blank note is stored as none, because core counts it as missing. */
@@ -21,8 +21,8 @@ data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String
 }
 
 /** The draft of one open capture page, its status saves and its open note. It reads the draft at once and holds no activity, and [scope] must outlive the page.
- * [read] gives null and [save] gives false when they fail; neither throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. */
-class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }) {
+ * [read] gives null and [save] gives false when they fail; neither throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. [undoTime] ends the undo of a phrase. */
+class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }, private val undoTime: suspend () -> Unit = { delay(6_000) }) {
     /** The draft as core last gave it. Null while [isBusy] is false means that the read failed. */
     var draft by mutableStateOf<CaptureDraft?>(null)
         private set
@@ -87,6 +87,10 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         typing = scope.launch { pause(); if (isBusy) isPauseOver = true else ask(KeepNote) }
         if (!isStored && limit?.isActive != true) limit = scope.launch { longest(); ask(KeepNote) } // a later change does not move it
     }
+
+    fun insert(at: NoteEdit, phrase: String) = type(phrase)
+
+    fun undoPhrase() {}
 
     /** Gives [next] to the screen, at once or after the running save and the save of typed text. [OpenNote] is done here. While a failed save has no answer, no new step is taken, but [KeepNote] waits for that answer. */
     fun ask(next: CaptureStep) {
