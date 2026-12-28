@@ -84,3 +84,58 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the named tests of `:core` and `:app` pass.
+
+## Attempt evidence
+The RED commit is `d92ea2309`. The code is in `1f0df76cb`. The later commit changes only this card file.
+The size is 116 changed lines by `git diff --numstat`, the card file not counted.
+
+Test 1 is `PhotoImportTest`: `an import removes what a killed one left, copies next to the media root, and the next one waits for its end`.
+Test 2 is `PhotoImportTest`: `each answer of core has its outcome, a refused file goes, and an unrecorded one stays for the cleanup`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | Test 1 | passed |
+| A2 | Test 1 | passed |
+| A3 | Test 2 | passed |
+| A4 | `PhotoStreamingWiringTest`, `PhotoOrphanCleanupWiringTest`, `MediaSurfaceTest`, `StoragePlacesTest`, `SafeLogTest`, `ImportIdentityTest`, all unchanged | see the DoD run |
+| A5 | `PhotoRuntimeStorage.photoImport` passes `photoRun::activeAssets`, `mediaRoot` and `profiles` to `PhotoImportPipeline.ingest` | for the reviewer to verify in the diff |
+| A6 | The RED run below | exit 1 |
+
+Tests 1 and 2 passed on `1f0df76cb`, 2026-12-28, as the unchanged control copies of the mutant run. `aidlc card attempt` runs the whole DoD on the committed candidate.
+
+Differences from the prototype, all in `PhotoImportTest`: the lease assertion for a `RejectedByGuard` with `orphanedFileRemains` true (the corrected A3), a first import that finds no folder `photo-import`, and a failure outside of the pipeline that still closes the stream.
+
+### Where the copy of the original can stay
+| Case | Result |
+|---|---|
+| The stream fails or the write of the copy fails | `MediaFileStore.copyInto` deletes its file in a `finally`. Test 1 sees the empty folder after a stream failure. |
+| A later step fails, the record step included | `PhotoImportPipeline.ingest` deletes the copy in a `finally`. No JVM test runs it, because `Bitmap` and `ExifInterface` have no JVM runtime. |
+| Android ends the process | The copy stays until the next import, which deletes it before it reads. Test 1. |
+| A delete fails | The log gets the operation, the reason and the photo id, no path. `SafeLogTest` proves the entry of `cleanupImportTemp`. The next import deletes all that is in the folder. |
+
+### RED (A6)
+The `dod_command` ran on `d92ea2309`, ended 2026-12-28T18:47Z: exit 1, 45 tests, 2 failures. Both are a `java.lang.AssertionError`:
+- Test 1: expected an `IOException`, found the result `AlreadyInRoom`.
+- Test 2: expected `Recorded` for the first answer, found `AlreadyInRoom`.
+
+### Mutants
+One Gradle run on `1f0df76cb`: the unchanged copies pass both tests, and each of the 16 mutants fails the test in the table.
+
+| Mutant | Fails |
+|---|---|
+| old copies stay | Test 1 (A1) |
+| a missing folder stops the first import | Test 1 (A1) |
+| each import has the same photo id | Test 1 (A1) |
+| the stream stays open | Test 1 (A1) |
+| only the pipeline closes the stream | Test 1 (A1) |
+| the copies are inside the media root | Test 1 (A1) |
+| the path context is asked for another room | Test 1 (A1) |
+| no import waits | Test 1 (A2) |
+| only imports of one object wait | Test 1 (A2) |
+| AlreadyInRoom reads Unavailable | Test 2 (A3) |
+| Unavailable reads AlreadyInRoom | Test 2 (A3) |
+| a refused file stays | Test 2 (A3) |
+| the time of a recorded photo is lost | Test 2 (A3) |
+| Unavailable clears the marker | Test 2 (A3) |
+| AlreadyInRoom clears the marker | Test 2 (A3) |
+| a refused photo whose file remains clears the marker | Test 2 (A3) |

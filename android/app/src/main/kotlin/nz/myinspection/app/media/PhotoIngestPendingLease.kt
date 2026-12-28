@@ -28,6 +28,8 @@ internal class PhotoIngestPendingLease(
             }
             is PhotoIngestOutcome.RejectedTooLarge,
             is PhotoIngestOutcome.RejectedUndecodable,
+            PhotoIngestOutcome.AlreadyInRoom,
+            PhotoIngestOutcome.Unavailable,
             -> PendingPhotoLeaseDisposition.RETAIN
         }
     }

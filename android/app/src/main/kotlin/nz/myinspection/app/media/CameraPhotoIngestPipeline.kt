@@ -2,9 +2,9 @@ package nz.myinspection.app.media
 
 import android.graphics.Bitmap
 import java.io.File
+import nz.myinspection.core.application.PhotoRun
 import nz.myinspection.core.media.ImportBounds
 import nz.myinspection.core.media.MediaPaths
-import nz.myinspection.core.media.PhotoAssociationRecorder
 import nz.myinspection.core.media.PhotoIngestPlan
 import nz.myinspection.core.media.PhotoQualityProfileSource
 import nz.myinspection.core.media.PhotoSource
@@ -30,7 +30,7 @@ object CameraPhotoIngestPipeline {
         photoId: String,
         mediaRoot: File,
         target: PhotoTarget,
-        recorder: PhotoAssociationRecorder,
+        recorder: PhotoRun,
         capturedAtMs: Long?,
         activeAssetLookup: (propertyId: String, contentHash: String) -> List<String>,
         qualityProfileSource: PhotoQualityProfileSource,
@@ -48,7 +48,7 @@ object CameraPhotoIngestPipeline {
             ?.let { return it }
 
         // 存储路径的物业/巡检上下文从 [target] 反查 DB，不由调用方另传——见 resolvePathContext。
-        val (propertyId, inspectionId) = recorder.resolvePathContext(target.roomInstanceId)
+        val (propertyId, inspectionId) = recorder.pathContext(target.roomInstanceId)
 
         var baked: Bitmap? = null
         var scaled: Bitmap? = null

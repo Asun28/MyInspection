@@ -1,8 +1,9 @@
 package nz.myinspection.app.media
 
 import java.io.File
+import nz.myinspection.core.application.PhotoRun
+import nz.myinspection.core.application.PhotoWrite
 import nz.myinspection.core.media.ImportBoundsResult
-import nz.myinspection.core.media.PhotoAssociationRecorder
 import nz.myinspection.core.media.PhotoAssociationResult
 import nz.myinspection.core.media.PhotoIngest
 import nz.myinspection.core.media.PhotoIngestPlan
@@ -48,6 +49,12 @@ sealed interface PhotoIngestOutcome {
     data class RejectedByGuard(val relPath: String, val orphanedFileRemains: Boolean) : PhotoIngestOutcome {
         override val retryable: Boolean get() = false
     }
+
+    /** The room has this photo already, for another target or in another file. Nothing was recorded. */
+    data object AlreadyInRoom : PhotoIngestOutcome { override val retryable: Boolean get() = false }
+
+    /** The database closes for maintenance. Nothing was recorded, and the photo cleanup deletes a new file. The user can choose the photo again after the next start of the app. */
+    data object Unavailable : PhotoIngestOutcome { override val retryable: Boolean get() = true }
 }
 
 /** 边界判定 → 拒绝结果；[ImportBoundsResult.Accepted] 返回 `null`（继续走）。两条管线共用同一套映射。 */
@@ -66,7 +73,7 @@ private fun PhotoAssociationResult.toOutcome(exifTimeMs: Long?): PhotoIngestOutc
  * 入库这次 ingest 的 photo 关联并映射成结果。**只在字节已落定之后调用**（顺序契约见
  * `PhotoAssociationRecorder`），补偿动作统一取 [MediaFileStore.discardIn]——两条管线不各写一份。
  */
-internal fun PhotoAssociationRecorder.recordLanded(
+internal fun PhotoRun.recordLanded(
     plan: PhotoIngestPlan,
     photoId: String,
     target: PhotoTarget,
@@ -74,7 +81,11 @@ internal fun PhotoAssociationRecorder.recordLanded(
     exifTimeMs: Long?,
     mediaRoot: File,
 ): PhotoIngestOutcome =
-    record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot)).toOutcome(exifTimeMs)
+    when (val write = record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot))) {
+        is PhotoWrite.Done -> write.result.toOutcome(exifTimeMs)
+        PhotoWrite.AlreadyInRoom -> PhotoIngestOutcome.AlreadyInRoom
+        PhotoWrite.Unavailable -> PhotoIngestOutcome.Unavailable
+    }
 
 /**
  * The one reuse decision of both pipelines. [PhotoIngest.plan] keeps only a candidate of [propertyId];
