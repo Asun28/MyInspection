@@ -25,7 +25,9 @@ class CapturePageTest {
         var pause = CompletableDeferred<Unit>()
         var longest = CompletableDeferred<Unit>()
         var undoTime = CompletableDeferred<Unit>()
-        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }, { saved += it; answers[saved.size - 1].await() }, { longest.await() }, { pause.await() }) { undoTime.await() }
+        val photos = mutableListOf<PhotoPick>()
+        val problems = List(3) { CompletableDeferred<PhotoProblem?>() }
+        val page = CapturePage(CoroutineScope(Dispatchers.Unconfined), { reading.await(); stored }, { saved += it; answers[saved.size - 1].await() }, { longest.await() }, { pause.await() }, { undoTime.await() }) { photos += it; problems[photos.size - 1].await() }
         fun last() = saved.last().let { listOf<Any>(it.inspectionId, it.roomInstanceId, it.answers.single()) }
     }
 
@@ -365,6 +367,52 @@ class CapturePageTest {
             page.ask(OpenNote("r0", "wall")); val wall = page.note!!; page.ask(OpenNote("r0", "door")); page.insert(wall, "Monitor")
             assertEquals(listOf<Any?>("door", wall.text), listOf(page.note?.stored?.stableId, page.note?.text))
         }
+    }
+
+    private val pick = PhotoPick("r1", "wall", "content://photo/1")
+
+    @Test
+    fun `a chosen photo is stored once, and the page then shows the draft that core gives`() = with(Run()) {
+        reading = CompletableDeferred(); page.reread(); page.addPhoto(pick); assertEquals(listOf<Any>(0, false), listOf(photos.size, page.isStored))
+        reading.complete(Unit); page.retryPhoto()
+        assertEquals(listOf<Any>(listOf(pick), true, false, false, false), listOf(photos, page.isSaving, page.isStored, page.canLeave, page.rate("r0", "wall", "FAIR")))
+        stored = after; problems[0].complete(null)
+        assertEquals(listOf<Any?>(after, false, true, true, null), listOf(page.draft, page.isSaving, page.isStored, page.canLeave, page.failedPhoto))
+    }
+
+    @Test
+    fun `a photo waits for the save that runs, also for one that fails, and the text typed during its own save comes next`() = listOf(true to true, true to false, false to true).forEach { (isStored, isPause) -> with(Run()) {
+        page.ask(OpenNote("r1", "wall")); page.type("A dry stain"); pause.complete(Unit); page.addPhoto(pick)
+        assertEquals(listOf(1, 0), listOf(saved.size, photos.size))
+        stored = after; answers[0].complete(isStored)
+        assertEquals(listOf<Any?>(listOf(pick), true), listOf(photos, page.isBusy))
+        pause = CompletableDeferred(); page.type("Dry"); (if (isPause) pause else longest).complete(Unit); problems[0].complete(null)
+        assertEquals(listOf<Any?>(after, !isStored, if (isStored) 2 else 1), listOf(page.draft, page.isNoteFailed, saved.size))
+        if (!isStored) page.retry()
+        assertEquals("Dry", saved.last().answers.single().note)
+    } }
+
+    @Test
+    fun `a photo that fails holds the step but no typed text, until a second try stores it or the user gives it up`() = listOf(Step("leave") to true, OpenNote("r0", "wall") to true, OpenNote("r0", "wall") to false).forEach { (next, isGivenUp) -> with(Run()) {
+        page.ask(OpenNote("r1", "wall")); page.addPhoto(pick); page.ask(next); stored = after; problems[0].complete(PhotoProblem.TOO_LARGE)
+        assertEquals(listOf<Any?>(pick to PhotoProblem.TOO_LARGE, null, false, after), listOf(page.failedPhoto, page.step, page.isStored, page.draft))
+        page.type("Dry"); page.ask(Step("room")); page.ask(KeepNote)
+        if (isGivenUp) { answers[0].complete(false); assertEquals(listOf<Any?>(true, pick), listOf(page.isNoteFailed, page.failedPhoto?.first)); page.retry() }
+        answers[saved.lastIndex].complete(true)
+        assertEquals(listOf<Any?>("r1", "Dry", null, false), listOf(page.note?.roomId, page.note?.stored?.note, page.step, page.canLeave))
+        if (isGivenUp) { val other = pick.copy(source = "content://photo/2"); page.addPhoto(other); problems[1].complete(PhotoProblem.NOT_READABLE); assertEquals(other to PhotoProblem.NOT_READABLE, page.failedPhoto); page.dropPhoto() } else {
+            page.retryPhoto(); page.dropPhoto(); assertNotNull(page.failedPhoto); problems[1].complete(PhotoProblem.NOT_STORED)
+            assertEquals(listOf<Any?>(pick to PhotoProblem.NOT_STORED, "r1"), listOf(page.failedPhoto, page.note?.roomId))
+            page.retryPhoto(); problems[2].complete(null)
+        }
+        assertEquals(listOf<Any?>(null, next as? Step, if (next is Step) "r1" else "r0", if (isGivenUp) 2 else 3), listOf(page.failedPhoto, page.step, page.note?.roomId, photos.size))
+    } }
+
+    @Test
+    fun `a failed photo names its room and its item, also when the draft is lost`() {
+        assertEquals("Couldn’t save the photo for Wall in R. This file can’t be read as a photo.", before.failure(pick, PhotoProblem.NOT_READABLE))
+        assertEquals("Couldn’t save the room photo in R. This photo is already used in this room.", before.failure(pick.copy(stableId = null), PhotoProblem.ALREADY_IN_ROOM))
+        assertEquals("Couldn’t save the photo. The photo needs more memory than is free now.", (null as CaptureDraft?).failure(pick, PhotoProblem.TOO_LARGE))
     }
 
     @Test

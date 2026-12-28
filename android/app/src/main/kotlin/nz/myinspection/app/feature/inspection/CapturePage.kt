@@ -21,20 +21,25 @@ data class NoteEdit(val roomId: String, val stored: ItemAnswer, val text: String
 }
 
 /** The draft of one open capture page, its status saves and its open note. It reads the draft at once and holds no activity, and [scope] must outlive the page.
- * [read] gives null and [save] gives false when they fail; neither throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. [undoTime] ends the undo of a phrase. */
-class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }, private val undoTime: suspend () -> Unit = { delay(6_000) }) {
+ * [read] gives null, [save] gives false and [savePhoto] gives a problem when they fail; none throws. After each [pause] in the typing, and [longest] after the first unsaved change also without a pause, the page stores the note. [undoTime] ends the undo of a phrase. */
+class CapturePage(private val scope: CoroutineScope, private val read: suspend () -> CaptureDraft?, private val save: suspend (RoomSave) -> Boolean, private val longest: suspend () -> Unit = { delay(10_000) }, private val pause: suspend () -> Unit = { delay(2_000) }, private val undoTime: suspend () -> Unit = { delay(6_000) }, private val savePhoto: suspend (PhotoPick) -> PhotoProblem? = { PhotoProblem.NOT_STORED }) {
     /** The draft as core last gave it. Null while [isBusy] is false means that the read failed. */
     var draft by mutableStateOf<CaptureDraft?>(null)
         private set
     /** True while a read or a save runs. */
     var isBusy by mutableStateOf(false)
         private set
-    /** True while core stores an answer, and not while the page only reads. */
+    /** True while core stores an answer or a photo, and not while the page only reads. */
     var isSaving by mutableStateOf(false)
         private set
     /** The save that core did not confirm. */
     var failed by mutableStateOf<RoomSave?>(null)
         private set
+    /** The chosen photo that core did not take, until a second try stores it or the user gives it up. */
+    var failedPhoto by mutableStateOf<Pair<PhotoPick, PhotoProblem>?>(null)
+        private set
+    /** A chosen photo that waits for the running save or read. The screen asks for one photo at a time. */
+    private var chosenPhoto by mutableStateOf<PhotoPick?>(null)
     private var lastRead: CaptureDraft? = null
     private var draftOfSave: CaptureDraft? = null
     /** The last draft that could be read, and during a failed save the draft of that save. It names the item and the room of [failed]. */
@@ -50,8 +55,8 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     val isStepAsked: Boolean get() = asked != null && asked != KeepNote
     /** The room and the item of each failed save with an unclear result, until a read shows the status of the item: core can hold the old answer or the new one. */
     private var unsure by mutableStateOf(emptySet<Pair<String, String>>())
-    /** False while an answer is on its way to core, while typed text or a failed save waits, or while nobody knows what core holds for the open note. */
-    val isStored: Boolean get() = !isSaving && failed == null && note.let { it == null || it.place !in unsure && it.typed == it.stored }
+    /** False while an answer is on its way to core, while typed text, a photo or a failed save waits, or while nobody knows what core holds for the open note. */
+    val isStored: Boolean get() = !isSaving && failed == null && failedPhoto == null && chosenPhoto == null && note.let { it == null || it.place !in unsure && it.typed == it.stored }
     private var typing: Job? = null
     private var isPauseOver = false // a pause ended during a read or a save, so the text goes to core after it, unless the user types on
     private var limit: Job? = null
@@ -61,8 +66,8 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     private var asked by mutableStateOf<CaptureStep?>(null)
     /** The step that the screen can do now. It goes when a save starts or the user types, and comes back when all is stored, so the screen reads it at the moment that it does the step. */
     val step: CaptureStep? get() = asked.takeIf { canLeave }
-    /** Changing the room and leaving wait for a running save and for the answer to a failed one. */
-    val canLeave: Boolean get() = !isBusy && failed == null
+    /** Changing the room and leaving wait for a running save and for the answer to a failed save or photo. */
+    val canLeave: Boolean get() = !isBusy && failed == null && failedPhoto == null
 
     init { reread() }
 
@@ -78,6 +83,22 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         val open = note?.takeIf { isBehind && it.place == roomId to stableId }
         if (status != item.status) answer(roomId, ItemAnswer(stableId, status, if (open != null) open.stored.note else item.note), isNote = false)
         return true
+    }
+
+    /** Stores the chosen [photo] at once, or after the running save or read: the page keeps the note when the picker opens, and a new process reads the draft first. */
+    fun addPhoto(photo: PhotoPick) { chosenPhoto = photo; goOn() }
+
+    /** Stores the failed photo again. */
+    fun retryPhoto() { failedPhoto?.let { storePhoto(it.first) } }
+
+    /** Gives up the failed photo. A step that waits for it can then be done. Like [retryPhoto] it does nothing during a save or a read. */
+    fun dropPhoto() { if (!isBusy) { failedPhoto = null; goOn() } }
+
+    private fun storePhoto(photo: PhotoPick) = update {
+        isSaving = true
+        failedPhoto = savePhoto(photo)?.let { photo to it }
+        isBehind = false // core decides the gaps, so the draft is read again
+        isSaving = false
     }
 
     /** Replaces the text of [note]. A step that the screen has not done yet waits until this text is stored too. */
@@ -106,9 +127,9 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         if (!isStored && limit?.isActive != true) limit = scope.launch { longest(); ask(KeepNote) } // a later change does not move it
     }
 
-    /** Gives [next] to the screen, at once or after the running save and the save of typed text. [OpenNote] is done here. While a failed save has no answer, no new step is taken, but [KeepNote] waits for that answer. */
+    /** Gives [next] to the screen, at once or after the running save and the save of typed text. [OpenNote] is done here. While a failed save or photo has no answer, no new step is taken. [KeepNote] waits only for the answer to a failed save. */
     fun ask(next: CaptureStep) {
-        if (next == KeepNote) asked = asked ?: next else if (failed == null) asked = next
+        if (next == KeepNote) asked = asked ?: next else if (failed == null && failedPhoto == null) asked = next
         goOn()
     }
 
@@ -133,9 +154,11 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
     /** Stores typed text for the step that was asked for, and opens the note that was asked for. [hasRead] is true right after a read, so a read is not repeated without end. */
     private fun goOn(hasRead: Boolean = false) {
         if (isStored) limit?.cancel() // the next change starts a new time
+        val photo = chosenPhoto
+        if (photo != null && !isBusy) { chosenPhoto = null; return storePhoto(photo) }
         val next = asked
         val open = note
-        if (!canLeave || next == null) return
+        if (isBusy || failed != null || next == null) return // a failed photo does not hold back typed text
         if (open != null && open.place in unsure) {
             if (!hasRead) return reread()
             isNoteSave = true
@@ -144,7 +167,7 @@ class CapturePage(private val scope: CoroutineScope, private val read: suspend (
         }
         if (open != null && open.typed != open.stored) { if (next == KeepNote) asked = null; return answer(open.roomId, open.typed, isNote = true) } // text typed during this save waits for its own pause
         if (isBehind && next != KeepNote) return reread()
-        if (next != KeepNote && next !is OpenNote) return
+        if (next != KeepNote && (next !is OpenNote || failedPhoto != null)) return
         asked = null
         if (next is OpenNote && open?.place != next.roomId to next.stableId) item(next.roomId, next.stableId)?.let { item -> item.status?.let { note = NoteEdit(next.roomId, ItemAnswer(item.stableId, it, item.note), item.note.orEmpty()) } }
     }
