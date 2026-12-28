@@ -75,7 +75,7 @@ After: `am force-stop`, then `run-as nz.myinspection.app rm -r cache/probe-repor
 IF a card changed another word before, THEN the lane checks the new one and says so.
 
 ## Not proven
-- The check was not run. It has no full disk, no real phone and no report with many large photos.
+- The check ran on one emulator. It has no full disk, no real phone and no report with many large photos.
 
 ## Order
 After T3-REPORT-EXPORT-FAILURES. T3-REPORT-SIGNATURE-LINES (`plans/report-look.md`) merges first, so that the first PDF shows its signature block. Not beside T5-BACKUP-SERVICE, T5-BACKUP-ATTEMPT, T5-ERASURE-RUN, T5-ERASURE-RESUME or T5-RESTORE-SWAP, which share a file with it.
@@ -94,3 +94,56 @@ IF a review repair takes the count above 120, the limit of the owner, THEN the l
 - Command: the `dod_command`, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+Run of 2026-12-28 (UTC) in the orch lane, goal g-20261228022838-1ee939, on base a051b7259.
+
+| Step | Result |
+|---|---|
+| RED (A6), the `dod_command` on the test commit 61c918875 | Exit 1, 98 tests in 19 classes, 2 failed on an assertion, 1 skipped itself |
+| GREEN, the `dod_command` on the implementation bcd05a37a | Exit 0, 98 tests in 19 classes, 0 failed, 1 skipped itself (it needs a folder of real photos) |
+
+First messages of the RED run, shortened:
+- AppCompositionTest: `expected [AppCompositionTest$$Lambda] but found [AppComposition$$Lambda]`, the services held an export of their own.
+- StoragePlacesTest: `line without a place in the code: app/platform/composition/AppComposition getFilesDir`, and the same for `ReportExportProbeActivity getCacheDir`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | AppCompositionTest: `compose builds Drafts, History, ...`, `AppServices and the composition result expose no database, ...` and `a pending recovery task yields Maintenance ...` | Pass |
+| A2 | PdfReportWriterTest, both tests | Pass |
+| A3 | StoragePlacesTest with the two new lines | Pass |
+| A4 | `AppComposition.compose(context)` and `PdfReportWriter.of` in the diff | For the reviewer |
+| A5 | The device rows below | Met |
+| A6 | The RED row | Exit 1 |
+
+Mutants and guard sweep on bcd05a37a. The unchanged copies passed, and the worktree was clean after the runs:
+
+| Mutant | Fails |
+|---|---|
+| The services get another export | A1, `compose builds ...` |
+| A pending recovery builds the exports | A1, `a pending recovery task ...` |
+| AppServices holds the report folder | A1, `AppServices and the composition result ...` |
+| The writer opens no photo through its function | A2, both tests |
+| The report root is the cache folder | A3 |
+
+The change adds no other guard to product code.
+
+Device check, run probe1 on emulator-5580, API 35, debug APK of bcd05a37a with SHA-256 7a224f568b40923230a792b785a62102e7c73ec27793478ac1b8724f6c1dc12c. The installed bytes had the same hash. The commit after it changes only this card.
+The REPORT-PROBE line came 82 s after the start: `results=[Made, AlreadyThere]_pages=18_bytes=113153`.
+Captures: `D:/k/ui-verify/T3-REPORT-EXPORT-WIRING/probe1/`. The lane looked at all 18 page pictures.
+
+| Row | Observed | Result |
+|---|---|---|
+| made | The line above. The copied PDF has 113153 bytes and SHA-256 6f137653a659f49d142858c025c19257577407e26ca8d785925b4c2040d316e2, as on the device | Met |
+| pages | 18 pictures, and the footers count from 1/18 to 18/18 | Met |
+| text | `1 Example Probe Road`, `Probe note` 92 times, `Private photos: left out`. No line of page 1 is cut | Met |
+| photo | 16 photos, red on the left and blue on the right, 4 to 3, not cut and not turned: one for each of 8 rooms, and the same 8 in the appendix | Met |
+| signature | Page 18 has `Agreement and signatures` and a line beside `Tenant signature`, in the text and in the picture | Met |
+| private | A count of the pixels found no green in 18 pictures | Met |
+| own data | The two lists are the same, except `files/profileInstalled` | Met |
+
+The run ended with `rm -r cache/probe-report`. The video that the driver records is no row of this card. It lasted 91 s of 104 s, so the driver called it Unverified and exited with 2.
+
+`verify-schedule` covers the debug manifest, so its two flows ran on the same APK. The list flow (run schedule2) and the banner flow (run banners1) each ended with exit 0 and 9 rows Met. The first run of the list flow (schedule1) ended with exit 1 before any row: the driver read an empty navigation bar frame after the start of the emulator.
+
+Size by `git diff --numstat`, the card file not counted: 114 lines.
