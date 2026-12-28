@@ -45,6 +45,13 @@ fun CaptureItem.summary(type: String): String = listOfNotNull(status?.let { stat
 /** The statuses behind `Needs attention`, in the order of the template. */
 fun CaptureItem.adverse(type: String): List<String> = allowedStatuses.filter { AdverseStatuses.isAdverse(type, it) }
 
+/** The heading for a category of the phrase library. */
+fun phraseGroup(category: String): String = when (category) {
+    "condition-general" -> "General"
+    "hhc" -> "Healthy homes"
+    else -> sentence(category.replace('-', ' '))
+}
+
 /** Names the item and the room of the failed save [command], and its status, or the note when [isNote]. An item that is not in this draft has no name here. */
 fun CaptureDraft.failure(command: RoomSave, isNote: Boolean): String {
     val (id, status) = command.answers.single()
