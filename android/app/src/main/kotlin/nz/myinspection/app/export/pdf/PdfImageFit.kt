@@ -12,7 +12,7 @@ data class PdfPointRect(val left: Float, val top: Float, val right: Float, val b
  * without pixels, is refused, and every edge of the result is clamped into the frame, so no caller receives an
  * infinite or NaN rectangle or one that leaves its frame.
  */
-internal object PdfFitCenter {
+internal object PdfFitLeft {
     /**
      * The placement as a frame; a placement without positive width and height is refused. The frame equals the
      * placement exactly while xPt, yPt, widthPt, heightPt and the far edges xPt + widthPt and yPt + heightPt all have

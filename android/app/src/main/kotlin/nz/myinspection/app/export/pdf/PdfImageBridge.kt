@@ -41,7 +41,7 @@ class PdfImageBridgeException(message: String) : RuntimeException(message)
 /**
  * One [PdfImageOp] at a time: read the source bounds, hand them with the op's unchanged targets to the
  * delivered [PdfImageSampling], decode once at that sample size, draw the whole decoded picture at the
- * [PdfFitCenter] rectangle inside the placement, recycle. Sampling and fit arithmetic are not repeated here.
+ * [PdfFitLeft] rectangle inside the placement, recycle. Sampling and fit arithmetic are not repeated here.
  *
  * Every stream this bridge opens through the port receives a close attempt, and every decoded picture a
  * recycle attempt, before the next step or after a failure. Failures propagate to the caller: a close that
@@ -53,7 +53,7 @@ class PdfImageBridgeException(message: String) : RuntimeException(message)
  */
 class PdfImageBridge<Source, Image : PdfDecodedImage>(private val port: PdfImagePort<Source, Image>) {
     fun draw(op: PdfImageOp) {
-        val frame = PdfFitCenter.frame(op.placement)
+        val frame = PdfFitLeft.frame(op.placement)
         val photoId = op.placement.photoId
         val source = withSource(photoId, release = {}) { stream ->
             port.readBounds(stream) ?: throw PdfImageBridgeException("picture $photoId has no decodable bounds")
@@ -66,7 +66,7 @@ class PdfImageBridge<Source, Image : PdfDecodedImage>(private val port: PdfImage
             if (image.width <= 0 || image.height <= 0) {
                 throw PdfImageBridgeException("picture $photoId decoded to no pixels: ${image.width}x${image.height}")
             }
-            val destination = PdfFitCenter.fit(frame, image.width, image.height)
+            val destination = PdfFitLeft.fit(frame, image.width, image.height)
             port.draw(image, PdfPixelRect(0, 0, image.width, image.height), destination)
         }.exceptionOrNull()
         image.recycleUnder(failure)
