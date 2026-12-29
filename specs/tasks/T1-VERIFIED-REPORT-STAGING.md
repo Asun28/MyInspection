@@ -1,7 +1,7 @@
 ---
 id: T1-VERIFIED-REPORT-STAGING
 title: Core makes a copy of a verified report for another app, under a random name in a folder of its own, and deletes such copies after a day
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T3-REPORT-PDF-SUMMARY-TEXT, T3-REPORT-PDF-PHOTO-LEFT, T3-REPORT-PDF-HEADINGS, T3-REPORT-PHOTO-CHANGED, T3-REPORT-PAGE-STATE, T3-REPORT-PAGE]
 allow_paths:

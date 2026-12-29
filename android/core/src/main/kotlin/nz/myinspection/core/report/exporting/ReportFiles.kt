@@ -2,6 +2,7 @@ package nz.myinspection.core.report.exporting
 
 import java.io.DataInputStream
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -53,6 +54,9 @@ internal class ReportFiles(private val root: File) {
             false
         }
     }
+
+    /** The bytes of the report at [relPath], or null when it has no file. The caller compares them with a digest. */
+    fun open(relPath: String): InputStream? = resolve(relPath).takeIf { it.isFile }?.inputStream()
 
     /** The file of [relPath]. It throws for a path that is no report path, and for one that reaches an alias or a non-regular file. */
     private fun resolve(relPath: String): File {

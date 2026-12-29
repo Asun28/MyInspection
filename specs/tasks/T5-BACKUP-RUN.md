@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-RUN
 title: The backup run of the process shows its phase, its bytes, how it ended and what stays, without a page
-status: todo
+status: merged
 depends_on: [T5-BACKUP-PHASES, T5-BACKUP-ATTEMPT, T5-BACKUP-ONE-RUN]
 parallelizable_with: []
 allow_paths:
