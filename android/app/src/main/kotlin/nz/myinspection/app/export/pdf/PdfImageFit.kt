@@ -6,13 +6,14 @@ import nz.myinspection.core.report.pdf.PdfImagePlacement
 data class PdfPointRect(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 /**
- * The one fit policy: scale the whole picture to touch its frame on the tighter axis, then centre it. The frame
+ * The one fit policy: scale the whole picture to touch its frame on the tighter axis, then put it at the left edge,
+ * where its caption starts, and centre it in height. The frame
  * is the composer's placement, and the dimensions are the ones the decoder returned, never the source bounds or a
  * predicted size. There is no fit mode to choose. A frame without finite edges and positive extents, or a picture
  * without pixels, is refused, and every edge of the result is clamped into the frame, so no caller receives an
  * infinite or NaN rectangle or one that leaves its frame.
  */
-internal object PdfFitCenter {
+internal object PdfFitLeft {
     /**
      * The placement as a frame; a placement without positive width and height is refused. The frame equals the
      * placement exactly while xPt, yPt, widthPt, heightPt and the far edges xPt + widthPt and yPt + heightPt all have
@@ -36,19 +37,18 @@ internal object PdfFitCenter {
         // Extents and edges are computed in Double, where values of Float magnitude cannot overflow, so no edge is
         // NaN; in Float, frame.right - frame.left can overflow and Inf - Inf would follow. Double rounding in the
         // extents, the scaled size and the edge sums can still put an edge outside the frame, slightly on a page (a
-        // 1x11 picture in (0, 0, 100, 50) gives top -3.6e-15) and far at extreme magnitudes, so each edge is clamped
-        // into the frame after conversion to Float.
+        // 1x11 picture in (0, 0, 100, 50) gives top -3.6e-15) and far at extreme magnitudes, so each edge but the
+        // left one is clamped into the frame after conversion to Float.
         val frameWidth = frame.right.toDouble() - frame.left
         val frameHeight = frame.bottom.toDouble() - frame.top
         val scale = minOf(frameWidth / imageWidth, frameHeight / imageHeight)
         val width = imageWidth * scale
         val height = imageHeight * scale
-        val left = frame.left + (frameWidth - width) / 2
         val top = frame.top + (frameHeight - height) / 2
         return PdfPointRect(
-            left.toFloat().coerceIn(frame.left, frame.right),
+            frame.left,
             top.toFloat().coerceIn(frame.top, frame.bottom),
-            (left + width).toFloat().coerceIn(frame.left, frame.right),
+            (frame.left + width).toFloat().coerceIn(frame.left, frame.right),
             (top + height).toFloat().coerceIn(frame.top, frame.bottom),
         )
     }

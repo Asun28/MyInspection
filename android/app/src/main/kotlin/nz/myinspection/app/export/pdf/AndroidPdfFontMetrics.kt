@@ -23,6 +23,7 @@ class PdfTextPaints(assets: AssetManager) {
     fun paint(role: TextFontRole, fontSizePt: Double): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = typeface(role)
         textSize = fontSizePt.toFloat()
+        fontFeatureSettings = "'liga' 0" // a joined "fi" is one sign in the PDF, and a search for the word misses it
     }
 
     companion object {

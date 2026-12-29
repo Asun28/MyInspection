@@ -29,12 +29,12 @@ class PdfImageBridgeTest {
     }
 
     @Test
-    fun `portrait picture fills the frame height and is centred horizontally`() {
+    fun `portrait picture fills the frame height and starts at the left edge of the frame`() {
         val port = FakePort(PdfSourcePixels(1000, 2000), 250 to 500)
         PdfImageBridge(port).draw(op(10, 20, 100, 50, 1000, 500))
 
         assertEquals("decode:4", port.events[4])
-        assertRect(PdfPointRect(47.5f, 20f, 72.5f, 70f), port.draws.single().third)
+        assertRect(PdfPointRect(10f, 20f, 35f, 70f), port.draws.single().third)
     }
 
     @Test
@@ -48,13 +48,13 @@ class PdfImageBridgeTest {
     }
 
     @Test
-    fun `long picture samples at eight and is drawn whole, narrow and centred`() {
+    fun `long picture samples at eight and is drawn whole, narrow and at the left edge`() {
         val port = FakePort(PdfSourcePixels(4200, 18400), 525 to 2300)
         PdfImageBridge(port).draw(op(30, 40, 80, 100, 500, 2000))
 
         assertEquals("decode:8", port.events[4])
         assertEquals(PdfPixelRect(0, 0, 525, 2300), port.draws.single().second)
-        assertRect(PdfPointRect(58.586957f, 40f, 81.413043f, 140f), port.draws.single().third)
+        assertRect(PdfPointRect(30f, 40f, 52.826086f, 140f), port.draws.single().third)
     }
 
     @Test
@@ -64,7 +64,7 @@ class PdfImageBridgeTest {
 
         assertEquals("decode:4", port.events[4])
         assertEquals(PdfPixelRect(0, 0, 999, 501), port.draws.single().second)
-        assertRect(PdfPointRect(10.149701f, 20f, 109.850299f, 70f), port.draws.single().third)
+        assertRect(PdfPointRect(10f, 20f, 109.700599f, 70f), port.draws.single().third)
     }
 
     @Test

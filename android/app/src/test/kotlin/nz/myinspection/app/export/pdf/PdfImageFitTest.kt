@@ -14,43 +14,43 @@ class PdfImageFitTest {
 
     @Test
     fun `the frame is the unchanged placement rectangle in page points`() {
-        assertEquals(PdfPointRect(10f, 20f, 110f, 70f), PdfFitCenter.frame(placement(10, 20, 100, 50)))
-        assertEquals(PdfPointRect(30f, 40f, 110f, 140f), PdfFitCenter.frame(placement(30, 40, 80, 100)))
+        assertEquals(PdfPointRect(10f, 20f, 110f, 70f), PdfFitLeft.frame(placement(10, 20, 100, 50)))
+        assertEquals(PdfPointRect(30f, 40f, 110f, 140f), PdfFitLeft.frame(placement(30, 40, 80, 100)))
     }
 
     @Test
     fun `a placement without positive width or height is refused`() {
         listOf(placement(10, 20, 0, 50), placement(10, 20, 100, 0), placement(10, 20, -1, 50), placement(10, 20, 100, -1))
-            .forEach { assertFailsWith<IllegalArgumentException>("$it") { PdfFitCenter.frame(it) } }
+            .forEach { assertFailsWith<IllegalArgumentException>("$it") { PdfFitLeft.frame(it) } }
     }
 
     @Test
     fun `landscape image fills the frame width and is centred vertically`() {
-        assertRect(PdfPointRect(10f, 25f, 110f, 65f), PdfFitCenter.fit(wide, 1000, 400))
+        assertRect(PdfPointRect(10f, 25f, 110f, 65f), PdfFitLeft.fit(wide, 1000, 400))
     }
 
     @Test
-    fun `portrait image fills the frame height and is centred horizontally`() {
-        assertRect(PdfPointRect(47.5f, 20f, 72.5f, 70f), PdfFitCenter.fit(wide, 1000, 2000))
+    fun `portrait image fills the frame height and starts at the left edge of the frame`() {
+        assertRect(PdfPointRect(10f, 20f, 35f, 70f), PdfFitLeft.fit(wide, 1000, 2000))
     }
 
     @Test
     fun `square image in a tall offset frame keeps its aspect ratio`() {
-        assertRect(PdfPointRect(30f, 50f, 110f, 130f), PdfFitCenter.fit(tall, 300, 300))
+        assertRect(PdfPointRect(30f, 50f, 110f, 130f), PdfFitLeft.fit(tall, 300, 300))
     }
 
     @Test
-    fun `long image is fitted whole, narrow and centred`() {
-        assertRect(PdfPointRect(58.586957f, 40f, 81.413043f, 140f), PdfFitCenter.fit(tall, 4200, 18400))
+    fun `long image is fitted whole, narrow and at the left edge`() {
+        assertRect(PdfPointRect(30f, 40f, 52.826086f, 140f), PdfFitLeft.fit(tall, 4200, 18400))
     }
 
     @Test
     fun `a frame edge at zero on a page is not crossed by Double rounding`() {
         // 11 * (50 / 11) is 50.0000000000000071 in Double, so the unclamped top edge would be -3.6e-15.
-        val upright = PdfFitCenter.fit(PdfPointRect(0f, 0f, 100f, 50f), 1, 11)
+        val upright = PdfFitLeft.fit(PdfPointRect(0f, 0f, 100f, 50f), 1, 11)
         assertEquals(0f, upright.top, "top of $upright")
-        assertRect(PdfPointRect(47.727272f, 0f, 52.272728f, 50f), upright)
-        val sideways = PdfFitCenter.fit(PdfPointRect(0f, 0f, 50f, 100f), 11, 1)
+        assertRect(PdfPointRect(0f, 0f, 4.545455f, 50f), upright)
+        val sideways = PdfFitLeft.fit(PdfPointRect(0f, 0f, 50f, 100f), 11, 1)
         assertEquals(0f, sideways.left, "left of $sideways")
         assertRect(PdfPointRect(0f, 47.727272f, 50f, 52.272728f), sideways)
     }
@@ -65,13 +65,13 @@ class PdfImageFitTest {
             Triple(PdfPointRect(0f, 0f, max, max), 999 to 999, PdfPointRect(0f, 0f, max, max)),
             Triple(PdfPointRect(-max, -max, max, max), 1 to 1, PdfPointRect(-max, -max, max, max)),
             Triple(PdfPointRect(e, 0f, max, max), 1 to 1, PdfPointRect(e, e / 2, max, max - e / 2)),
-            Triple(PdfPointRect(0f, e, max, max), 1 to 1, PdfPointRect(e / 2, e, max - e / 2, max)),
+            Triple(PdfPointRect(0f, e, max, max), 1 to 1, PdfPointRect(0f, e, max - e, max)),
             Triple(PdfPointRect(-max, 0f, near, max), 2 to 1, PdfPointRect(-max, max / 4, near, max / 4 * 3)),
-            Triple(PdfPointRect(0f, -max, max, near), 1 to 2, PdfPointRect(max / 4, -max, max / 4 * 3, near)),
+            Triple(PdfPointRect(0f, -max, max, near), 1 to 2, PdfPointRect(0f, -max, max / 2, near)),
             Triple(PdfPointRect(0f, 0f, max, max), 27 to 1, PdfPointRect(0f, max / 27 * 13, max, max / 27 * 14)),
-            Triple(PdfPointRect(0f, 0f, max, max), 1 to 27, PdfPointRect(max / 27 * 13, 0f, max / 27 * 14, max)),
+            Triple(PdfPointRect(0f, 0f, max, max), 1 to 27, PdfPointRect(0f, 0f, max / 27, max)),
         ).forEach { (frame, image, expected) ->
-            val fitted = PdfFitCenter.fit(frame, image.first, image.second)
+            val fitted = PdfFitLeft.fit(frame, image.first, image.second)
             val edges = listOf(fitted.left, fitted.top, fitted.right, fitted.bottom)
             edges.forEach { assertTrue(it.isFinite(), "edge of $fitted in $frame") }
             assertTrue(frame.left <= fitted.left && fitted.left <= fitted.right && fitted.right <= frame.right, "x of $fitted in $frame")
@@ -83,13 +83,13 @@ class PdfImageFitTest {
 
     @Test
     fun `odd decoded dimensions are fitted as given, not rounded`() {
-        assertRect(PdfPointRect(10.149701f, 20f, 109.850299f, 70f), PdfFitCenter.fit(wide, 999, 501))
+        assertRect(PdfPointRect(10f, 20f, 109.700599f, 70f), PdfFitLeft.fit(wide, 999, 501))
     }
 
     @Test
     fun `non-positive decoded dimensions are refused`() {
         listOf(0 to 400, 1000 to 0, -1 to 400, 1000 to -1).forEach { (width, height) ->
-            assertFailsWith<IllegalArgumentException>("${width}x$height") { PdfFitCenter.fit(wide, width, height) }
+            assertFailsWith<IllegalArgumentException>("${width}x$height") { PdfFitLeft.fit(wide, width, height) }
         }
     }
 
@@ -106,7 +106,7 @@ class PdfImageFitTest {
             PdfPointRect(Float.NEGATIVE_INFINITY, 20f, 110f, 70f),
             PdfPointRect(10f, 20f, 110f, Float.POSITIVE_INFINITY),
             PdfPointRect(10f, Float.NEGATIVE_INFINITY, 110f, 70f),
-        ).forEach { assertFailsWith<IllegalArgumentException>("$it") { PdfFitCenter.fit(it, 1000, 400) } }
+        ).forEach { assertFailsWith<IllegalArgumentException>("$it") { PdfFitLeft.fit(it, 1000, 400) } }
     }
 
     private fun placement(x: Int, y: Int, w: Int, h: Int) =
