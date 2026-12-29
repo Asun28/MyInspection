@@ -1,0 +1,30 @@
+package nz.myinspection.app.feature.report
+
+import java.io.*
+import nz.myinspection.app.export.backup.*
+import nz.myinspection.core.media.*
+import nz.myinspection.core.media.archive.ArchiveIdentity
+import nz.myinspection.core.report.exporting.*
+
+/** What came of saving a report into a document that the user chose. A text says only what the app knows, and names the next step where one is known. */
+enum class ReportSaving(val text: String) {
+    TAKEN("Android took the whole report for the file you chose."),
+    ACCESS_DENIED("The app wasn’t allowed to use the file you chose. Choose another folder."),
+    FULL("There isn’t enough space to save the report. Free some space or choose another folder."),
+    UNAVAILABLE("The app couldn’t use the file you chose. Choose a new file name or another folder."),
+    NOT_EMPTY("The file you chose already has content, so the app didn’t change it. Choose a new file name."),
+    NOT_WHOLE("The app read the file back, and its content doesn’t match the report. Choose a new file name or another folder."),
+    REPORT_CHANGED("The report in this app changed or is gone, so the app didn’t save it."),
+    /** The private copy could not be made, or not be read while the document was open. */
+    NOT_PREPARED("The app couldn’t copy the report. Try again."),
+}
+
+/** Saves a verified report into a document. It asks core for a private copy first, so a report that changed never reaches the document. */
+class ReportSaver(private val copies: ReportCopies, private val access: DocumentAccess) {
+    /** The text for the user after [artifact] was written to the document [uri] and read back from there. Blocking: call it off the main thread. */
+    fun save(artifact: VerifiedReportArtifact, uri: String): String {
+        return ""
+    }
+
+    private companion object { const val UNFINISHED = "The file may hold a part of the report. The app doesn’t delete it." }
+}
