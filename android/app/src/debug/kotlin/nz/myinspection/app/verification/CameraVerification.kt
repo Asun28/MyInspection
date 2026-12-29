@@ -8,7 +8,7 @@ import nz.myinspection.app.feature.inspection.*
 import nz.myinspection.core.application.*
 import nz.myinspection.core.capture.*
 
-private val item = CaptureItem("alarm", "Smoke alarm", emptyList(), null, null, emptyList())
+private val item = CaptureItem("alarm", "Smoke alarm type and battery life for each alarm in the home, with the date of its last test. ".repeat(2).trim(), emptyList(), null, null, emptyList())
 internal val cameraDraft = CaptureDraft("i", "p", "ROUTINE", 0, ItemPhotoPolicy.ADVERSE_ONLY, listOf(CaptureRoom(RoomProgress("kitchen", "K", "KITCHEN-DINING", 1, 0, false, true), listOf(item))))
 internal val cameraPick = PhotoPick("kitchen", item.stableId, source = "")
 internal val cameraProblem = PhotoProblem.TOO_LARGE
