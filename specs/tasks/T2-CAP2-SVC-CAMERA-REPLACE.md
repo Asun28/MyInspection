@@ -88,7 +88,8 @@ The size is 87 changed lines by `git diff --numstat`, the card file not counted:
 
 | Item | Proof | Result |
 |---|---|---|
-| A1, A2 | `PhotoImportTest`: `a photo takes the place of an old one, each other answer has its outcome, and without the old one it is recorded as new` | passed |
+| A1 | `PhotoImportTest`: `a photo takes the place of an old one, each other answer has its outcome, and without the old one it is recorded as new` | passed |
+| A2 | The last assertion of the test of A1 | passed |
 | A3 | `CameraPhotosTest`: `a photo is decoded near its stored size, turned upright, and stored for its target with the time of the shutter` | passed |
 | A4 | `PhotoAnswerTest`: `a photo whose save runs out of memory stays, and a second try stores the same JPEG for the same item with its first time`, and the other tests of the `dod_command` | passed |
 | R1 to R4 through `save` | `PhotoImportTest`: `a retake that fails before its record or in it keeps the old photo, and one that fails after it stored the new photo once, also after a second try` | passed |
