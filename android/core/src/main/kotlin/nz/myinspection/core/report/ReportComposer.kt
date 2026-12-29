@@ -43,11 +43,10 @@ class ReportComposer(
             sectionTitle("status-glossary", BilingualText("Status glossary", "评级词表")),
             content.statusDefinitions.map(::statusBlock),
         )
-        paginator.startSection(
-            sectionTitle("summary", BilingualText("Summary", "摘要")),
-            leftOutCounts.map { roomStatusCountBlock(it, roomLabels.getValue(it.roomId)) } +
-                content.summary.adverseItems.map { summaryBlock(it, content.itemLocations.getValue(it.itemId)) },
-        )
+        val summary = leftOutCounts.map { roomStatusCountBlock(it, roomLabels.getValue(it.roomId)) } +
+            content.summary.adverseItems.map { summaryBlock(it, content.itemLocations.getValue(it.itemId)) }
+        // Without a row there is no page: the cover already says "Adverse items: 0".
+        if (summary.isNotEmpty()) paginator.startSection(sectionTitle("summary", BilingualText("Summary", "摘要")), summary)
 
         if (content.rooms.isNotEmpty()) paginator.newPage()
         for (room in content.rooms) {
@@ -168,7 +167,7 @@ class ReportComposer(
             addAll(runs(identity.propertyAddress, TextLanguage.ORIGINAL, TextStyle.TITLE, BODY_WIDTH_MM))
             addAll(
                 runs(
-                    "${ReportWording.word(identity.inspectionType).en} · ${reportTime(identity.scheduledAt)} · Times: $REPORT_TIME_ZONE",
+                    "${ReportWording.word(identity.inspectionType).en} inspection report · ${reportTime(identity.scheduledAt)} · Times: $REPORT_TIME_ZONE",
                     TextLanguage.NEUTRAL,
                     TextStyle.BODY,
                     BODY_WIDTH_MM,
@@ -178,7 +177,7 @@ class ReportComposer(
             // The labels and values of the HTML report.
             listOf(
                 "Finalized: ${reportTime(identity.finalizedAt)} · Audience: ${ReportWording.word(content.audience.name).en}",
-                "Template: ${identity.templateId} v${identity.templateVersion} · " +
+                "Template: ${identity.templateWords} · " +
                     "Private photos: ${content.privatePhotoScope.words}",
             ).forEach { addAll(runs(it, TextLanguage.NEUTRAL, TextStyle.BODY, BODY_WIDTH_MM, endY())) }
             identity.tenancyReference?.let {
@@ -274,10 +273,12 @@ class ReportComposer(
         return sized(StatusDefinitionBlock(definition.status, definition.label, definition.description, textRuns), 20)
     }
 
-    /** Draws the itemLocations label of the adverse item, never the ids of its room and item. */
+    /** Draws the itemLocations label of the adverse item, never the ids of its room and item, and its note as the reason. */
     private fun summaryBlock(item: ReportContentSummaryItem, location: BilingualText): SizedBlock {
-        val textRuns =
-            runs("${location.en} · ${ReportWording.word(item.status).en}", TextLanguage.NEUTRAL, TextStyle.BODY, 180)
+        val textRuns = buildList {
+            addAll(runs("${location.en} · ${ReportWording.word(item.status).en}", TextLanguage.NEUTRAL, TextStyle.BODY, 180))
+            item.note?.takeIf { it.isNotBlank() }?.let { addAll(runs(it, TextLanguage.ORIGINAL, TextStyle.BODY, 180, endY())) }
+        }
         return sized(SummaryItemBlock(item.itemId, item.roomId, item.status, textRuns), 16)
     }
 
