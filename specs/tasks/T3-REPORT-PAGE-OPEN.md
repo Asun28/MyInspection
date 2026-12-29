@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-PAGE-OPEN
 title: The user opens the report PDF in another app, after the page said that a copy leaves this app
-status: todo
+status: merged
 depends_on: [T3-REPORT-PAGE, T1-REPORT-COPY-PROVIDER, T3-REPORT-HAND-OFF-STATE, T3-REPORT-MAKING-BACK]
 parallelizable_with: []
 allow_paths:

@@ -12,10 +12,10 @@ class PhotoAnswerTest {
 
     /** The camera with one of [ends] for each save in turn. An end sets [stored] when core recorded the photo. */
     private class Camera(vararg val ends: Camera.() -> PhotoIngestOutcome) : CameraSteps<ByteArray> {
-        val saves = mutableListOf<List<Any>>(); var stored: String? = null; val photos = CameraPhotos({ PhotoQualityProfile.MEDIUM }, { 1_000 }, this)
+        val saves = mutableListOf<List<Any?>>(); var stored: String? = null; val photos = CameraPhotos({ PhotoQualityProfile.MEDIUM }, { 1_000 }, this)
         override fun bounds(jpeg: ByteArray) = jpeg.size to jpeg.size
         override fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int) = jpeg
-        override fun ingest(bitmap: ByteArray, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile): PhotoIngestOutcome { saves.add(listOf(bitmap, target, takenAtMs)); return ends[saves.size - 1]() }
+        override fun ingest(bitmap: ByteArray, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile, replaces: String?): PhotoIngestOutcome { saves.add(listOf(bitmap, target, takenAtMs, replaces)); return ends[saves.size - 1]() }
         override fun recycle(bitmap: ByteArray) = Unit
         override fun storedPath(photoId: String) = stored
     }
@@ -37,6 +37,6 @@ class PhotoAnswerTest {
         val camera = Camera({ throw OutOfMemoryError() }, { PhotoIngestOutcome.Recorded("p", "path", false, null) })
         val page = CameraPage<TakenPhoto>(CoroutineScope(Dispatchers.Unconfined), { 7 }, { awaitCancellation() }) { camera.photos.problem(pick, it) }
         page.take { photo }; assertEquals(photo to PhotoProblem.TOO_LARGE, page.failed); page.retry(); assertTrue(page.isAdded)
-        assertEquals(List(2) { listOf(photo.jpeg, PhotoTarget("r1", itemStableId = "sink"), 7L) }, camera.saves)
+        assertEquals(List(2) { listOf(photo.jpeg, PhotoTarget("r1", itemStableId = "sink"), 7L, null) }, camera.saves)
     }
 }
