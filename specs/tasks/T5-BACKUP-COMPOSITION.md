@@ -100,3 +100,54 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+The code is that of commit a216f50f. Later commits of the branch change only cards and plans.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `AppCompositionTest`, 5 tests. `compose builds Drafts, History, PhotoRun, Properties and CaptureReads without SQL, and the process keeps one Ready composition` holds the run and the status. `AppServices and the composition result expose no database, driver, context, asset manager, file or path` walks both types. `a pending recovery task yields Maintenance without opening the database` fails if a run is built | Pass. M1 and M2 fail it |
+| A2 | `RestoreSwapTaskTest`: `a backup works on the database and the photos of the app, in a folder that the next start empties` | Pass. M3, M4 and M5 fail it |
+| A3 | `PhotoOrphanCleanupWiringTest`: `worker uses internal runtime storage and the process database, and scheduler keeps one constrained daily job` | Pass. M6 fails it |
+| A4 | `CommandSurfaceTest`: `the assembly and command surface names no database, driver, transacter, query, file or path` | Pass. M7 fails it |
+| A5 | `BackupComposition.kt`: the work of `OneRun` starts a non-daemon thread with the name `backup`, and keep is `BackupService.during`. `backupFiles` is called inside the block that `BackupRun` calls for one backup | Read in the diff |
+| A6 | The table Device run below | Each row Met |
+| A7 | `StoragePlacesTest`, with the new line for `TemplateAssetProbeActivity` | Pass |
+| A8 | The `dod_command` on the test commit d3511cc87 | Exit 1. App: 57 tests, 2 failed. Core: 4 tests, 1 failed. Each of the three failed on an assertion |
+
+GREEN: the `dod_command` on a216f50f ended with exit code 0. App: 57 tests, 0 failed. Core: 4 tests, 0 failed. Each test report was written after the start of its run.
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `Expected an exception of class ...AppCompositionTest$DatabaseCalled to be thrown, but was completed successfully with the result: <null>`
+- A2: the expected staging folder ends with `no_backup\staging\backup`, and the found one with `no_backup\staging`
+- A3: `a backup must copy the database that the app opened`
+
+Mutants, all with Gradle. The unchanged controls of M1 to M5 passed in the same run. M6 and M7 ran together, and each failed only its own test.
+
+| Mutant | Change | Failed test |
+|---|---|---|
+| M1 | The services hold a status of their own | A1 |
+| M2 | `AppServices` names a file | A1 |
+| M3 | The staging folder is the one above | A2 |
+| M4 | The staging folder is one that no start empties | A2 |
+| M5 | The database and the photos change places | A2 |
+| M6 | The backup gets another database name | A3 |
+| M7 | `BackupStatus` names a database | A4 |
+
+Guards: the change adds no comparison, early return or filter. `checkNotNull` on the version name has no test. The manifest always sets this name, and a failure ends only the one backup.
+
+The change differs from the prototype in one point: `isDaemon = false`. A new thread takes this value from the thread that starts it, and a worker thread of a coroutine is a daemon.
+
+### Device run
+One run of `scripts/ui-verify-android.ps1` on emulator-5580 (API 35, headless), 2026-12-29T14:06:25Z to 14:08:33Z, exit code 0. The driver names the serial in each adb call to the device.
+The debug APK is from the GREEN run on a216f50f, sha256 `68ede55ee38e428229c0acd9cd1ab8f3d69527b85330ad9c0c526e1abf48b6d2`. The driver compared this value with the installed file.
+
+| Row | Seen | Result |
+|---|---|---|
+| start | A cold start after `am force-stop` and `logcat -c` showed the page Properties. `logcat -d AndroidRuntime:E *:S` was empty, also after the probe. Picture `start.png`, sha256 `25599520b4fe509be56a61fd019c157025df50f660b5efb2149063c899783cca` | Met |
+| probe | `TEMPLATE-PROBE_catalog=Ready_v1Items=83_v2Items=92_phrases=66_routineStarted=true_secondRunUnchanged=true_journal=truncate_sync=2` | Met |
+| nothing made | Before and after, `no_backup` held the three files of `androidx.work.workdb`, and `shared_prefs` held `capture_places.xml`, `media_settings.xml` and `platform-spike.xml`. No `staging`, `latest_backup_attempt.xml` or `last_backup.xml` was there at either time | Met |
+
+No file of the change is in the Coverage of `.claude/skills/verify-main-screen/SKILL.md`, so its flow did not run.
+
+Size by `git diff --numstat`, the card file not counted: 77 lines, 65 added and 12 deleted, budget 120.
