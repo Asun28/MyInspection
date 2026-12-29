@@ -39,6 +39,12 @@ class InspectionReviewTest {
     }
 
     @Test
+    fun `a finish that ends in a throwable of the database library, which is no Exception, has no clear result`() {
+        val core = object : InspectionFinalizer { override fun finalize(inspectionId: String): FinalizeCommandOutcome = throw Throwable("rollback") }
+        assertEquals(FinishResult.FAILED, core.finish("i"))
+    }
+
+    @Test
     fun `the last room offers the review, and Fix opens the room of the row at its item, which takes the focus`() {
         val open = draft(listOf(item("a", "GOOD")), listOf(item("a", "GOOD"), item("b", "POOR", PHOTO)))
         assertEquals(listOf("Review 1 missing item", "Review inspection"), listOf(open.reviewLabel, draft(listOf(item("a", "GOOD"))).reviewLabel))
