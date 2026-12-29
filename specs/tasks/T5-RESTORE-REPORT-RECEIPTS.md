@@ -3,7 +3,7 @@ id: T5-RESTORE-REPORT-RECEIPTS
 title: A restore deletes the report receipts in the restored database, so that a report can be made again
 status: todo
 depends_on: [T5-RESTORE-SWAP-CHECK]
-parallelizable_with: [T5-RESTORE-SWAP]
+parallelizable_with: [T5-RESTORE-SWAP, T1-VERIFIED-REPORT-STAGING, T5-BACKUP-RUN, T3-REPORT-PDF-ROOM-CONTINUED]
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreSwap.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/RestoreCheckTest.kt
