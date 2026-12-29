@@ -108,6 +108,7 @@ fun AppHost(services: AppServices) {
                         headlineContent = { Text(AppPage.QUALITY_SETTINGS.title) },
                         modifier = Modifier.clickable(role = Role.Button) { go(navigation.push(RouteEntry(AppPage.QUALITY_SETTINGS))) },
                     )
+                    AppPage.BACKUP_SETTINGS -> Unit
                     AppPage.QUALITY_SETTINGS -> PhotoQualitySettingsSection(
                         PhotoQualityPreferenceStore.from(LocalContext.current),
                         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),

@@ -26,6 +26,13 @@ class FieldLedgerNavigationBarTest {
     }
 
     @Test
+    fun `Settings opens the page Backup without a bar, and only in a debug build`() {
+        assertEquals("Backup", AppPage.BACKUP_SETTINGS.title); assertFalse(AppPage.BACKUP_SETTINGS.isBottomBarVisible)
+        assertEquals(listOf(AppPage.BACKUP_SETTINGS, AppPage.QUALITY_SETTINGS), settingsPages(isDebugBuild = true))
+        assertEquals(listOf(AppPage.QUALITY_SETTINGS), settingsPages(isDebugBuild = false))
+    }
+
+    @Test
     fun `the selected symbol is filled, and the other form is the outline of the same path`() {
         for (destination in TopLevelDestination.entries) {
             val filled = shape(destination.symbol(isFilled = true))
