@@ -51,6 +51,7 @@ class ReportComposer(
         if (content.rooms.isNotEmpty()) paginator.newPage()
         for (room in content.rooms) {
             val title = roomTitleBlock(room)
+            val continued = continuedRoomBlock(room)
             val roomPhotos = room.photos.map { imageBlock(it, ImagePurpose.INLINE) }
             if (room.items.isEmpty() || roomPhotos.size > 1) {
                 // A room reaching the layout with no items always has photographs: one carrying neither is
@@ -59,17 +60,17 @@ class ReportComposer(
                 // while its only content starts the next one. Each room photo comes before the first item:
                 // after an item it would look like the evidence of that item.
                 paginator.addGroup(listOf(title, roomPhotos.first()), ROOM_GAP_MM)
-                roomPhotos.drop(1).forEach(paginator::add)
-                room.items.forEach { paginator.add(itemBlock(it)) }
+                roomPhotos.drop(1).forEach { paginator.add(it, continued) }
+                room.items.forEach { paginator.add(itemBlock(it), continued) }
                 continue
             }
             val firstPhoto = roomPhotos.firstOrNull()
             val openingFixedHeight = title.heightMm + (firstPhoto?.heightMm ?: 0)
-            val firstItemChunks = splitBlock(itemBlock(room.items.first()), BODY_HEIGHT_MM - openingFixedHeight)
+            val firstItemChunks = splitBlock(itemBlock(room.items.first()), BODY_HEIGHT_MM - openingFixedHeight, BODY_HEIGHT_MM - continued.heightMm)
             paginator.addGroup(listOfNotNull(title, firstPhoto, firstItemChunks.first()), ROOM_GAP_MM)
-            firstItemChunks.drop(1).forEach(paginator::add)
+            firstItemChunks.drop(1).forEach { paginator.add(it, continued) }
             for (item in room.items.drop(1)) {
-                paginator.add(itemBlock(item))
+                paginator.add(itemBlock(item), continued)
             }
         }
 
@@ -287,6 +288,14 @@ class ReportComposer(
         return sized(RoomTitleBlock(room.id, room.label, textRuns), 12)
     }
 
+    /** The name on a page that continues [room]. It has one line, so a long name leaves the page to the items. */
+    private fun continuedRoomBlock(room: ReportContentRoom): SizedBlock {
+        val whole = runs(room.label.en + ROOM_CONTINUED, TextLanguage.EN, TextStyle.TITLE, BODY_WIDTH_MM)
+        if (whole.size == 1) return sized(RoomTitleBlock(room.id, room.label, whole), 12)
+        val (cut, _) = elidedLineThatFits(whole.first().text, BODY_WIDTH_MM, CAPTION_ELISION + ROOM_CONTINUED, TextLanguage.EN, TextStyle.TITLE)
+        return sized(RoomTitleBlock(room.id, room.label, runs(cut, TextLanguage.EN, TextStyle.TITLE, BODY_WIDTH_MM)), 12)
+    }
+
     /**
      * One row of the item table. When the item has visible photos the text column narrows to
      * [ITEM_TEXT_WIDTH_MM] and the pictures occupy a fixed [INLINE_THUMB_MM] column on the right, so the
@@ -424,14 +433,16 @@ class ReportComposer(
     }
 
     /** Removes complete Unicode code points until the marker measures as one line in the target column. */
-    private fun elidedLineThatFits(line: String, widthMm: Int): Pair<String, TextMetricSnapshot> {
+    private fun elidedLineThatFits(
+        line: String, widthMm: Int, marker: String = CAPTION_ELISION, language: TextLanguage = TextLanguage.NEUTRAL, style: TextStyle = TextStyle.CAPTION,
+    ): Pair<String, TextMetricSnapshot> {
         var prefix = line
         while (true) {
-            val candidate = prefix + CAPTION_ELISION
-            val measured = measureText(candidate, TextLanguage.NEUTRAL, TextStyle.CAPTION, widthMm)
+            val candidate = prefix + marker
+            val measured = measureText(candidate, language, style, widthMm)
             if (measured.lines.size == 1) return candidate to measured.metricSnapshot
             require(prefix.isNotEmpty()) {
-                "the caption elision marker cannot fit the ${widthMm}mm caption column"
+                "the elision marker cannot fit the ${widthMm}mm column"
             }
             val lastCodePoint = prefix.codePointBefore(prefix.length)
             prefix = prefix.dropLast(Character.charCount(lastCodePoint))
@@ -724,14 +735,20 @@ class ReportComposer(
             blocks.drop(1).forEach(::add)
         }
 
-        fun add(block: SizedBlock) {
-            splitBlock(block).forEach { chunk ->
+        /** Each page that [block] opens starts with [pageTitle], and each part of a split block leaves the space for it. */
+        fun add(block: SizedBlock, pageTitle: SizedBlock? = null) {
+            val maxHeightMm = BODY_HEIGHT_MM - (pageTitle?.heightMm ?: 0)
+            splitBlock(block, maxHeightMm, maxHeightMm).forEach { chunk ->
                 var page = pages.lastOrNull()
                 var y = page?.bodyEnd() ?: PAGE_MARGIN_MM
                 if (page == null || y + chunk.heightMm > BODY_BOTTOM_MM) {
                     newPage()
                     page = pages.last()
                     y = PAGE_MARGIN_MM
+                    if (pageTitle != null) {
+                        page += place(pageTitle, y)
+                        y += pageTitle.heightMm
+                    }
                 }
                 page += place(chunk, y)
             }
@@ -778,6 +795,7 @@ class ReportComposer(
         const val THUMB_GAP_MM = 2
         /** Between the last block of a room and the name of the next one. */
         const val ROOM_GAP_MM = 8
+        const val ROOM_CONTINUED = " (continued)"
         /** Full-width room photo above the item rows. */
         const val PANORAMA_IMAGE_MM = 44
         const val APPENDIX_PER_PAGE = 2
