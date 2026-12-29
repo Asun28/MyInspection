@@ -64,3 +64,41 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the named tests pass.
+
+## Attempt evidence
+The RED commit is `d33b83e93`. The implementation is `90bbe585b`.
+The size is 86 changed lines by `git diff --numstat`, the card file not counted: 28 in `SmallPhoto.kt` and 58 in `SmallPhotoTest.kt`.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `SmallPhotoTest`: `only an active photo with a regular file at a safe path is read` | passed |
+| A1 | `SmallPhotoTest`: `a failed read and ended memory give nothing, and a cancellation and another Error go through` | passed |
+| A2 | `MediaSurfaceTest`, unchanged | passed |
+| A3 | `smallPhoto` in the diff: the first decode sets `inJustDecodeBounds`, the second sets `inSampleSize` | by reading, no JVM test |
+| A4 | The `dod_command` on `d33b83e93`, ended 2026-12-29T15:17Z | exit 1, 59 tests, 2 failed |
+
+### RED (A4)
+Both new tests failed on an assertion:
+- `expected [{stored=a picture}] but found [{}]`
+- `Expected an exception of class java.util.concurrent.CancellationException to be thrown, but was completed successfully`
+
+### Guards
+Each loosened form ran in one Gradle run beside an unchanged copy, which passed its 2 tests.
+
+| Guard | Loosened form | Result |
+|---|---|---|
+| the path | no check before `resolve` | fails the first test |
+| the path | no check at all | fails the first test |
+| the path | the check follows a link | fails the first test |
+| the path | `File(mediaRoot, it)` in place of `MediaFileStore.resolve` | equivalent: `photoAssetExists` did the same check just before. Only a file that is swapped between the two calls can tell them apart |
+| ended memory | not caught | fails the second test |
+| a cancellation | not caught apart, so it gives null | fails the second test |
+| an Exception | not caught | fails both tests |
+| another Error | caught too | fails the second test |
+
+### Read, not run
+- A file that does not decode has the size -1. `PdfImageSampling.inSampleSize` requires a positive size and throws, so no second decode runs and the answer is null.
+- The camera and the imports store upright pixels (`PhotoOrientationBaker`), and `Bitmap.compress` writes no EXIF. So `smallPhoto` turns nothing.
+
+### Reading of R3
+"Anything fails" is read as each `Exception` and ended memory, as in `storedOrThrow`. Another `Error`, such as a stack overflow, is a fault of the code and goes through.
