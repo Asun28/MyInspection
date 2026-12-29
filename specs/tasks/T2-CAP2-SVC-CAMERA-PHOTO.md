@@ -82,3 +82,39 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the named tests of `:core` and `:app` pass.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `CameraPhotosTest`: `a photo is decoded near its stored size, turned upright, and stored for its target with the time of the shutter` | Pass. M3, M4, M7 to M10, M12 and G1 to G3 fail it. |
+| A2 | `CameraPhotosTest`: `a photo over the memory limit is refused before its decode, a broken one after it, and a failed save frees its bitmap` | Pass. M4, M5, M6, M11 and G4 fail it. |
+| A3 | `CameraPhotosTest`: `a photo of the camera waits for the end of an import` | Pass. M1, M2, M4, G2 and G5 fail it. |
+| A4 | The `dod_command` on the implementation cf38d6bb2 | Exit 0, 41 tests, 0 failed, 0 skipped. The diff changes no earlier test. |
+| A5 | `AndroidCameraSteps` in the diff | It passes the media root, `photoRun`, `photoRun::activeAssets`, the time and the quality setting, and it opens no file. No JVM test runs this class. |
+| A6 | The `dod_command` on the test commit 139b99bfd | Exit 1, 41 tests, 3 failed: the tests of A1, A2 and A3, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `expected [AlreadyInRoom] but found [Unavailable]`.
+- A2: `Expected value to be of type <...RejectedTooLarge>, actual <...Unavailable>`.
+- A3: `expected [(BLOCKED, [])] but found [(TERMINATED, [])]`.
+
+Mutants of cf38d6bb2. M1 to M12 are the mutants of the `hygiene` line in its order. The unchanged copy passed its 3 tests in the same run. Mutants that the `hygiene` line does not name:
+- G1 a turn with a mirror; G2 a bitmap that stays after a stored photo; G3 another quality setting for the pipeline.
+- G4 `Unavailable` for a photo that does not decode.
+- G5 an import with a lock of its own. This one ran alone in the worktree, and `PhotoImportTest` passed with it.
+
+The turn, read in the sources of `camera-core` 1.5.3:
+- `ProcessingInput2Packet` takes the rotation of the EXIF data. On a device whose EXIF rotation CameraX does not trust, it takes the rotation of the request. `JpegImage2Result` puts that one value in `ImageInfo.rotationDegrees`, and neither step turns the pixels.
+- When CameraX encodes the JPEG again (`Image2JpegBytes`), it hands on the same rotation, and the pixels stay unturned.
+- `BitmapFactory` ignores the EXIF orientation, and `CameraPhotoIngestPipeline` reads no EXIF data. So `PhotoOrientationBaker` turns the pixels once: 0 not at all, 90 by orientation 6, 180 by 3 and 270 by 8.
+
+The locks, outer to inner: `onePhoto`, `PhotoAssetLock`, then the database. The write gate holds its monitor only while it reads one flag, before the write starts. Only `PhotoImport.save` and `CameraPhotos.save` take `onePhoto`, and no code that holds one of the other locks calls them.
+
+A failed save, held by earlier tests that ran on cf38d6bb2 (exit 0, 153 tests, 0 failed, 3 skipped):
+- No staged file and no row: `VerifiedAssetWorkflowTest`, `stage failure never reaches publish or record`, `publish failure never records and discards the staged temp` and `issue 704 - a parent sync failure is thrown before record and the lease closes unfinished`.
+- The marker and the cleanup of a published file: `PendingPhotoLeaseTest`, `PendingPhotoAssetCleanupTest` and `PhotoOrphanCleanupRunnerTest`.
+- A refused or failed row removes the new file: `PhotoAssociationRecorderTest`.
+
+Not proven: a real decode, a real turn and a real save on Android. No page calls the service yet.
+
+Size by `git diff --numstat`, the card file not counted: 100 lines.
