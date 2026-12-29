@@ -78,4 +78,42 @@ class PhotoImportTest {
         outcomes.forEach { result -> PhotoIngestPendingLease("photo-1", { ends.add(it) }, SafeLog { }).apply { finish(result) }.close() }
         assertEquals(listOf(PendingPhotoLeaseDisposition.RECORDED) + List(3) { PendingPhotoLeaseDisposition.RETAIN }, ends)
     }
+
+    @Test fun `a photo takes the place of an old one, each other answer has its outcome, and without the old one it is recorded as new`() = MediaTestDirs.use { dirs ->
+        val plan = PhotoIngestPlan.ReuseExistingAsset(path, "hash"); val refused = PhotoAssociationResult.RejectedByGuard(path, true); val asked = mutableListOf<Any?>()
+        fun outcome(answer: PhotoWrite<PhotoReplaceResult>) = run { asked.add(it.take(2)); if (it[0] == "replace") answer else PhotoWrite.Done(PhotoAssociationResult.Recorded("photo-1", path, false)) }
+            .recordLanded(plan, "photo-1", target, PhotoSource.CAMERA, 7, dirs.root, replaces = "old")
+        assertEquals(listOf(PhotoIngestOutcome.Recorded("photo-1", path, true, 7), PhotoIngestOutcome.RejectedByGuard(path, true), PhotoIngestOutcome.Unavailable, PhotoIngestOutcome.Unavailable),
+            listOf(PhotoWrite.Done(PhotoReplaceResult.Replaced("photo-1")), PhotoWrite.Done(PhotoReplaceResult.Refused(refused)), PhotoWrite.Done(PhotoReplaceResult.SameContentOldRemoved), PhotoWrite.Unavailable).map(::outcome))
+        assertEquals(List<Any?>(4) { listOf<Any?>("replace", "old") }, asked); asked.clear()
+        assertEquals<Any>(PhotoIngestOutcome.Recorded("photo-1", path, false, 7) to listOf<Any?>(listOf<Any?>("replace", "old"), listOf<Any?>("record", plan)), outcome(PhotoWrite.Done(PhotoReplaceResult.OldPhotoNotActive)) to asked)
+    }
+
+    @Test fun `a retake that fails before its record or in it keeps the old photo, and one that fails after it stored the new photo once, also after a second try`() = MediaTestDirs.use { dirs ->
+        val plan = PhotoIngestPlan.WriteNewAsset(path, "hash")
+        /** The number of the stored photo for each save, null after an error, and the photos that core holds at the end. */
+        fun retake(vararg faults: String): Pair<List<Int?>, List<Int>> {
+            val active = mutableListOf("old"); val ids = mutableListOf("old"); var fault = ""
+            val core = run { call -> when (call[0]) {
+                "storedPath" -> if (fault == "answer lost") throw IllegalStateException("closed") else path.takeIf { call[1] in active }
+                "replace" -> if (fault == "in") throw IllegalStateException("rolled back") else PhotoWrite.Done(if (active.remove(call[1])) PhotoReplaceResult.Replaced(call[3] as String).also { active += it.photoId } else PhotoReplaceResult.OldPhotoNotActive)
+                else -> PhotoWrite.Done(PhotoAssociationResult.Recorded(active.find { it != "old" } ?: (call[2] as String).also { active += it }, path, false)) // One content counts once for its target.
+            } }
+            val photos = CameraPhotos({ PhotoQualityProfile.MEDIUM }, { 1_000 }, object : CameraSteps<String> {
+                override fun bounds(jpeg: ByteArray) = 9 to 9
+                override fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int) = "bitmap"
+                override fun ingest(bitmap: String, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile, replaces: String?): PhotoIngestOutcome {
+                    ids += photoId; if (fault == "before") throw IOException("disk full")
+                    return core.recordLanded(plan, photoId, target, PhotoSource.CAMERA, takenAtMs, dirs.root, replaces).also { if (fault == "after" || fault == "answer lost") throw IOException("marker") }
+                }
+                override fun recycle(bitmap: String) = Unit
+                override fun storedPath(photoId: String) = core.storedPath(photoId)
+            })
+            val saved = faults.map { fault = it; runCatching { photos.save(TakenPhoto(ByteArray(3), 0, 7, PhotoCut(0, 0, 9, 9)), target, "old") as PhotoIngestOutcome.Recorded }.getOrNull()?.let { ids.indexOf(it.photoId) } }
+            return saved to active.map(ids::indexOf)
+        }
+        assertEquals(List(2) { listOf(null) to listOf(0) }, listOf(retake("before"), retake("in")))
+        assertEquals(listOf(listOf(1) to listOf(1), listOf(null, 1) to listOf(1)), listOf(retake("after"), retake("answer lost", "none")))
+        assertEquals(List(2) { listOf(null, 2) to listOf(2) }, listOf(retake("before", "none"), retake("in", "none")))
+    }
 }

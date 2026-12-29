@@ -88,6 +88,7 @@ internal fun PhotoRun.recordLanded(
     source: PhotoSource,
     exifTimeMs: Long?,
     mediaRoot: File,
+    replaces: String? = null,
 ): PhotoIngestOutcome =
     when (val write = record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot))) {
         is PhotoWrite.Done -> write.result.toOutcome(exifTimeMs)
