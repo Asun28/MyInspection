@@ -43,7 +43,8 @@ class TemplateAssetProbeActivity : Activity() {
         val open = {
             MyInspectionDatabase(appDatabaseDriver(applicationContext, PROBE_DATABASE).also { driver = it }).also { database = it }
         }
-        val first = when (val result = AppComposition.compose(emptyList(), open, source, { false }, { ReportExports { _, _, _ -> error("no export here") } })) {
+        fun compose() = AppComposition.compose(emptyList(), open, source, { false }, { ReportExports { _, _, _ -> error("no export here") } }, { backupRun(applicationContext, it, getDatabasePath(PROBE_DATABASE)) })
+        val first = when (val result = compose()) {
             is CompositionResult.Maintenance -> return "composition=Maintenance_task=${result.task}"
             is CompositionResult.Ready -> result.services.templates
         }
@@ -60,7 +61,7 @@ class TemplateAssetProbeActivity : Activity() {
         val v1Items = store.read(v1Id)?.items?.size
         val v2Items = store.read(first.routineV2Id)?.items?.size
         checkNotNull(driver).close()
-        val second = (AppComposition.compose(emptyList(), open, source, { false }, { ReportExports { _, _, _ -> error("no export here") } }) as? CompositionResult.Ready)
+        val second = (compose() as? CompositionResult.Ready)
             ?.services?.templates
         val rowsAfter = checkNotNull(database).templateVersionQueries.selectActive().executeAsList().size
         val unchanged = second is TemplateCatalog.Ready && second.routineV2Id == first.routineV2Id &&
