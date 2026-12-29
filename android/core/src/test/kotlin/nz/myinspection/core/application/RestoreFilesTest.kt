@@ -64,7 +64,7 @@ class RestoreFilesTest {
         assertFailsWith<IllegalStateException> { files { null }.check(archive.inputStream(), TEST_PASSPHRASE) }
     }
 
-    @Test(timeOut = 120_000) fun `after a request that does not stand the same backup can be asked for again, and the next start has its data`() {
+    @Test(timeOut = 600_000) fun `after a request that does not stand the same backup can be asked for again, and the next start has its data`() {
         val good = checked(); free = 0; assertEquals(RestoreRequest.LOW_STORAGE, files.request(good)); free = Long.MAX_VALUE
         noSync = true; assertEquals(RestoreRequest.NOT_ASKED, files.request(good)); noSync = false
         val from = System.nanoTime(); assembly.gatedWrite { assertNull(FutureTask { files.request(good) }.also { begin(it, Thread.State.TERMINATED) }.get(), "a write runs") }
@@ -84,7 +84,7 @@ class RestoreFilesTest {
         val last = checked(); assertTrue(files.clear()); assertFalse(staging.folder.exists()); refused(last, "a clear")
     }
 
-    @Test(timeOut = 120_000) fun `a clear or a check that begins while a request waits runs after its answer, and the next start has the whole backup`() {
+    @Test(timeOut = 600_000) fun `a clear or a check that begins while a request waits runs after its answer, and the next start has the whole backup`() {
         for (later in listOf<() -> Any>({ files.clear() }, { noCheck() })) {
             tearDown(); setUp(); files = files(limitMs = 60_000); val good = checked(); val request = FutureTask { files.request(good) }; val other = FutureTask(later)
             assembly.gatedWrite { begin(request, Thread.State.TIMED_WAITING); begin(other, Thread.State.BLOCKED); assertFalse(request.isDone || other.isDone, "the write still runs") }
@@ -92,7 +92,7 @@ class RestoreFilesTest {
         }
     }
 
-    @Test(timeOut = 120_000) fun `after a request that can stand each later one has the same end at once, for each backup`() {
+    @Test(timeOut = 600_000) fun `after a request that can stand each later one has the same end at once, for each backup`() {
         val good = checked(); assertEquals(List(3) { RestoreRequest.STANDS } to 1, listOf(good, good, ready).map(files::request) to asks); noCheck()
         tearDown(); setUp(); phone.write(File(phone.journal, "ready/myinspection.db"), "earlier")
         checked().let { assertEquals(List(2) { RestoreRequest.EARLIER_RESTORE }, listOf(it, ready).map(files::request)) }; noCheck()

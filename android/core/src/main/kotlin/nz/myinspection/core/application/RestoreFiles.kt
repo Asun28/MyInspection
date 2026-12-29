@@ -34,17 +34,31 @@ interface RestoreFiles {
 /** The restore files of this assembly. The first check or clear calls [claim] for the staging folder. All calls use that one claim, and it is held until the process ends. [limitMs] is how long a request waits for the writes of the app. */
 fun ApplicationAssembly.restoreFiles(swap: RestoreSwap, claim: () -> StagingFolder?, limitMs: Long, usableBytes: () -> Long, syncDirectory: (File) -> Unit, open: (File) -> SqlDriver): RestoreFiles = object : RestoreFiles {
     private val staging by lazy { checkNotNull(claim()) { "another run holds the staging folder" } }
+    private var present: CheckedBackup.Ready? = null
+    /** The end that a request had. After it the gate stays closed, so a new request would wait and then say that nothing was asked. */
+    private var ended: Result<RestoreRequest?>? = null
 
-    override fun check(archive: InputStream, passphrase: CharArray): CheckedBackup =
-        when (val unpacked = unpackFullBackup(archive, passphrase, staging, usableBytes, syncDirectory)) {
+    @Synchronized override fun check(archive: InputStream, passphrase: CharArray): CheckedBackup {
+        if (ended != null) error("the process has to end")
+        present = null // before the first file changes, because unchecked files can stay in the folder
+        return when (val unpacked = unpackFullBackup(archive, passphrase, staging, usableBytes, syncDirectory)) {
             is Unpacked.Refused -> CheckedBackup.Refused(unpacked.reason, unpacked.filesStay)
             is Unpacked.Ready -> when (val check = checkRestored(unpacked.database, unpacked.media, open)) {
-                is DatabaseCheck.Complete -> CheckedBackup.Ready(unpacked.manifest.createdAtMs, check.withPhotos(unpacked.manifest.files.map { it.relPath }), live())
+                is DatabaseCheck.Complete -> CheckedBackup.Ready(unpacked.manifest.createdAtMs, check.withPhotos(unpacked.manifest.files.map { it.relPath }), live()).also { present = it }
                 else -> CheckedBackup.Unusable(check, filesStay = !staging.clear())
             }
         }
-    override fun request(checked: CheckedBackup.Ready): RestoreRequest? = null
-    override fun clear(): Boolean = false
+    }
+
+    /** The swap moves all that the folder holds, so only the present backup gets to it. An equal one of an earlier check is another object. */
+    @Synchronized override fun request(checked: CheckedBackup.Ready): RestoreRequest? {
+        ended?.let { return it.getOrThrow() }
+        if (checked !== present) return RestoreRequest.NOT_ASKED
+        val answer = runCatching { requestRestore(limitMs) { swap.request(staging) } }
+        if (answer.isFailure || answer.getOrNull() in listOf(RestoreRequest.STANDS, RestoreRequest.EARLIER_RESTORE)) ended = answer
+        return answer.getOrThrow()
+    }
+    @Synchronized override fun clear(): Boolean { present = null; return staging.clear() }
 
     private fun live() = database.numbers().withPhotos(database.photoQueries.selectActiveAssetPaths().executeAsList() - database.archivedPhotos().map { it.rel_path }.toSet())
     private fun DatabaseCheck.Complete.withPhotos(paths: List<String>) = RestoreNumbers(properties, inspections, paths.count { it.startsWith(BackupFormat.PHOTOS_AREA) })
