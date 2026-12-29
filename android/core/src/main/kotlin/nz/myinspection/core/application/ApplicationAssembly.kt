@@ -1,7 +1,9 @@
 package nz.myinspection.core.application
 
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit.NANOSECONDS
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import nz.myinspection.core.db.ClockMs
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.Uuid7Generator
@@ -34,12 +36,14 @@ class ApplicationAssembly private constructor(
     internal val clock: ClockMs,
     internal val ids: Uuid7Generator,
 ) {
-    private var retired = false
+    /** Each write holds the read lock, so writes run beside each other. A restore takes the write lock, so it runs alone. */
+    private val writes = ReentrantReadWriteLock()
+    @Volatile private var retired = false
 
     /** The one DraftDiscard of the process; a second instance would hold a second lock and Undo window. The window runs on the monotonic nanoTime. */
     internal val draftDiscard = DraftDiscard(database, clock, ClockMs { System.nanoTime() / 1_000_000 })
 
-    /** Held by a backup while it needs the photo files, or by one photo cleanup. A semaphore, so that a call on the thread that holds it does not pass. */
+    /** Held by a backup while it needs the photo files, by one photo cleanup, or by a restore. A semaphore, so that a call on the thread that holds it does not pass. */
     internal val photoFiles = Semaphore(1)
 
     /** Runs [block] while no photo cleanup deletes a file. It first waits for a running cleanup. [block] calls its parameter when it needs the photo files no longer. */
@@ -50,15 +54,29 @@ class ApplicationAssembly private constructor(
         return try { block(release) } finally { release() }
     }
 
-    /** Runs [block] unless the assembly is retired; a retired assembly returns [GatedWrite.Closed]. */
-    internal fun <T> gatedWrite(block: () -> T): GatedWrite<T> =
-        if (synchronized(this) { retired }) GatedWrite.Closed else GatedWrite.Done(block())
+    /** Runs [block] unless the assembly is retired; a retired assembly returns [GatedWrite.Closed], and so does one that asks for a restore.
+     *  It never waits for the restore, because a photo cleanup comes here while it holds [photoFiles], which the restore waits for. */
+    internal fun <T> gatedWrite(block: () -> T): GatedWrite<T> {
+        if (!writes.readLock().tryLock()) return GatedWrite.Closed
+        return try { if (retired) GatedWrite.Closed else GatedWrite.Done(block()) } finally { writes.readLock().unlock() }
+    }
 
-    /** Closes the gate for good, for example before a restore; the caller assembles again afterwards. */
-    fun retire(): Unit = synchronized(this) { retired = true }
+    /** Closes the gate for good. It does not wait for a write that runs. */
+    fun retire() { retired = true }
 
-    /** Stub: it asks at once and waits for nothing. */
-    fun requestRestore(limitMs: Long, request: () -> RestoreRequest): RestoreRequest? = request()
+    /** Calls [request] after each gated write and each photo cleanup that began has ended, and while no other one starts. A photo that is stored just then gets no record.
+     *  Null: something still wrote after [limitMs]. Then [request] was not called. After null, LOW_STORAGE and NOT_ASKED the app writes on, and also after an InterruptedException of the wait.
+     *  After any other end the gate stays closed, because the next start can replace the data. Then the caller ends the process. Blocking: call it off the main thread. */
+    fun requestRestore(limitMs: Long, request: () -> RestoreRequest): RestoreRequest? {
+        val end = System.nanoTime() + limitMs * 1_000_000
+        if (!writes.writeLock().tryLock(end - System.nanoTime(), NANOSECONDS)) return null
+        try {
+            if (!photoFiles.tryAcquire(end - System.nanoTime(), NANOSECONDS)) return null
+            var writeOn = false
+            try { return request().also { writeOn = it == RestoreRequest.LOW_STORAGE || it == RestoreRequest.NOT_ASKED } }
+            finally { if (writeOn) photoFiles.release() else retire() }
+        } finally { writes.writeLock().unlock() }
+    }
 
     companion object {
         /** Runs [recovery] in list order, then opens the database once if every task reports COMPLETED. */
