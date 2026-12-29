@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-QUIET-WRITES
 title: The app asks for a restore only after its own writes have ended, and it writes on if the request does not stand
-status: todo
+status: merged
 depends_on: [T5-RESTORE-SWAP]
 parallelizable_with: []
 allow_paths:

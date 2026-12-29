@@ -47,6 +47,8 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-SAVE-DOCUMENT | the bytes of a verified report go into the document that the user chose, the app reads them back, and each failure has a text | T1-VERIFIED-REPORT-STAGING | 99 |
 | T3-REPORT-HAND-OFF | the intents of Open and Share with a temporary read grant, a new check of the report before each, and a text when no app opens | none | 67 |
 | T3-REPORT-HAND-OFF-STATE | the agreement of the user before a hand-off, one hand-off at a time, and no other app over a page that is not in front | T3-REPORT-HAND-OFF | 67 |
+| T3-REPORT-MAKING-BACK | after the return from another app only a new process makes the report without a tap, and the agreement counts only for its own report | T3-REPORT-PAGE-STATE, T3-REPORT-HAND-OFF-STATE | 35 |
+| T3-REPORT-SAVE-VERIFIED | a save asks core for the report again, and a text says when the app wrote nothing to the file | T3-REPORT-SAVE-DOCUMENT, T3-REPORT-HAND-OFF | 57 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.

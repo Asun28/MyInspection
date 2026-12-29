@@ -2,6 +2,7 @@
 id: T5-RECORDS-CLOSED-WARNING
 title: The screen "Records are closed" warns the user against clearing the data of the app
 status: todo
+superseded_by: T5-RECORDS-CLOSED-WARNING-2
 depends_on: []
 parallelizable_with: []
 allow_paths:

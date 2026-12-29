@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import nz.myinspection.app.export.backup.BackupOutcome
 import nz.myinspection.app.feature.schedule.SchedulePresentation
 import nz.myinspection.core.application.BackupStatus
 import nz.myinspection.core.application.VerifiedBackup
@@ -41,7 +42,9 @@ class BackupHealth(private val zone: ZoneId) {
         val started = BackupTexts.started(time(attempt.startedAtMs))
         state.phase?.let { return listOf(BackupTexts.phase(it), started) }
         return listOfNotNull(BackupTexts.outcome(attempt.outcome), started,
-            BackupTexts.unfinished(attempt.documentName).takeIf { attempt.unfinished }, BackupTexts.FILES_STAY.takeIf { attempt.filesStay })
+            BackupTexts.unfinished(attempt.documentName).takeIf { attempt.unfinished },
+            BackupTexts.unused(attempt.documentName).takeIf { !attempt.unfinished && attempt.outcome !in listOf(BackupOutcome.VERIFIED, BackupOutcome.DOCUMENT_NOT_EMPTY) },
+            BackupTexts.FILES_STAY.takeIf { attempt.filesStay })
     }
 
     /** The date in the one form of the app, with a clock of 24 hours. Neither asks the device for its language or its clock setting. */

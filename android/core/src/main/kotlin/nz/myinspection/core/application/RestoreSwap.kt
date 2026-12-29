@@ -42,7 +42,7 @@ class RestoreSwap internal constructor(private val database: File, private val m
     var filesStay = false; private set
 
     /** Asks for a restore at the next start, after the user confirmed. [unpacked] holds the new database and the folder "media".
-     *  The caller stops new writes first and waits until each write that began has ended. A later write would be lost. */
+     *  Call it only inside [ApplicationAssembly.requestRestore], because a write beside it or after it would be lost. */
     fun request(unpacked: StagingFolder): RestoreRequest {
         try {
             if (disk.present(ready) || disk.present(run)) return RestoreRequest.EARLIER_RESTORE

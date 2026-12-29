@@ -49,8 +49,9 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-SWAP | The app ends an open restore at its start, before it opens the database | T5-RESTORE-SWAP-CHECK, T2-CAP2-DB-KEEP-DAMAGED-FILE | Registered |
 | T5-RESTORE-REMINDERS | A planned reminder shows only if the data of the app still holds its inspection with the same due date. It merges before the Restore page | - | Registered |
 | T5-RESTORE-QUIET-WRITES | The app asks for a restore only after its own writes have ended, and it writes on if the request does not stand | T5-RESTORE-SWAP | Registered |
-| T5-RECORDS-CLOSED-WARNING | The screen "Records are closed" warns the user against clearing the data of the app (issue 920) | - | Registered |
+| T5-RECORDS-CLOSED-WARNING-2 | The screen "Records are closed" warns the user against clearing the data of the app (issue 920) | - | Registered |
 | T5-INSTALL-INTERNAL-ONLY | The manifest keeps the app off an SD card or USB drive that is used as internal storage. It merges before the first release | - | Registered |
+| T5-RESTORE-TEXTS | Each way that a restore can fail has a text and one next step | T5-RESTORE-UNPACK, T5-RESTORE-SWAP | Registered |
 
 T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
 
@@ -64,7 +65,7 @@ T5-BACKUP-IO names ten of these cards as its first part. This table is the full 
   It brings the Android form of `DocumentAccess`: mode `wt` and a sync before the close of a file. It needs a Settings page.
   `plans/backup-page.md` splits this item into cards. Its card Composition takes the `FullBackup` of the process and the Android form of `DocumentAccess`.
 - **Restore page**: `ACTION_OPEN_DOCUMENT`, the password, the date and the numbers of the backup beside the numbers of the live data, the advice to make a backup first, and the typed word `RESTORE`.
-  For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup.
+  For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup. T5-RESTORE-TEXTS of the table above has these texts.
   It unpacks into `staging/restore`. Before it asks for the swap it stops new writes and waits until each write that began has ended, the photo files outside the write gate included. `ApplicationAssembly.retire()` does not wait. T5-RESTORE-QUIET-WRITES of the table above adds that for the write gate and the photo cleanup, and T5-RESTORE-QUIET-PHOTOS for the photo files. A later write would be lost.
   It ends the process after the answer STANDS. After the restart it shows the end of the swap: restored, not restored, or too little space. It takes the end and `filesStay` from the swap that the recovery task made. If there is no end, nothing was restored, and it says so. Then it calls `forgetEnd`.
 - **Archived photos**: T5-BACKUP-ARCHIVED-PHOTOS leaves them out of a new backup. The Backup page names the older backup that holds them; its card brings the query. Both merge before T5-LOCAL-MEDIA-RETENTION starts.
@@ -109,7 +110,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 | The last verified backup keeps its state after a failure, and a leftover is named to the user | T5-BACKUP-DOCUMENT gives the result, the Backup page shows it |
 | Free space of `max(512 MiB, 10%)` before the commit | T5-RESTORE-UNPACK (R5, R6), the composition before it asks for the replacement, T5-RESTORE-SWAP-REQUEST (R3), and T5-RESTORE-SWAP-FORWARD (R4) after the restart, before the first live rename |
 | Explicit limits of the manifest size and the number of files, with hostile tests | The size: `BackupManifestTest` and `BackupWriterTest` of the format. The number: T5-RESTORE-UNPACK (R4), as many as the format can hold. `BackupWriter` refuses a larger manifest before its first byte, so a restore accepts the number of files of each backup |
-| Maintenance mode, restore journal, reopen, mark, then delete the old data | T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-CHECK and T5-RESTORE-SWAP; the message in Maintenance: T5-RECORDS-CLOSED-WARNING |
+| Maintenance mode, restore journal, reopen, mark, then delete the old data | T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-CHECK and T5-RESTORE-SWAP; the message in Maintenance: T5-RECORDS-CLOSED-WARNING-2 |
 | Matrix of format, scope and schema versions | T5-BACKUP-DATABASE-CHECK (newer and older schema), T5-RESTORE-UNPACK (scope, unknown format) |
 | Date and extent of the loss before a restore, and the advice to make a backup first | Restore page |
 | Leftover staging after a killed process | The next use of `StagingFolder` and T5-RESTORE-SWAP-REQUEST (R7) at each start retry the cleanup |
@@ -128,8 +129,9 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/core/src/main/kotlin/nz/myinspection/core/application/ApplicationAssembly.kt (T5-RESTORE-QUIET-WRITES)
 - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/ (T5-RESTORE-SWAP)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ReminderWorker.kt (T5-RESTORE-REMINDERS)
+- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreTexts.kt (T5-RESTORE-TEXTS)
 - android/app/src/main/AndroidManifest.xml and android/app/build.gradle.kts (T5-INSTALL-INTERNAL-ONLY)
-- android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt (T5-RECORDS-CLOSED-WARNING)
+- android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt (T5-RECORDS-CLOSED-WARNING-2)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
 
 ## Risks
