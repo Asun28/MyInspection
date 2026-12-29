@@ -20,6 +20,22 @@ class BackupRun(
 
     var state by mutableStateOf(State(null, 0, null)); private set
 
-    /** The stub of the RED run. */
-    fun start(document: BackupDocument, password: RunPassword): Boolean = true
+    /** Starts a backup and takes over [password]. While another one runs, it changes no state and returns false. */
+    fun start(document: BackupDocument, password: RunPassword): Boolean {
+        var attempt = BackupAttempt(0, document.name)
+        var stayed = false
+        return oneRun.start(password, begin = {
+            stayed = state.attempt?.filesStay == true
+            attempt = attempt.copy(startedAtMs = clock.nowMs())
+            state = State(BackupPhase.PREPARING, 0, attempt)
+        }, body = {
+            backup(ReportingDocument(access) { phase, bytes -> state = State(phase, bytes, attempt) }).run(document.uri, document.provider, it.characters)
+        }, end = {
+            val done = it.getOrNull(); val full = done?.backup?.getOrNull()
+            // A backup that did not start deleted no older files. After an exception nobody knows.
+            val stay = if (done == null || full?.result == FullBackupResult.NotStarted) stayed else full?.filesStay != false
+            attempt = attempt.copy(outcome = done?.outcome() ?: BackupOutcome.UNEXPECTED, unfinished = done?.unfinished == true, filesStay = stay)
+            state = State(null, 0, attempt)
+        })
+    }
 }
