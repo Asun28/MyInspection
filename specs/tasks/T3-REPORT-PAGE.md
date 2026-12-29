@@ -87,7 +87,7 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
 
 ## Attempt evidence
-The RED commit is `c9da39fe8`. The code, the flow and the skill are in `c1f6dab89`. `462437573` merges master and changes no file of this card. The later commit changes only this card file.
+The RED commit is `c9da39fe8`. The code, the flow and the skill are in `c1f6dab89`. `462437573` merges master and changes no file of this card. `d50a9ae13` repairs the skill after R3 decision 1: the first form had brought back an older text for parts 6 and 7. The other later commits change only this card file.
 The size is 118 changed lines by `git diff --numstat` against master, the card file not counted.
 
 | Item | Proof | Result |
@@ -100,7 +100,7 @@ The size is 118 changed lines by `git diff --numstat` against master, the card f
 | A6 | The probes below, and by reading | shown on the device |
 
 GREEN: the `dod_command` on `462437573`, 2026-12-29T08:44Z: exit 0, 81 tests in 12 classes, 0 failures. The XML reports have the time of this run.
-Selftest gates 1 and 7 on `462437573`: `[SELFTEST-ONLY-PASS] gates=1,7`. `scripts/ui-verify-main-screen-checks.ps1`: `[UI-FLOW-CHECKS-PASS] 7 cases`.
+Selftest gates 1 and 7 on `d50a9ae13`: `[SELFTEST-ONLY-PASS] gates=1,7`. `scripts/ui-verify-main-screen-checks.ps1`: `[UI-FLOW-CHECKS-PASS] 7 cases`.
 
 ### RED (A5)
 The `dod_command` ran on `c9da39fe8`, ended 2026-12-29T08:04Z: exit 1, 79 tests, 1 failure. That commit holds the new test and a `readFinished` that gives nothing. The new test failed on its first assertion: `did not expect to find [FinishedInspection(title=Routine inspection, address=2 Kauri Street, scheduledAt=3)] but found [null]`.
