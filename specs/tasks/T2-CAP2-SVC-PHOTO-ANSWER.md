@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-PHOTO-ANSWER
 title: A recorded photo counts as stored whatever its cleanup does, and ended memory is a problem on the page and not the end of the app
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-CAMERA-SCREEN, T5-RESTORE-QUIET-PHOTOS]
 parallelizable_with: []
 allow_paths:
@@ -87,62 +87,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the named tests pass.
-
-## Attempt evidence
-The RED commit is `c89e32632`. The implementation is `bea994860`. The commit `0c31ed861` adds one case to the test of A4. The last code commit repairs the finding of review decision 1.
-The size is 113 changed lines by `git diff --numstat`, the card file not counted: 44 in the product files and 69 in the tests.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `PhotoAnswerTest`: `an error before the record has its problem, and after the record the photo is added` | passed |
-| A2 | `PhotoAnswerTest`: `a photo whose save runs out of memory stays, and a second try stores the same JPEG for the same item with its first time` | passed |
-| A3 | `PhotoAnswerTest`: `an import that runs out of memory reads as too large, and a fault of the code goes through as before` | passed |
-| A4 | `PhotoImportTest`: `a photo that core recorded before an error is stored, and each other error is thrown` | passed |
-| A5 | `PhotoRunCommandTest`: `the stored path is the one of an active photo, and a replaced or an unknown photo has none` | passed |
-| A6 | `CapturePhotoTest` and the test of the closed gate in `PhotoImportTest`, both unchanged | passed |
-| A7 | The test of A4: the close fails with an IOException and with ended memory | passed |
-| A8 | The `dod_command` on `c89e32632`, ended 2026-12-29T13:12Z | exit 1, 127 tests, 5 failed |
-
-### RED (A8)
-Three tests failed on an assertion, and two on the failure that the stub throws:
-- A5: `did not expect to find [photos/...jpg] but found [null]`
-- A1: `expected [[NOT_STORED, TOO_LARGE]] but found [[NOT_STORED, NOT_STORED]]`
-- A2: `expected [(..., TOO_LARGE)] but found [(..., NOT_STORED)]`
-- A3: the `OutOfMemoryError` of the import reached the test
-- A4: the `IOException` of the import reached the test, although core held the photo
-
-### Guards
-Each loosened form ran alone over the classes of the Gradle build. The controls passed their 14 and 13 tests.
-Each form failed a test: A4 stands for the test of A4 and A7.
-
-| Guard | Loosened form | Fails |
-|---|---|---|
-| the save | a failure, or only ended memory, after the record is an error | A1, A4 |
-| the save | a cancellation or another Error after the record is stored | A1, A4 |
-| the first failure | each failure counts as stored | A1, A2, A4 |
-| the question | its Exception, or its ended memory, hides the first failure | A4 |
-| the question | its cancellation, or its other Error, is lost | A4 |
-| who asks | the import does not ask, or a closed gate asks | A4 |
-| who asks | the camera does not ask | A1 |
-| the close | its failure or its ended memory changes an answer, or `Unavailable` | A4 |
-| the close | its cancellation or its other Error is lost | A4 |
-| the close | an earlier failure hides its cancellation or its other Error | A4 |
-| the close | nobody closes the source | A4 and the first test of `PhotoImportTest` |
-| the path | a removed photo has a path, or no photo has one | A5 |
-| the page | a cancellation is a problem, or another Error is hidden | A1, A3 |
-| the page | ended memory reads as not stored, or ends the app | A1, A2, A3 |
-| the page | a problem is lost | A1, A2 |
-| the page | a photo of an item goes to its room | A2 |
-| the bitmap | a failed save keeps it | `CameraPhotosTest` |
-
-The other Error of the question passed at first. The commit after the implementation adds its case to the test of A4.
-
-### Changes against the prototype
-`PhotoImport.save` alone closes the source, in `finally`. The pipeline gets a stream whose close does nothing, because the pipeline and `use` hide a failure of the close behind an earlier one (R5, R6).
-
-### Review decision 1
-F1: a read failed and the first close was cancelled or gave another Error, the pipeline hid that, and the second close did nothing. The test of A4 now uses a source whose first close fails and whose later ones do not. It failed on `6bb4d2fa8` with `Expected an exception of class java.util.concurrent.CancellationException to be thrown, but was completed successfully`, and it passes on the repair.
-
-### Limits
-- Not shown: ended memory with a real bitmap, and a provider that fails in its close. A bitmap has no JVM runtime.
-- The import and the camera pass a real file and a real database only in the flow on the emulator, which has no failed save.
