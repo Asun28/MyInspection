@@ -46,7 +46,7 @@ object AppComposition {
             compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
                 PhotoRuntimeStorage.from(app).photoReadable(),
                 { it.reportExports(app.filesDir, PhotoRuntimeStorage.from(app).mediaRoot, PdfReportWriter.of(app.assets)) }) {
-                backupRun(app, it, app.getDatabasePath("other.db"))
+                backupRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME))
             }
         }
     }
@@ -73,7 +73,7 @@ object AppComposition {
                     captureReads(),
                     exports(this),
                     backup(this),
-                    BackupStatus { null },
+                    backupStatus(),
                 ), photoCleanup())
             }
         }

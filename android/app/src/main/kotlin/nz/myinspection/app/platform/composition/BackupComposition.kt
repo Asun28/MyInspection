@@ -23,4 +23,4 @@ internal fun backupRun(app: Context, assembly: ApplicationAssembly, database: Fi
 
 /** A backup empties its staging folder. So it gets one of its own, which [restoreSwap] also empties, and never the folder above it. */
 internal fun backupFiles(environment: AppStorageEnvironment, database: File, media: File, open: (File) -> SqlDriver) =
-    AppDataFiles(database, media, AppStoragePolicy(environment).location(SecureStorageNamespace.STAGING_METADATA).directory, open)
+    AppDataFiles(database, media, File(AppStoragePolicy(environment).location(SecureStorageNamespace.STAGING_METADATA).directory, "backup"), open)
