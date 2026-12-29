@@ -106,3 +106,33 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package `feature.restore` passes.
+
+## Attempt evidence
+RED is the test commit 005347d4d on b3d8dab09. GREEN is 0581e1ca7, which holds the master 22a7ad4d8. The change has 115 lines: 47 in the class, 66 in the test and 2 in the comment.
+| Item | Proof | Result |
+|---|---|---|
+| A1 | RestoreRunTest, "a request that can stand ends the process, and the page never says that the data is unchanged" | RED fails on an assertion, GREEN passes |
+| A2 | RestoreRunTest, "after a request that does not stand the backup stays ready with the reason, and the user can ask again" | RED fails on an assertion, GREEN passes |
+| A3 | RestoreRunTest, "a cancel stops a check at its next read, deletes the data and leaves no problem" and "a cancel ends a check also while the provider does not answer, and its late answer changes nothing" | RED fails on an assertion in both, GREEN passes |
+| A4 | RestoreRunTest, "a cancel that meets the end of a check deletes the backup, whichever comes first" | RED fails on an assertion, GREEN passes |
+| A5 | Read in the diff: `isCancelled` and `change` are both `@Synchronized`, and `cancel` writes the state through `change`. The comment of `requestRestore` has the sentence | For the reviewer |
+| A6 | The `dod_command` on 005347d4d | Exit 1: 11 tests in 3 classes, 5 failed, the five new ones, each on an assertion |
+| DoD | The `dod_command` on 0581e1ca7 | Exit 0: 11 tests in 3 classes, 0 failed, 0 skipped |
+
+The change differs from the prototype in these points:
+- `check` and `commit` also look at the state and change it in one step under the lock. If `OneRun` refuses the start, because the last check has not quite ended, the state goes back to the one before.
+- The wait of the A4 test also ends if the cancel ends without a wait. Before, wrong code ran into the limit, and the thread that stayed changed the result of another test.
+- The run catches what a request throws, so an assertion inside the request of the A1 test was lost. The test now keeps what it saw in its list of calls.
+- A cancel of a ready backup says if files stay. No test of the prototype failed without that.
+
+Guard sweep and mutants, each alone against RestoreRunTest, without Gradle: 38 of 38 fail a named test.
+- A1: a request that throws is a problem, only an Exception or only an Error ends the process, STANDS or EARLIER_RESTORE does not end it, the run catches the end of the process inside or outside of the request, the state is Ready while the app asks, the request runs on the thread of the caller, it names an equal copy, a cancel, a check or a second commit acts during it.
+- A2: a refused request closes the backup, loses its reason, or closes it with the reason.
+- A3: the document is read on the thread of the check, the question always says no, a failed close is the answer, a cancelled check is ready or shows a problem, the end of the check or the cancel of a ready backup deletes nothing or hides files, that cancel deletes on the thread of the caller or does nothing, the run opens before the deletion ended or at the cancel, a cancel acts in each state, an Error of the provider is a missing document, only an IOException is one.
+- A4: a cancel looks at the state before it has the lock, `change` looks before it, or nothing takes it.
+- R5: a refused start stays in Checking, forgets that files stay, or each start goes back.
+- equivalent for the tests: `isCancelled` without its lock. The state is a snapshot state of Compose, and the reader sees the cancel at a later look too. A5 is read in the diff for this.
+
+The test class ran 30 times in new processes, three at a time, beside the mutants and the builds of other lanes: 30 of 30 passed.
+
+No verify skill covers the three files. Section Coverage of verify-main-screen and of verify-schedule names neither a file of `feature/restore` nor `ApplicationAssembly.kt`.
