@@ -66,3 +66,37 @@ A prototype changes 57 lines by `git diff --numstat`, without the card file. Abo
 - Command: the `dod_command`, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: every named test passes.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC). The test commit is b1bc8bbeb, the code commit 78845d9f2, both on the base 36345fa3d.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportSavingTest`, only a report that core verified again is saved, and the page hears when core gives none | pass |
+| A2 | `ReportSavingTest`, each failure of the document has its text, and the user hears of a file that may hold a part | pass |
+| A3 | `ReportSavingTest`, a report that changed, is gone or has no copy never reaches the document | pass |
+| A4 | the `dod_command` on b1bc8bbeb, with a `saveTo` that gives an empty text and an `isRefusal` that gives false | exit code 1; 30 tests, 5 failed: the five of `ReportSavingTest`, each on an assertion |
+| dod | the `dod_command` on 78845d9f2 | exit code 0; 30 tests in 12 classes, 0 failed, 0 skipped |
+
+The first failed assertion of each test in A4 expected the text of the card or of the merged code, and found the empty text.
+
+Mutants of `ReportSaving.kt` in one Gradle run on 78845d9f2. The unchanged copy passed, and the worktree was clean after the run. 14 of 14 failed a test.
+
+| Mutant | Failed test |
+|---|---|
+| a refusal names a cause; the page hears no refusal | A1 |
+| the page hears not that the report went | A3 |
+| a failed read reads as a refusal; a failed check speaks of a copy; an error in the check ends the app | A1 |
+| a cancelled check becomes a text | A1 |
+| core is asked for another audience | A1 |
+| an error at the write ends the app | A2 |
+| no word on an unwritten file; a file with content reads as unwritten | A2 |
+| a file that may hold a part is not named | A2, and the test for a provider that keeps other bytes |
+| no copy, without the sentence of R3 | A3 |
+| a saved report reads as unfinished | the test for the whole report |
+
+Guard sweep. The guards that the change adds are the refusal without a report, the test for a `CancellationException`, the two `runCatching`, the two values of `isRefusal` and the branches of the last `when`. The mutants above loosen each of them, but for the refusal without a report, which the compiler demands: `save` takes no null.
+
+Two points beyond the draft: a `CancellationException` from the check goes on to the caller, and A2 has a failed close with an exception that is no `IOException`, as Android gives for a failed sync.
+
+Size by `git diff --numstat`, the card file not counted: 66 lines.
