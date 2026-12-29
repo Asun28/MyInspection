@@ -51,6 +51,9 @@ class ReportMaking(private val scope: CoroutineScope, private val make: suspend 
         else -> null
     }.takeUnless { isRunning }
 
+    /** Stub for the failing test: the first draft of the page, which agrees for the user. */
+    fun back(audience: Audience, handOff: HandOffState, last: HandOff): HandOff? { run(audience); handOff.isAgreed = true; return last }
+
     /** Makes the report of [audience] when [actionFor] has a label for it. */
     fun run(audience: Audience) {
         if (actionFor(audience) == null) return

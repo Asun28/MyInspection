@@ -33,6 +33,28 @@ class ReportMakingTest {
     }
 
     @Test
+    fun `after the return from another app only a new process makes a report without a tap, and the agreement counts only for its own report`() {
+        val answers = List(4) { CompletableDeferred<ReportState>() }
+        val runs = mutableListOf<Pair<Audience, Boolean>>() // with the agreement at the start of the run
+        val tenant = HandOffState().apply { isAgreed = true }; val landlord = HandOffState()
+        val page = ReportMaking(CoroutineScope(Dispatchers.Unconfined)) { runs += it to (if (it == TENANT) tenant else landlord).isAgreed; answers[runs.size - 1].await() }
+        fun back(audience: Audience) = page.back(audience, if (audience == TENANT) tenant else landlord, HandOff.SHARE)
+        repeat(2) { assertNull(back(TENANT)) } // nothing is there, and then the run goes on
+        assertEquals<List<Any?>>(listOf(TENANT to false, Generating), runs + page.stateOf(TENANT))
+        answers[0].complete(Ready("a")); assertNull(back(TENANT), "no agreement for the report of the new process")
+        tenant.isAgreed = true; assertEquals(HandOff.SHARE to true, back(TENANT) to tenant.isAgreed)
+        assertNull(back(LANDLORD)); assertNull(page.stateOf(LANDLORD)) // the user chose the other audience
+
+        page.run(LANDLORD); answers[1].complete(Failed("full", canRetry = true))
+        assertNull(back(LANDLORD)); assertEquals(Failed("full", canRetry = true), page.stateOf(LANDLORD))
+        landlord.isAgreed = true; page.run(LANDLORD); answers[2].complete(Failed("damaged"))
+        assertNull(back(LANDLORD)); assertEquals(Failed("damaged"), page.stateOf(LANDLORD))
+        assertEquals(HandOff.SHARE, back(TENANT)) // the failure of one audience changes nothing for the other
+        tenant.reset(); assertNull(back(TENANT))
+        assertEquals(listOf(TENANT, LANDLORD, LANDLORD), runs.map { it.first })
+    }
+
+    @Test
     fun `two taps make one report, one audience waits for the other, and only a failure that can pass runs again`() {
         val answers = List(4) { CompletableDeferred<ReportState>() }
         val runs = mutableListOf<Audience>()
