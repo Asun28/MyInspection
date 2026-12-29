@@ -76,3 +76,50 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC) on base 0cdf6d729. The test commit is f043796cc and the code commit c79bcd65e.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2, A3, A4 | `ReportExportsTest`, a new report names each camera photo whose file changed | pass |
+| A4 | `ReportExportsTest`, a new report names a missing photo; the diff does not touch this test | pass |
+| A5 | `photo()` and the probe store the SHA-256 of the file bytes. No assertion of the class changed | see the diff |
+| A6 | the `dod_command` on f043796cc | exit code 1; 1 of 47 tests failed: the new test, on its first `PhotosChanged`, with "the PDF writer ran" |
+| dod | the `dod_command` with `--rerun` for both test tasks on c79bcd65e | exit code 0; 47 tests in 10 classes, 0 failed, 0 skipped; the debug app is built |
+
+The probe was built and not run on a device.
+
+Mutants of `ReportExports.kt`, one Gradle run on `ReportExportsTest`. The unchanged copy passed its 6 tests:
+
+| Mutant | Failed tests |
+|---|---|
+| no comparison | the new test |
+| an imported photo compared too | the new test |
+| only the imported photos compared | the new test |
+| only the first changed photo named | the new test |
+| every photo named | the new test |
+| the order of the names turned round | the new test |
+| the size compared in place of the hash | the new test |
+| a changed photo not refused | the new test |
+| a missing photo not refused | the new test and the one of A4 |
+| the photos checked before a stored report is found | the new test and the one of A4 |
+| a changed photo named before a missing one | the new test and the one of A4 |
+
+Guard sweep: the change adds the check of the source, the comparison of the hash, the refusal when a photo changed, and the order after the missing photos. The mutants loosen each one.
+
+A scratch test, not committed, looked at cases that the card does not name:
+
+| Case | Result |
+|---|---|
+| 100 files of 4,000,000 bytes, on this computer, 3 rounds, files probably in the file cache | 0.6 to 1.2 s more than the same photos as imports, and at most 11 MB allocated in all, so no file is read whole into memory |
+| a file that exists and cannot be read (locked) | the `IOException` is thrown; no photo is called changed |
+| the files after a refusal and after that exception | each one can be deleted on Windows, so no stream stays open |
+| a folder in the place of a photo | `PhotosMissing` |
+| an empty file | `PhotosChanged` |
+| a hash in capitals in the row | `PhotosChanged`, although the file is the same. The app writes only small letters (`ContentHash.hex`) |
+
+The projection refuses a second photo with the same id or reference, so one photo cannot be named twice.
+Not proven: the time on a phone.
+
+Size by `git diff --numstat`, the card file not counted: 46 lines.

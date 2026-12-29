@@ -1,7 +1,7 @@
 package nz.myinspection.core.application
 
 import java.io.*
-import nz.myinspection.core.media.NoFollowLeafDeletion
+import nz.myinspection.core.media.*
 import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.ReportContentAdapter
 import nz.myinspection.core.report.content.ReportContent
@@ -27,6 +27,8 @@ sealed interface ReportExportOutcome {
     data object RowsDamaged : ReportExportOutcome
     /** The photos that the report names with [references] have no stored file. No report was made. */
     class PhotosMissing internal constructor(val references: List<String>) : ReportExportOutcome
+    /** The files of the camera photos that the report names with [references] do not have the bytes that the app stored. No report was made. */
+    class PhotosChanged internal constructor(val references: List<String>) : ReportExportOutcome
     /** The device has no room for the file or for its receipt. */
     data object NoSpace : ReportExportOutcome
     /** The closed write gate of the assembly refused the receipt of a new report. A stored report still gives [AlreadyThere]. */
@@ -59,7 +61,7 @@ fun ApplicationAssembly.reportExports(reportRoot: File, mediaRoot: File, pdf: Re
             pdf.write(content, quality, { photos.getValue(it).inputStream() }, out)
         }
     } catch (failure: Exception) {
-        if (failure is MissingPhotos) return@ReportExports ReportExportOutcome.PhotosMissing(failure.references)
+        if (failure is UnusablePhotos) return@ReportExports failure.outcome
         // The first text comes from the system, the second one from SQLite for the receipt.
         val text = failure.message.orEmpty()
         if ("No space left on device" in text || "database or disk is full" in text) return@ReportExports ReportExportOutcome.NoSpace
@@ -72,9 +74,12 @@ fun ApplicationAssembly.reportExports(reportRoot: File, mediaRoot: File, pdf: Re
     }
 }
 
-private class MissingPhotos(val references: List<String>) : Exception()
+private class UnusablePhotos(val outcome: ReportExportOutcome) : Exception()
 
-/** The stored file of each photo in [content] by its id. It throws [MissingPhotos] for a path that leaves [mediaRoot], that reaches an alias or that has no file. */
+/**
+ * The stored file of each photo in [content] by its id. It throws [UnusablePhotos] for a path that leaves [mediaRoot], that reaches an alias or that has no file,
+ * and then for a camera photo whose file does not have the hash of its row. The row of an imported photo holds the hash of the source file, so nothing tells whether its stored file changed.
+ */
 private fun ApplicationAssembly.storedPhotos(content: ReportContent, mediaRoot: File): Map<String, File> {
     val photos = content.rooms.flatMap { room -> room.photos + room.items.flatMap { it.photos } }
     val files = photos.associateWith { photo ->
@@ -83,6 +88,9 @@ private fun ApplicationAssembly.storedPhotos(content: ReportContent, mediaRoot: 
         File(mediaRoot, path).normalize().takeIf { NoFollowLeafDeletion.isSafe(mediaRoot, path) && it.isFile }
     }
     val missing = files.filterValues { it == null }.keys
-    if (missing.isNotEmpty()) throw MissingPhotos(missing.map { it.reference })
-    return files.entries.associate { (photo, file) -> photo.id to checkNotNull(file) }
+    if (missing.isNotEmpty()) throw UnusablePhotos(ReportExportOutcome.PhotosMissing(missing.map { it.reference }))
+    val stored = files.mapValues { checkNotNull(it.value) }
+    val changed = stored.filter { (photo, file) -> photo.source == PhotoSource.CAMERA.name && file.inputStream().use(StreamDigests::digest).sha256 != photo.contentHash }.keys
+    if (changed.isNotEmpty()) throw UnusablePhotos(ReportExportOutcome.PhotosChanged(changed.map { it.reference }))
+    return stored.mapKeys { it.key.id }
 }

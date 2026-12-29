@@ -10,6 +10,7 @@ import java.io.File
 import nz.myinspection.core.application.*
 import nz.myinspection.core.capture.ItemPhotoPolicy
 import nz.myinspection.core.db.MyInspectionDatabase
+import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.pdf.PdfExportQuality
 
@@ -41,7 +42,7 @@ class ReportExportProbeActivity : Activity() {
         for (room in services.captureReads.draft(id)!!.rooms) {
             val roomId = room.progress.roomInstanceId
             services.roomSaver.save(RoomSave(id, roomId, room.items.map { ItemAnswer(it.stableId, "GOOD", "Probe note") }))
-            paths.forEachIndexed { private, path -> photos.insert("$roomId-$private", null, roomId, path, path, null, "CAMERA", private.toLong(), 1, 1) }
+            paths.forEachIndexed { private, path -> photos.insert("$roomId-$private", null, roomId, path, ContentHash.sha256Hex(File(folder, "media/$path").readBytes()), null, "CAMERA", private.toLong(), 1, 1) }
         }
         services.finalizer.finalize(id)
         val results = List(2) { services.reportExports.exportPdf(id, Audience.TENANT, PdfExportQuality.LOW).javaClass.simpleName }
