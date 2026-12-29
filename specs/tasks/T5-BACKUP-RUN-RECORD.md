@@ -87,3 +87,100 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## PR summary
+### What
+`BackupRun` now stores how the latest backup ended, so a new process can show it. A verified backup also stores the start of its run, the number of inspections and the document name. Nothing constructs `BackupRun` in the app yet.
+
+### Why / Intent
+A backup goes on after the user leaves the app. If Android ends the process, the state in memory is gone. The user would then not learn that a document is unfinished.
+
+### How / Behaviour
+The run stores the attempt three times.
+1. Before the full backup starts, it stores an attempt that is interrupted and not unfinished.
+2. Before the provider gets the open for writing, it stores the attempt as unfinished.
+3. At the end, it stores the outcome before the state shows it.
+
+A document with content never reaches step 2, so an older backup is never called unfinished.
+The constructor reads the stored attempt into the state.
+Only a verified backup writes the details. A later failed backup keeps them.
+The running state now calls the document unfinished from step 2 on, and no longer from the start.
+
+### System impact
+CLI/API/state compatibility: the constructor of `BackupRun` takes two more parameters. No product code calls it. The two preferences files and their formats exist already. This change is their first writer.
+Performance and resource lifetime: a backup makes three commits of the attempt, and one of the details if it is verified. The number does not grow with the size of the archive.
+Concurrency and locking: the thread of the backup makes the commits, so a slow disk delays the backup and not the page. There is one exception. If the system cannot start a thread, `OneRun` ends the run on the thread of the caller, and that thread makes one commit.
+
+### Security
+Permissions and trust boundaries: No change.
+Untrusted input: the provider gives the document name. The app stores it in its private preferences, and the text forms of both records leave it out.
+Secrets and personal data: the user can put an address into the document name. No password and no document address is stored. `OneRun` overwrites the password before the end is stored.
+Dependency changes: None.
+
+### Tests and review
+Four new tests in `BackupRunRecordTest` cover the details, the stored attempt at each point, an older backup and stores that fail. `BackupRunTest` changes the constructor call and one assertion. That assertion still compares the whole attempt at all five points.
+Failure cases: a commit that returns false, one that throws an exception, one that throws an Error, and one store that fails while the other works.
+Evidence and verification limits: the card check passes with 25 tests. All 22 mutants fail a test. No test ends a real process or uses a real preferences file of Android.
+
+### Risk
+Low: no product code calls the changed code yet.
+Failure and detection: the process can end after the receipt is stored and before the end of the attempt is. The user then reads that the app could not confirm the file, although it is whole. If a store fails and the process also ends, the page can show the attempt before it.
+Rollback and state recovery: revert the commit. No product code writes the files yet, so no stored data needs a repair.
+
+### Ownership
+Card T5-BACKUP-RUN-RECORD of the plan `plans/backup-page.md`.
+
+### Docs
+Not applicable: the plan already lists the card, and no other document describes this state.
+
+## Attempt evidence
+All runs are of 2026-12-29, on a Windows PC, from the card worktree.
+
+- **RED**, commit b90cc09f7, the tests with the stub of A6: the `dod_command` ended with exit code 1. Of 25 tests, 4 failed, each on an assertion: the tests of A1, A2 and A3, and the first test of `BackupRunTest`. A4 passed.
+- **GREEN**, commit cbbedbe2e: the same command ended with exit code 0. The 25 tests of the package passed, with 0 failed and 0 skipped. A probe of the lane ran beside them and is not in the candidate.
+- **Changed lines** without the card file: 92 of the budget of 120. `BackupRun.kt` 17/4, `BackupAttempt.kt` 1/1, `BackupRunRecordTest.kt` 65/0, `BackupRunTest.kt` 2/2.
+- **Changes to the prototype**: A3 also reads the state at each call. A4 also uses a store that throws an Error, and checks that the password is closed. In A1 and A2 the other file fails, so one failure cannot stop the other write.
+
+### Mutants and guard sweep
+One Gradle run on commit cbbedbe2e. The unchanged control passed, and each of the 22 mutants failed on an assertion. R marks a failure in the first test of `BackupRunTest`.
+
+| Mutant | Failed tests |
+| --- | --- |
+| A new process does not read the file | A2, A3 |
+| The start is not stored | A2, A3 |
+| The start is stored as unfinished | A2, A3, R |
+| Unfinished is never set | A2, R |
+| Unfinished is shown and not stored | A2 |
+| Unfinished is stored and not shown | R |
+| Guard `phase == ENCRYPTING` moved to WRITING, after the first bytes | A2, R |
+| Guard `phase == ENCRYPTING` loosened to each phase from it on | A2 |
+| The end is not stored | A2 |
+| The state shows the end before it is stored | A2 |
+| No details | A1 |
+| The time of the end is the time of the data | A1, A2 |
+| The number of inspections is lost | A1 |
+| The name in the details is lost | A1 |
+| Guard `as? Verified` loosened to each result | A1 |
+| A store that returns false stops the backup | A4 |
+| Guard `runCatching` of the attempt removed | A1, A4 |
+| Guard `runCatching` of the attempt catches no Error | A4 |
+| Guard `runCatching` of the details removed | A2, A4 |
+| Guard `runCatching` of the details catches no Error | A4 |
+| Failed details lose the end of the attempt | A2 |
+| A failed attempt loses the details | A1 |
+
+### What a process that ends leaves
+A probe read both files at each call of the provider.
+
+| The process ends | The stored attempt | What the user can read |
+| --- | --- | --- |
+| Before the first write | The attempt before it, or none | Nothing about this backup |
+| After the first write, up to the open for writing | Interrupted, not unfinished | The backup was interrupted, and a private copy may still be in the app |
+| After the second write, before the provider gets the open | Interrupted, unfinished | Also that the app could not confirm the file, although this run did not change it. The look for content found it empty |
+| From the open for writing to the stored receipt | Interrupted, unfinished | The same, and the file can be incomplete |
+| After the stored receipt, before the end is stored | Interrupted, unfinished | The same, although the file is whole (section Decisions) |
+| After the end is stored | The outcome | The outcome |
+
+### Threads
+The probe used a worker thread and 400 ms for each commit. `start` returned in less than 1 ms, and all four commits of a verified backup ran on the worker.
+One path differs: if the system cannot start a thread, `OneRun` calls the end on the thread of the caller, and one commit runs there. Requirement R3 of this card asks for this write, and no other thread exists for it.
