@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-RUN
 title: The backup run of the process shows its phase, its bytes, how it ended and what stays, without a page
-status: todo
+status: merged
 depends_on: [T5-BACKUP-PHASES, T5-BACKUP-ATTEMPT, T5-BACKUP-ONE-RUN]
 parallelizable_with: []
 allow_paths:
@@ -79,55 +79,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
-
-## Attempt evidence
-Runs of 2026-12-29 (UTC) on base 7923e74e4. The test commit is 221897fdf, the code commit is e2d144ec9, and 13e415ff7 adds one assertion.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `BackupRunTest`, a backup shows its phases and its bytes, and gets the chosen document and the array of the password | pass |
-| A2 | `BackupRunTest`, a second start changes no state | pass |
-| A3 | `BackupRunTest`, each end says why, and what stays of this backup or of the one before it | pass |
-| A4 | the diff: `BackupRun.start` reads `characters` once, as the argument of `DocumentBackup.run` | for the reviewer |
-| A5 | the `dod_command` on 221897fdf | exit code 1; 21 tests, 3 failed, each on an assertion: no phases in place of five, true in place of false for the second start, and no attempt in place of one |
-| dod | the `dod_command` on e2d144ec9, with the probe below in the package | exit code 0; the 21 tests of the package and the 2 tests of the probe passed. The DoD receipt of the attempt holds the run on the final commit |
-| dod after the repair | the `dod_command` with `--rerun` on 59cd34472 | exit code 0; 21 tests, 0 failed, 0 skipped |
-
-Mutants of `BackupRun.kt`, one Gradle run on `BackupRunTest`. The unchanged copy passed its 3 tests:
-
-| Mutant | Failed test of |
-|---|---|
-| no phase before the document is opened | A1, A2 |
-| the phases are not shown | A1 |
-| the bytes are lost | A1 |
-| the backup gets a copy of the password | A1 |
-| the provider is lost | A1 |
-| the time of the start is lost | A1, A3 |
-| the outcome is lost | A1, A3 |
-| a run without a backup is INTERRUPTED | A3 |
-| an unfinished document is not named | A3 |
-| a verified document stays unfinished | A1, A3 |
-| `NotStarted` says that no file stays | A3 |
-| a run without a backup says that files stay | A3 |
-| an exception says that no file stays | A3 |
-| files that stay are named only after an exception | A3 |
-| the files of the attempt before are forgotten | A3 |
-| the phase stays after the end | A1, A3 |
-| a second start changes the state | A2 |
-| the address of the document is lost | A1 |
-| the name of the document is lost | A1, A3 |
-| a second start returns true | A2 |
-| a first attempt says that files of an attempt before it stay | A3 |
-| the stub of A5, against the final tests | A1, A2, A3 |
-
-Guard sweep: the change adds the test for a run without a backup, the test for `NotStarted`, `filesStay != false`, `unfinished == true`, and `filesStay == true` of the attempt before. The mutants loosen each one.
-
-The first run of the mutants had no test that failed for the one about a first attempt. The commit 13e415ff7 adds that assertion to the test of A3, and the run above is on that commit.
-
-Seen in a probe that is not in the diff:
-- A run wrote its state on a second thread while a third thread read it, 200 runs with 2000 writes each. Of 346,753 different states that the reader saw, none mixed two states, went back, or changed after the end. 10,001 second starts beside a run returned false and closed their own password.
-- An `IOException`, a `SecurityException`, an `OutOfMemoryError` and a `StackOverflowError` at each of ten calls on the document, 40 runs in PREPARING, ENCRYPTING, WRITING and VERIFYING. Each run ended without a phase and with its password closed, and a new run started. The two errors gave UNEXPECTED, and private files may stay.
-- The text form of the run, its state, the attempt and the chosen document shows no address, no name, no password and no text of an exception.
-
-Repair after the first ship: the step Secret-leak gate of CI run 52471566923 took the parameter `password` of `BackupRun.start` with its type for a secret. No secret was in the file. 548972247 renames that parameter to `runPassword` and changes nothing else.
-`scripts/check-secrets.ps1` exits 1 before the rename and 0 after it. The mutants and the probe above ran before the rename. The DoD receipt of the second attempt holds the run after it.
