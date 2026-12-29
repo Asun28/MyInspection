@@ -30,23 +30,23 @@ class RestoreRunTest {
         override fun openForWrite(uri: String) = fail("a restore writes no document")
         override fun openForRead(uri: String): InputStream? = open(uri)
     }
-    private fun check(password: RunPassword = RunPassword("pass".toCharArray())) = run.check("content://x/1", "a.mibk", password)
+    private fun check(runPassword: RunPassword = RunPassword("pass".toCharArray())) = run.check("content://x/1", "a.mibk", runPassword)
 
     @Test fun `a good backup waits for the user, and another one is refused with its password closed`() {
         fun refused() {
             val state = run.state; val other = RunPassword("word".toCharArray()); val held = other.characters
             assertFalse(check(other)); assertEquals(zeros, held.concatToString()); assertSame(state, run.state)
         }
-        val password = RunPassword("pass".toCharArray()); val held = password.characters
+        val mine = RunPassword("pass".toCharArray()); val held = mine.characters
         open = { uri ->
             calls += "open $uri $working"
             object : ByteArrayInputStream("data".toByteArray()) { override fun close() { calls += "close $working"; throw IOException("the provider is gone") } }
         }
         checks = { archive, passphrase ->
             assertSame(held, passphrase); assertEquals(State.Checking, run.state); refused()
-            assertFalse(check(password)); assertEquals("pass", held.concatToString()); assertEquals("data", archive.reader().readText()); good
+            assertFalse(check(mine)); assertEquals("pass", held.concatToString()); assertEquals("data", archive.reader().readText()); good
         }
-        assertTrue(check(password)); assertEquals<State>(State.Ready(good, "a.mibk"), run.state); assertSame(good, (run.state as State.Ready).backup)
+        assertTrue(check(mine)); assertEquals<State>(State.Ready(good, "a.mibk"), run.state); assertSame(good, (run.state as State.Ready).backup)
         assertEquals(listOf("open content://x/1 true", "close true"), calls); assertEquals(zeros, held.concatToString()); refused()
     }
 
