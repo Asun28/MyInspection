@@ -2,8 +2,10 @@ package nz.myinspection.app.feature.report
 
 import java.io.*
 import nz.myinspection.app.export.backup.*
+import nz.myinspection.core.application.ReportExports
 import nz.myinspection.core.media.*
 import nz.myinspection.core.media.archive.ArchiveIdentity
+import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.exporting.*
 
 /** What came of saving a report into a document that the user chose. A text says only what the app knows, and names the next step where one is known. */
@@ -18,6 +20,10 @@ enum class ReportSaving(val text: String) {
     /** The private copy could not be made, or not be read while the document was open. */
     NOT_PREPARED("The app couldn’t copy the report. Try again."),
 }
+
+fun isRefusal(saved: String) = false
+
+fun ReportExports.saveTo(uri: String, id: String, audience: Audience, saver: ReportSaver) = ""
 
 /** Saves a verified report into a document. It asks core for a private copy first, so a report that changed never reaches the document. */
 class ReportSaver(private val copies: ReportCopies, private val access: DocumentAccess) {
