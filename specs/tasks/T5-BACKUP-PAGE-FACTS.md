@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-PAGE-FACTS
 title: The two rows of the Backup page have their lines, from the last verified backup and from the latest attempt
-status: todo
+status: merged
 depends_on: [T5-BACKUP-RUN, T5-BACKUP-STATUS, T5-BACKUP-LAST-DETAILS, T5-BACKUP-TEXTS]
 parallelizable_with: []
 allow_paths:
