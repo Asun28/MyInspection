@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-FILES
 title: Core checks a backup file beside the live data and counts what it holds and what the app holds
-status: todo
+status: merged
 depends_on: [T5-RESTORE-UNPACK, T5-BACKUP-DATABASE-CHECK]
 parallelizable_with: []
 allow_paths:
@@ -74,23 +74,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the filter passes.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `RestoreFilesTest`, "the numbers of a backup stand beside the live ones, and the check changes no live file". The backup comes from the full backup of the app. The live data has an archived photo, two photos that share a file, and an audio file. The test compares the hash of each live file before and after each check. | Passes at f2876b935 |
-| A2 | `RestoreFilesTest`, "a backup that the app cannot use gives its reason, and says if files of it stay". Cases: a wrong password, a database of a newer app, a file that cannot be deleted, a check while it still stays, and the next check that deletes it. | Passes at f2876b935 |
-| A3 | One run of the `dod_command` on the test commit 72b381b57 | Exit code 1. 20 tests ran, and the 2 tests of `RestoreFilesTest` failed, each on an assertion: `DAMAGED` in place of the expected answer |
-| DoD | One run of the `dod_command` on f2876b935, 2026-12-29T12:00Z | Exit code 0. 20 tests in 6 classes, 0 failed, 0 skipped |
-
-Mutants, one Gradle run on f2876b935 with a green control: 20 of 20 fail a named test. They hold the nine changes of `hygiene`, a file that two photos share and that counts twice, and a check that changes the live database, a live photo or a setting.
-
-Guard sweep. Each loosened guard fails a test:
-| Guard | Loosened form | Failed test |
-|---|---|---|
-| Only files of the photo area count | Each file counts | A1, A2 |
-| An archived photo does not count | It counts | A1, A2 |
-| Only a complete database is ready | The database is not checked | A2 |
-| Another holder of the staging folder is refused | No check of the claim | A2 |
-
-After an exception of the check itself, unpacked files can stay. `StagingFolder.fill` deletes them at the next check. `RestoreSwap.run` deletes `staging/restore` at the next start, through `RestoreSwapTask.kt`. This was read in the code, and no test of this card shows it.
