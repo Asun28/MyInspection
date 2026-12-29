@@ -53,6 +53,9 @@ class ReportMaking(private val scope: CoroutineScope, private val make: suspend 
         else -> null
     }.takeUnless { isRunning }
 
+    /** Core gives the report of [audience] no longer, so [actionFor] offers to make it again. */
+    fun forget(audience: Audience) {}
+
     /**
      * After the return from another app. Gives the action that gets the focus: [last] when the page shows a ready report that the user agreed to hand over, else null.
      * The user can make a new report or choose the other audience while the other app is open, so the return itself agrees to nothing.
