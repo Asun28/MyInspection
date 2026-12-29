@@ -56,7 +56,7 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
     private val repository = InspectionRepository(assembly.database, assembly.ids, assembly.clock)
     private val runSave = PhotoRunSave(assembly.database, repository)
 
-    override fun <T : Any> storing(ingest: () -> T): T? = ingest()
+    override fun <T : Any> storing(ingest: () -> T): T? = (assembly.gatedWrite(ingest) as? GatedWrite.Done)?.value
 
     override fun items(inspectionId: String, roomInstanceId: String): List<PhotoRunItem> =
         repository.photoRunItems(inspectionId, roomInstanceId)
