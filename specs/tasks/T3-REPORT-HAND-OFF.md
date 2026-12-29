@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-HAND-OFF
 title: Open and Share have an intent with a temporary read grant, core verifies the report again before each one, and the user hears why no app opened
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
