@@ -74,48 +74,6 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
 
-## PR summary
-### What
-The code for Open and Share of a report PDF. It has the two intents with a temporary read grant, a new check of the report by core, and a text for each case in which no app opens.
-No page uses it yet.
-
-### Why / Intent
-T3-REPORT-PAGE-OPEN-SHARE needs one place that decides what may leave the app and what the user hears.
-The option not taken is a report that the page keeps. Its file can change after the check, and a new process does not have it.
-
-### How / Behaviour
-`ReportExports.verified` asks core for the report and returns an artifact only for a new or a stored verified report.
-`handOff` gets a link, checks that the user is still on the page, and starts the other app. An error becomes a text and does not end the app.
-`HandOff.intent` makes the intent. Open has the link as its data. Share has it in the clip data too, and Android copies the clip data and the read flag to the share sheet.
-
-### System impact
-Nothing calls the new code yet.
-CLI/API/state compatibility: no stored data, manifest or existing signature changes.
-Performance and resource lifetime: each hand-off reads the report file again. A copy that no app opens stays until a later copy deletes it after a day (T1-VERIFIED-REPORT-STAGING).
-Concurrency and locking: `handOff` runs in the scope of the page. When the scope ends, no app opens.
-
-### Security
-Permissions and trust boundaries: a read grant for one link, to the app that the user chooses. No write, lasting or prefix grant, and no new permission.
-Untrusted input: Not applicable: no input from another app is read.
-Secrets and personal data: the intents hold no address, name or note. The code logs nothing.
-Dependency changes: Not applicable: no package changes.
-
-### Tests and review
-Two new tests in `ReportHandOffTest`.
-Failure cases: each refusal of core, a failed copy, a full memory, no app for a PDF, an app that Android may not open, and a user who left the page.
-Evidence and verification limits: the `dod_command` ended with exit code 0. The table "Attempt evidence" of the card holds the failing run and the mutants. Not verified: the intents. `android.jar` has only stubs, so the device check of T3-REPORT-PAGE-OPEN-SHARE covers them.
-
-### Risk
-Low: nothing calls the code.
-Failure and detection: a wrong intent shows in the device check of the page card.
-Rollback and state recovery: revert the commit. No data changes.
-
-### Ownership
-Card T3-REPORT-HAND-OFF, goal g-20261229074146-5c7f47, plan `plans/report-export-core.md`.
-
-### Docs
-None. `context/DESIGN.md` does not hold the four texts and the two labels; the owner reads them in the report of this card.
-
 ## Attempt evidence
 | Item | Proof | Result |
 |---|---|---|
