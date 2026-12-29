@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-PDF-PHOTO-LEFT
 title: The PDF puts a photo at the left edge of its frame, above its caption, and writes fi and fl as two letters, so that a search finds the word
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: [T3-REPORT-PDF-SUMMARY-TEXT, T3-REPORT-PHOTO-CHANGED]
 allow_paths:
@@ -94,52 +94,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, no test of the PDF export fails, and the debug app is built.
-
-## Attempt evidence
-Runs of 2026-12-29 (UTC) on base cfae28c78. The test commit is 9a31c97db and the code commit 9a6b1535e.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `PdfImageFitTest`, 11 tests | pass |
-| A2 | `PdfImageBridgeTest`, 20 tests | pass |
-| A3 | `AndroidPdfFontMetricsTest` | passes |
-| A4 | the device rows below | Met |
-| A5 | the `dod_command` on 9a31c97db | exit code 1; 9 of 78 tests failed, each on an assertion |
-| dod | the `dod_command` on 9a6b1535e | exit code 0; 78 tests in 13 classes, 0 failed, 1 skipped (the fixture with the approved photos) |
-
-The 9 failed tests of A5: 5 of `PdfImageFitTest` and 3 of `PdfImageBridgeTest`, for example `Expected <10.0>, actual <47.5>`, and the one of `AndroidPdfFontMetricsTest`.
-
-Mutants, one Gradle run each on the three test classes. The unchanged code passed, and the files were put back:
-
-| Mutant | Failed tests |
-|---|---|
-| the photo centred again | 5 of A1, 3 of A2 |
-| its right edge as if it were centred | 5 of A1, 3 of A2 |
-| the photo at the top of its frame | 4 of A1, 2 of A2 |
-| the right edge not clamped into the frame | 1 of A1 |
-| the line for the joined letters removed | A3 |
-
-Guard sweep: the change adds no guard. It keeps the clamp of three edges, and the fourth mutant loosens the one whose value changes. The left edge needs no clamp, because it is the edge of the frame.
-
-Device check, run pages1 on emulator-5580, API 35. The emulator ran from a copy of its data on D:, because C: was almost full.
-One start of the emulator made four PDFs. "Before" is the APK of the test commit, which has the old arithmetic and no font feature. The APK of the code commit has SHA-256 224cb6464c8c1c5b5a8210322824d8422a37e92ac483601c848ccd7eb0b7f247. Each installed APK had the hash of its file.
-The extended probe is not committed. It adds to the first room a portrait room photo, three item photos (1 to 4, 9 to 16 and 16 to 9), Chinese notes and a note with many fi, fl and ffi.
-The commit after the code commit changes only this card.
-
-| Row | Before | Candidate | Result |
-|---|---|---|---|
-| probe | `results=[Made, AlreadyThere]_pages=17_bytes=112488` | `results=[Made, AlreadyThere]_pages=17_bytes=110343` | Met |
-| joined letters, `pdftotext -enc UTF-8` | 7 of U+FB01 and 10 of U+FB02 | none | Met |
-| fittings and subfloor | 0 and 0 | 6 and 6 | Met |
-| 16 photos of the probe, left edge against the caption at x 43 pt | 215 pt in a room, 94 pt in the appendix | 43 pt | Met |
-| extended probe: joined letters, U+FB03 and U+FB04 included | 62 | none | Met |
-| extended probe: 24 photos in rooms, items and appendix | only the two 16 to 9 photos, which fill the width of their frame, start above their caption | each starts at the x of its caption: 43 pt, in the item rows 439 pt | Met |
-| extended probe: Chinese notes | printed, and found in the text | the same | Met |
-| pages and line breaks, standard and extended probe | 17 and 21 pages | 17 and 21 pages; no line wraps in another place | Met |
-| own data of the app | | the lists of its files are the same before and after | Met |
-
-MuPDF and pypdf give the same counts as pdftotext. The x values come from MuPDF.
-The lane looked at the pictures of page 3 before and after, and of pages 3, 4, 15, 16 and 17 of the extended probe. The other pages were compared by their text and by the place of each photo.
-Captures: `D:/k/ui-verify/T3-REPORT-PDF-PHOTO-LEFT/pages1/`.
-
-Size by `git diff --numstat`, the card file not counted: 70 lines.
