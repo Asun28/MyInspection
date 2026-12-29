@@ -83,7 +83,7 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 | A3 | One run of the `dod_command` on the test commit 72b381b57 | Exit code 1. 20 tests ran, and the 2 tests of `RestoreFilesTest` failed, each on an assertion: `DAMAGED` in place of the expected answer |
 | DoD | One run of the `dod_command` on f2876b935, 2026-12-29T12:00Z | Exit code 0. 20 tests in 6 classes, 0 failed, 0 skipped |
 
-Mutants, one Gradle run on f2876b935 with a green control: 20 of 20 fail a named test. They hold the ten changes of `hygiene`, a file that two photos share and that counts twice, and a check that changes the live database, a live photo or a setting.
+Mutants, one Gradle run on f2876b935 with a green control: 20 of 20 fail a named test. They hold the nine changes of `hygiene`, a file that two photos share and that counts twice, and a check that changes the live database, a live photo or a setting.
 
 Guard sweep. Each loosened guard fails a test:
 | Guard | Loosened form | Failed test |
