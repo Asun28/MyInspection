@@ -21,15 +21,34 @@ class CameraPage<P : Any>(private val scope: CoroutineScope, private val now: ()
     /** True when the screen can leave. */
     var isClosed by mutableStateOf(false)
         private set
+    private var isClosing = false
     /** False during a capture or a save and while a failed photo waits, so a second tap takes no photo. */
     val canTake: Boolean get() = !isBusy && failed == null && !isClosed
 
     /** Takes one photo with [capture] and stores it. [capture] gets the time of this tap and gives null when the camera took nothing. It blocks no thread and does not throw. */
-    fun take(capture: suspend (takenAtMs: Long) -> P?) {}
+    fun take(capture: suspend (takenAtMs: Long) -> P?) {
+        if (!canTake) return
+        val takenAtMs = now()
+        work {
+            val answer = CompletableDeferred<P?>() // takes the first answer only
+            val shot = scope.launch { answer.complete(capture(takenAtMs)) }
+            val limit = scope.launch { longest(); answer.complete(null) }
+            val photo = answer.await()
+            shot.cancel(); limit.cancel() // so neither holds the camera or the photo
+            if (photo == null) isMissed = true else store(photo)
+        }
+    }
 
     /** Stores the failed photo again, with the time of its tap. */
-    fun retry() {}
+    fun retry() { failed?.let { (photo) -> if (!isBusy) work { store(photo) } } }
 
     /** Leaves at once, and gives a failed photo up. During a capture or a save it waits: a stored photo ends the page, and a failure keeps it open. */
-    fun close() {}
+    fun close() { if (isBusy) isClosing = true else { isClosed = true; failed = null } }
+
+    private suspend fun store(photo: P) { failed = save(photo)?.let { photo to it }; isAdded = failed == null }
+
+    private fun work(step: suspend () -> Unit) {
+        isBusy = true; isAdded = false; isMissed = false
+        scope.launch { step(); isBusy = false; isClosed = isClosing && isAdded; isClosing = false }
+    }
 }
