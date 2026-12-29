@@ -28,8 +28,10 @@ import kotlinx.coroutines.withContext
 import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.platform.composition.CompositionResult
 
-internal const val MAINTENANCE_TEXT = "A recovery step has not finished. Your inspection records stay closed until it does."
-internal const val NOT_OPENED_TEXT = "This error did not delete any records. Don’t clear the app’s data or uninstall the app: that deletes the records on this device."
+/** Android deletes the database and the photos with the data of the app, so each closed screen says this. */
+private const val KEEP_DATA = "Don’t clear the app’s data or uninstall the app: that deletes the records on this device."
+internal const val MAINTENANCE_TEXT = "A recovery step has not finished. Your inspection records stay closed until it does. $KEEP_DATA"
+internal const val NOT_OPENED_TEXT = "This error did not delete any records. $KEEP_DATA"
 
 /** What the root of the app shows. */
 sealed interface RootState {
