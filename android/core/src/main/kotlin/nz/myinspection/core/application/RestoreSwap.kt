@@ -24,9 +24,12 @@ enum class RestoreRequest { STANDS, EARLIER_RESTORE, LOW_STORAGE, NOT_ASKED }
  */
 class RestoreSwap internal constructor(private val database: File, private val media: File, private val journal: File, private val disk: SwapDisk,
                                        private val usableBytes: () -> Long, private val check: (File) -> Boolean, private val leftovers: List<File>) : StartupRecoveryTask {
-    /** [open] opens a file as the app does: it migrates an older one, keeps a damaged one and throws for it. [syncDirectory] forces the entries of a folder to the disk. */
+    /** [open] opens a file as the app does: it migrates an older one, keeps a damaged one and throws for it. [syncDirectory] forces the entries of a folder to the disk.
+     *  After a good check the report receipts are deleted: a backup holds no report file, and a receipt without its file stops that report for good. The report files on this phone stay. */
     constructor(database: File, media: File, journal: File, leftovers: List<File>, usableBytes: () -> Long, syncDirectory: (File) -> Unit, open: (File) -> SqlDriver) :
-        this(database, media, journal, SwapDisk(syncDirectory), usableBytes, { work -> checkRestored(database, media, open, work) is DatabaseCheck.Complete }, leftovers)
+        this(database, media, journal, SwapDisk(syncDirectory), usableBytes, { work ->
+            checkRestored(database, media, open, work) is DatabaseCheck.Complete && open(database).use { it.execute(null, "DELETE FROM report_export_receipt", 0); true }
+        }, leftovers)
 
     override val name = "restore-journal"
     private val ready = File(journal, "ready"); private val run = File(journal, "run"); private val old = File(run, "old")

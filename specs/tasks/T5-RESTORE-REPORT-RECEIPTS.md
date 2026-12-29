@@ -81,3 +81,33 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `RestoreCheckTest`: `a restore deletes the report receipts and no other row or file, so a report can be made again` | Pass. M1 to M5, M8, G1 and G2 fail it. |
+| A2 | `RestoreCheckTest`: `a deletion of the report receipts that fails or ends the process gives every old byte back` | Pass. M6, M7, M9, M10, G2 and G3 fail it. |
+| A3 | The `dod_command` on the implementation e4aa13811 | Exit 0, 26 tests, 0 failed, 0 skipped. The diff changes no earlier test. M5, M9 and G4 also fail earlier tests of `RestoreCheckTest`. |
+| A4 | The `dod_command` on the test commit 6b9fc880e, which changes only `RestoreCheckTest.kt` | Exit 1, 26 tests, 2 failed: the tests of A1 and A2, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`), without the values:
+- A1: `at the rename to RESTORED expected [...] but found [...]`. The found rows hold the receipts.
+- A2: `the same start goes back expected [...] but found [...]`. The found bytes are those of the backup.
+
+The test of A1 also holds these points:
+- The first sync after the rename to `RESTORED` moves the database file away from its side files and reads it. So the deletion is in the file itself at that moment, and each side file is empty or absent.
+- The next start gives RESTORED again, and the database opens with the empty journal beside it.
+- One of the three receipts is a superseded one, which T3-REPORT-EXPORT-AFTER-SUPPLEMENT keeps as proof. The restore deletes it too, because R1 says "each row".
+
+In the test of A2, the two cases at the close leave a journal with content beside the new database. The way back takes it away, and the old journal is back.
+
+Mutants of e4aa13811, each a copy of `RestoreSwap.kt` with its own copy of `RestoreCheckTest`. The unchanged copy passed its 5 tests. M1 to M10 are the mutants of the `hygiene` line in its order. M3 is two mutants, one for each table of the backup receipts.
+Mutants that the `hygiene` line does not name:
+- G1 a superseded receipt stays; G2 no deletion.
+- G3 an error of the close counts as done. M7 is the same for an error of the statement.
+- G4 the answer of the check is ignored.
+
+M10 fails A2 because the failure at the close never comes. The JVM driver closes its connection after each statement, so no rename on Windows shows a driver that stays open.
+No test cuts the power. SQLite syncs the deletion at its commit, because the app sets `synchronous=FULL`.
+
+Size by `git diff --numstat`, the card file not counted: 66 lines, main file 7, test file 57 and `docs/DATABASE-DESIGN.md` 2.

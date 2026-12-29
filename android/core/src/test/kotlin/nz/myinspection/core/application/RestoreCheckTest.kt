@@ -1,9 +1,13 @@
 package nz.myinspection.core.application
 
-import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.*
 import java.io.*
 import kotlin.test.*
-import nz.myinspection.core.db.MyInspectionDatabase
+import nz.myinspection.core.db.*
+import nz.myinspection.core.report.content.ReportContent
+import nz.myinspection.core.report.exporting.*
+import nz.myinspection.core.report.html.ReportHtmlFixtures
+import nz.myinspection.core.report.pdf.PdfExportQuality.HIGH
 
 /** The swap with SQLite files. Windows refuses to rename an open file, so there each rename also shows that the check closed the database. */
 class RestoreCheckTest {
@@ -63,5 +67,54 @@ class RestoreCheckTest {
         assertNull(phone.start(dies::run)); assertEquals(listOf(phone.run, phone.database.parentFile), folders, "the temporary database lies in the folder of the swap")
         File(phone.run, "schema1.db").writeText("what a killed check leaves"); phone.write(File(phone.staging, "x"), "a leftover")
         assertEquals(RecoveryStatus.COMPLETED to RestoreEnd.NOT_RESTORED, swap { fail("it checks once") }.ends()); assertEquals(before, live()); assertEquals(emptyMap(), phone.texts(phone.journal.parentFile))
+    }
+
+    private fun publish(assembly: ApplicationAssembly, pdf: String, content: ReportContent = ReportHtmlFixtures.content()) = ReportPublisher(assembly, File(phone.root, "files")).publish(content, HIGH) { it.write(pdf.toByteArray()) }
+    /** Each row of each table, with every value. */
+    private fun rows(database: File) = openAsTheApp(database).use { driver -> driver.names("SELECT name FROM sqlite_master WHERE type = 'table'").associateWith { table ->
+        val row = driver.names("SELECT name FROM pragma_table_info('$table')").joinToString(" || ',' || ") { "quote(\"$it\")" }
+        driver.names("SELECT $row FROM $table").sorted()
+    } }
+    private fun SqlDriver.names(sql: String) = executeQuery(null, sql, { rows -> QueryResult.Value(buildList { while (rows.next().value) add(rows.getString(0)!!) }) }, 0).value
+
+    @Test fun `a restore deletes the report receipts and no other row or file, so a report can be made again`() {
+        assertIs<VerifiedReportArtifact>(publish(backup.assembly, "%PDF-0", ReportHtmlFixtures.content(provenance = ReportHtmlFixtures.provenance())), "the content before a change")
+        val pdf = File(phone.root, "files/" + assertIs<VerifiedReportArtifact>(publish(backup.assembly, "%PDF-a")).relPath)
+        val sha = "a".repeat(64); backup.execute("INSERT INTO report_export_receipt VALUES ('html', 'i', 'TENANT', 'NONE', 'reports/i.html', 'hash', 1, 1, 'HTML')")
+        backup.execute("INSERT INTO report_import_receipt VALUES ('i', '$sha', 1, 'X-1', '$sha', '2026-03-01', '{}', '$sha', 1)")
+        for (row in listOf("verified_backup_receipt VALUES ('b', 'k', 'd', 'o', NULL, 1, 1, 'full', NULL, NULL)", "verified_backup_receipt_entry VALUES ('b', '$photo', 'hash', 1)",
+            "local_asset_state VALUES ('$photo', 'hash', 1, 'PRESENT', 1, 'reason')")) backup.execute("INSERT INTO $row")
+        val before = rows(File(backup.files.database.path)); val receipts = before.getValue("report_export_receipt")
+        assertEquals(listOf(1, 3), listOf(receipts.count { '#' in it }, receipts.size), "the earlier receipt that stays as proof, the PDF and the HTML receipt"); pdf.writeText("%PDF-changed")
+        // The first sync after the rename to RESTORED sees what counts then. Without its journal the file must hold the deletion, and Windows moves it only if no connection is open.
+        val expected = before + ("report_export_receipt" to emptyList()); val atEnd = File(phone.root, "at-end.db"); var seen: Map<String, List<String>>? = null; unpack(); ask()
+        val restore = RestoreSwap(phone.database, phone.media, phone.journal, listOf(phone.staging), { free }, {
+            if (seen == null && File(phone.journal, "RESTORED").exists()) {
+                assertEquals(0, SIDE_FILES.sumOf { side -> File(phone.database.path + side).length() }, "no side file holds a change")
+                assertTrue(phone.database.renameTo(atEnd)); seen = rows(atEnd); assertTrue(atEnd.renameTo(phone.database))
+            }
+        }, ::openAsTheApp)
+        assertEquals(RecoveryStatus.COMPLETED to RestoreEnd.RESTORED, restore.ends()); assertEquals(expected, seen, "at the rename to RESTORED")
+        assertEquals(RecoveryStatus.COMPLETED to RestoreEnd.RESTORED, swap { fail("it runs once") }.ends())
+        assertEquals(expected, rows(phone.database), "the next start"); assertEquals("%PDF-changed", pdf.readText())
+        openAsTheApp(phone.database).use { driver ->
+            val assembly = assertIs<AssemblyResult.Ready>(ApplicationAssembly.assemble(emptyList(), { MyInspectionDatabase(driver) }, ClockMs { 9 }, Uuid7Generator())).assembly
+            assertIs<VerifiedReportArtifact>(publish(assembly, "%PDF-b")); assertEquals("%PDF-b", pdf.readText())
+        }
+        assertEquals(1, rows(phone.database)["report_export_receipt"]?.size, "the receipt of the new report")
+    }
+
+    @Test fun `a deletion of the report receipts that fails or ends the process gives every old byte back`() {
+        val before = live()
+        for (atClose in listOf(false, true)) for (failure in listOf(IOException(), ProcessEnd())) {
+            var opened = 0; unpack(); ask()
+            val first = swap { file -> openAsTheApp(file).let { if (file != phone.database || ++opened < 2) it else object : SqlDriver by it {
+                override fun execute(identifier: Int?, sql: String, parameters: Int, binders: (SqlPreparedStatement.() -> Unit)?) = if (atClose) it.execute(identifier, sql, parameters, binders) else throw failure
+                override fun close() { it.close(); if (atClose) { File(file.path + "-journal").writeText("of a deletion that was cut"); throw failure } }
+            } } }
+            val ended = first.ends(); if (failure is IOException) assertEquals(before, live(), "the same start goes back")
+            assertEquals(if (failure is ProcessEnd) null to null else RecoveryStatus.COMPLETED to RestoreEnd.NOT_RESTORED, ended); assertEquals(2, opened, "the check, then the deletion")
+            assertEquals(RecoveryStatus.COMPLETED to RestoreEnd.NOT_RESTORED, swap { fail("it runs once") }.ends()); assertEquals(before, live())
+        }
     }
 }
