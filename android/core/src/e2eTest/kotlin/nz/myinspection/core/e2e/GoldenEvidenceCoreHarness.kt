@@ -463,7 +463,7 @@ internal class GoldenEvidenceCoreHarness private constructor(
                 text.chunked((widthMm / 3).coerceAtLeast(1)).ifEmpty { listOf(" ") },
                 DETERMINISTIC_TYPOGRAPHY.profileFor(style).lineHeightMm,
                 TextMetricSnapshot(
-                    style, language, DETERMINISTIC_TYPOGRAPHY.roleFor(language),
+                    style, language, DETERMINISTIC_TYPOGRAPHY.roleFor(language, style),
                     DETERMINISTIC_TYPOGRAPHY.profileFor(style).fontSizePt, 8.0, -8.0, 3.0,
                 ),
             )

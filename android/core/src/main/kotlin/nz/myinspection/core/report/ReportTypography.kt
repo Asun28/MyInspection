@@ -1,6 +1,6 @@
 package nz.myinspection.core.report
 
-enum class TextFontRole { LATIN_SANS, CJK_FALLBACK }
+enum class TextFontRole { LATIN_SANS, LATIN_BOLD, CJK_FALLBACK }
 
 data class TextStyleProfile(
     val fontSizePt: Double,
@@ -36,11 +36,13 @@ data class ReportTypography(
 ) {
     fun profileFor(style: TextStyle): TextStyleProfile = when (style) {
         TextStyle.TITLE -> title
+        TextStyle.LABEL -> body
         TextStyle.BODY -> body
         TextStyle.CAPTION -> caption
     }
 
-    fun roleFor(language: TextLanguage): TextFontRole = when (language) {
+    /** The packaged font for the other languages has no bold face. */
+    fun roleFor(language: TextLanguage, style: TextStyle): TextFontRole = when (language) {
         TextLanguage.EN -> TextFontRole.LATIN_SANS
         TextLanguage.ZH, TextLanguage.ORIGINAL, TextLanguage.NEUTRAL -> TextFontRole.CJK_FALLBACK
     }

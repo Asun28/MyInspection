@@ -28,6 +28,7 @@ class PdfTextMeasurerTest {
     private val typography = ReportTypography(TextStyleProfile(20.0, 9), TextStyleProfile(10.0, 6), TextStyleProfile(7.0, 4))
     private val cjk = TextFontRole.CJK_FALLBACK
     private val latin = TextFontRole.LATIN_SANS
+    private val bold = TextFontRole.LATIN_BOLD
 
     @Test
     fun `the style profile, the language role and the column width bind the port calls and the snapshot`() {
@@ -37,8 +38,8 @@ class PdfTextMeasurerTest {
         assertEquals(listOf("ab") to 4, caption.lines to caption.lineHeightMm)
         assertEquals(listOf("ab") to 9, title.lines to title.lineHeightMm)
         assertEquals(TextMetricSnapshot(TextStyle.CAPTION, TextLanguage.ZH, cjk, 7.0, 8.5, -8.0, 2.0), caption.metricSnapshot)
-        assertEquals(TextMetricSnapshot(TextStyle.TITLE, TextLanguage.EN, latin, 20.0, 16.0, -8.0, 2.0), title.metricSnapshot)
-        val calls = listOf("fit $cjk 7.0 28.0 ab", "bounds $cjk 7.0 ab", "fit $latin 20.0 28.0 ab", "bounds $latin 20.0 ab")
+        assertEquals(TextMetricSnapshot(TextStyle.TITLE, TextLanguage.EN, bold, 20.0, 16.0, -8.0, 2.0), title.metricSnapshot)
+        val calls = listOf("fit $cjk 7.0 28.0 ab", "bounds $cjk 7.0 ab", "fit $bold 20.0 28.0 ab", "bounds $bold 20.0 ab")
         assertEquals(calls, port.calls)
     }
 

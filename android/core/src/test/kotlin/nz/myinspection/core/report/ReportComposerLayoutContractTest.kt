@@ -396,7 +396,7 @@ class ReportComposerLayoutContractTest {
     fun `known fixture requests keep their independent language at every entry`() {
         val trace = successfulRequestTrace()
         val expected = entryCases.values + listOf(
-            MeasureRequest("Wall paint", TextLanguage.EN, TextStyle.BODY, 180),
+            MeasureRequest("Wall paint", TextLanguage.EN, TextStyle.LABEL, 180),
             MeasureRequest("墙面有刮痕，需重新粉刷", TextLanguage.ORIGINAL, TextStyle.BODY, 135),
             MeasureRequest("TENANCY-42", TextLanguage.NEUTRAL, TextStyle.BODY, 180),
             MeasureRequest(roomCaption, TextLanguage.NEUTRAL, TextStyle.CAPTION, 180),
@@ -490,7 +490,7 @@ class ReportComposerLayoutContractTest {
                         TextMetricSnapshot(
                             style = style,
                             language = language,
-                            fontRole = typography.roleFor(language),
+                            fontRole = typography.roleFor(language, style),
                             fontSizePt = typography.profileFor(style).fontSizePt,
                             baselineOffsetPt = 8.0,
                             glyphTopPt = -8.0,
@@ -648,7 +648,7 @@ class ReportComposerLayoutContractTest {
     private fun snapshot(style: TextStyle, language: TextLanguage): TextMetricSnapshot = TextMetricSnapshot(
         style = style,
         language = language,
-        fontRole = smallTypography.roleFor(language),
+        fontRole = smallTypography.roleFor(language, style),
         fontSizePt = smallTypography.profileFor(style).fontSizePt,
         baselineOffsetPt = 8.0,
         glyphTopPt = -8.0,

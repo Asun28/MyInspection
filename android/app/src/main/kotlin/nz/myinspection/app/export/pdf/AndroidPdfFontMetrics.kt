@@ -16,7 +16,7 @@ class PdfTextPaints(assets: AssetManager) {
     private val cjkFallback: Typeface = Typeface.createFromAsset(assets, CJK_FALLBACK_ASSET)
 
     fun typeface(role: TextFontRole): Typeface = when (role) {
-        TextFontRole.LATIN_SANS -> Typeface.SANS_SERIF
+        TextFontRole.LATIN_SANS, TextFontRole.LATIN_BOLD -> Typeface.SANS_SERIF
         TextFontRole.CJK_FALLBACK -> cjkFallback
     }
 

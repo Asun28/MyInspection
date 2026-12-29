@@ -24,7 +24,7 @@ class PdfReportWriterTest {
     private val measurer = TextMeasurer { text, language, style, _ ->
         val profile = ReportTypography.DEFAULT.profileFor(style)
         MeasuredText(listOf(text), profile.lineHeightMm,
-            TextMetricSnapshot(style, language, ReportTypography.DEFAULT.roleFor(language), profile.fontSizePt, 8.0, -6.0, 2.0))
+            TextMetricSnapshot(style, language, ReportTypography.DEFAULT.roleFor(language, style), profile.fontSizePt, 8.0, -6.0, 2.0))
     }
     private val calls = mutableListOf<String>()
 

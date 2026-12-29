@@ -533,7 +533,7 @@ class ReportComposer(
             require(measured.lineHeightMm == profile.lineHeightMm) { "measured line height disagrees with selected profile" }
             require(metric.style == style) { "measured snapshot disagrees with request" }
             require(metric.language == language) { "measured snapshot disagrees with request" }
-            require(metric.fontRole == typography.roleFor(language)) { "measured font role disagrees with selected profile" }
+            require(metric.fontRole == typography.roleFor(language, style)) { "measured font role disagrees with selected profile" }
             require(metric.fontSizePt == profile.fontSizePt) { "measured font size disagrees with selected profile" }
             metric.requireFitsLineBox(PdfGeometry.mmToPt(measured.lineHeightMm))
         }

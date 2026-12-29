@@ -134,7 +134,7 @@ class PdfDeviceAcceptanceTest {
 
     private fun measuredLine(text: String, language: TextLanguage, style: TextStyle): MeasuredText {
         val profile = ReportTypography.DEFAULT.profileFor(style)
-        val role = ReportTypography.DEFAULT.roleFor(language)
+        val role = ReportTypography.DEFAULT.roleFor(language, style)
         return MeasuredText(listOf(text), profile.lineHeightMm, TextMetricSnapshot(style, language, role, profile.fontSizePt, 8.0, -6.0, 2.0))
     }
 

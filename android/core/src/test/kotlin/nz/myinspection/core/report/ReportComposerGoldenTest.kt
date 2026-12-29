@@ -363,6 +363,30 @@ class ReportComposerGoldenTest {
     }
 
     @Test
+    fun `a room name and an item name are bold, and a room on the page of another one stands 8 mm below it`() {
+        val plan = ReportComposer(ReportTestFixtures.measurerOf(ReportTypography.DEFAULT)).compose(multiAdverseReport(), Audience.LANDLORD)
+        val page = plan.pages.single { page -> page.blocks.any { it.content is RoomTitleBlock } }
+        assertEquals(
+            listOf("room:room-z@15:12", "item:item-z-poor@27:20", "item:item-z-good@47:18", "room:room-a@73:12", "item:item-a-fair@85:20", "item:item-a-poor@105:20"),
+            page.blocks.dropLast(1).map(::signature),
+        )
+        // The first room ends at 227 mm or 233 mm. The next one needs 32 mm above the footer at 272 mm, and 8 mm of space.
+        val report = multiAdverseReport()
+        for ((lines, place) in listOf(28 to 235, 29 to 15)) {
+            val noted = report.canonical.items.first().copy(note = "n".repeat(60 * lines))
+            val rooms = report.rooms.map { room -> room.copy(items = room.items.map { if (it.id == "item-z-poor") it.copy(snapshot = noted) else it }) }
+            val long = ReportComposer(ReportTestFixtures.measurerOf(ReportTypography.DEFAULT))
+                .compose(report.copy(canonical = report.canonical.copy(items = listOf(noted) + report.canonical.items.drop(1)), rooms = rooms), Audience.LANDLORD)
+            assertEquals(place, long.pages.flatMap { it.blocks }.single { (it.content as? RoomTitleBlock)?.roomId == "room-a" }.yMm, "$lines lines")
+        }
+        // Each bold text of both reports: its block, its style and its place in the block.
+        val bold = (plan.contents() + composer.compose(multiAdverseReport(), Audience.TENANT).contents()).filterIsInstance<TextBearingBlock>().flatMap { block ->
+            block.textRuns.mapIndexedNotNull { i, run -> "${block::class.simpleName} ${run.style} $i".takeIf { run.metricSnapshot.fontRole == TextFontRole.LATIN_BOLD } }
+        }
+        assertEquals(setOf("SectionTitleBlock TITLE 0", "StatusDefinitionBlock LABEL 0", "RoomTitleBlock TITLE 0", "ItemRowBlock LABEL 0", "TenantAgreementBlock TITLE 0"), bold.toSet())
+    }
+
+    @Test
     fun `bilingual text is one indivisible block rather than separate language rows`() {
         val plan = composer.compose(ReportTestFixtures.report(), Audience.LANDLORD)
         // The composer writes the section titles. Each other text comes from the content, which holds no translation.
