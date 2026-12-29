@@ -87,3 +87,65 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+All runs are of 2026-12-29, on a Windows PC, from the card worktree.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `BackupRunRecordTest`, a verified backup stores its details, and a failed one after it keeps them | pass |
+| A2 | `BackupRunRecordTest`, a new process reads how the latest attempt ended, or what a killed run left | pass |
+| A3 | `BackupRunRecordTest`, an older backup that the user picked is never named as unfinished | pass |
+| A4 | `BackupRunRecordTest`, files that cannot be written stop no backup and hide no result | pass |
+| A5 | `BackupRunTest`, all 3 tests, and its diff: the constructor call and one assertion | pass; the diff is for the reviewer |
+| A6 | the `dod_command` on b90cc09f7, and the mutants of A4 on cbbedbe2e | exit code 1, 4 of 25 tests failed on an assertion; the mutants of A4 failed |
+
+- **RED**, commit b90cc09f7, the tests with the stub of A6: the `dod_command` ended with exit code 1. Of 25 tests, 4 failed, each on an assertion: the tests of A1, A2 and A3, and the first test of `BackupRunTest`. A4 passed.
+- **GREEN**, the files of commit cbbedbe2e just before that commit: the same command ended with exit code 0. The 25 tests of the package passed, with 0 failed and 0 skipped. A probe of the lane ran beside them and is not in the candidate.
+- **After the merge of master**, commit 4ba4ad840: the command with `--rerun` ended with exit code 0, 25 tests, 0 failed, 0 skipped.
+- **Changed lines** without the card file: 92 of the budget of 120. `BackupRun.kt` 17/4, `BackupAttempt.kt` 1/1, `BackupRunRecordTest.kt` 65/0, `BackupRunTest.kt` 2/2.
+- **Changes to the prototype**: A3 also reads the state at each call. A4 also uses a store that throws an Error, and checks that the password is closed. In A1 and A2 the other file fails, so one failure cannot stop the other write.
+
+### Mutants and guard sweep
+One Gradle run on commit cbbedbe2e. The unchanged control passed, and each of the 22 mutants failed on an assertion. R marks a failure in the first test of `BackupRunTest`.
+
+| Mutant | Failed tests |
+| --- | --- |
+| A new process does not read the file | A2, A3 |
+| The start is not stored | A2, A3 |
+| The start is stored as unfinished | A2, A3, R |
+| Unfinished is never set | A2, R |
+| Unfinished is shown and not stored | A2 |
+| Unfinished is stored and not shown | R |
+| Guard `phase == ENCRYPTING` moved to WRITING, after the first bytes | A2, R |
+| Guard `phase == ENCRYPTING` loosened to each phase from it on | A2 |
+| The end is not stored | A2 |
+| The state shows the end before it is stored | A2 |
+| No details | A1 |
+| The time of the end is the time of the data | A1, A2 |
+| The number of inspections is lost | A1 |
+| The name in the details is lost | A1 |
+| Guard `as? Verified` loosened to each result | A1 |
+| A store that returns false stops the backup | A4 |
+| Guard `runCatching` of the attempt removed | A1, A4 |
+| Guard `runCatching` of the attempt catches no Error | A4 |
+| Guard `runCatching` of the details removed | A2, A4 |
+| Guard `runCatching` of the details catches no Error | A4 |
+| Failed details lose the end of the attempt | A2 |
+| A failed attempt loses the details | A1 |
+
+### What a process that ends leaves
+A probe read both files at each call of the provider.
+
+| The process ends | The stored attempt | What the user can read |
+| --- | --- | --- |
+| Before the first write | The attempt before it, or none | Nothing about this backup |
+| After the first write, up to the open for writing | Interrupted, not unfinished | The backup was interrupted, and a private copy may still be in the app |
+| After the second write, before the provider gets the open | Interrupted, unfinished | Also that the app could not confirm the file, although this run did not change it. The look for content found it empty |
+| From the open for writing to the stored receipt | Interrupted, unfinished | The same, and the file can be incomplete |
+| After the stored receipt, before the end is stored | Interrupted, unfinished | The same, although the file is whole (section Decisions) |
+| After the end is stored | The outcome | The outcome |
+
+### Threads
+The probe used a worker thread and 400 ms for each commit. `start` returned in less than 1 ms, and all four commits of a verified backup ran on the worker.
+One path differs: if the system cannot start a thread, `OneRun` calls the end on the thread of the caller, and one commit runs there. Requirement R3 of this card asks for this write, and no other thread exists for it.
