@@ -627,6 +627,45 @@ class ReportComposerPaginationTest {
         assertEquals(List(3) { "Lounge" } + List(2) { "Bedroom" }, places)
     }
 
+    /** A printed page can lie apart from the others, so each page of a room says which room it shows. */
+    @Test
+    fun `a page that continues a room starts with the name of the room above its next part`() {
+        fun pagesOf(report: ReportSnapshot) = composer.compose(report, Audience.TENANT).also { it.assertNothingOverflows() }.roomPages()
+        // The name and 13 rows of 18 mm leave 11 mm, so only the last item is on the next page. The next room keeps its gap.
+        val rows = manyRoomReport(rooms = 15)
+        val long = rows.copy(rooms = listOf(rooms(rows, 0..13), rows.rooms.last()))
+        assertEquals("Room 1 (continued)@15 item-14@27 Room 15@53 item-15@65", pagesOf(long).last())
+        // The second room starts at the top of a page, and its fifth photo opens the next one.
+        assertEquals(
+            listOf("Bedroom@15 room-photo-4@27 room-photo-5@77 room-photo-6@127 room-photo-7@177", "Bedroom (continued)@15 room-photo-8@27 item-5@77"),
+            pagesOf(twoRoomReport(secondRoomPhotos = 5)).drop(1),
+        )
+        val pictured = twoRoomReport(secondRoomPhotos = 5).let { it.copy(rooms = listOf(it.rooms[0].copy(items = emptyList()), it.rooms[1].copy(items = rooms(it, 0..1).items))) }
+        assertEquals("Bedroom (continued)@15 item-3@27 item-4@45 item-5@63", pagesOf(pictured).last(), "an item after the photos of its room")
+        // A first item over three pages, and a later one that is higher than the space below the name.
+        val parts = listOf("Lounge@15 item-big@27") + List(2) { "Lounge (continued)@15 item-big@27" }
+        assertEquals(parts, pagesOf(photoHeavyItemReport(photoCount = 12, note = null)))
+        for (lines in 0..130) {
+            val noted = rows.canonical.items.mapIndexed { i, item -> if (i == 1) item.copy(note = "n".repeat(60 * lines)) else item }
+            val items = rooms(rows, 0..14).let { room -> room.copy(items = room.items.mapIndexed { i, item -> item.copy(snapshot = noted[i]) }) }
+            val pages = pagesOf(rows.copy(canonical = rows.canonical.copy(items = noted), rooms = listOf(items)))
+            assertTrue(pages.drop(1).all { Regex("Room 1 \\(continued\\)@15 item-\\d+@27( item-\\S+)*").matches(it) }, "$lines lines: $pages")
+        }
+    }
+
+    @Test
+    fun `the name on a page that continues a room has one line`() {
+        val names = mapOf("厨".repeat(48) to "厨".repeat(48) + " (continued)", "厨".repeat(49) to "厨".repeat(47) + "… (continued)", "e".repeat(2_760) to "e".repeat(47) + "… (continued)")
+        for ((name, printed) in names) {
+            val report = photoHeavyItemReport(photoCount = 6, note = null)
+            val plan = composer.compose(report.copy(rooms = report.rooms.map { it.copy(label = ReportText(name)) }), Audience.LANDLORD)
+            assertEquals("$printed@15 item-big@27", plan.roomPages().last())
+            val run = plan.pages.flatMap { it.blocks }.last { it.content is RoomTitleBlock }.content.let { (it as RoomTitleBlock).textRuns.single() }
+            assertEquals(TextStyle.TITLE to TextFontRole.LATIN_BOLD, run.style to run.metricSnapshot.fontRole)
+            plan.assertNothingOverflows()
+        }
+    }
+
     /** Issue 625. A room status row and a summary row draw the labels of their own room and item, not the ids. */
     @Test
     fun `summary rows draw the labels of their own room and item, never the ids`() {
@@ -1015,8 +1054,7 @@ class ReportComposerPaginationTest {
         assertEquals(25, rows.size)
         val longRowHeights = rows.filter { (it.content as ItemRowBlock).itemId == "report-item-1" }.map { it.heightMm }
         assertEquals(242, longRowHeights.first())
-        assertTrue(254 in longRowHeights.drop(1), "continuations never used the fresh-page body")
-        assertTrue(longRowHeights.all { it <= 257 })
+        assertTrue(longRowHeights.drop(1).dropLast(1).all { it == 242 }, "a continuation did not fill the page below the room name")
         assertEquals(246, supplements.first().heightMm)
         assertTrue(supplements.drop(1).any { it.heightMm == 254 })
         assertTrue(supplements.all { it.heightMm <= 257 })
@@ -1357,6 +1395,9 @@ class ReportComposerPaginationTest {
         )
     }
 
+    /** The items of the [picked] rooms of [report] in its first room. */
+    private fun rooms(report: ReportSnapshot, picked: IntRange) = report.rooms.first().copy(items = report.rooms.slice(picked).flatMap { it.items })
+
     /**
      * Flipping a canonical field changes the canonical photo too, so the multiset guard stays satisfied and
      * the guard under test is the one that fires.
@@ -1440,6 +1481,18 @@ class ReportComposerPaginationTest {
             )
         }
     }
+
+    /** Each page with a part of a room: the texts and ids of its blocks, with their places. */
+    private fun DocumentPlan.roomPages(): List<String> = pages.map { page ->
+        page.blocks.mapNotNull { placed ->
+            when (val content = placed.content) {
+                is RoomTitleBlock -> content.textRuns.joinToString("|") { it.text }
+                is ItemRowBlock -> content.itemId
+                is ImageSlotBlock -> content.photoId.takeIf { content.purpose == ImagePurpose.INLINE }
+                else -> null
+            }?.let { "$it@${placed.yMm}" }
+        }.joinToString(" ")
+    }.filter { it.isNotEmpty() }
 
     private fun DocumentPlan.itemChunks(itemId: String): List<ItemRowBlock> = pages
         .flatMap { it.blocks }

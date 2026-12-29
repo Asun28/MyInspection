@@ -375,7 +375,7 @@ class ReportComposerGoldenTest {
         )
         // The first room ends at 227 mm or 233 mm. The next one needs 32 mm above the footer at 272 mm, and 8 mm of space.
         fun placeOfRoomA(changed: ReportSnapshot) = printed.compose(changed, Audience.LANDLORD).pages.flatMap { it.blocks }
-            .single { (it.content as? RoomTitleBlock)?.roomId == "room-a" }.yMm
+            .first { (it.content as? RoomTitleBlock)?.roomId == "room-a" }.yMm
         for ((lines, place) in listOf(28 to 235, 29 to 15)) {
             val noted = report.canonical.items.first().copy(note = "n".repeat(60 * lines))
             val rooms = report.rooms.map { room -> room.copy(items = room.items.map { if (it.id == "item-z-poor") it.copy(snapshot = noted) else it }) }
