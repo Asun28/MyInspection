@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-DESTINATION
 title: A new backup gets a file name with its date and time, and none starts in a document that is known to lie in a folder that Android deletes with the app
-status: todo
+status: merged
 depends_on: [T5-BACKUP-PASSWORD, T5-BACKUP-PAGE-FACTS]
 parallelizable_with: []
 allow_paths:

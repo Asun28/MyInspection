@@ -49,5 +49,9 @@ class BackupHealthTest {
         assertEquals(listOf("Writing", started), lines(BackupPhase.WRITING, attempt))
         assertEquals(listOf("The backup was interrupted", started, BackupTexts.unfinished("a.mibk"), BackupTexts.FILES_STAY), lines(null, attempt))
         assertEquals(listOf("Encrypted backup verified", started), lines(null, BackupAttempt(nine, "a.mibk", BackupOutcome.VERIFIED, unfinished = false, filesStay = false)))
+        fun untouched(outcome: BackupOutcome) = lines(null, BackupAttempt(nine, "a.mibk", outcome, unfinished = false, filesStay = false)).drop(2)
+        for (outcome in BackupOutcome.entries - BackupOutcome.VERIFIED - BackupOutcome.DOCUMENT_NOT_EMPTY)
+            assertEquals(listOf("The app has no record of writing to a.mibk. If that file is empty, you can delete it"), untouched(outcome), outcome.name)
+        assertEquals(emptyList(), untouched(BackupOutcome.DOCUMENT_NOT_EMPTY))
     }
 }
