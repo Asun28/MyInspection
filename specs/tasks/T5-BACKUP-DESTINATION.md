@@ -93,3 +93,26 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `BackupDestinationTest`: `the file name has the date and the time of the place of the user`, in the `dod_command` on 46abec129 | Exit 0, 31 tests, 0 failed, 0 skipped. Mutants M01 to M03 fail the test. |
+| A2 | `BackupDestinationTest`: `only an address that is known to name an outer folder of the app is refused`, in the same run | Pass. Mutants M04 to M20 fail the test. |
+| A3 | `BackupDestinationTest`: `a start gives the password once, and each refusal has its reason and its text`, in the same run | Pass. Mutants M21 to M24 and M29 fail the test. |
+| A4 | `BackupHealthTest`: `the latest attempt shows its phase while it runs, and then its end and what stays`, in the same run | Pass. Mutants M25 to M28 fail the test. |
+| A5 | The `dod_command` on the test commit d46c81035, with the final signatures and functions that do nothing | Exit 1, 31 tests, 4 failed: the three tests of `BackupDestinationTest` and the one of A4, each with a `java.lang.AssertionError`. |
+
+The first test commit, 1b31e179d, also gave exit 1 with the same four failures. The second one only moved the assertion for a file without a name to the test of A3, where the front matter asks for it.
+
+Mutants on 46abec129, all in one Gradle run, each in a copy of its own. The unchanged copy passed, and each of the 29 mutants failed its named test:
+- A1: M01 the name ignores the zone. M02 a clock of 12 hours. M03 a colon in the name.
+- A2, the folder: M04 data is allowed. M05 media is allowed. M06 a third folder is refused. M07 letters count. M08 a longer package name is refused. M09 the folder itself is allowed. M10 the package name is a pattern. M11 the folder can lie anywhere in the path.
+- A2, the volume: M12 home is a volume. M13 an empty volume is enough. M14 an id without a colon is enough.
+- A2, the address: M15 each provider is trusted. M16 one with a longer name is trusted. M17 the id is not decoded. M18 it is decoded twice. M19 an open slash counts. M20 a broken escape ends the app.
+- A3: M21 the folder check comes after the password. M22 a refusal clears different entries. M23 a refused start is silent. M24 a refused folder is ignored. M29 a blank name is shown.
+- A4: M25 the file is not named. M26 a verified file, M27 a file with content and M28 an unfinished file get the line.
+
+Each guard of the change has its loosened form in this list.
+The prototype ended with an exception on an address with a broken escape. The change treats that address as unknown, as R3 asks, and M20 holds it.
+Size by `git diff --numstat`, the card file not counted: 101 lines added, 1 deleted.
