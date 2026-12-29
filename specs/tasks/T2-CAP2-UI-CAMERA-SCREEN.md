@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-CAMERA-SCREEN
 title: CameraScreen shows the live preview with the shutter and Close, and a tap stores exactly the part of the photo that the preview shows
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CAMERA-CUT, T2-CAP2-UI-CAMERA-RULES]
 parallelizable_with: []
 allow_paths:
@@ -78,57 +78,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, the tests of the package pass, and the debug app is built.
-
-## Attempt evidence
-The RED commit is `6c0b2d8d2`. The page is in the three commits after it. The merge commits change no file of this card.
-The size is 118 changed lines by `git diff --numstat` against master, the card file not counted: `CameraScreen.kt` 88, `CapturePhoto.kt` 12, `CapturePhotoTest.kt` 18.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `CapturePhotoTest`, the first assertion of the new test | passed |
-| A2 | `CapturePhotoTest`, the other assertions of the new test | passed |
-| A3 | By reading, and the probe rows for the part | the stored part is the preview |
-| A4 | By reading, and the probe rows below | shown on the emulator, see the limits |
-| A5 | The GREEN run: 70 tests in 8 classes, 0 failures | passed |
-| A6 | The RED run below | exit 1 |
-
-GREEN: the `dod_command` ended 2026-12-29T11:14Z, exit 0. The XML reports have the time of this run.
-
-### RED (A6)
-The `dod_command` ran on `6c0b2d8d2`, ended 2026-12-29T10:41Z: exit 1, 70 tests, 1 failure. That commit holds the new test and two functions that give null. The new test failed on its first assertion: `expected [[Wall, Bedroom 2, null, null]] but found [[null, null, null, null]]`.
-
-### Mutants
-They ran in one Gradle run in a scratch worktree, with the control green. The two functions stood there unchanged in a file of their own. `CapturePhotoTest` failed for each of the 14.
-- The name: an item photo reads as its room; a room photo has no name; any room; any item.
-- The order: a camera that cannot be opened hides a failed photo, or a running photo; a stored photo hides it; a missed photo hides it.
-- The words: a missed, a stored, a running, a failed photo is silent; a late camera is silent; a new page says `Photo added`.
-
-### Probe on the emulator (A3, A4)
-A debug activity in a scratch worktree opened the page. No commit holds it. API 35, camera `virtualscene`, photo 1280 x 960.
-
-| Probe | Seen |
-|---|---|
-| The part, portrait | cut 0,148 to 1280,812 with turn 90. Scaled to the page it matches the preview best without a shift, correlation 0.9998. At 105 % size: 0.85 |
-| The part, landscape | cut 0,247 to 1280,713. Best without a shift, 0.9991. At 105 % size: 0.79 |
-| Edges in landscape | the preview spilled over the status bar. `clipToBounds` ends that, and a second run showed it |
-| No camera permission | after 5 seconds the message for a camera that cannot be opened. The shutter reads as disabled |
-| `takePicture` on a controller that is not ready | `Couldn’t take the photo`, and the next tap stored a photo |
-| core did not take the photo | the message, `Try again` has the focus, and it stored the photo. Then the shutter has the focus |
-| Back during a save | the page stayed on `Saving…`, then closed. Android lists no camera client |
-| A turn during a save | a new activity, still `Saving…`, then `Photo added` |
-| A turn just after the tap | one run gave `Couldn’t take the photo`, one gave `Photo added`. The page stayed usable |
-| Another lifecycle owner, and back | live again, and a photo stored with each |
-| Home | Android lists no camera client. Live again after the return |
-| Camera blocked in the privacy settings | the shutter is disabled, and after 5 seconds the message |
-| A new process | the page called `onClose` |
-
-### Guards without a unit test
-No unit test drives a composable or CameraX. The loosened forms were not run, except where a line says so.
-- `isStreaming && isOpen`: `isOpen` is for a camera that another app takes away. CameraX 1.5.3 keeps the stream state on while it opens the camera again (read in the classes of `PreviewStreamStateObserver`). This case was not shown.
-- `clipToBounds`: without it the preview spilled, seen in the first run.
-- `isReady` on the tap, `opened != process`, `runCatching` around `takePicture`: the probe rows above.
-- `runCatching` around the copy, and the size filter with its smallest size: by reading.
-
-### Limits
-- After the block in the privacy settings ended, CameraX did not open the camera again in the 90 seconds of the probe. Its state was `CLOSED`, not a new try.
-- Not shown: a real phone, a real camera, TalkBack, and another app that takes the camera.
