@@ -53,7 +53,7 @@ class HandOffStateTest {
         }
         assertEquals(listOf("b") to 2, opened to refused)
         tap(isInFront = true) { "d" }.join()
-        assertEquals(listOf("b", "d") to null, opened to state.message)
+        assertEquals(listOf(listOf("b", "d"), null), listOf(opened, state.message))
         page.cancel()
     }
 }
