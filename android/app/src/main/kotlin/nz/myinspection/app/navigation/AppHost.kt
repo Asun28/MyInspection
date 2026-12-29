@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nz.myinspection.app.feature.inspection.*
 import nz.myinspection.app.feature.property.PropertiesScreen
+import nz.myinspection.app.feature.property.PropertiesState
 import nz.myinspection.app.feature.property.PropertyCreateScreen
 import nz.myinspection.app.feature.property.PropertyHubScreen
 import nz.myinspection.app.feature.property.readProperties
@@ -88,11 +89,12 @@ fun AppHost(services: AppServices) {
                         { pick -> withContext(Dispatchers.IO) { photos.problem(pick) { context.contentResolver.openInputStream(Uri.parse(pick.source)) } } },
                         { item, status -> (services.templates as? TemplateCatalog.Ready)?.phrases?.suggestFor(item, status).orEmpty() },
                         { withContext(Dispatchers.IO) { CapturePlace.decode(places(context).all[id] as? String) } }, { places(context).edit().putString(id, it.encode()).apply() }, { go(navigation.push(RouteEntry(AppPage.INSPECTION_REVIEW, id))) }) { go(navigation.pop()) }
-                    AppPage.INSPECTION_REVIEW -> InspectionReviewScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }) { row ->
+                    AppPage.INSPECTION_REVIEW -> InspectionReviewScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } },
+                        { withContext(Dispatchers.IO) { (readProperty(services.properties, it) { null } as? PropertiesState.Loaded)?.properties?.single()?.address } }, { withContext(Dispatchers.IO) { services.finalizer.finish(id.orEmpty()) } }, { row ->
                         places(context).edit().putString(id, row.place.encode()).apply()
                         pageStates.removeState(navigation.pop().pageKeys(navigation.selected).last()) // so the page opens at the kept place and not in the room that the user left
                         go(navigation.pop())
-                    }
+                    }) { if (navigation.top.page == page) { places(context).edit().remove(id).apply(); go(navigation.pop().pop()) } } // a second tap or Back within one frame leaves the property open
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
