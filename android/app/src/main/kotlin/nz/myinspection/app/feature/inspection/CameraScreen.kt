@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -41,8 +42,7 @@ fun CameraScreen(pick: PhotoPick, longEdge: Int, fits: (Int, Int) -> Boolean, re
     val context = LocalContext.current; val owner = LocalLifecycleOwner.current
     val camera = remember { LifecycleCameraController(context).apply {
         setEnabledUseCases(CameraController.IMAGE_CAPTURE)
-        imageCaptureResolutionSelector = ResolutionSelector.Builder()
-            .setResolutionStrategy(ResolutionStrategy(Size(longEdge, longEdge * 3 / 4), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+        imageCaptureResolutionSelector = ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(Size(longEdge, longEdge * 3 / 4), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
             .setResolutionFilter { sizes, _ -> sizes.filter { fits(it.width, it.height) }.ifEmpty { listOf(sizes.minBy { it.width * it.height }) } }.build()
     } }
     val preview = remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; controller = camera } } // it gives its view port to the camera, so the crop rectangle of a photo is the part on the screen
@@ -70,9 +70,9 @@ fun CameraScreen(pick: PhotoPick, longEdge: Int, fits: (Int, Int) -> Boolean, re
                 if (page.failed != null && !page.isBusy) FieldLedgerPrimaryButton(page::retry, Modifier.focusRequester(again).focusProperties { canFocus = true }) { Text("Try again") }
             } } }
             val isReady = isLive && page.canTake // a tap that comes too early does nothing, and the button keeps the focus
-            Box(Modifier.size(72.dp).border(4.dp, Color.White, CircleShape).background(scrim, CircleShape).padding(10.dp).background(if (isReady) Color.White else Color.Gray, CircleShape)
-                .focusRequester(shutter).focusProperties { canFocus = true }.clickable(role = Role.Button) { if (isReady) page.take(camera::photo) }
-                .semantics { contentDescription = "Take photo"; if (!isReady) disabled() })
+            Box(Modifier.size(72.dp).focusRequester(shutter).focusProperties { canFocus = true }.clip(CircleShape).clickable(role = Role.Button) { if (isReady) page.take(camera::photo) }
+                .semantics { contentDescription = "Take photo"; if (!isReady) disabled() }
+                .border(4.dp, Color.White, CircleShape).background(scrim, CircleShape).padding(10.dp).background(if (isReady) Color.White else Color.Gray, CircleShape))
         }
     }
 }
