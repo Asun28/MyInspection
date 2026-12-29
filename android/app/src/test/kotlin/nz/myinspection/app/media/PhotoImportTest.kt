@@ -14,8 +14,10 @@ class PhotoImportTest {
     private val path = MediaPaths.photoRelPath(MediaTestDirs.OWN_PROPERTY, "inspection-1", "photo-1")
     private val calls = mutableListOf<List<Any?>>()
 
-    private fun run(answer: (List<Any?>) -> Any?) = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PhotoRun::class.java)) { _, method, args ->
-        answer((listOf(method.name) + args).also { calls += it }) } as PhotoRun
+    private fun run(open: Boolean = true, answer: (List<Any?>) -> Any?): PhotoRun = object : PhotoRun by (Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PhotoRun::class.java)) { _, method, args ->
+        answer((listOf(method.name) + args).also { calls += it }) } as PhotoRun) {
+        override fun <T : Any> storing(ingest: () -> T): T? = if (open) ingest() else null
+    }
 
     @Test fun `an import removes what a killed one left, copies next to the media root, and the next one waits for its end`() = MediaTestDirs.use { dirs ->
         val temp = File(dirs.container, "photo-import")
@@ -36,6 +38,13 @@ class PhotoImportTest {
         assertFailsWith<IOException>("a failure outside of the pipeline") { PhotoImport(temp) { _, _, _, _ -> throw IOException() }.save(source(3), target) }
         assertEquals(List(3) { listOf<Any?>("pathContext", "room-1") } to setOf(0, 1, 2, 3), calls.takeLast(3) to closed)
         assertEquals(listOf(3, 0), listOf(copies.map { it.take(36) }.toSet().size, temp.list().orEmpty().size), "$copies")
+    }
+
+    @Test fun `while the app asks for a restore, no import and no photo of the camera begins`() = MediaTestDirs.use { dirs ->
+        val storage = PhotoRuntimeStorage(dirs.root, "db"); val closed = run(open = false) { fail("the pipeline ran") }; val medium = PhotoQualityProfileSource { PhotoQualityProfile.MEDIUM }
+        assertEquals(PhotoIngestOutcome.Unavailable, storage.photoImport(closed, medium).save("".byteInputStream(), target))
+        assertEquals(PhotoIngestOutcome.Unavailable, storage.cameraPhotos(closed, medium).save(TakenPhoto(ByteArray(3), 0, 7, PhotoCut(0, 0, 1, 1)), target))
+        assertEquals(emptyList(), dirs.container.walk().filter { it.isFile }.toList())
     }
 
     @Test fun `each answer of core has its outcome, a refused file goes, and an unrecorded one stays for the cleanup`() = MediaTestDirs.use { dirs ->

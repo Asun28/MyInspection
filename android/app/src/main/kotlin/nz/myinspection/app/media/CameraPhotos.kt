@@ -20,6 +20,8 @@ class TakenPhoto(val jpeg: ByteArray, val rotationDegrees: Int, val takenAtMs: L
 
 /** The bitmap steps of one camera photo; the JVM test fakes them. bounds gives a size of 0 or less when unreadable. */
 internal interface CameraSteps<B : Any> {
+    /** See [PhotoRun.storing]. A fake of a test has no gate. */
+    fun storing(save: () -> PhotoIngestOutcome): PhotoIngestOutcome? = save()
     fun bounds(jpeg: ByteArray): Pair<Int, Int>
     fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int): B?
     fun ingest(bitmap: B, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile): PhotoIngestOutcome
@@ -27,6 +29,7 @@ internal interface CameraSteps<B : Any> {
 }
 
 internal class AndroidCameraSteps(private val mediaRoot: File, private val photoRun: PhotoRun) : CameraSteps<Bitmap> {
+    override fun storing(save: () -> PhotoIngestOutcome) = photoRun.storing(save)
     override fun bounds(jpeg: ByteArray) = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, it) }.let { it.outWidth to it.outHeight }
     @Suppress("DEPRECATION") // the form without the last argument needs API 31
     override fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int): Bitmap? {
@@ -41,7 +44,7 @@ internal class AndroidCameraSteps(private val mediaRoot: File, private val photo
 /** Stores photos that the camera took, one at a time in the process and never beside an import, because the memory limit counts one photo. */
 class CameraPhotos internal constructor(private val profiles: PhotoQualityProfileSource, private val budgetBytes: () -> Long, private val steps: CameraSteps<*>) {
     /** Stores [photo] for [target], a room or an item by its stable id. Blocking: call it off the main thread. It throws the failure of a file. A second call with the same photo is safe, because core records a photo once for its target. */
-    fun save(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome = synchronized(onePhoto) { steps.store(photo, target) }
+    fun save(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome = synchronized(onePhoto) { steps.storing { steps.store(photo, target) } ?: PhotoIngestOutcome.Unavailable }
 
     /** True when a whole photo of this size can be stored now, also after a quarter turn. The camera asks for no larger one. */
     fun fits(width: Int, height: Int): Boolean = profiles.snapshotForNewPhoto().let { check(width, height, it, 6, ImportBounds.sampleSize(width, height, it)) } == ImportBoundsResult.Accepted

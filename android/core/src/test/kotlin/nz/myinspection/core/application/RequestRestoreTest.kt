@@ -19,9 +19,9 @@ class RequestRestoreTest {
     private fun <T> FutureTask<T>.end(): T = get(20, TimeUnit.SECONDS)
     private fun until(what: String, done: () -> Boolean) { val limit = System.nanoTime() + 20_000_000_000; while (!done()) check(System.nanoTime() < limit) { "not in time: $what" } }
     private fun cleanup(delete: () -> Unit = {}) = app.photoCleanup().run(data.files.mediaRoot, { delete(); true }, {}).decision
-    /** What a write and a cleanup of another thread get. */
-    private fun writes() = onAnotherThread { app.gatedWrite { "written" } to cleanup() }.end()
-    private val open = GatedWrite.Done("written") to SUCCESS; private val closed = GatedWrite.Closed to RETRY
+    /** What a write, a photo and a cleanup of another thread get. */
+    private fun writes() = onAnotherThread { listOf(app.gatedWrite { "written" }, app.photoRun().storing { "stored" }, cleanup()) }.end()
+    private val open = listOf(GatedWrite.Done("written"), "stored", SUCCESS); private val closed = listOf(GatedWrite.Closed, null, RETRY)
 
     @Test(timeOut = 60_000) fun `a restore waits for a write that runs, and until then its own steps and other writes go on`() {
         val restore = FutureTask { app.requestRestore(20_000) { order += "request"; STANDS } }
@@ -32,6 +32,17 @@ class RequestRestoreTest {
         }
         assertEquals(GatedWrite.Done("written") to STANDS, write to restore.end())
         assertEquals(listOf("Done(value=another write)", "own step", "request"), order.toList())
+    }
+
+    @Test(timeOut = 60_000) fun `a restore waits for the file and the record of a photo, and until then other writes go on`() {
+        val restore = FutureTask { app.requestRestore(20_000) { order += "request"; STANDS } }
+        val photo = app.photoRun().storing {
+            val waiting = start(restore); until("the restore waits") { waiting.state == Thread.State.TIMED_WAITING || restore.isDone }
+            order += onAnotherThread { app.gatedWrite { "another write" }.toString() }.end(); order += "file"
+            app.gatedWrite { order += "record" }; "stored"
+        }
+        assertEquals("stored" to STANDS, photo to restore.end())
+        assertEquals(listOf("Done(value=another write)", "file", "record", "request"), order.toList())
     }
 
     @Test(timeOut = 60_000) fun `a restore waits for the photo cleanup that runs, and no step of that cleanup waits for the restore`() {
