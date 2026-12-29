@@ -96,3 +96,68 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC). The base was 46ab2ce22, and commit c526536d2 merges master 9355549e6. The test commit is e42077626, the code commit 983963383.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2 | `ReportLinksTest`, two tests | pass |
+| A3 | `verifyDebugBackupManifest` and `verifyReleaseBackupManifest` | pass; the failing runs are below |
+| A4 | the device rows below | Met |
+| A5 | `ReportLinks.link` passes the artifact to `ReportCopies.copy` and calls the provider only on a file. Null stays null, and nothing catches an exception | for the reviewer |
+| A6 | `StoragePlacesTest`, with the new line for `ReportLinks` | pass |
+| A7 | the `dod_command` on e42077626 | exit code 1; both tests of `ReportLinksTest` failed on their assertions: the list of paths was empty, and the name was "Routine inspection" |
+| dod | the `dod_command` on c526536d2 | exit code 0; 7 tests in 4 classes, 0 failed |
+
+The first test commit, 6ae5067e2, declared no provider. Its run stopped at the manifest check with exit code 1: the merged manifest held only `InitializationProvider`. The test commit e42077626 adds the provider, so that the run reaches the tests.
+
+The providers of both merged manifests, debug and release, are the same two:
+
+| Provider | exported | grantUriPermissions | paths |
+|---|---|---|---|
+| `androidx.core.content.FileProvider`, authority `nz.myinspection.app.reports` | false | true | `@xml/report_copies` |
+| `androidx.startup.InitializationProvider` of the libraries | false | not set | none |
+
+Mutants of the two XML files in Gradle on 983963383. Each run held one change of each file, because different checks read them. The unchanged run passed, and the worktree was clean after each run.
+
+| Run | `report_copies.xml`: A1 failed in `ReportLinksTest`, which found | Manifest: A3 failed for debug and release; the message for debug names |
+|---|---|---|
+| 1 | the folder `reports/` | `FileProvider, true, true, @xml/report_copies` (exported) |
+| 2 | the path `.`, the whole private folder | `FileProvider, false, false, @xml/report_copies` (no grants) |
+| 3 | a second path, `cache-path` | `FileProvider, false, true, @xml/backup_rules` (another list of paths) |
+| 4 | a `root-path` | `nz.myinspection.app.Other, false` (a second provider) |
+
+Mutants of `reportFileName` in one Gradle run, with a green unchanged copy. A2 failed for each: the day in UTC, no reader, no type, and the reader in capital letters.
+
+Guard sweep. The change adds one guard to the manifest check, the comparison of the whole set of providers, and the four manifest mutants change each compared value. The filter for `meta-data` without a resource has a loosened form that fails on the unchanged manifest, because `InitializationProvider` has such entries. The `?.` in `link` cannot be removed: Kotlin does not compile a nullable file there.
+
+Device check on emulator-5580, API 35. The APK of c526536d2 has SHA-256 b060fd7498619a94399ee25503ad3cd0f5ddb80cc29c08bb73aeee24ab73b35d.
+
+| Row | Output | Result |
+|---|---|---|
+| link | `_link=content://nz.myinspection.app.reports/copies/a38bc409-6606-4b47-9cf7-317c8d641b60.pdf?displayName=Probe%20report.pdf` | Met |
+| seen | `_bytes=147269`, `_type=application/pdf`, `_seen=[_display_name=Probe report.pdf, _size=147269]` | Met |
+| refused, `content read` | `java.lang.SecurityException: Permission Denial: opening provider androidx.core.content.FileProvider from (null) (pid=3778, uid=2000) that is not exported from UID 10210`; no byte of the PDF | Met |
+| refused, `content query` | the same exception for pid 3791; no name and no size | Met |
+| own data of the app | the list of its databases and files is the same before and after | Met |
+
+After the check the lane stopped the app and deleted `cache/probe-report`.
+The driver of the device check ended with exit code 2. Only its video row was Unverified: the recording of the still screen has 15.3 s, and the last step was at 19.6 s. The card asks for no video.
+
+The verify skills that cover `AndroidManifest.xml`, with the same APK:
+
+| Flow | Result |
+|---|---|
+| `verify-main-screen`, part 1 | exit code 0, each row Met |
+| `verify-schedule`, both flows | exit code 0, each row Met |
+
+Parts 2 to 8 of `verify-main-screen` did not run. They cover the property and inspection pages, which this change does not touch. They also need the data of the part before, and the lane of T3-REPORT-PAGE used the same virtual device for them.
+
+What another app sees:
+- The provider returns the name as `link` got it, also with a slash or another special character. The URI holds it in encoded form. The app must choose a title without such characters: "Routine inspection" is one, and "Routine inspection / 定期巡检" of `ReminderContracts.kt` is not.
+- By the code of androidx.core 1.16.0, not by a run: after the copy was deleted, an attempt to open the link fails with `FileNotFoundException`, and a query still gives the name, with the size 0. After the process ended, Android starts it again for the provider, and the link leads to the same file.
+
+Not proven: another app that reads the link with a grant (T3-REPORT-PAGE-OPEN-SHARE), a real phone, and a release APK. Its merged manifest is checked.
+
+Size by `git diff --numstat`, the card file not counted: 83 lines.
