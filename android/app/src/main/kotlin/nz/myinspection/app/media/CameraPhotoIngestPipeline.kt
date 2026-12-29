@@ -35,6 +35,7 @@ object CameraPhotoIngestPipeline {
         activeAssetLookup: (propertyId: String, contentHash: String) -> List<String>,
         qualityProfileSource: PhotoQualityProfileSource,
         budgetBytes: Long = PhotoMemoryBudget.transientBytes(),
+        replaces: String? = null,
     ): PhotoIngestOutcome {
         val qualityProfile = qualityProfileSource.snapshotForNewPhoto()
         ImportBounds.check(
@@ -78,7 +79,7 @@ object CameraPhotoIngestPipeline {
                 publish = { staged, plan -> MediaFileStore.publishStaged(staged, mediaRoot, plan.relPath) },
                 syncPublishedParent = PhotoDirectoryDurability::sync,
                 record = { plan ->
-                    recorder.recordLanded(plan, photoId, target, PhotoSource.CAMERA, capturedAtMs, mediaRoot)
+                    recorder.recordLanded(plan, photoId, target, PhotoSource.CAMERA, capturedAtMs, mediaRoot, replaces)
                 },
             )
         } finally {

@@ -81,3 +81,60 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the named tests of `:core` and `:app` pass.
+
+## Attempt evidence
+The RED commit is `e5ce07c6a`. The implementation is `7b784a698`.
+The size is 87 changed lines by `git diff --numstat`, the card file not counted: 33 in the product files and 54 in the tests.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `PhotoImportTest`: `a photo takes the place of an old one, each other answer has its outcome, and without the old one it is recorded as new` | passed |
+| A2 | The last assertion of the test of A1 | passed |
+| A3 | `CameraPhotosTest`: `a photo is decoded near its stored size, turned upright, and stored for its target with the time of the shutter` | passed |
+| A4 | `PhotoAnswerTest`: `a photo whose save runs out of memory stays, and a second try stores the same JPEG for the same item with its first time`, and the other tests of the `dod_command` | passed |
+| R1 to R4 through `save` | `PhotoImportTest`: `a retake that fails before its record or in it keeps the old photo, and one that fails after it stored the new photo once, also after a second try` | passed |
+| A5 | The `dod_command` on `e5ce07c6a`, ended 2026-12-29T15:31Z | exit 1, 122 tests, 2 failed |
+
+### RED (A5)
+`recordLanded` had the new parameter and ignored it. Both new tests failed on their first assertion:
+- A1: expected `Recorded(..., reusedExistingAsset=true, ...)` for `Replaced`, but found the answer of `record`.
+- The retake through `save`: expected `([null], [0])` for a failure in the record, but found `([1], [0, 1])`. Both photos stood.
+
+### Guards
+Each loosened form ran alone over the classes of the Gradle build. The control passed its 16 tests, and each form failed a test.
+
+| Loosened form | Fails |
+|---|---|
+| The old id is ignored | A1, the retake through `save` |
+| A photo without the old one is not recorded | A2, the retake through `save` |
+| A replaced photo has the old id | A1, the retake through `save` |
+| The reuse or the time is lost | A1 |
+| A refusal reads as `Unavailable`, or goes to `record` | A1 |
+| The same content reads as recorded, or goes to `record` | A1 |
+| A closed database goes to `record` | A1 |
+| The id does not reach the pipeline step | A3, the retake through `save` |
+| A save of the camera page passes an id | A4 |
+| After a failure the question names the old id, or the camera does not ask | the retake through `save` |
+
+### A failure on the real core
+A scratch test ran `CameraPhotos.save` and `recordLanded` over the real `PhotoRun` on SQLite with real files, for a room photo and for an item photo. Both gave the same results.
+
+| Failure | Answer | Active photo |
+|---|---|---|
+| Before the record | the `IOException` | the old one |
+| In the record: the removal of the old row fails | the `SQLiteException` | the old one |
+| In the record: core refuses | `RejectedByGuard` | the old one |
+| In the record: the database closed | `Unavailable` | the old one |
+| After the record | `Recorded` with the new id | the new one |
+| After the record, and the answer is lost | the `IOException` | the new one |
+| The same, then one or two more tries | `Recorded` with the id of the first try | the new one, once |
+| The same content | `Unavailable` | none (owner ruling of 2026-12-20) |
+| The same content, then a second try | `Recorded` | the new one |
+
+### Changes against the prototype
+- The comment of `save` names the one case in which no old photo stays: a photo with the same content.
+- The test of a retake through `save` is new.
+
+### Limits
+- No test runs the two lines that pass the id through `AndroidCameraSteps.ingest` and `CameraPhotoIngestPipeline.ingest`, because a bitmap has no JVM runtime. T2-CAP2-UI-CAMERA-RETAKE runs them on the emulator.
+- No `verify-*` skill covers a changed file, so this card has no device run.
