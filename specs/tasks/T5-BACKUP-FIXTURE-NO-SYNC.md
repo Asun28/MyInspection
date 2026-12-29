@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-FIXTURE-NO-SYNC
 title: The database of DataFixture does not wait for the disk, so ten test classes take less time
-status: todo
+status: merged
 depends_on: [T5-BACKUP-SNAPSHOT]
 parallelizable_with: []
 allow_paths:

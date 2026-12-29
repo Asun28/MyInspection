@@ -97,7 +97,8 @@ fun AppHost(services: AppServices) {
                         go(navigation.pop())
                     }) { if (navigation.top.page == page) { places(context).edit().remove(id).apply(); go(navigation.pop().pop().push(RouteEntry(AppPage.REPORT_EXPORT, id))) } } // a second tap or Back within one frame leaves the property open
                     AppPage.REPORT_EXPORT -> ReportScreen({ withContext(Dispatchers.IO) { readFinished(services.properties, services.history, id) } },
-                        { withContext(Dispatchers.IO) { services.reportExports.make(id.orEmpty(), it) } }) { if (navigation.top.page == page) go(navigation.pop()) }
+                        { withContext(Dispatchers.IO) { services.reportExports.make(id.orEmpty(), it) } },
+                        { shown, audience -> withContext(Dispatchers.IO) { services.reportExports.verified(id.orEmpty(), audience)?.let { ReportLinks(context).link(it, reportFileName(shown.title, shown.scheduledAt, audience)) } } }) { if (navigation.top.page == page) go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
