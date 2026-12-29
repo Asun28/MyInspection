@@ -74,3 +74,27 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two filters passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `RequestRestoreTest`: `a restore waits for the file and the record of a photo, and until then other writes go on` | Pass on a162d956d. M1 and M2 fail it. |
+| A2 | `RequestRestoreTest`: `during a request nothing writes, and only after a request that does not stand the app writes on` | Pass on a162d956d. M1 and M3 fail it. |
+| A3 | `PhotoImportTest`: `while the app asks for a restore, no import and no photo of the camera begins` | Pass on a162d956d. M4 to M8 fail it. |
+| A4 | The `dod_command` on the test commit 19be9dc9c | Exit 1, 177 tests, 3 failed: the tests of A1, A2 and A3, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `expected [[Done(value=another write), file, record, request]] but found [[request, Closed, file]]`
+- A2: `during the request expected [[Closed, null, RETRY]] but found [[Closed, stored, RETRY]]`
+- A3: `the pipeline ran`
+
+Mutants, each compiled alone with the Kotlin 2.4.10 compiler, without Gradle. The controls passed their 5 and 10 tests.
+- `PhotoRun.kt`: M1 a photo passes the gate; M2 the gate is looked at before the photo and not held; M3 a refused photo throws.
+- `CameraPhotos.kt`: M4 the Android steps store beside the gate; M5 `save` does not call `storing`; M6 a refused photo is stored after all.
+- `PhotoRuntimeStorage.kt`: M7 the import stores beside the gate; M8 a refused photo asks core again.
+
+The test `a restore waits for a write that runs, and until then its own steps and other writes go on` stays as it was. The prototype replaced it with the test of A1.
+
+The locks, read in the code: a photo takes `onePhoto`, then the gate, then `PhotoAssetLock`. Only `PhotoImport.save` and `CameraPhotos.save` take `onePhoto`, and neither runs inside a gated write. A gated write never waits at the gate, so a cleanup that holds `PhotoAssetLock` cannot wait there for a restore. The gate opens no transaction.
+
+Size by `git diff --numstat`, the card file not counted: 42 lines, `PhotoRun.kt` 5/0, `CameraPhotos.kt` 4/1, `PhotoRuntimeStorage.kt` 1/1, `RequestRestoreTest.kt` 14/3, `PhotoImportTest.kt` 11/2.
