@@ -73,3 +73,68 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## PR summary
+### What
+The code for Open and Share of a report PDF. It has the two intents with a temporary read grant, a new check of the report by core, and a text for each case in which no app opens.
+No page uses it yet.
+
+### Why / Intent
+T3-REPORT-PAGE-OPEN-SHARE needs one place that decides what may leave the app and what the user hears.
+The option not taken is a report that the page keeps. Its file can change after the check, and a new process does not have it.
+
+### How / Behaviour
+`ReportExports.verified` asks core for the report and returns an artifact only for a new or a stored verified report.
+`handOff` gets a link, checks that the user is still on the page, and starts the other app. An error becomes a text and does not end the app.
+`HandOff.intent` makes the intent. Open has the link as its data. Share has it in the clip data too, and Android copies the clip data and the read flag to the share sheet.
+
+### System impact
+Nothing calls the new code yet.
+CLI/API/state compatibility: no stored data, manifest or existing signature changes.
+Performance and resource lifetime: each hand-off reads the report file again. A copy that no app opens stays until a later copy deletes it after a day (T1-VERIFIED-REPORT-STAGING).
+Concurrency and locking: `handOff` runs in the scope of the page. When the scope ends, no app opens.
+
+### Security
+Permissions and trust boundaries: a read grant for one link, to the app that the user chooses. No write, lasting or prefix grant, and no new permission.
+Untrusted input: Not applicable: no input from another app is read.
+Secrets and personal data: the intents hold no address, name or note. The code logs nothing.
+Dependency changes: Not applicable: no package changes.
+
+### Tests and review
+Two new tests in `ReportHandOffTest`.
+Failure cases: each refusal of core, a failed copy, a full memory, no app for a PDF, an app that Android may not open, and a user who left the page.
+Evidence and verification limits: the `dod_command` ended with exit code 0. The table "Attempt evidence" of the card holds the failing run and the mutants. Not verified: the intents. `android.jar` has only stubs, so the device check of T3-REPORT-PAGE-OPEN-SHARE covers them.
+
+### Risk
+Low: nothing calls the code.
+Failure and detection: a wrong intent shows in the device check of the page card.
+Rollback and state recovery: revert the commit. No data changes.
+
+### Ownership
+Card T3-REPORT-HAND-OFF, goal g-20261229074146-5c7f47, plan `plans/report-export-core.md`.
+
+### Docs
+None. `context/DESIGN.md` does not hold the four texts and the two labels; the owner reads them in the report of this card.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportHandOffTest`: `only a report that core verified again leaves the app` | Pass. It holds all nine answers of core. M1, M2, G1 and G2 fail it. |
+| A2 | `ReportHandOffTest`: `the user hears why no other app got the report` | Pass. M3 to M6, G3 and G4 fail it. |
+| A3 | `HandOff.intent` in the diff | Both intents add `FLAG_GRANT_READ_URI_PERMISSION` and no other grant flag. Share sets the clip data. |
+| A4 | The `dod_command` on the test commit 39c7e2505 | Exit 1, 4 tests, 2 failed: the two new tests, each on an assertion. |
+
+The `dod_command` with `--rerun` on the implementation f4af06f15: exit 0, 4 tests, 0 failed.
+
+Mutants of f4af06f15 in one Gradle run. The unchanged copy passed.
+- M1 to M6 are the mutants of the `hygiene` line in its order. For M4, core gives no report and the user gets no text. For M6, the check that the user is still on the page is gone.
+- G1 a stored report does not count. G2 another quality.
+- G3 only an `Exception` is caught, so an `OutOfMemoryError` ends the app. G4 a `SecurityException` of the start ends the app.
+
+The grant, read in the sources of Android API 37 (`android/content/Intent.java`):
+- Open: `FLAG_GRANT_READ_URI_PERMISSION` covers "the URI in the Intent's data and any URIs specified in its ClipData". The link is the data.
+- Share: the flag does not cover `EXTRA_STREAM`. `createChooser` copies the clip data and the grant flags of the inner intent to the chooser, and the inner intent keeps its own.
+
+The three texts of the prototype are gone. The new texts name no cause that the app does not know. A fourth text covers an app that Android found but did not open.
+
+Size by `git diff --numstat`, the card file not counted: 94 lines, main file 51 and test file 43.
