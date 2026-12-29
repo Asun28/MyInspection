@@ -18,7 +18,7 @@ class BackupRunTest {
         FullBackupRun(if (written) FullBackupResult.Verified("r", 7) else FullBackupResult.Failed(ArchiveReceiptFailure.VERIFY_UNAVAILABLE), stays)
     }
     private fun run(document: MemoryDocument = MemoryDocument(), work: (() -> Unit) -> Unit = { it() }, backup: () -> FullBackup = { whole }) =
-        BackupRun({ DocumentBackup(backup(), files, "1.0", it) }, document, { 1000 }, OneRun(work) { it() })
+        BackupRun({ DocumentBackup(backup(), files, "1.0", it) }, document, BackupRunRecordTest.attempts(), BackupRunRecordTest.details(), { 1000 }, OneRun(work) { it() })
     private fun ended(outcome: BackupOutcome, unfinished: Boolean = false, filesStay: Boolean = false) =
         listOf(null, BackupAttempt(1000, "a.mibk", outcome, unfinished, filesStay))
     private fun BackupRun.seen() = listOf(state.phase, state.attempt)
@@ -26,7 +26,7 @@ class BackupRunTest {
     @Test fun `a backup shows its phases and its bytes, and gets the chosen document and the array of the password`() {
         val seen = mutableListOf<String>(); val password = password(); val held = password.characters; stays = false
         lateinit var run: BackupRun
-        fun look(call: String) { seen += "$call ${run.state.phase} ${run.state.bytes}"; assertEquals(BackupAttempt(1000, "a.mibk"), run.state.attempt) }
+        fun look(call: String) { seen += "$call ${run.state.phase} ${run.state.bytes}"; assertEquals(BackupAttempt(1000, "a.mibk", unfinished = call !in listOf("start", "open 1")), run.state.attempt) }
         run = run(MemoryDocument { if (it in listOf("open 1", "open 2", "close 2", "open 3")) look(it) }) { FullBackup { data, store, target, passphrase, version ->
             assertSame(held, passphrase); assertEquals("content://x/1" to "x", target.objectRef to target.destinationRef); look("start"); whole.run(data, store, target, passphrase, version) } }
         assertNull(run.state.attempt)

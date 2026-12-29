@@ -12,6 +12,7 @@ class BackupDocument(val uri: String, val provider: String, val name: String?)
 class BackupRun(
     /** Makes the backup in the document that it gets. */
     private val backup: (DocumentAccess) -> DocumentBackup, private val access: DocumentAccess,
+    attempts: BackupAttemptStore, details: BackupDetailsStore,
     private val clock: ClockMs, private val oneRun: OneRun,
 ) {
     /** While a backup runs, it has a [phase] and the [bytes] that the provider took, and [attempt] says what stays if the process ends now.
