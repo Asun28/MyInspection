@@ -93,3 +93,35 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `BackupHealthTest`: `the last verified backup shows its time, its scope, the time of its data, its counts and its file`, in the `dod_command` with `--rerun` on d40d36865 | Exit 0, 24 tests, 0 failed, 0 skipped. Mutants M3 to M12, M18 and M19 fail the test. |
+| A2 | `BackupHealthTest`: `no backup and a failed read have different texts`, in the same run | Pass. Mutants M1, M2 and M20 fail the test. |
+| A3 | `BackupHealthTest`: `the latest attempt shows its phase while it runs, and then its end and what stays`, in the same run | Pass. Mutants M5, M8 and M13 to M17 fail the test. |
+| A4 | `BackupHealth.kt` in the diff, for the reviewer | `lastVerified` takes only `LastBackup`, and `latestAttempt` takes only `BackupRun.State`. The class holds only the time zone and the form of the clock. |
+| A5 | The `dod_command` on the test commit 1dc767f73, whose `BackupHealth` gives no line for a backup, for a failed read and for an attempt | Exit 1, 24 tests, 3 failed: the three tests of `BackupHealthTest`, each with a `java.lang.AssertionError`. |
+
+What the user reads when a record is missing, damaged or not readable:
+
+| Row | No record | Damaged record | Failed read |
+|---|---|---|---|
+| Last verified backup | No verified backup yet | Damaged details: the row leaves out what only they hold | Couldn’t read the record of the last verified backup. This did not check the backup file itself. |
+| Latest attempt | No record of a backup attempt | The same text, because `BackupAttemptStore` returns null for each | The same text |
+
+Mutants on 4d28d8cf3, all in one Gradle run, each in a copy of its own. The unchanged copy passed, and each mutant failed its named test:
+- M1 a failed read is no backup (A2). M2 a failed read ends the app (A2).
+- M3 the details of another backup are taken (A1). M4 the time of the data is the time of the check (A1).
+- M5 the clock, and M6 the date, in UTC (A1, M5 also A3). M7 the summer offset all year (A1).
+- M8 a clock of 12 hours (A1, A3). M9 a clock with the digits of the language of the device (A1).
+- M10 a missing count reads 0 (A1). M11 a blank name is shown (A1). M12 the start of the archive takes the place of a missing time of the data (A1).
+- M13 a running backup shows the end (A3). M14 an unfinished document is not named, and M15 always named (A3).
+- M16 private files are always named, and M17 never named (A3).
+- M18 one reads as many (A1). M19 zero reads as one (A1). M20 no backup and a failed read have one text (A2).
+
+Each guard of the change has its loosened form in this list: the caught exception M2, the receipt id M3, the missing details M10 and M12, the blank name M11, the phase M13, the two flags M14 to M17, and the singular M18 and M19.
+
+When summer time ends, the clock shows one hour twice. The row then shows the same text for two moments, for example `5 April 2026, 02:30`. The test holds this.
+The row shows a document name unchanged, with its full length, a line break or a text direction mark. No test covers these names, because no acceptance item names them.
+`BackupHealth.kt` writes the clock with a fixed `DateTimeFormatter`, not with the padding of the prototype. Size by `git diff --numstat`, the card file not counted: 116 lines added, 0 deleted.
