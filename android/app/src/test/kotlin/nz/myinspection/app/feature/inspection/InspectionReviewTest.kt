@@ -8,10 +8,11 @@ import nz.myinspection.core.capture.EvidenceGap.*
 /** The texts of Review: what is missing in which room, how many items are complete, and what the one action says. */
 class InspectionReviewTest {
     private fun item(id: String, status: String?, vararg gaps: EvidenceGap) = CaptureItem(id, "Item $id", emptyList(), status, null, gaps.toList())
-    /** The review of a draft whose rooms claim that all their items are complete, so only the gaps can tell otherwise. */
-    private fun review(vararg rooms: List<CaptureItem>) = CaptureDraft("i", "p", "ROUTINE", 0, ItemPhotoPolicy.ADVERSE_ONLY, rooms.mapIndexed { i, items ->
+    /** A draft whose rooms claim that all their items are complete, so only the gaps can tell otherwise. */
+    private fun draft(vararg rooms: List<CaptureItem>) = CaptureDraft("i", "p", "ROUTINE", 0, ItemPhotoPolicy.ADVERSE_ONLY, rooms.mapIndexed { i, items ->
         CaptureRoom(RoomProgress("r$i", "R", "ROOM $i", items.size, items.size, false, true), items)
-    }).review
+    })
+    private fun review(vararg rooms: List<CaptureItem>) = draft(*rooms).review
 
     @Test
     fun `review lists each item with a gap under its room, and counts only the other items as complete`() {
@@ -26,5 +27,14 @@ class InspectionReviewTest {
         assertEquals("Review 1 missing item", review(listOf(item("a", null, STATUS))).action)
         val complete = review(listOf(item("a", "GOOD")))
         assertEquals(listOf("1 of 1 item complete", "Finish inspection"), listOf(complete.completion, complete.action))
+    }
+
+    @Test
+    fun `the last room offers the review, and Fix opens the room of the row at its item, which takes the focus`() {
+        val open = draft(listOf(item("a", "GOOD")), listOf(item("a", "GOOD"), item("b", "POOR", PHOTO)))
+        assertEquals(listOf("Review 1 missing item", "Review inspection"), listOf(open.reviewLabel, draft(listOf(item("a", "GOOD"))).reviewLabel))
+        val place = open.review.rooms.single().rows.single().place
+        assertEquals(CapturePlace("r1", "b", 0, "b", null), place.within(open))
+        assertEquals("b", place.focus(listOf("a", "b"), listOf("a", "b")))
     }
 }
