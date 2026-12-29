@@ -655,10 +655,15 @@ class ReportComposerPaginationTest {
 
     @Test
     fun `the name on a page that continues a room has one line`() {
+        // Bold letters of 16 points are the widest, so a name that is measured as another text is cut too late.
+        val wideTitles = TextMeasurer { text, language, style, widthMm ->
+            ReportTestFixtures.measurer.measure(text, language, style, if (style == TextStyle.TITLE && language == TextLanguage.EN) widthMm else 2 * widthMm)
+        }
         val names = mapOf("厨".repeat(48) to "厨".repeat(48) + " (continued)", "厨".repeat(49) to "厨".repeat(47) + "… (continued)", "e".repeat(2_760) to "e".repeat(47) + "… (continued)")
         for ((name, printed) in names) {
             val report = photoHeavyItemReport(photoCount = 6, note = null)
-            val plan = composer.compose(report.copy(rooms = report.rooms.map { it.copy(label = ReportText(name)) }), Audience.LANDLORD)
+            val plan = ReportComposer(wideTitles, ReportTestFixtures.typography)
+                .compose(report.copy(rooms = report.rooms.map { it.copy(label = ReportText(name)) }), Audience.LANDLORD)
             assertEquals("$printed@15 item-big@27", plan.roomPages().last())
             val run = plan.pages.flatMap { it.blocks }.last { it.content is RoomTitleBlock }.content.let { (it as RoomTitleBlock).textRuns.single() }
             assertEquals(TextStyle.TITLE to TextFontRole.LATIN_BOLD, run.style to run.metricSnapshot.fontRole)
