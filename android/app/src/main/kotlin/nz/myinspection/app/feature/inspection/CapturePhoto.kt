@@ -31,3 +31,9 @@ fun CaptureDraft?.failure(pick: PhotoPick, problem: PhotoProblem): String {
     val item = room?.items?.find { it.stableId == pick.stableId }?.let { " for ${it.text}" }.orEmpty()
     return "Couldn’t save the ${if (pick.stableId == null) "room photo" else "photo"}$item${room?.let { " in ${it.name}" }.orEmpty()}. ${problem.words}"
 }
+
+/** What the camera names as its target: the item of [pick], or its room. Null without a draft that holds it. */
+fun CaptureDraft?.target(pick: PhotoPick): String? = null
+
+/** The one message of the camera page. [isLate] says that the camera gives no picture, and [failure] has the words for a photo that core did not take. */
+fun CameraPage<*>.message(isLate: Boolean, failure: (PhotoProblem) -> String): String? = null
