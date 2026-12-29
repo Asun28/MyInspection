@@ -19,7 +19,7 @@ class ReportCopies(private val root: File, private val clock: ClockMs = SystemCl
      * A new copy of [artifact] under a random name, with the bytes that its receipt names. Null when the stored report changed or is gone.
      * It first deletes the files here that are older than a day. An app that got a younger copy can still read it. A failure to read or write is thrown.
      */
-    fun copy(artifact: VerifiedReportArtifact): File? {
+    fun copy(artifact: VerifiedReportArtifact): File? = synchronized(LOCK) {
         val relPath = "$FOLDER/${UUID.randomUUID()}.pdf"
         check(NoFollowLeafDeletion.isSafe(root, relPath)) { "the folder for copies reaches an alias" }
         for (file in File(root, FOLDER).listFiles().orEmpty()) {
@@ -28,7 +28,7 @@ class ReportCopies(private val root: File, private val clock: ClockMs = SystemCl
         val report = ReportFiles(root).open(artifact.relPath) ?: return null
         val target = File(root, relPath)
         val staged = report.use { bytes -> StreamFileStager.stage(target) { bytes.copyTo(it) } }
-        return StreamFileStager.useAndDiscard(staged) {
+        StreamFileStager.useAndDiscard(staged) {
             if (staged.digest != StreamDigest(artifact.sha256, artifact.byteSize)) null
             else Files.move(staged.file.toPath(), target.toPath(), ATOMIC_MOVE).toFile()
         }
@@ -37,5 +37,6 @@ class ReportCopies(private val root: File, private val clock: ClockMs = SystemCl
     private companion object {
         const val FOLDER = "reports/export/copies" // one level below the folder of any property, so no report stands here
         const val DAY_MS = 24 * 60 * 60 * 1000L
+        val LOCK = Any() // one for the process: two calls at the same time could delete one old file
     }
 }
