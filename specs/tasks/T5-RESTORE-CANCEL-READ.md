@@ -78,3 +78,33 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package `feature.restore` passes.
+
+## Attempt evidence
+RED is the test commit 886296ebf, GREEN is 8f6d48d5f, and the repair of the first review decision is ac1b88c28. The base was 0caf1711c. The change has 120 lines: 54 in the class and 66 in the test.
+| Item | Proof | Result |
+|---|---|---|
+| A1 | CancellableDocumentTest, "a document gives its bytes in order without a wait for more, its end and its exceptions" | RED fails on an assertion, GREEN and the repair pass |
+| A2 | CancellableDocumentTest, "after a cancel nobody waits for a call that hangs, and its late answer only closes the document" | RED fails on the limit of a wait, GREEN and the repair pass |
+| A3 | The `dod_command` on 886296ebf | Exit 1: 4 tests in 2 classes, 2 failed, both of CancellableDocumentTest on assertions |
+| F1 of the review | The test of A2 with an answer and a failure directly after the cancel, on the class of GREEN and on the repair | It fails on GREEN in 10 of 10 runs (the open gives the document), and passes on the repair |
+| DoD | The `dod_command` on ac1b88c28 | Exit 0: 4 tests in 2 classes, 0 failed, 0 skipped |
+
+The test differs from the prototype in these points:
+- The 200,000 bytes repeat after 251 bytes, not after 256. With 256, each block of 64 KiB was equal, and a block that came again passed.
+- A read fails also after good bytes, so a failure cannot look like the end.
+- Each document has exactly one thread.
+- The cancel comes only after the reader has looked at it three more times during the call. So a look only before the call fails each time.
+- A call also ends directly after the cancel, before the reader looks again. The test does both inside a look of the reader, so the order is certain.
+- After a cancel a read also ends while bytes of the last read are there.
+- A read into an empty array gives 0, also at the end, and a second close does nothing.
+
+Guard sweep and mutants, each alone against CancellableDocumentTest, without Gradle: 35 of 35 fail.
+- Thread (A1, A2): the open, the read or the close runs on the thread of the reader, or each call can get another thread.
+- Bytes (A1): a read fills the array, the rest is lost, the rest or a block comes twice, a byte is negative, a read into an empty array asks the document.
+- End and failures (A1): a read of no byte is a byte or the end, the end is an exception, an IOException or a failure after good bytes is the end, an exception or an Error is wrapped, a failure of the close is lost.
+- Cancel (A2): it is seen only before a call, only after 40 s, or not while bytes are there. The open, the read or the close waits. An answer or a failure directly after the cancel counts, or the look comes before the question if the call has ended. A close after a cancel throws, and a second close throws.
+- Late answer and end (A2, and the check after each test): it goes into the array of the reader, the late document stays open, a close skips the document, the thread stays, no document keeps the thread.
+
+The test class ran 24 times in new processes, four at a time, beside mutants and builds of other lanes: 24 of 24 passed, each in 4 to 9 s.
+
+No verify skill covers the two files: section Coverage of verify-main-screen and of verify-schedule names no file of `feature/restore`.
