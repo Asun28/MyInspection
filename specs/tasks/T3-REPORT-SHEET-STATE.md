@@ -64,3 +64,38 @@ A prototype changes 85 lines by `git diff --numstat`, without the card file. Abo
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - The `dod_command`, run from the card worktree root, ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC) on the base 7a9ba8809. The test commit is f1f71a414, the code commit 5681bbc86. The merge bec37ea6c adds master 9465a1abc, which changes only cards and a plan.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `PropertiesStateTest`, the page of a property gets its own finished inspections in the order of core, and a failed read is a failure | pass |
+| A2 | `ReportPagesTest`, the reports that the user opens again show the run and the hand-off that went on, and no other inspection does | pass |
+| A3 | `FinishedInspectionTest`, not changed | pass |
+| A4 | The `dod_command` on f1f71a414 | exit code 1; 34 tests in 11 classes, 2 failed, see below |
+| dod | The `dod_command` on bec37ea6c | exit code 0; 34 tests in 11 classes, 0 failed, 0 skipped |
+
+The failures of A4 are assertions of the two new tests:
+- `PropertiesStateTest`: expected `past=[PastInspection(inspectionId=late, ...), PastInspection(inspectionId=early, ...)]` but found `past=[]`.
+- `ReportPagesTest`: `expected [[null, Generating, null, null]] but found [[null, null, null, null]]`.
+
+The code differs from the prototype in one rule: the start of a run in `ReportPage` drops the agreement of its audience. The state is kept longer than a page, so an old agreement must not depend on the place that shows it. `ReportPagesTest` checks this while the run goes on.
+
+Mutants in one Gradle run on 5681bbc86. The unchanged copies passed, and the worktree was clean after the run. 14 of 14 failed a test. An asterisk marks the eight mutants of `hygiene`.
+
+| Rule | Loosened form |
+|---|---|
+| `ReportPages.of` | new reports each time *; the same reports for each inspection * |
+| `ReportPage.handOff` | one agreement for both audiences * |
+| The reset at the start of a run | removed; at the end of the run; for both audiences |
+| `ReportPage.audience` | the tenant is the first choice |
+| The list in `readHub` | no list *; the list of another property *; a failed read as an empty list *; the oldest first * |
+| The other parts of `readHub` | no draft; a failed read ends the caller |
+| `PastInspection.title` | the type as a code name * |
+
+Equivalent: `is PropertiesState.Loaded` in `readHub` replaced by a cast. The cast of a failed read throws, and the catch gives the same failure.
+
+Not run: the emulator flow of `verify-main-screen`, whose coverage lists `PropertiesState.kt` and `FinishedInspection.kt`. No screen calls the new code, and `FinishedInspectionTest` holds the words on the report page.
+
+Size by `git diff --numstat`, the card file not counted: 89 lines.
