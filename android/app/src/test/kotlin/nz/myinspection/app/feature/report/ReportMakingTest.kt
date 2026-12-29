@@ -45,13 +45,13 @@ class ReportMakingTest {
         tenant.isAgreed = true; assertEquals(HandOff.SHARE to true, back(TENANT) to tenant.isAgreed)
         assertNull(back(LANDLORD)); assertNull(page.stateOf(LANDLORD)) // the user chose the other audience
 
-        page.run(LANDLORD); answers[1].complete(Failed("full", canRetry = true))
+        page.run(LANDLORD); answers[1].complete(Failed("full", canRetry = true)); landlord.isAgreed = true
         assertNull(back(LANDLORD)); assertEquals(Failed("full", canRetry = true), page.stateOf(LANDLORD))
-        landlord.isAgreed = true; page.run(LANDLORD); answers[2].complete(Failed("damaged"))
+        landlord.reset(); page.run(LANDLORD); answers[2].complete(Failed("damaged")); landlord.isAgreed = true // a page resets before a new report
         assertNull(back(LANDLORD)); assertEquals(Failed("damaged"), page.stateOf(LANDLORD))
         assertEquals(HandOff.SHARE, back(TENANT)) // the failure of one audience changes nothing for the other
         tenant.reset(); assertNull(back(TENANT))
-        assertEquals(listOf(TENANT, LANDLORD, LANDLORD), runs.map { it.first })
+        assertEquals(listOf(TENANT, LANDLORD, LANDLORD).map { it to false }, runs)
     }
 
     @Test
