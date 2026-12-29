@@ -40,6 +40,7 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-BACKUP-DOCUMENT | The archive in a document that the user chose, and a report if the run tried to write and has no verified backup | T5-BACKUP-SNAPSHOT-CHECK, T5-BACKUP-FULL-RUN, T5-BACKUP-DOCUMENT-STORE | Registered |
 | T5-BACKUP-ARCHIVED-PHOTOS | A backup leaves out an archived photo without its file if a valid receipt covers it, and still stops for every other missing file | - | Registered |
 | T5-BACKUP-CLEANUP-GUARD | A photo cleanup deletes no file while a backup writes its archive, and runs again later (issue #838) | T5-BACKUP-INSPECTION-COUNT | Registered |
+| T5-BACKUP-FIXTURE-NO-SYNC | Only tests: the database of the fixture DataFixture does not wait for the disk, so ten test classes take less time | T5-BACKUP-SNAPSHOT | Registered |
 | T5-RESTORE-SWAP-DISK | File operations of a swap that each can fail or be the last one in a test | T5-RESTORE-UNPACK | Registered |
 | T5-RESTORE-SWAP-BACK | A start that finds an unfinished restore puts every old file back | T5-RESTORE-SWAP-DISK, T5-STAGING-FOLDER | Registered |
 | T5-RESTORE-SWAP-FORWARD | A start that finds a confirmed restore replaces the live data once, or puts every old file back | T5-RESTORE-SWAP-BACK, T5-RESTORE-UNPACK | Registered |
