@@ -20,4 +20,11 @@ class ReportActionsTest {
         reports.run(TENANT) // the tap on Generate PDF
         assertEquals(listOf(LANDLORD, TENANT, TENANT), runs)
     }
+
+    @Test
+    fun `the choice of the other audience and back keeps the agreement and the message of the first one`() = runBlocking {
+        val page = ReportPage(this) { Ready("PDF") }
+        page.handOff(TENANT).apply { isAgreed = true; run { "text" } }
+        assertEquals(listOf(false to null, true to "text"), listOf(LANDLORD, TENANT).map { page.handOff(it).isAgreed to page.handOff(it).message })
+    }
 }

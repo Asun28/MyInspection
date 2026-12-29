@@ -32,10 +32,10 @@ fun ReportScreen(read: suspend () -> FinishedInspection?, make: suspend (Audienc
     var tries by remember { mutableIntStateOf(1) }
     var reads by remember { mutableIntStateOf(0) } // the try whose read has ended
     var audience by rememberSaveable { mutableStateOf(Audience.LANDLORD) }
-    val reports = retain { ReportMaking(CoroutineScope(Dispatchers.Main), make) }
+    val kept = retain { ReportPage(CoroutineScope(Dispatchers.Main), make) }
+    val reports = kept.reports
     var runs by remember { mutableIntStateOf(0) } // a second failure can come within one frame, and it takes the focus too
-    val handOffs = retain { Audience.entries.associateWith { HandOffState() } } // the choice of the other audience keeps the agreement and the message of this one
-    val handOff = handOffs.getValue(audience)
+    val handOff = kept.handOff(audience)
     val page = rememberCoroutineScope() // it ends with the page, so no other app opens over another page
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var isFocused by remember(handOff) { mutableStateOf(false) } // Open PDF has the focus, or gets it
