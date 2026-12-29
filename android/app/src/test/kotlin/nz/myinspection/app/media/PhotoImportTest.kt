@@ -61,7 +61,7 @@ class PhotoImportTest {
         }
         listOf<() -> Unit>({ import(CancellationException()) { path } }, { import(IOException()) { throw CancellationException() } }, { closed(CancellationException(), PhotoIngestOutcome.Unavailable) },
             { PhotoImport(File("no-folder")) { _, _, _, _ -> throw IOException() }.save(closing(CancellationException()), target) }).forEach { assertFailsWith<CancellationException> { it() } }
-        listOf<() -> Unit>({ import(StackOverflowError()) { path } }, { closed(StackOverflowError(), PhotoIngestOutcome.Unavailable) }).forEach { assertFailsWith<StackOverflowError> { it() } }
+        listOf<() -> Unit>({ import(StackOverflowError()) { path } }, { import(IOException()) { throw StackOverflowError() } }, { closed(StackOverflowError(), PhotoIngestOutcome.Unavailable) }).forEach { assertFailsWith<StackOverflowError> { it() } }
     }
 
     @Test fun `each answer of core has its outcome, a refused file goes, and an unrecorded one stays for the cleanup`() = MediaTestDirs.use { dirs ->
