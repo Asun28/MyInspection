@@ -49,6 +49,7 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-HAND-OFF-STATE | the agreement of the user before a hand-off, one hand-off at a time, and no other app over a page that is not in front | T3-REPORT-HAND-OFF | 67 |
 | T3-REPORT-MAKING-BACK | after the return from another app only a new process makes the report without a tap, and the agreement counts only for its own report | T3-REPORT-PAGE-STATE, T3-REPORT-HAND-OFF-STATE | 35 |
 | T3-REPORT-SAVE-VERIFIED | a save asks core for the report again, and a text says when the app wrote nothing to the file | T3-REPORT-SAVE-DOCUMENT, T3-REPORT-HAND-OFF | 57 |
+| T3-REPORT-PAGE-OPEN | Open PDF on the report page, after the sentence that a copy leaves the app | T1-REPORT-COPY-PROVIDER, T3-REPORT-HAND-OFF-STATE, T3-REPORT-MAKING-BACK, T3-REPORT-PAGE | 95 |
 | T3-REPORT-SHEET-STATE | the finished inspections of a property for its page, and the reports that the app keeps after the user left them | T3-REPORT-PAGE-STATE, T3-REPORT-HAND-OFF-STATE | 85 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
@@ -62,7 +63,8 @@ A report prints English only since the owner ruling of 2026-12-24. [report-langu
 4. Now T1-REPORT-COPY-PROVIDER of the table above. The temporary read grant comes with the intents of Open and Share.
 5. The screens of T3-REPORT-EXPORT-UI, in this order. The first is T3-REPORT-PAGE of the table above.
    - The finished inspections on the property page, whose row opens the report page again. About 90 lines. Until then the page cannot be opened a second time.
-   - Open and Share on the report page, with the sentence that a copy leaves the app. About 100 lines. They need item 4.
+   - Open on the report page, with the sentence that a copy leaves the app: now T3-REPORT-HAND-OFF-STATE, T3-REPORT-MAKING-BACK and T3-REPORT-PAGE-OPEN of the table above. This is a temporary part of lines 860 and 1172 of `context/DESIGN.md`.
+   - Share, with the same sentence. The owner decides whether the report page may show Open, Save and Share together, or one action.
    - Save on the report page, through the document picker of Android. About 90 lines. It writes the verified bytes to the document and says only that Android took them.
    - `REPORT_ACTION_SHEET`, and `REPORT_REEXPORT` with a choice of the quality.
    - Both audiences beside each other, together with the HTML of item 6.
@@ -97,7 +99,7 @@ The revision that registers the last card of item 5 sets its `superseded_by` and
 | A1 HTML without a quality; a change of the format keeps the state of each audience | item 6 with the last card of item 5 |
 | A2 Generating, Ready or Failed for each audience, with at most one recovery action | T3-REPORT-PAGE-STATE R2 to R6, T3-REPORT-PAGE R4 |
 | A2 the privacy scope and the fingerprint on the page | not moved: the report prints both. The page of a private photo choice (item 6) shows the scope |
-| A3 Open, Save and Share | item 4 and the two action cards of item 5 |
+| A3 Open, Save and Share | item 4 and the action cards of item 5 |
 | A4 no claim of delivery or backup | the forbid lists of T3-REPORT-PAGE-STATE and T3-REPORT-PAGE |
 | A5 process restoration and a repeated tap | T3-REPORT-PAGE R5 and R6, T3-REPORT-PAGE-STATE R5 |
 | A5 touch size, TalkBack, 200% text, dark and landscape | T3-FIELD-UX-ACCEPTANCE |
