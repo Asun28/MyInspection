@@ -7,7 +7,7 @@ import kotlin.test.*
 
 class CancellableDocumentTest {
     @Volatile private var cancelled = false
-    @Volatile private var looks = CountDownLatch(0) // counts how often the reader looks at the cancel
+    @Volatile private var onLook = {} // runs after each look of the reader at the cancel
     private val threads = ConcurrentHashMap.newKeySet<Thread>() // the threads that called a document
     @BeforeTest fun setUp() { cancelled = false; threads.clear() }
     @AfterTest fun `every thread ends`() { for (used in threads) { used.join(60_000); assertFalse(used.isAlive, "$used") } }
@@ -20,7 +20,7 @@ class CancellableDocumentTest {
         override fun close() { called("close") }
         fun called(name: String) { threads += Thread.currentThread(); before(name) }
     }
-    private fun open(open: () -> InputStream?) = CancellableDocument.open({ looks.countDown(); cancelled }) { threads += Thread.currentThread(); open() }
+    private fun open(open: () -> InputStream?) = CancellableDocument.open({ cancelled.also { onLook() } }) { threads += Thread.currentThread(); open() }
 
     @Test(timeOut = 120_000) fun `a document gives its bytes in order without a wait for more, its end and its exceptions`() {
         val large = ByteArray(200_000) { (it % 251).toByte() } // no block of a buffer is like another one
@@ -46,19 +46,21 @@ class CancellableDocumentTest {
     }
 
     @Test(timeOut = 240_000) fun `after a cancel nobody waits for a call that hangs, and its late answer only closes the document`() {
-        for (hangs in listOf("open", "read", "close")) {
-            cancelled = false; val calls = mutableListOf<String>(); val reached = CountDownLatch(1); val answer = CountDownLatch(1); val into = ByteArray(4)
-            val slow = document("data".toByteArray()) { calls += it; if (it == hangs) { reached.countDown(); answer.await(60, TimeUnit.SECONDS) } }
-            val check = FutureTask { open { slow.called("open"); slow }?.use { it.read(into) } }; thread(isDaemon = true, block = check::run)
-            assertTrue(reached.await(30, TimeUnit.SECONDS)); looks = CountDownLatch(3)
-            assertTrue(looks.await(30, TimeUnit.SECONDS), "$hangs: the reader looks at the cancel again and again"); assertFalse(check.isDone); cancelled = true
-            assertIs<IOException>(assertFailsWith<ExecutionException>(hangs) { check.get(30, TimeUnit.SECONDS) }.cause)
-            answer.countDown(); threads.forEach { it.join(30_000) }
-            assertEquals(if (hangs == "open") listOf("open", "close") else listOf("open", "read", "close"), calls)
-            assertContentEquals(if (hangs == "close") "data".toByteArray() else ByteArray(4), into, "$hangs: a late answer goes to nobody")
+        for (hangs in listOf("open", "read", "close")) for (late in listOf("after the reader", "at once", "a failure at once")) {
+            cancelled = false; onLook = {}; val calls = mutableListOf<String>(); val reached = CountDownLatch(1); val answer = CountDownLatch(1); val into = ByteArray(4)
+            val slow = document("data".toByteArray()) { calls += it; if (it == hangs) {
+                val provider = Thread.currentThread(); reached.countDown() // "at once": the cancel and then the end of the call come directly after a look
+                if (late != "after the reader") onLook = { onLook = {}; cancelled = true; answer.countDown(); for (ms in 1..30_000) if (provider.isAlive && provider.state != Thread.State.WAITING) Thread.sleep(1) }
+                answer.await(60, TimeUnit.SECONDS); if (late == "a failure at once") throw SecurityException() } }
+            val check = FutureTask { open { slow.called("open"); slow }?.use { calls += "given"; it.read(into) } }; thread(isDaemon = true, block = check::run)
+            if (late == "after the reader") {
+                assertTrue(reached.await(30, TimeUnit.SECONDS)); val looks = CountDownLatch(3); onLook = { looks.countDown() }
+                assertTrue(looks.await(30, TimeUnit.SECONDS), "$hangs: the reader looks at the cancel again and again"); assertFalse(check.isDone); cancelled = true }
+            assertIs<IOException>(assertFailsWith<ExecutionException>("$hangs, $late") { check.get(30, TimeUnit.SECONDS) }.cause)
+            answer.countDown(); threads.forEach { it.join(30_000) }; assertEquals(if (hangs != "open") listOf("open", "given", "read", "close") else listOfNotNull("open", "close".takeIf { late != "a failure at once" }), calls, "$hangs, $late")
+            assertContentEquals(if (hangs == "close") "data".toByteArray() else ByteArray(4), into, "$hangs, $late: the answer goes to nobody")
         }
-        assertEquals(3, threads.size, "one thread for each document")
-        cancelled = false; val rest = open { document("data".toByteArray()) }!!; assertEquals('d'.code, rest.read()); cancelled = true
+        assertEquals(9, threads.size, "one thread for each document"); cancelled = false; val rest = open { document("data".toByteArray()) }!!; assertEquals('d'.code, rest.read()); cancelled = true
         assertFailsWith<IOException>("the bytes that are there") { rest.read() }; repeat(2) { rest.close() }
     }
 }
