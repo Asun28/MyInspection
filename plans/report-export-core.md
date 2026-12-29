@@ -39,6 +39,10 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-EXPORT-FAILURES | damaged rows, missing photos and a full disk as results, and no receipt for a file whose write failed | T3-REPORT-EXPORT-CORE | 109 |
 | T3-REPORT-EXPORT-WIRING | the Android writer in `AppServices`, and a device check that makes the first PDF from database rows | T3-REPORT-EXPORT-FAILURES, and T3-REPORT-SIGNATURE-LINES of [report-look.md](report-look.md) | 114 |
 | T3-REPORT-EXPORT-AFTER-SUPPLEMENT | a report with another content, for example after a supplement, gets its own file and the receipt, and the earlier receipt stays as proof. Frozen path: the owner approved the query and its exact text on 2026-12-25 | T3-REPORT-EXPORT-FAILURES | 84 |
+| T3-REPORT-PHOTO-CHANGED | a new report is refused when the file of a camera photo changed, and the answer names the photos (issues #882 and #894) | none | 46 |
+| T3-REPORT-PAGE-STATE | the states Generating, Ready and Failed for each audience, with a text for each answer of the export | T3-REPORT-PHOTO-CHANGED | 109 |
+| T3-REPORT-PAGE | the page `REPORT_EXPORT` after the finish of an inspection: the user chooses the audience, and one action makes the PDF | T2-CAP2-UI-REVIEW-FINISH, T3-REPORT-PAGE-STATE, and T3-REPORT-PDF-HEADINGS of [report-look.md](report-look.md) | 115 |
+| T1-VERIFIED-REPORT-STAGING | a copy of a verified report for another app, under a random name in a folder of its own, for a day | none | 110 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.
@@ -47,9 +51,17 @@ A report prints English only since the owner ruling of 2026-12-24. [report-langu
 
 1. Now T3-REPORT-EXPORT-CORE and T3-REPORT-EXPORT-FAILURES of the table above. One card had more than 120 lines.
 2. Now T3-REPORT-EXPORT-WIRING of the table above.
-3. The share staging of a VerifiedReportArtifact (the first cut that T1-SHARE-SCREEN-PRIVACY names). It belongs in `:core`, because the path of the artifact is internal there.
+3. Now T1-VERIFIED-REPORT-STAGING of the table above.
 4. The FileProvider and the temporary read grant (the rest of the share half of T1-SHARE-SCREEN-PRIVACY). It needs a check on a phone or an emulator.
-5. The report actions on the property page (T3-REPORT-EXPORT-UI, split by screen part). It needs a finalize screen first.
+   About 90 lines. The provider is the class of androidx.core, which the app has through Compose. Its one path is `reports/export/copies`, it is not exported, and it gives a grant for one URI.
+   The merged-manifest check of `app/build.gradle.kts` gets the three facts. A display name such as `Routine inspection, tenant.pdf` replaces the random name for the other app.
+   The card shares the manifest and `build.gradle.kts` with no other open card of this plan.
+5. The screens of T3-REPORT-EXPORT-UI, in this order. The first is T3-REPORT-PAGE of the table above.
+   - The finished inspections on the property page, whose row opens the report page again. About 90 lines. Until then the page cannot be opened a second time.
+   - Open and Share on the report page, with the sentence that a copy leaves the app. About 100 lines. They need item 4.
+   - Save on the report page, through the document picker of Android. About 90 lines. It writes the verified bytes to the document and says only that Android took them.
+   - `REPORT_ACTION_SHEET`, and `REPORT_REEXPORT` with a choice of the quality.
+   - Both audiences beside each other, together with the HTML of item 6.
 6. The HTML export, and the export with private photos after a bound confirmation. Before HTML receipts exist, the check for a path that a receipt names must read both formats; T3-REPORT-RECEIPT-PUBLISH reads PDF receipts only.
 
 ## Where each requirement of T3-REPORT-EXPORT-CORE goes
@@ -69,6 +81,23 @@ A report prints English only since the owner ruling of 2026-12-24. [report-langu
 | forbid: network and cloud accounts | T3-REPORT-EXPORT-CORE forbids it, and T3-REPORT-EXPORT-WIRING adds no dependency; no card of this plan adds a network call | kept |
 | forbid: an HTML quality, or an HTML receipt that opens the photo archive | later card 6 | moved |
 | doc_sync DATABASE-DESIGN, SECURITY, ADR-0007 | a docs card after T3-REPORT-EXPORT-WIRING | moved |
+
+## Where each requirement of T3-REPORT-EXPORT-UI goes
+
+The card holds the whole workflow of the report on the screen. It is superseded as T2-CAPTURE-UI is in [capture-2.md](capture-2.md): it keeps `status: todo` and changes no line now.
+The revision that registers the last card of item 5 sets its `superseded_by` and moves the depends_on of T7-SMOKE-POLISH, its one open dependent.
+
+| Old item | New place |
+|---|---|
+| A1 PDF in Medium quality is the default | T3-REPORT-PAGE-STATE R1 |
+| A1 HTML without a quality; a change of the format keeps the state of each audience | item 6 with the last card of item 5 |
+| A2 Generating, Ready or Failed for each audience, with at most one recovery action | T3-REPORT-PAGE-STATE R2 to R6, T3-REPORT-PAGE R4 |
+| A2 the privacy scope and the fingerprint on the page | not moved: the report prints both. The page of a private photo choice (item 6) shows the scope |
+| A3 Open, Save and Share | item 4 and the two action cards of item 5 |
+| A4 no claim of delivery or backup | the forbid lists of T3-REPORT-PAGE-STATE and T3-REPORT-PAGE |
+| A5 process restoration and a repeated tap | T3-REPORT-PAGE R5 and R6, T3-REPORT-PAGE-STATE R5 |
+| A5 touch size, TalkBack, 200% text, dark and landscape | T3-FIELD-UX-ACCEPTANCE |
+| A6, R1 the confirmation for private photos | item 6 |
 
 ## Decisions of this plan
 

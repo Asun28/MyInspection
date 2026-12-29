@@ -27,6 +27,20 @@ The first five cards share files and go one after another. The first four change
 T3-PDF-PHOTO-SAMPLE-SIZE has files of its own and can go at any time.
 Each card shows the text to which its digests belong. A lane that writes another text derives them again as T3-REPORT-HTML-STATUS-WIDTH describes.
 
+## Cards after the device check of 2026-12-28 (issue #888)
+
+The device check of T3-REPORT-EXPORT-WIRING made the first PDF from database rows. The look at its 18 pages found six faults. These cards repair five of them:
+
+| Card | Result | Needs | Prototype lines |
+|---|---|---|---|
+| T3-REPORT-PDF-SUMMARY-TEXT | the cover says what the document is and names the template in words, the summary gives the note of each adverse item, and a report without one has no empty summary page | none | 88 |
+| T3-REPORT-PDF-PHOTO-LEFT | a photo stands at the left edge above its caption, and a search finds a word with fi or fl | none | 70 |
+| T3-REPORT-PDF-HEADINGS | bold headings, room names and item names, a heading of 16 points, and a gap above each room | T3-REPORT-PDF-SUMMARY-TEXT, T3-REPORT-PDF-PHOTO-LEFT | 93 |
+
+They merge before the first page that makes a report (T3-REPORT-PAGE of [report-export-core.md](report-export-core.md)), because a stored PDF does not change later.
+Fault 6, the wording of the published Routine template, version 2, needs no card. A new wording goes into the next version of the template.
+Three small things stay without a card: the room name again on a page that continues the room, the glossary on a page of its own, and the label of the hash in the footer.
+
 ## Decisions of this plan
 
 - A signature is written by hand on a printed tenant report. Line 14 of `docs/inspection-app-requirements.md`, decided by the owner, says that the tenant signs nothing. The cards read it as: the tenant signs nothing in the app, and the printed copy has a place for a pen. The line itself stays as it is.
