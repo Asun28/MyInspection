@@ -14,7 +14,8 @@ import nz.myinspection.core.media.*
 internal class DataFixture {
     val root: File = createTempDirectory("app-data-").toFile()
     private val live = File(root, "live.db")
-    val driver = JdbcSqliteDriver("jdbc:sqlite:${live.path}", Properties(), MyInspectionDatabase.Schema)
+    /** SQLite does not wait for the disk here, because no test needs this file after a power cut. The driver opens a new connection for each statement outside a transaction, so the setting is a property of the driver and no PRAGMA. */
+    val driver = JdbcSqliteDriver("jdbc:sqlite:${live.path}", Properties().apply { setProperty("synchronous", "OFF") }, MyInspectionDatabase.Schema)
     private val uuid = Uuid7Generator()
     val assembly = assertIs<AssemblyResult.Ready>(ApplicationAssembly.assemble(emptyList(), { MyInspectionDatabase(driver) }, ClockMs { NOW }, uuid)).assembly
     val db = assembly.database
