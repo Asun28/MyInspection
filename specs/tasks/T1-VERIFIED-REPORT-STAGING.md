@@ -74,3 +74,47 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC) on base 7923e74e4. The test commit is 462a04375 and the last code commit 1d52e2858.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportCopiesTest`, each copy has the bytes of the report. The names have the form of a version 4 UUID, whose other parts are random | pass |
+| A2 | `ReportCopiesTest`, a report that changed or is gone gives no copy. In one case the report changes after it was opened and before its first byte is read | pass |
+| A3 | `ReportCopiesTest`, a new copy deletes the files that are older than a day. It also keeps a copy of exactly 24 hours, a copy from before the clock was set back, and an old folder | pass |
+| A4 | `ReportCopiesTest`, a folder for copies that leads elsewhere is refused | pass |
+| A5 | read in the diff: the one parameter, its internal constructor, and the line of `files/reports/` in plans/local-data-erasure.md | for the reviewer |
+| A6 | the `dod_command` on 462a04375 | exit code 1. All four tests of ReportCopiesTest failed on their assertions. The six tests of ReportFilesTest passed |
+| dod | the `dod_command` with `--rerun` on 1d52e2858 | exit code 0; 10 tests, 0 failed, 0 skipped |
+
+Mutants of `ReportCopies.kt`, one Gradle run on `ReportCopiesTest`. The unchanged copy passed its 4 tests. Each of these failed one test:
+
+| Mutant | Failed test of |
+|---|---|
+| one fixed name | A1 |
+| a version 7 name, which shows the time | A1 |
+| the report moved and not copied | A1 |
+| no comparison with the receipt | A2 |
+| only the size compared | A2 |
+| the report compared before the copy, and the copied bytes not | A2 |
+| the temporary file not deleted | A2 |
+| a missing report throws | A2 |
+| a path that is no report path accepted | A2 |
+| a copy of 23 hours deleted | A3 |
+| a copy of 25 hours kept | A3 |
+| a copy of exactly 24 hours deleted | A3 |
+| the age without its sign, so a clock that was set back deletes | A3 |
+| only `.pdf` files deleted | A3 |
+| an old folder deleted | A3 |
+| no look at the folder | A4 |
+
+Guard sweep: the mutants loosen each guard. Two loosened forms pass, and one guard has no test:
+- equivalent: only the hash compared. Two contents of different length do not have the same SHA-256.
+- equivalent: no `isFile` before the deletion. `NoFollowLeafDeletion` itself refuses all that is no regular file.
+- The lock has no test, because such a test depends on timing. The probe below shows its effect.
+
+Seen in a probe on Windows that is not in the diff:
+- Without the lock, 38 of 80 copies on 8 threads failed, because two calls deleted one old file. With the lock, all 80 have the bytes of the report.
+- An old copy that a program still reads cannot be deleted on Windows. The call throws and writes nothing. After the program closed the file, the next copy worked. Android can delete a file that is open.
+- A read that fails in the middle of the report throws and leaves no file.

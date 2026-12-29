@@ -45,7 +45,7 @@ The code of these exists, but the main app does not call it yet:
 | `no_backup/secret-envelope` and keys in the Android Keystore | the saved backup password and the key of the remediation provider, encrypted | A/platform/LocalSecretEnvelopeStore.kt:100, A/platform/AndroidSecretKeys.kt:26, :48 |
 | `no_backup/staging/report-import` | markers and photos of an import that did not finish | A/importing/ReportImportCommits.kt:37, :45, C/report/importing/commit/ImportMediaStaging.kt:38 |
 | the temporary folder of a photo import | a copy of the picked photo | A/media/PhotoImportPipeline.kt:196 |
-| `files/reports/` | report PDFs | C/report/exporting/ReportFiles.kt:19, A/platform/composition/AppComposition.kt:40 |
+| `files/reports/` | report PDFs, and in `export/copies/` the copies that another app can get | C/report/exporting/ReportFiles.kt:19, C/report/exporting/ReportCopies.kt, A/platform/composition/AppComposition.kt:40 |
 | `no_backup/staging/backup` and `no_backup/staging/restore` | whole copies of the database and the photos | C/application/DataSnapshot.kt:26, C/application/DatabaseCheck.kt:29, C/application/RestorePackage.kt:25 |
 | the other folders of `no_backup`: `database`, `settings`, `receipts`, `restore-journal` | nothing yet | A/platform/AppStoragePolicy.kt:29 |
 | `Android/data/nz.myinspection.app` on external storage | nothing yet. The app reads only its state | A/platform/AndroidAppStorageEnvironment.kt:28 |
