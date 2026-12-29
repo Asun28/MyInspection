@@ -54,6 +54,7 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-INSTALL-INTERNAL-ONLY | The manifest keeps the app off an SD card or USB drive that is used as internal storage. It merges before the first release | - | Registered |
 | T5-RESTORE-TEXTS | Each way that a restore can fail has a text and one next step | T5-RESTORE-UNPACK, T5-RESTORE-SWAP | Registered |
 | T5-RESTORE-FILES | Core checks a backup file beside the live data, and counts what both hold | T5-RESTORE-UNPACK, T5-BACKUP-DATABASE-CHECK | Registered |
+| T5-RESTORE-FILES-REQUEST | Core asks for the restore of exactly the backup that the last check found good | T5-RESTORE-FILES, T5-RESTORE-QUIET-WRITES | Registered |
 
 T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
 
@@ -134,7 +135,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/ (T5-RESTORE-SWAP)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ReminderWorker.kt (T5-RESTORE-REMINDERS)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreTexts.kt (T5-RESTORE-TEXTS)
-- android/core/src/main/kotlin/nz/myinspection/core/application/RestoreFiles.kt (T5-RESTORE-FILES)
+- android/core/src/main/kotlin/nz/myinspection/core/application/RestoreFiles.kt (T5-RESTORE-FILES, T5-RESTORE-FILES-REQUEST)
 - android/app/src/main/AndroidManifest.xml and android/app/build.gradle.kts (T5-INSTALL-INTERNAL-ONLY)
 - android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt (T5-RECORDS-CLOSED-WARNING-2)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)

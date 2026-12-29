@@ -1,7 +1,7 @@
 ---
 id: T3-REPORT-SHEET-STATE
 title: The app reads the finished inspections of a property for its page, and keeps the reports of each one after the user left them
-status: todo
+status: merged
 depends_on: [T3-REPORT-PAGE, T3-REPORT-HAND-OFF-STATE, T2-CAP2-SVC-HISTORY-PORT]
 parallelizable_with: []
 allow_paths:

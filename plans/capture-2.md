@@ -259,7 +259,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-NOTE-STORE.md, T2-CAP2-UI-NOTE.md, T2-CAP2-UI-NOTE-AUTOSAVE.md, T2-CAP2-UI-PHRASE-RULES.md, T2-CAP2-UI-PHRASES.md and T2-CAP2-UI-RESUME-PLACE.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-SVC-PHOTO-PORT.md, T2-CAP2-SVC-PHOTO-IMPORT.md, T2-CAP2-UI-PHOTO-SAVE.md and T2-CAP2-UI-PHOTO-ADD.md (new, the photos of issue #706)
 - specs/tasks/T2-CAP2-UI-REVIEW-PAGE.md and T2-CAP2-UI-REVIEW-FINISH.md (new, the page Review of issue #771)
-- specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md, T2-CAP2-UI-CAMERA-RULES.md, T2-CAP2-SVC-CAMERA-CUT.md and T2-CAP2-UI-CAMERA-SCREEN.md (new, the camera of issue #706)
+- specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md, T2-CAP2-UI-CAMERA-RULES.md, T2-CAP2-SVC-CAMERA-CUT.md, T2-CAP2-UI-CAMERA-SCREEN.md and T2-CAP2-SVC-PHOTO-ANSWER.md (new, the camera of issue #706)
 - The fourth screen set adds CapturePlace.kt, InspectionReview.kt and InspectionFinish.kt in feature/inspection/, each with its test class. It changes CapturePage.kt, CaptureState.kt, their test classes, CaptureScreen.kt, AppHost.kt and the verify skill with its flow.
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
@@ -451,6 +451,7 @@ The camera set, of 2026-12-29, lets a user take a photo for a room or an item wi
 | T2-CAP2-UI-CAMERA-RULES | 3 | `CameraPage` takes and stores one photo at a time, keeps a photo that core did not take, and lets Close wait for the save | T2-CAP2-UI-PHOTO-SAVE | 120 (100) |
 | T2-CAP2-SVC-CAMERA-CUT | 3 | `CameraPhotos` stores only the part of a photo that the preview showed, and tells which photo size fits the memory | T2-CAP2-SVC-CAMERA-PHOTO | 120 (86) |
 | T2-CAP2-UI-CAMERA-SCREEN | 3 | The page `CAMERA_CAPTURE` with the live preview, the shutter, Close and one message. A tap stores what the preview shows. Nothing opens the page yet | T2-CAP2-SVC-CAMERA-CUT, T2-CAP2-UI-CAMERA-RULES | 120 (100) |
+| T2-CAP2-SVC-PHOTO-ANSWER | 3 | A photo that core recorded counts as stored, whatever its cleanup does. A save that runs out of memory ends with a problem and not with the app | T2-CAP2-UI-CAMERA-SCREEN, T5-RESTORE-QUIET-PHOTOS | 120 (114) |
 
 T2-CAP2-SVC-CAMERA-PHOTO changes only files of the media package, so it runs beside each card that changes a page. T2-CAP2-UI-CAMERA-RULES only adds files, so it runs beside each other card. T2-CAP2-SVC-CAMERA-CUT changes only files of the media package. T2-CAP2-UI-CAMERA-SCREEN changes none of the four shared files above, so it runs beside T3-REPORT-PAGE.
 The order after this set, not registered:

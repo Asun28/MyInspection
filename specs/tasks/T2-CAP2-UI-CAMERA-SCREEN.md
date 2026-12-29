@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-CAMERA-SCREEN
 title: CameraScreen shows the live preview with the shutter and Close, and a tap stores exactly the part of the photo that the preview shows
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-CAMERA-CUT, T2-CAP2-UI-CAMERA-RULES]
 parallelizable_with: []
 allow_paths:

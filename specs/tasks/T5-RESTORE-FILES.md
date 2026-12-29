@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-FILES
 title: Core checks a backup file beside the live data and counts what it holds and what the app holds
-status: todo
+status: merged
 depends_on: [T5-RESTORE-UNPACK, T5-BACKUP-DATABASE-CHECK]
 parallelizable_with: []
 allow_paths:

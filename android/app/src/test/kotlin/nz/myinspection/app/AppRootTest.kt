@@ -21,6 +21,14 @@ class AppRootTest {
         assertEquals(RootState.Maintenance, rootStateOf(CompositionResult.Maintenance("restore-journal")))
     }
 
+    /** Only an SQLite error is known to have deleted nothing. */
+    @Test
+    fun `each closed screen warns against clearing the data of the app`() {
+        val keep = "Don’t clear the app’s data or uninstall the app: that deletes the records on this device."
+        assertEquals("A recovery step has not finished. Your inspection records stay closed until it does. $keep", MAINTENANCE_TEXT)
+        assertEquals("This error did not delete any records. $keep", NOT_OPENED_TEXT)
+    }
+
     /** A composition that calls no database. */
     private fun ready(): CompositionResult.Ready {
         val driver = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ -> fail("ran ${m.name}") }

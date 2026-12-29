@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-QUIET-PHOTOS
 title: A restore also waits for the file of a photo, because the file and its record are one write of the app
-status: todo
+status: merged
 depends_on: [T5-RESTORE-QUIET-WRITES]
 parallelizable_with: []
 allow_paths:

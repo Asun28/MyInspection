@@ -1,10 +1,13 @@
 package nz.myinspection.app.feature.property
 
+import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import nz.myinspection.core.application.History
 import nz.myinspection.core.application.Properties
 import nz.myinspection.core.application.PropertyKind
 import nz.myinspection.core.application.PropertySummary
+import nz.myinspection.core.history.PastInspection
 
 /** The read of the property list. */
 class PropertiesStateTest {
@@ -35,6 +38,18 @@ class PropertiesStateTest {
         assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { records }, "c") { null })
         assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { throw IllegalStateException("disk") }, "b") { null })
         assertEquals<PropertiesState>(PropertiesState.Failed, readProperty(store { records }, "b") { throw IllegalStateException("disk") })
+    }
+
+    @Test
+    fun `the page of a property gets its own finished inspections in the order of core, and a failed read is a failure`() {
+        fun history(read: (Any?) -> List<PastInspection>) = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(History::class.java)) { _, method, args -> check(method.name == "pastInspections"); read(args.single()) } as History
+        val records = listOf("a", "b").map { PropertySummary(it, "$it Street", PropertyKind.RENTAL, boardingHouse = false) }
+        val past = listOf(PastInspection("late", "EXIT", 3, 4), PastInspection("early", "ROUTINE", 1, 2))
+        val core = history { id -> past.takeIf { id == "b" }.orEmpty() }
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[1]), mapOf("b" to "draft"), past), readHub(store { records }, core, "b") { "draft" })
+        assertEquals<PropertiesState>(PropertiesState.Loaded(listOf(records[0])), readHub(store { records }, core, "a") { null })
+        assertEquals<PropertiesState>(PropertiesState.Failed, readHub(store { records }, core, "c") { null })
+        assertEquals<PropertiesState>(PropertiesState.Failed, readHub(store { records }, history { throw IllegalStateException("disk") }, "b") { null })
     }
 
     @Test
