@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-PHOTO-ANSWER
 title: A recorded photo counts as stored whatever its cleanup does, and ended memory is a problem on the page and not the end of the app
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-CAMERA-SCREEN, T5-RESTORE-QUIET-PHOTOS]
 parallelizable_with: []
 allow_paths:

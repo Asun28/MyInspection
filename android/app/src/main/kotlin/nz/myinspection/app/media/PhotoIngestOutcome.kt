@@ -1,6 +1,7 @@
 package nz.myinspection.app.media
 
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import nz.myinspection.core.application.PhotoRun
 import nz.myinspection.core.application.PhotoWrite
 import nz.myinspection.core.media.ImportBoundsResult
@@ -62,6 +63,13 @@ internal fun ImportBoundsResult.rejectionOrNull(): PhotoIngestOutcome? = when (t
     ImportBoundsResult.Accepted -> null
     is ImportBoundsResult.Rejected -> PhotoIngestOutcome.RejectedTooLarge(width, height, requiredBytes, budgetBytes)
     is ImportBoundsResult.Undecodable -> PhotoIngestOutcome.RejectedUndecodable(width, height)
+}
+
+/** Runs [save] for the new photo [photoId]. After an Exception or ended memory [storedPath], PhotoRun.storedPath, decides: a photo that core recorded is stored, and its file time is unknown. A cancellation and each other Error go through. */
+internal fun storedOrThrow(photoId: String, storedPath: (String) -> String?, save: () -> PhotoIngestOutcome): PhotoIngestOutcome {
+    fun path() = try { storedPath(photoId) } catch (e: CancellationException) { throw e } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
+    fun stored(first: Throwable) = PhotoIngestOutcome.Recorded(photoId, path() ?: throw first, reusedExistingAsset = false, exifTimeMs = null)
+    return try { save() } catch (e: CancellationException) { throw e } catch (e: Exception) { stored(e) } catch (e: OutOfMemoryError) { stored(e) }
 }
 
 private fun PhotoAssociationResult.toOutcome(exifTimeMs: Long?): PhotoIngestOutcome = when (this) {
