@@ -11,7 +11,6 @@ allow_paths:
   - android/app/src/testDebug/kotlin/nz/myinspection/app/verification/CameraVerificationTest.kt
   - android/app/src/testDebug/kotlin/nz/myinspection/app/verification/NoticeScrollVerificationTest.kt
   - scripts/ui-verify-camera.ps1
-  - .claude/skills/verify-main-screen/SKILL.md
   - .claude/skills/verify-schedule/SKILL.md
   - specs/tasks/T2-CAP2-UI-CAMERA-FIT.md
 plan_ref: plans/capture-2.md
@@ -47,7 +46,7 @@ dod_assert: CameraVerificationTest passes, so the device check uses the longest 
 review_gate: codex {verdict:pass}
 budget: 120
 hygiene: Mutants, each must fail CameraVerificationTest - a shorter item name; a room with a shorter name; a problem with fewer words.
-doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-main-screen/SKILL.md and of .claude/skills/verify-schedule/SKILL.md to the squash merge commit, after confirming that each skill still describes the merged code.
+doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-schedule/SKILL.md to the squash merge commit, after confirming that the skill still describes the merged code. Its section Drive names the new flow, which runs on the same debug host.
 ---
 
 # T2-CAP2-UI-CAMERA-FIT
