@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-SWAP
 title: The app ends an open restore at its start, before it opens the database
-status: todo
+status: merged
 depends_on: [T5-RESTORE-SWAP-CHECK, T2-CAP2-DB-KEEP-DAMAGED-FILE]
 parallelizable_with: [T5-RESTORE-REPORT-RECEIPTS, T1-VERIFIED-REPORT-STAGING, T5-BACKUP-RUN, T3-REPORT-PDF-ROOM-CONTINUED]
 allow_paths:
@@ -92,24 +92,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test class passes.
-
-## Attempt evidence
-RED: the `dod_command` on a3c4c065d ended with exit code 1. Six tests failed, each on an assertion: the four of RestoreSwapTaskTest, StoragePlacesTest and one of the two of PhotoOrphanCleanupWiringTest.
-GREEN: the `dod_command` on 5853475ae ended with exit code 0, with 20 tests in fresh reports: 18 of app and 2 of core.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | RestoreSwapTaskTest, `a start ends an unfinished restore in the folders of the app and keeps the markers of the report import` | Pass. Fails with M5, M6, M7, M8 and M9 |
-| A2 | RestoreSwapTaskTest, `a request reads the free space of a folder that exists` | Pass. Fails with M3, M4, M7 and M8 |
-| A3 | RestoreSwapTaskTest, `a storage that the policy refuses keeps the database closed` | Pass. Fails with M1 and M2 |
-| A4 | PhotoOrphanCleanupWiringTest, on the source of AppComposition.kt | Pass. Fails with each of W1 to W7 |
-| A5 | The RED run above | Exit code 1 |
-| A6 | RestoreSwapTaskTest, `the first start after an update finds nothing and makes nothing` | Pass. Failed on the stub |
-| A7 | StoragePlacesTest | Pass. Failed on the stub commit, where the line had no place in the code |
-
-Mutants, each with an unchanged control that passed:
-- RestoreSwapTask.kt: M1 no catch; M2 COMPLETED after a refusal; M3 free space of the journal folder; M4 free space of the media folder; M5 the whole staging folder is a leftover; M6 no leftovers of a backup; M7 the journal in another folder; M8 no sync; M9 no leftovers of a restore.
-- AppComposition.kt, with the compiled wiring test on a copy of the sources: W1 the recovery is not passed on; W2 the task is not the default; W3 the swap without the task; W4 another database file; W5 no sync; W6 another driver; W7 another media folder.
-
-A start without a restore, on this Windows computer under load, 3 processes of 2001 starts each: median 10 to 12 ms, first start 140 to 152 ms with class loading, no sync, no file made. The time on a phone is not proven.
-The path: in the sources of Android 8.0 and Android 37, `getDatabasePath` gives the same file for the name and for the whole path, and makes the folder `databases`. The open helper of the driver asks `getDatabasePath` too.
