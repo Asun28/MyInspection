@@ -96,3 +96,65 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, no test of the report packages and of the PDF export fails, and the debug app is built.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC) on base 7923e74e4. The test commit is 455fd2be2, the code commit 9353817b6. Commit 9bbc9b2b5 makes one new test stricter.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerPaginationTest`, "a page that continues a room starts with the name of the room above its next part" | pass |
+| A2 | `ReportComposerPaginationTest`, "the name on a page that continues a room has one line" | pass |
+| A3 | `ReportComposerPaginationTest`, 37 tests, and `ReportComposerGoldenTest`, 13 tests | pass |
+| A4 | `ReportHtmlStreamTest` and `ReportContentProjectorTest`, not in the diff | pass |
+| A5 | the device rows below | Met |
+| A6 | the `dod_command` on 455fd2be2 | exit code 1; 3 of 538 tests failed, each on its assertion: the two new ones and the one for a large collection |
+| dod | the `dod_command` with `--rerun` on 9bbc9b2b5 | exit code 0; 538 tests in 61 classes, 0 failed, 1 skipped (the fixture with the approved photos) |
+
+The later commit gives the test of A2 a measurer in which only a bold title is wide. Before it, a cut that is measured in another style or in regular letters passed.
+
+Mutants on `ReportComposer.kt`, with the two changed test classes. The unchanged copy passed with 50 tests, and the worktree was clean after the run:
+
+| Mutant | Failed tests |
+|---|---|
+| no name on the new page | A1, A2 |
+| no name above a room photo | A1 |
+| no name above an item after the room photos | A1 |
+| no name above a later part of the first item | A1, A2 |
+| no name above a later item | A1 |
+| the name without "(continued)" | A1, A2 |
+| "(continued)" where the room starts | A1 and two older tests |
+| a later item split for the whole page | A1 |
+| a later part of the first item split for the whole page | A3, the large collection |
+| the name on top of the next part | A1, A2 |
+| a long name in full | A2 |
+| each name cut | A1, A2 |
+| a cut name without "…" | A2 |
+| a whole name in regular letters | A2 |
+| a cut name in regular letters | A2 |
+| the cut measured in the caption style | A2 |
+| the cut measured in regular letters | A2 |
+
+Guard sweep. The change adds three guards: the name only on a page that the block opens, the one-line check of the name, and the smaller height for a split. The mutants loosen each one.
+The check `y + height > end of the page` is older than this card. With `>=` in its place no test of the two classes fails.
+
+Device check on emulator-5580, API 35, with `ReportExportProbeActivity`. The APK has SHA-256 e5499b837324ba8c2df9d932ed7497892e6ad44c52b31398070e2c4d56dbb061. A build of 9353817b6 and one of 9bbc9b2b5 gave the same file.
+"Before" is the PDF of the device check of T3-REPORT-PDF-HEADINGS.
+
+| Row | Before | Candidate | Result |
+|---|---|---|---|
+| probe | `results=[Made, AlreadyThere]`, 17 pages | `results=[Made, AlreadyThere]`, 18 pages | Met |
+| 1. pages with rooms that start with the name of a room | 4 of 10 | 11 of 11, pages 3 to 13 | Met |
+| 1. names with "(continued)" | 0 | 10, on pages 4 to 13 | Met |
+| 2. below each repeated name | | an item directly below it on each of the 10 pages | Met |
+| 2. the footer | | the lowest text of a room ends at 264.4 mm, the footer starts at 272 mm | Met |
+| 3. cover, glossary, appendix, closing (pages 1, 2, 14 to 18) | | no "(continued)" | Met |
+| own data of the app | | the lists of its files are the same before and after | Met |
+
+The lane looked at the picture of each of the 18 pages. Page 4 has "Lounge (continued)", one item, a clear gap and then "Kitchen and dining" with its photo.
+A second run gave the same places of all headings.
+A probe that is not committed writes long, Chinese and emoji room names into its own database, and adds photos. Its PDF has 21 pages and 11 repeated names, each at the top of a page with an item directly below it.
+With the real fonts a long English name prints as "The office on the first floor beside the subfloor with its fl… (continued)" and a long Chinese name is cut in the same way. Each one is one bold line inside the page margin, and the full name stands where the room starts. A name with an emoji and Chinese letters prints whole.
+Not proven: a real phone, and a report with real photos. In the standard probe no photo is the first part below a repeated name; the unit test covers it.
+Captures: `D:/k/ui-verify/T3-REPORT-PDF-ROOM-CONTINUED/`, runs cand1, pages2 and pages3. Run cand1 ended with an error of the flow script after the PDF was copied, so the row for the own data comes from pages2.
+
+Size by `git diff --numstat`, the card file not counted: 104 lines.
