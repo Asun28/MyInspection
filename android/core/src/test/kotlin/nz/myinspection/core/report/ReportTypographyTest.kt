@@ -17,12 +17,14 @@ class ReportTypographyTest {
     @Test
     fun `default rows and language roles are fixed`() {
         val profile = ReportTypography.DEFAULT
-        assertEquals(TextStyleProfile(12.0, 5), profile.profileFor(TextStyle.TITLE))
+        assertEquals(TextStyleProfile(16.0, 8), profile.profileFor(TextStyle.TITLE))
+        assertEquals(TextStyleProfile(11.0, 6), profile.profileFor(TextStyle.LABEL))
         assertEquals(TextStyleProfile(11.0, 6), profile.profileFor(TextStyle.BODY))
         assertEquals(TextStyleProfile(9.0, 4), profile.profileFor(TextStyle.CAPTION))
-        assertEquals(TextFontRole.LATIN_SANS, profile.roleFor(TextLanguage.EN))
-        listOf(TextLanguage.ZH, TextLanguage.ORIGINAL, TextLanguage.NEUTRAL).forEach {
-            assertEquals(TextFontRole.CJK_FALLBACK, profile.roleFor(it))
+        for (style in TextStyle.entries) {
+            val latin = if (style in setOf(TextStyle.TITLE, TextStyle.LABEL)) TextFontRole.LATIN_BOLD else TextFontRole.LATIN_SANS
+            assertEquals(latin, profile.roleFor(TextLanguage.EN, style), "$style")
+            for (other in TextLanguage.entries - TextLanguage.EN) assertEquals(TextFontRole.CJK_FALLBACK, profile.roleFor(other, style), "$other $style")
         }
     }
 
@@ -32,7 +34,7 @@ class ReportTypographyTest {
         assertEquals(TextStyleProfile(3.0, 4), custom.profileFor(TextStyle.TITLE))
         assertEquals(TextStyleProfile(2.0, 3), custom.profileFor(TextStyle.BODY))
         assertEquals(TextStyleProfile(1.0, 2), custom.profileFor(TextStyle.CAPTION))
-        assertEquals(TextStyleProfile(12.0, 5), ReportTypography.DEFAULT.title)
+        assertEquals(TextStyleProfile(16.0, 8), ReportTypography.DEFAULT.title)
     }
 
     @Test

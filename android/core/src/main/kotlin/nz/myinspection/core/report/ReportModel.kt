@@ -109,7 +109,8 @@ fun interface TextMeasurer {
     fun measure(text: String, language: TextLanguage, style: TextStyle, widthMm: Int): MeasuredText
 }
 
-enum class TextStyle { TITLE, BODY, CAPTION }
+/** [LABEL] is the name of an item or of a status, over its own [BODY] lines. */
+enum class TextStyle { TITLE, LABEL, BODY, CAPTION }
 
 val REPORT_DISCLAIMER = BilingualText(
     en = "This report is for general reference only. " +

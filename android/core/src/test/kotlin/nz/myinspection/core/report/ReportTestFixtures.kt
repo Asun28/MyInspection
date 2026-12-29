@@ -154,7 +154,7 @@ internal object ReportTestFixtures {
             TextMetricSnapshot(
                 style = style,
                 language = language,
-                fontRole = typography.roleFor(language),
+                fontRole = typography.roleFor(language, style),
                 fontSizePt = profile.fontSizePt,
                 baselineOffsetPt = 8.0,
                 glyphTopPt = -8.0,

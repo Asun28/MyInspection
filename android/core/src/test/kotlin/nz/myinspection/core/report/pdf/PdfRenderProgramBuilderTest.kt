@@ -74,13 +74,13 @@ class PdfRenderProgramBuilderTest {
     private val fingerprint = "f".repeat(64)
 
     private fun testMetric(style: TextStyle, language: TextLanguage) = TextMetricSnapshot(
-        style, language, ReportTestFixtures.typography.roleFor(language), 2.0, 8.0, -8.0, 3.0,
+        style, language, ReportTestFixtures.typography.roleFor(language, style), 2.0, 8.0, -8.0, 3.0,
     )
 
     @Test
     fun `a placed run forwards its supplied signed snapshot and baseline from converted y origin`() {
         val snapshot = TextMetricSnapshot(
-            TextStyle.BODY, TextLanguage.EN, ReportTestFixtures.typography.roleFor(TextLanguage.EN),
+            TextStyle.BODY, TextLanguage.EN, ReportTestFixtures.typography.roleFor(TextLanguage.EN, TextStyle.BODY),
             2.0, 3.25, -2.0, 2.0,
         )
         val op = builder.build(

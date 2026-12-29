@@ -58,7 +58,7 @@ class ReportComposer(
                 // The heading travels with its first picture, which is what stops it ending a page alone
                 // while its only content starts the next one. Each room photo comes before the first item:
                 // after an item it would look like the evidence of that item.
-                paginator.addGroup(listOf(title, roomPhotos.first()))
+                paginator.addGroup(listOf(title, roomPhotos.first()), ROOM_GAP_MM)
                 roomPhotos.drop(1).forEach(paginator::add)
                 room.items.forEach { paginator.add(itemBlock(it)) }
                 continue
@@ -66,7 +66,7 @@ class ReportComposer(
             val firstPhoto = roomPhotos.firstOrNull()
             val openingFixedHeight = title.heightMm + (firstPhoto?.heightMm ?: 0)
             val firstItemChunks = splitBlock(itemBlock(room.items.first()), BODY_HEIGHT_MM - openingFixedHeight)
-            paginator.addGroup(listOfNotNull(title, firstPhoto, firstItemChunks.first()))
+            paginator.addGroup(listOfNotNull(title, firstPhoto, firstItemChunks.first()), ROOM_GAP_MM)
             firstItemChunks.drop(1).forEach(paginator::add)
             for (item in room.items.drop(1)) {
                 paginator.add(itemBlock(item))
@@ -268,7 +268,7 @@ class ReportComposer(
     }
 
     private fun statusBlock(definition: StatusDefinition): SizedBlock {
-        val labelRuns = bilingualRuns(definition.label, TextStyle.BODY, 180)
+        val labelRuns = bilingualRuns(definition.label, TextStyle.LABEL, 180)
         val textRuns = labelRuns + bilingualRuns(definition.description, TextStyle.CAPTION, 180, labelRuns.endY())
         return sized(StatusDefinitionBlock(definition.status, definition.label, definition.description, textRuns), 20)
     }
@@ -295,7 +295,7 @@ class ReportComposer(
     private fun itemBlock(item: ReportContentItem): SizedBlock {
         val textWidth = if (item.photos.isEmpty()) BODY_WIDTH_MM else ITEM_TEXT_WIDTH_MM
         val textRuns = buildList {
-            addAll(bilingualRuns(item.label, TextStyle.BODY, textWidth))
+            addAll(bilingualRuns(item.label, TextStyle.LABEL, textWidth))
             addAll(
                 runs(
                     listOfNotNull(item.status, item.wearOrDamage).joinToString(" · ") { ReportWording.word(it).en },
@@ -533,7 +533,7 @@ class ReportComposer(
             require(measured.lineHeightMm == profile.lineHeightMm) { "measured line height disagrees with selected profile" }
             require(metric.style == style) { "measured snapshot disagrees with request" }
             require(metric.language == language) { "measured snapshot disagrees with request" }
-            require(metric.fontRole == typography.roleFor(language)) { "measured font role disagrees with selected profile" }
+            require(metric.fontRole == typography.roleFor(language, style)) { "measured font role disagrees with selected profile" }
             require(metric.fontSizePt == profile.fontSizePt) { "measured font size disagrees with selected profile" }
             metric.requireFitsLineBox(PdfGeometry.mmToPt(measured.lineHeightMm))
         }
@@ -737,14 +737,15 @@ class ReportComposer(
             }
         }
 
-        fun addGroup(blocks: List<SizedBlock>) {
+        /** Places [blocks] together, [gapMm] below the block before them on the same page. */
+        fun addGroup(blocks: List<SizedBlock>, gapMm: Int = 0) {
             val totalHeight = blocks.sumOf { it.heightMm }
             require(totalHeight <= BODY_HEIGHT_MM) {
                 "${blocks.joinToString(" + ") { it.content.describe() }} must be placed together but measure " +
                     "${totalHeight}mm, over the ${BODY_HEIGHT_MM}mm page body"
             }
             var page = pages.lastOrNull()
-            var y = page?.bodyEnd() ?: PAGE_MARGIN_MM
+            var y = page?.let { it.bodyEnd() + if (it.isEmpty()) 0 else gapMm } ?: PAGE_MARGIN_MM
             if (page == null || y + totalHeight > BODY_BOTTOM_MM) {
                 newPage()
                 page = pages.last()
@@ -775,6 +776,8 @@ class ReportComposer(
         /** Fixed picture column for item evidence, per the card's ~40 mm inline thumbnail. */
         const val INLINE_THUMB_MM = 40
         const val THUMB_GAP_MM = 2
+        /** Between the last block of a room and the name of the next one. */
+        const val ROOM_GAP_MM = 8
         /** Full-width room photo above the item rows. */
         const val PANORAMA_IMAGE_MM = 44
         const val APPENDIX_PER_PAGE = 2

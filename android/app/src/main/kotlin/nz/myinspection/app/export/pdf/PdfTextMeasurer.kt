@@ -30,7 +30,7 @@ class PdfReportTextMeasurer(
 ) : TextMeasurer {
     override fun measure(text: String, language: TextLanguage, style: TextStyle, widthMm: Int): MeasuredText {
         val profile = typography.profileFor(style)
-        val role = typography.roleFor(language)
+        val role = typography.roleFor(language, style)
         val widthPt = PdfGeometry.mmToPt(widthMm).toDouble()
         val lines = pdfTextLineBreak(text) { port.fitCount(role, profile.fontSizePt, it, widthPt) }
         val bounds = lines.map { port.glyphBounds(role, profile.fontSizePt, it) }

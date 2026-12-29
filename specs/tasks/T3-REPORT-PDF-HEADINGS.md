@@ -72,7 +72,7 @@ Fault 3 of issue #888. A heading of 12 points beside a text of 11 points does no
 
 ## Device check
 As section Device check of T3-REPORT-PDF-PHOTO-LEFT. Look at the page of the first room and at one page with two rooms: the headings and the names are bold, no heading is cut, and there is a gap above the second room.
-The drafter ran no emulator.
+The result is in Attempt evidence.
 ## Order
 It shares `ReportComposer.kt` with T3-REPORT-PDF-SUMMARY-TEXT and `AndroidPdfFontMetrics.kt` with T3-REPORT-PDF-PHOTO-LEFT. It merges before the first page that makes a report, because a stored PDF keeps its look.
 
@@ -90,3 +90,65 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, no test of the report packages and of the PDF export fails, and the debug app is built.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC) on base 8c098d56f. The test commit is 43f9bc886 and the code commit ef87b6775.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportTypographyTest`, 5 tests | pass |
+| A2 | `ReportComposerGoldenTest`, 13 tests, and `ReportComposerPaginationTest`, 35 tests | pass |
+| A3 | `ReportComposerLayoutContractTest`, `PdfTextMeasurerTest`, `PdfReportWriterTest`, `PdfRenderProgramBuilderTest` | pass |
+| A4 | `AndroidPdfFontMetricsTest`, `PdfDeviceAcceptanceTest` | pass |
+| A5 | the device rows below | Met |
+| A6 | the `dod_command` on 43f9bc886 | exit code 1; 6 of 536 tests failed, each on an assertion |
+| dod | the `dod_command` with `--rerun` on ef87b6775 | exit code 0; 536 tests in 61 classes, 0 failed, 1 skipped (the fixture with the approved photos) |
+
+The 6 failed tests of A6: 2 of `ReportTypographyTest`, the new test of `ReportComposerGoldenTest`, and one each of `ReportComposerLayoutContractTest`, `PdfTextMeasurerTest` and `AndroidPdfFontMetricsTest`.
+The code commit adds one case to the new test: a second room that starts with two photos. The mutant "no gap above a room that starts with two photos" shows that this case can fail.
+
+Mutants, one Gradle run each on the four composer and typography test classes. The unchanged code passed, and the files were put back:
+
+| Mutant | Failed tests |
+|---|---|
+| a title in regular letters | A1, A2 |
+| an item name in regular letters | A1, A2 |
+| each English text bold | A1, A2 |
+| the old size of a title | 2 of A1 |
+| an item name in the style of the text | A2, A3 |
+| a status name in the style of the text | A2 |
+| no gap | A2 |
+| a gap at the top of a page | 4 of A2 |
+| no gap above a room that starts with two photos | A2 |
+| no gap above a room that starts with an item | A2 |
+| the gap not counted against the end of the page | 2 of A2 |
+| the composer accepts another font role | A3 |
+
+Guard sweep: the change adds the choice of the bold role, the check for an empty page, and the gap in the comparison with the end of the page. The mutants loosen each one.
+
+Device check, run pages1 on emulator-5580, API 35. The emulator ran from a copy of its data on D:, because C: was almost full.
+One start of the emulator made three PDFs. The APK of the code commit has SHA-256 c3cd6f2225f2f50f53cb97401c685efe2dd10d27e7a1973dba4fee35e9842293. Each installed APK had the hash of its file.
+"Before" is the same probe on the code of PR 910, from the device check of T3-REPORT-PDF-PHOTO-LEFT.
+Two more probes are not committed. The extended probe adds portrait photos, item photos and Chinese notes. The names probe also writes three long, Chinese or emoji room names and four such item names into its own database.
+The commit after the code commit changes only this card.
+
+| Row | Before | Candidate | Result |
+|---|---|---|---|
+| probe | `results=[Made, AlreadyThere]_pages=17` | `results=[Made, AlreadyThere]_pages=17_bytes=145908` | Met |
+| extended probe, names probe | 21 pages, not run | 21 pages, 21 pages | Met |
+| headings and names, page 3 | 12 points, regular | "Lounge" 16 points and bold, item names 11 points and bold, status and note regular | Met |
+| gap above a room in the middle of a page | the room stands close under the note | a clear gap above each such room; the first baseline is 17 to 18 mm below the last one of the room before | Met |
+| a room at the top of a page | no gap | no gap | Met |
+| signatures, appendix, closing | regular | bold headings, and the appendix keeps two photos on a page | Met |
+| long names | not run | they wrap inside the column, no letter is cut, and each heading has a photo or an item below it | Met |
+| joined letters U+FB00 to U+FB06, headings and names included | none | none in the three PDFs | Met |
+| line breaks, standard and extended probe | | no line wraps in another place | Met |
+| own data of the app | | the lists of its files are the same before and after | Met |
+
+A Chinese name in a heading prints in the bold Chinese letters of the platform font, beside the bold English ones. An emoji keeps its colours.
+Today the app has no field for the name of a room or an item: they come from the template. In such a heading the PDF stores some Chinese signs as their radical form (11 in the names probe), so a plain search for those words can miss them. This was not compared with the code before the change.
+The lane looked at pages 1 to 4 of the standard probe and at pages 9 to 14, 19 and 21 of the names probe. The other pages were compared by their text.
+Not proven: a real phone, and a report with real photos.
+Captures: `D:/k/ui-verify/T3-REPORT-PDF-HEADINGS/pages1/`.
+
+Size by `git diff --numstat`, the card file not counted: 108 lines.
