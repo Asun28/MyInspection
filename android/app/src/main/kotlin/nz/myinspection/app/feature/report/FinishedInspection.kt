@@ -2,6 +2,10 @@ package nz.myinspection.app.feature.report
 
 import nz.myinspection.core.application.History
 import nz.myinspection.core.application.Properties
+import nz.myinspection.core.history.PastInspection
+
+/** The type of the inspection in words, for example "Routine inspection". */
+val PastInspection.title: String get() = "${type.lowercase().replaceFirstChar(Char::uppercase)} inspection"
 
 /** What the report page tells of the finished inspection: its type in words, the address of its property and its time. */
 data class FinishedInspection(val title: String, val address: String, val scheduledAt: Long)
@@ -10,7 +14,7 @@ data class FinishedInspection(val title: String, val address: String, val schedu
 fun readFinished(properties: Properties, history: History, id: String?): FinishedInspection? = try {
     properties.all().firstNotNullOfOrNull { property ->
         history.pastInspections(property.id).find { it.inspectionId == id }
-            ?.let { FinishedInspection("${it.type.lowercase().replaceFirstChar(Char::uppercase)} inspection", property.address, it.scheduledAt) }
+            ?.let { FinishedInspection(it.title, property.address, it.scheduledAt) }
     }
 } catch (e: Exception) {
     null

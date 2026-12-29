@@ -17,5 +17,7 @@ class ReportPage(scope: CoroutineScope, make: suspend (Audience) -> ReportState)
 
 /** One [ReportPage] for each inspection, until the process ends. It holds no activity, and only core knows which reports are stored. [scope] outlives each page and runs on the main thread. Use it there too. */
 class ReportPages(private val scope: CoroutineScope, private val make: suspend (String, Audience) -> ReportState) {
-    fun of(id: String) = ReportPage(scope) { make(id, it) }
+    private val pages = mutableMapOf<String, ReportPage>()
+
+    fun of(id: String) = pages.getOrPut(id) { ReportPage(scope) { make(id, it) } }
 }

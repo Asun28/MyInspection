@@ -30,7 +30,7 @@ fun readProperty(properties: Properties, id: String?, activeDraft: (String) -> S
 /** [readProperty] with the finished inspections of the property, in the order of core: the newest first. Blocking: call it off the main thread. */
 fun readHub(properties: Properties, history: History, id: String?, activeDraft: (String) -> String?): PropertiesState = try {
     val read = readProperty(properties, id, activeDraft)
-    read
+    if (read is PropertiesState.Loaded) read.copy(past = history.pastInspections(read.properties.single().id)) else read
 } catch (e: Exception) {
     PropertiesState.Failed
 }
