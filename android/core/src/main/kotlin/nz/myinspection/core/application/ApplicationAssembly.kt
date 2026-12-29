@@ -57,6 +57,9 @@ class ApplicationAssembly private constructor(
     /** Closes the gate for good, for example before a restore; the caller assembles again afterwards. */
     fun retire(): Unit = synchronized(this) { retired = true }
 
+    /** Stub: it asks at once and waits for nothing. */
+    fun requestRestore(limitMs: Long, request: () -> RestoreRequest): RestoreRequest? = request()
+
     companion object {
         /** Runs [recovery] in list order, then opens the database once if every task reports COMPLETED. */
         fun assemble(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase, clock: ClockMs,

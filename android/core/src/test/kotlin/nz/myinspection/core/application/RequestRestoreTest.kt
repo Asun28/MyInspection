@@ -1,0 +1,68 @@
+package nz.myinspection.core.application
+
+import java.util.concurrent.*
+import kotlin.concurrent.thread
+import kotlin.test.*
+import nz.myinspection.core.application.RestoreRequest.*
+import nz.myinspection.core.media.PhotoOrphanCleanupDecision.*
+
+/** Each wait ends the test with an error after 20 seconds. No order between the threads depends on that time. Each test waits for the end of its threads. */
+class RequestRestoreTest {
+    private lateinit var data: DataFixture
+    private val order = CopyOnWriteArrayList<String>(); private val threads = CopyOnWriteArrayList<Thread>()
+    @BeforeTest fun setUp() { data = DataFixture(); order.clear(); threads.clear() }
+    @AfterTest fun tearDown() = try { threads.forEach { it.join(20_000); assertFalse(it.isAlive, "a thread is left") } } finally { data.close() }
+
+    private val app get() = data.assembly
+    private fun start(work: Runnable) = thread(isDaemon = true) { work.run() }.also { threads += it }
+    private fun <T> onAnotherThread(work: () -> T) = FutureTask(work).also { start(it) }
+    private fun <T> FutureTask<T>.end(): T = get(20, TimeUnit.SECONDS)
+    private fun until(what: String, done: () -> Boolean) { val limit = System.nanoTime() + 20_000_000_000; while (!done()) check(System.nanoTime() < limit) { "not in time: $what" } }
+    private fun cleanup(delete: () -> Unit = {}) = app.photoCleanup().run(data.files.mediaRoot, { delete(); true }, {}).decision
+    /** What a write and a cleanup of another thread get. */
+    private fun writes() = onAnotherThread { app.gatedWrite { "written" } to cleanup() }.end()
+    private val open = GatedWrite.Done("written") to SUCCESS; private val closed = GatedWrite.Closed to RETRY
+
+    @Test(timeOut = 60_000) fun `a restore waits for a write that runs, and until then its own steps and other writes go on`() {
+        val restore = FutureTask { app.requestRestore(20_000) { order += "request"; STANDS } }
+        val write = app.gatedWrite {
+            val waiting = start(restore); until("the restore waits") { waiting.state == Thread.State.TIMED_WAITING || restore.isDone }
+            order += onAnotherThread { app.gatedWrite { "another write" }.toString() }.end()
+            app.gatedWrite { order += "own step" }; "written"
+        }
+        assertEquals(GatedWrite.Done("written") to STANDS, write to restore.end())
+        assertEquals(listOf("Done(value=another write)", "own step", "request"), order.toList())
+    }
+
+    @Test(timeOut = 60_000) fun `a restore waits for the photo cleanup that runs, and no step of that cleanup waits for the restore`() {
+        data.execute("UPDATE photo SET deleted_at = 1 WHERE rel_path = '${data.photo(1, "removed jpeg")}'")
+        lateinit var restore: FutureTask<RestoreRequest?>
+        val decision = cleanup(delete = {
+            restore = onAnotherThread { app.requestRestore(20_000) { order += "request"; STANDS } }
+            until("the restore waits for the files") { app.photoFiles.hasQueuedThreads() || restore.isDone }
+            order += app.gatedWrite { "a step in the database" }.toString(); order += "delete"
+        })
+        assertEquals(SUCCESS to STANDS, decision to restore.end())
+        assertEquals(listOf(GatedWrite.Closed.toString(), "delete", "request"), order.toList())
+    }
+
+    @Test(timeOut = 60_000) fun `during a request nothing writes, and only after a request that does not stand the app writes on`() {
+        for (answer in listOf(LOW_STORAGE, NOT_ASKED, NOT_ASKED)) {
+            assertEquals(answer, app.requestRestore(0) { assertEquals(closed, writes(), "during the request"); answer })
+            assertEquals(open, writes(), "after $answer")
+        }
+        for (end in listOf({ STANDS }, { EARLIER_RESTORE }, { throw OutOfMemoryError("nobody knows") })) DataFixture().let { other ->
+            data.close(); data = other
+            val answer = runCatching { app.requestRestore(0, end) }.toString()
+            assertEquals(closed, writes(), "after $answer")
+        }
+    }
+
+    @Test(timeOut = 60_000) fun `while something writes for too long nothing is asked, and the app writes on`() {
+        fun ask() = onAnotherThread { app.requestRestore(50) { STANDS.also { order += "request" } } }.end()
+        app.gatedWrite { assertNull(ask(), "a write runs") }
+        app.keepingPhotoFiles { assertNull(ask(), "the photo files are in use"); assertEquals(GatedWrite.Done("written"), app.gatedWrite { "written" }) }
+        assertEquals(emptyList<String>() to open, order.toList() to writes())
+        assertEquals(STANDS, ask())
+    }
+}
