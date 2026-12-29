@@ -11,7 +11,7 @@ import nz.myinspection.core.application.*
 /** Finishes a restore before the database opens. If [swap] cannot find its folders, an unfinished restore can be in them, so the database stays closed. */
 internal class RestoreSwapTask(private val swap: () -> RestoreSwap) : StartupRecoveryTask {
     override val name = "restore-journal"
-    override fun run(): RecoveryStatus = RecoveryStatus.FAILED
+    override fun run(): RecoveryStatus = try { swap().run() } catch (_: Exception) { RecoveryStatus.PENDING }
 }
 
 /** The swap of the app on its live [database] and [media]. The markers of the report import lie beside the two staging folders, and no swap touches them. */
@@ -19,5 +19,5 @@ internal fun restoreSwap(environment: AppStorageEnvironment, database: File, med
     val policy = AppStoragePolicy(environment); val staging = policy.location(STAGING_METADATA).directory
     // The free space comes from a folder that exists: Android reports 0 bytes for one that does not.
     return RestoreSwap(database, media, policy.location(RESTORE_JOURNAL).directory, listOf("restore", "backup").map { File(staging, it) },
-        { 0L }, syncDirectory, open)
+        { environment.usableBytes(checkNotNull(media.parentFile)) }, syncDirectory, open)
 }
