@@ -1,8 +1,28 @@
 package nz.myinspection.app.media
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import nz.myinspection.core.application.PhotoRun
+import nz.myinspection.core.report.pdf.PdfImageSampling
 
-/** RED stub: it reads nothing. */
-@Suppress("UNUSED_PARAMETER", "UnusedReceiverParameter")
-internal fun <T : Any> PhotoRuntimeStorage.readStored(photoRun: PhotoRun, photoId: String, read: (File) -> T?): T? = null
+/**
+ * The stored photo [photoId] as a small picture, or null when no active photo has this id, or its file is missing or cannot be read.
+ * The long side of the picture has [edgePx] pixels or more, unless the stored photo is smaller. The stored file is upright, so nothing turns it here.
+ * Blocking: call it off the main thread.
+ */
+fun PhotoRuntimeStorage.smallPhoto(photoRun: PhotoRun, photoId: String, edgePx: Int): Bitmap? = readStored(photoRun, photoId) { file ->
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    // A file that does not decode has the size -1. inSampleSize throws for it, so no second decode runs.
+    val sample = PdfImageSampling.inSampleSize(bounds.outWidth, bounds.outHeight, edgePx, edgePx)
+    BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+}
+
+/** What [read] gives for the file of the active photo [photoId], or null without that photo or a regular file at a safe path. An Exception and ended memory give null too. A cancellation and each other Error go through. */
+internal fun <T : Any> PhotoRuntimeStorage.readStored(photoRun: PhotoRun, photoId: String, read: (File) -> T?): T? = try {
+    photoRun.storedPath(photoId)
+        ?.takeIf { MediaFileStore.photoAssetExists(mediaRoot, it) }
+        ?.let { read(MediaFileStore.resolve(mediaRoot, it)) }
+} catch (e: CancellationException) { throw e } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
