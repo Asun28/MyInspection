@@ -29,5 +29,14 @@ internal class AndroidCameraSteps(private val mediaRoot: File, private val photo
 /** Stores photos that the camera took, one at a time in the process and never beside an import, because the memory limit counts one photo. */
 class CameraPhotos internal constructor(private val profiles: PhotoQualityProfileSource, private val budgetBytes: () -> Long, private val steps: CameraSteps<*>) {
     /** Stores [photo] for [target], a room or an item by its stable id. Blocking: call it off the main thread. It throws the failure of a file. A second call with the same photo is safe, because core records a photo once for its target. */
-    fun save(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome = PhotoIngestOutcome.Unavailable
+    fun save(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome = synchronized(onePhoto) { steps.store(photo, target) }
+
+    private fun <B : Any> CameraSteps<B>.store(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome {
+        val (width, height) = bounds(photo.jpeg)
+        val orientation = when (photo.rotationDegrees) { 90 -> 6; 180 -> 3; 270 -> 8; else -> 1 }
+        val profile = profiles.snapshotForNewPhoto(); val sample = ImportBounds.sampleSize(width, height, profile)
+        ImportBounds.check(width, height, budgetBytes(), profile, orientation, sample).rejectionOrNull()?.let { return it }
+        val bitmap = decode(photo.jpeg, sample) ?: return PhotoIngestOutcome.RejectedUndecodable(width, height)
+        return try { ingest(bitmap, orientation, Uuid7Generator().next(), target, photo.takenAtMs, profile) } finally { recycle(bitmap) }
+    }
 }
