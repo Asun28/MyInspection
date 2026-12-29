@@ -49,19 +49,20 @@ class PhotoImportTest {
     }
 
     @Test fun `a photo that core recorded before an error is stored, and each other error is thrown`() = MediaTestDirs.use { dirs ->
-        fun import(error: Throwable, stored: () -> String?) = PhotoRuntimeStorage(dirs.root, "db").photoImport(run { if (it[0] == "storedPath") stored() else PhotoPathContext(MediaTestDirs.OWN_PROPERTY, "inspection-1") }) { PhotoQualityProfile.MEDIUM }
-            .save(object : InputStream() { override fun read() = throw error }, target)
-        fun closing(error: Throwable) = object : InputStream() { override fun read() = -1; override fun close() = throw error }
-        fun closed(error: Throwable, answer: PhotoIngestOutcome) = PhotoImport(File("no-folder")) { photo, _, _, _ -> photo.close(); answer }.save(closing(error), target)
+        // Its first close gives the error, as a real source does.
+        fun source(end: Throwable?, read: () -> Int) = object : InputStream() { var left = end; override fun read() = read(); override fun close() { left?.let { left = null; throw it } } }
+        fun import(error: Throwable, end: Throwable? = null, stored: () -> String?) = PhotoRuntimeStorage(dirs.root, "db").photoImport(run { if (it[0] == "storedPath") stored() else PhotoPathContext(MediaTestDirs.OWN_PROPERTY, "inspection-1") }) { PhotoQualityProfile.MEDIUM }
+            .save(source(end) { throw error }, target)
+        fun closed(error: Throwable, answer: PhotoIngestOutcome) = PhotoImport(File("no-folder")) { photo, _, _, _ -> photo.close(); answer }.save(source(error) { -1 }, target)
         listOf(IOException("gone"), OutOfMemoryError()).forEach { error ->
             val stored = import(error) { path }; assertEquals(PhotoIngestOutcome.Recorded(calls.last()[1] as String, path, false, null), stored)
             listOf(stored, PhotoIngestOutcome.RejectedUndecodable(0, 0)).forEach { assertEquals(it, closed(error, it)) }
-            assertEquals(PhotoIngestOutcome.Unavailable, PhotoRuntimeStorage(dirs.root, "db").photoImport(run(open = false) { fail("a question to core") }) { PhotoQualityProfile.MEDIUM }.save(closing(error), target))
-            listOf<() -> String?>({ null }, { throw IllegalStateException("closed") }, { throw OutOfMemoryError("core") }).forEach { core -> assertSame(error, assertFails { import(error, core) }) }
+            assertEquals(PhotoIngestOutcome.Unavailable, PhotoRuntimeStorage(dirs.root, "db").photoImport(run(open = false) { fail("a question to core") }) { PhotoQualityProfile.MEDIUM }.save(source(error) { -1 }, target))
+            listOf<() -> String?>({ null }, { throw IllegalStateException("closed") }, { throw OutOfMemoryError("core") }).forEach { core -> assertSame(error, assertFails { import(error, IOException("close"), core) }) }
         }
         listOf<() -> Unit>({ import(CancellationException()) { path } }, { import(IOException()) { throw CancellationException() } }, { closed(CancellationException(), PhotoIngestOutcome.Unavailable) },
-            { PhotoImport(File("no-folder")) { _, _, _, _ -> throw IOException() }.save(closing(CancellationException()), target) }).forEach { assertFailsWith<CancellationException> { it() } }
-        listOf<() -> Unit>({ import(StackOverflowError()) { path } }, { import(IOException()) { throw StackOverflowError() } }, { closed(StackOverflowError(), PhotoIngestOutcome.Unavailable) }).forEach { assertFailsWith<StackOverflowError> { it() } }
+            { import(IOException(), CancellationException()) { path } }, { import(IOException(), CancellationException()) { null } }).forEach { assertFailsWith<CancellationException> { it() } }
+        listOf<() -> Unit>({ import(StackOverflowError()) { path } }, { import(IOException()) { throw StackOverflowError() } }, { import(IOException(), StackOverflowError()) { path } }, { import(IOException(), StackOverflowError()) { null } }, { closed(StackOverflowError(), PhotoIngestOutcome.Unavailable) }).forEach { assertFailsWith<StackOverflowError> { it() } }
     }
 
     @Test fun `each answer of core has its outcome, a refused file goes, and an unrecorded one stays for the cleanup`() = MediaTestDirs.use { dirs ->

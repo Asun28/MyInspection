@@ -89,8 +89,8 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Assertion: the named tests pass.
 
 ## Attempt evidence
-The RED commit is `c89e32632`. The implementation is `bea994860`. The commit after it adds one case to the test of A4.
-The size is 117 changed lines by `git diff --numstat`, the card file not counted: 49 in the product files and 68 in the tests.
+The RED commit is `c89e32632`. The implementation is `bea994860`. The commit `0c31ed861` adds one case to the test of A4. The last code commit repairs the finding of review decision 1.
+The size is 113 changed lines by `git diff --numstat`, the card file not counted: 44 in the product files and 69 in the tests.
 
 | Item | Proof | Result |
 |---|---|---|
@@ -126,7 +126,8 @@ Each form failed a test: A4 stands for the test of A4 and A7.
 | who asks | the camera does not ask | A1 |
 | the close | its failure or its ended memory changes an answer, or `Unavailable` | A4 |
 | the close | its cancellation or its other Error is lost | A4 |
-| the close | an earlier failure hides its cancellation | A4 |
+| the close | an earlier failure hides its cancellation or its other Error | A4 |
+| the close | nobody closes the source | A4 and the first test of `PhotoImportTest` |
 | the path | a removed photo has a path, or no photo has one | A5 |
 | the page | a cancellation is a problem, or another Error is hidden | A1, A3 |
 | the page | ended memory reads as not stored, or ends the app | A1, A2, A3 |
@@ -137,7 +138,10 @@ Each form failed a test: A4 stands for the test of A4 and A7.
 The other Error of the question passed at first. The commit after the implementation adds its case to the test of A4.
 
 ### Changes against the prototype
-`PhotoImport.save` closes the source in `finally` and not with `use`, because `use` hides a cancellation of the close behind an earlier failure (R6).
+`PhotoImport.save` alone closes the source, in `finally`. The pipeline gets a stream whose close does nothing, because the pipeline and `use` hide a failure of the close behind an earlier one (R5, R6).
+
+### Review decision 1
+F1: a read failed and the first close was cancelled or gave another Error, the pipeline hid that, and the second close did nothing. The test of A4 now uses a source whose first close fails and whose later ones do not. It failed on `6bb4d2fa8` with `Expected an exception of class java.util.concurrent.CancellationException to be thrown, but was completed successfully`, and it passes on the repair.
 
 ### Limits
 - Not shown: ended memory with a real bitmap, and a provider that fails in its close. A bitmap has no JVM runtime.
