@@ -127,3 +127,6 @@ Seen in a probe that is not in the diff:
 - A run wrote its state on a second thread while a third thread read it, 200 runs with 2000 writes each. Of 346,753 different states that the reader saw, none mixed two states, went back, or changed after the end. 10,001 second starts beside a run returned false and closed their own password.
 - An `IOException`, a `SecurityException`, an `OutOfMemoryError` and a `StackOverflowError` at each of ten calls on the document, 40 runs in PREPARING, ENCRYPTING, WRITING and VERIFYING. Each run ended without a phase and with its password closed, and a new run started. The two errors gave UNEXPECTED, and private files may stay.
 - The text form of the run, its state, the attempt and the chosen document shows no address, no name, no password and no text of an exception.
+
+Repair after the first ship: the step Secret-leak gate of CI run 52471566923 took the text `password: RunPassword` in `BackupRun.kt` for a secret. No secret was in the file. 548972247 renames that parameter to `runPassword` and changes nothing else.
+`scripts/check-secrets.ps1` exits 1 before the rename and 0 after it. The mutants and the probe above ran before the rename. The DoD receipt of the second attempt holds the run after it.
