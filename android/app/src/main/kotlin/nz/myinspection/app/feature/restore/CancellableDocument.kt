@@ -34,11 +34,12 @@ class CancellableDocument private constructor(private val isCancelled: () -> Boo
 
     /** The document is closed as soon as the call that runs has ended, also if that call opens it. */
     private fun leave(): Future<*> = thread.submit(Callable { document?.close() }).also { thread.shutdown() }
-    /** What the call gives, or the exception that it throws. */
+    /** What the call gives, or the exception that it throws. The look at the cancel comes after the end of the call, so an answer after the cancel goes to nobody. */
     private fun <T> answer(call: Future<T>): T {
         while (true) {
+            val isDone = call.isDone
             if (isCancelled()) throw IOException("cancelled")
-            try { return call.get(STEP_MS, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) {} catch (failure: ExecutionException) { throw failure.cause!! }
+            try { if (isDone) return call.get(); call.get(STEP_MS, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) {} catch (failure: ExecutionException) { if (isDone) throw failure.cause!! }
         }
     }
 
