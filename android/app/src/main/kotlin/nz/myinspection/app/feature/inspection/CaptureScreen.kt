@@ -181,7 +181,8 @@ private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, lists: Lis
     key(index) {
         LazyColumn(Modifier.weight(1f), lists[index], verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text(draft.rooms[index].name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge) }
-            items(draft.rooms[index].items, { it.stableId }) { item ->
+            items(draft.rooms[index].items, { it.stableId }) { item -> Box {
+                if (item == draft.rooms[index].items.last()) Spacer(Modifier.fillParentMaxHeight()) // under the card, so the list can also show the last item as the first one
                 Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.padding(16.dp)) {
                         Text(item.text, title(room.progress.roomInstanceId, item.stableId).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -189,7 +190,7 @@ private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, lists: Lis
                         choice(draft.rooms[index].progress.roomInstanceId, item)
                     }
                 }
-            }
+            } }
         }
     }
     Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
