@@ -91,6 +91,7 @@ Runs of 2026-12-29 (UTC) on base 7923e74e4. The test commit is 221897fdf, the co
 | A4 | the diff: `BackupRun.start` reads `characters` once, as the argument of `DocumentBackup.run` | for the reviewer |
 | A5 | the `dod_command` on 221897fdf | exit code 1; 21 tests, 3 failed, each on an assertion: no phases in place of five, true in place of false for the second start, and no attempt in place of one |
 | dod | the `dod_command` on e2d144ec9, with the probe below in the package | exit code 0; the 21 tests of the package and the 2 tests of the probe passed. The DoD receipt of the attempt holds the run on the final commit |
+| dod after the repair | the `dod_command` with `--rerun` on 59cd34472 | exit code 0; 21 tests, 0 failed, 0 skipped |
 
 Mutants of `BackupRun.kt`, one Gradle run on `BackupRunTest`. The unchanged copy passed its 3 tests:
 
@@ -128,5 +129,5 @@ Seen in a probe that is not in the diff:
 - An `IOException`, a `SecurityException`, an `OutOfMemoryError` and a `StackOverflowError` at each of ten calls on the document, 40 runs in PREPARING, ENCRYPTING, WRITING and VERIFYING. Each run ended without a phase and with its password closed, and a new run started. The two errors gave UNEXPECTED, and private files may stay.
 - The text form of the run, its state, the attempt and the chosen document shows no address, no name, no password and no text of an exception.
 
-Repair after the first ship: the step Secret-leak gate of CI run 52471566923 took the text `password: RunPassword` in `BackupRun.kt` for a secret. No secret was in the file. 548972247 renames that parameter to `runPassword` and changes nothing else.
+Repair after the first ship: the step Secret-leak gate of CI run 52471566923 took the parameter `password` of `BackupRun.start` with its type for a secret. No secret was in the file. 548972247 renames that parameter to `runPassword` and changes nothing else.
 `scripts/check-secrets.ps1` exits 1 before the rename and 0 after it. The mutants and the probe above ran before the rename. The DoD receipt of the second attempt holds the run after it.
