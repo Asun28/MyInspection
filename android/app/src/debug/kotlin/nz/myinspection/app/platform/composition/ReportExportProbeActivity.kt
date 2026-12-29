@@ -7,6 +7,7 @@ import android.graphics.pdf.PdfRenderer
 import android.os.*
 import android.util.Log
 import java.io.File
+import nz.myinspection.app.feature.report.ReportLinks
 import nz.myinspection.core.application.*
 import nz.myinspection.core.capture.ItemPhotoPolicy
 import nz.myinspection.core.db.MyInspectionDatabase
@@ -47,13 +48,16 @@ class ReportExportProbeActivity : Activity() {
         services.finalizer.finalize(id)
         val results = List(2) { services.reportExports.exportPdf(id, Audience.TENANT, PdfExportQuality.LOW).javaClass.simpleName }
         val pdf = File(folder, "reports").walk().single { it.isFile }
+        val stored = (services.reportExports.exportPdf(id, Audience.TENANT, PdfExportQuality.LOW) as ReportExportOutcome.AlreadyThere).artifact
+        val link = ReportLinks(app).link(stored, "Probe report.pdf")!!
+        val seen = contentResolver.query(link, null, null, null, null)!!.use { row -> row.moveToFirst(); row.columnNames.mapIndexed { at, column -> "$column=${row.getString(at)}" } }
         return PdfRenderer(ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)).use { opened ->
             repeat(opened.pageCount) { at -> opened.openPage(at).use { page ->
                 val picture = Bitmap.createBitmap(page.width * 2, page.height * 2, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
                 page.render(picture, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 File(folder, "page-${at + 1}.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
             } }
-            "results=${results}_pages=${opened.pageCount}_bytes=${pdf.length()}"
+            "results=${results}_pages=${opened.pageCount}_bytes=${pdf.length()}_link=${link}_type=${contentResolver.getType(link)}_seen=$seen"
         }
     }
 }

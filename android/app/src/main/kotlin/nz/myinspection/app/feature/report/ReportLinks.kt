@@ -20,4 +20,4 @@ class ReportLinks(context: Context) {
 /** The name of a report outside of this app, for example "Routine inspection 2026-12-28, tenant report.pdf": [title], the New Zealand day that the report prints for [at],
  * and the reader. It holds no address and no name of a person, because each app that gets the file shows it. */
 fun reportFileName(title: String, at: Long, audience: Audience) =
-    title
+    "$title ${Instant.ofEpochMilli(at).atZone(ZoneId.of("Pacific/Auckland")).toLocalDate()}, ${audience.name.lowercase()} report.pdf"
