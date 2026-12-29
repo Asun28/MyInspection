@@ -19,7 +19,7 @@ import nz.myinspection.app.ui.theme.*
 import nz.myinspection.core.application.CaptureDraft
 
 /** The page `INSPECTION_REVIEW` of the draft that [read] gives: each item with missing evidence under its room. [onFix] goes back to the item of a row.
- * Without missing evidence it asks and then runs [finishDraft]. The page retains it, so it holds no activity. [onFinished] leaves the finished inspection. */
+ * Without missing evidence it asks and then runs [finishDraft]. The page retains it, so it holds no activity. [onFinished] leaves the page when core has finished the inspection. */
 @Composable
 fun InspectionReviewScreen(read: suspend () -> CaptureDraft?, addressOf: suspend (String) -> String?, finishDraft: suspend () -> FinishResult, onFix: (ReviewRow) -> Unit, onFinished: () -> Unit) = Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
     var tries by remember { mutableIntStateOf(0) }
@@ -30,16 +30,11 @@ fun InspectionReviewScreen(read: suspend () -> CaptureDraft?, addressOf: suspend
     val finish = retain { InspectionFinish(CoroutineScope(Dispatchers.Main), finishDraft) }
     var isAsking by rememberSaveable { mutableStateOf(false) }
     val action = remember { FocusRequester() } // its button can have the focus also after a touch, when Android gives a button none
-    BackHandler(finish.isRunning || finish.result == FinishResult.FINISHED) { if (!finish.isRunning) onFinished() } // core can have finished it, so the page waits for the answer
-    LaunchedEffect(finish.ended) { if (finish.result == FinishResult.INCOMPLETE) tries++ }
+    BackHandler(finish.isRunning) {} // core can have finished it, so the page waits for the answer
+    LaunchedEffect(finish.ended) { when (finish.result) { FinishResult.INCOMPLETE -> tries++; FinishResult.FINISHED -> onFinished(); else -> {} } }
     val review = draft?.review
     if (finish.isRunning) Announced("Finishing inspection…") else key(finish.ended) { finish.result?.problem?.let { Announced(it, MaterialTheme.colorScheme.error, LocalTextStyle.current) } }
-    if (finish.result == FinishResult.FINISHED) {
-        Announced("Inspection finished")
-        Text("Its ratings, notes and photos are read-only on this device.")
-        FieldLedgerPrimaryButton(onFinished) { Text("Open property") }
-    }
-    else if (review != null) {
+    if (review != null) {
         Text(review.completion, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         if (review.missing == 0) draft?.readiness?.forEach { Text(it) }
         LazyColumn(Modifier.weight(1f)) {
@@ -60,8 +55,8 @@ fun InspectionReviewScreen(read: suspend () -> CaptureDraft?, addressOf: suspend
 
 /** A text that takes the focus when it comes. */
 @Composable
-private fun Announced(text: String, color: Color = Color.Unspecified, style: TextStyle = MaterialTheme.typography.titleLarge) {
+internal fun Announced(text: String, color: Color = Color.Unspecified, style: TextStyle = MaterialTheme.typography.titleLarge, more: String? = null) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(text) { focus.requestFocus() }
-    Text(text, Modifier.focusRequester(focus).focusable().semantics { heading() }, color, style = style)
+    Column(Modifier.focusRequester(focus).focusable().semantics(mergeDescendants = true) { heading() }) { Text(text, color = color, style = style); more?.let { Text(it, color = color) } }
 }

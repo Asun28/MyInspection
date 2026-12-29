@@ -10,6 +10,7 @@ enum class AppPage(val title: String, val isBottomBarVisible: Boolean = false) {
     INSPECTION_SETUP("New inspection"),
     INSPECTION_CAPTURE("Inspection"),
     INSPECTION_REVIEW("Review"),
+    REPORT_EXPORT("Report"),
     QUALITY_SETTINGS("Photo quality"),
     /** The walking skeleton, until the item card of issue #706 replaces it. */
     SKELETON("Skeleton demo"),
