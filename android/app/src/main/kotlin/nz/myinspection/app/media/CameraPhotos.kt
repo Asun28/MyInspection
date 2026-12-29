@@ -2,6 +2,7 @@ package nz.myinspection.app.media
 
 import android.graphics.*
 import java.io.File
+import java.io.IOException
 import nz.myinspection.core.application.PhotoRun
 import nz.myinspection.core.db.Uuid7Generator
 import nz.myinspection.core.media.*
@@ -11,7 +12,7 @@ data class PhotoCut(val left: Int, val top: Int, val right: Int, val bottom: Int
     val width: Int get() = right - left
     val height: Int get() = bottom - top
     /** This part without the pixels at its edges that make no whole [step]. A decode with that sample size would mix them with pixels outside the part. */
-    fun inward(step: Int) = this
+    fun inward(step: Int) = PhotoCut((left + step - 1) / step * step, (top + step - 1) / step * step, right / step * step, bottom / step * step)
 }
 
 /** One photo of the camera, in memory only: its [jpeg], the clockwise turn that makes it upright, the time of the shutter, which the report prints, and the [cut] that the preview showed. Nothing outside the cut is stored. */
@@ -28,8 +29,9 @@ internal interface CameraSteps<B : Any> {
 internal class AndroidCameraSteps(private val mediaRoot: File, private val photoRun: PhotoRun) : CameraSteps<Bitmap> {
     override fun bounds(jpeg: ByteArray) = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, it) }.let { it.outWidth to it.outHeight }
     @Suppress("DEPRECATION") // the form without the last argument needs API 31
-    override fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int): Bitmap? = BitmapRegionDecoder.newInstance(jpeg, 0, jpeg.size, false)?.run {
-        try { decodeRegion(Rect(cut.left, cut.top, cut.right, cut.bottom), BitmapFactory.Options().apply { inSampleSize = sampleSize }) } finally { recycle() }
+    override fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int): Bitmap? {
+        val decoder = try { BitmapRegionDecoder.newInstance(jpeg, 0, jpeg.size, false) } catch (_: IOException) { null } // It throws for a photo that it cannot read, and no second try helps.
+        return decoder?.run { try { decodeRegion(Rect(cut.left, cut.top, cut.right, cut.bottom), BitmapFactory.Options().apply { inSampleSize = sampleSize }) } finally { recycle() } }
     }
     override fun ingest(bitmap: Bitmap, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile) =
         CameraPhotoIngestPipeline.ingest(bitmap, orientation, photoId, mediaRoot, target, photoRun, takenAtMs, photoRun::activeAssets, { profile })
@@ -42,12 +44,13 @@ class CameraPhotos internal constructor(private val profiles: PhotoQualityProfil
     fun save(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome = synchronized(onePhoto) { steps.store(photo, target) }
 
     /** True when a whole photo of this size can be stored now, also after a quarter turn. The camera asks for no larger one. */
-    fun fits(width: Int, height: Int): Boolean = false
+    fun fits(width: Int, height: Int): Boolean = profiles.snapshotForNewPhoto().let { check(width, height, it, 6, ImportBounds.sampleSize(width, height, it)) } == ImportBoundsResult.Accepted
 
     private fun check(width: Int, height: Int, profile: PhotoQualityProfile, orientation: Int, sample: Int) = ImportBounds.check(width, height, budgetBytes(), profile, orientation, sample)
 
     private fun <B : Any> CameraSteps<B>.store(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome {
-        val (width, height) = bounds(photo.jpeg); val shown = PhotoCut(0, 0, width, height)
+        val (width, height) = bounds(photo.jpeg); val shown = photo.cut
+        if (shown.left < 0 || shown.top < 0 || shown.right > width || shown.bottom > height) return PhotoIngestOutcome.RejectedUndecodable(width, height) // such a cut is not what the preview showed
         val orientation = when (photo.rotationDegrees) { 90 -> 6; 180 -> 3; 270 -> 8; else -> 1 }
         val profile = profiles.snapshotForNewPhoto(); val sample = ImportBounds.sampleSize(shown.width, shown.height, profile); val cut = shown.inward(sample)
         check(cut.width, cut.height, profile, orientation, sample).rejectionOrNull()?.let { return it }
