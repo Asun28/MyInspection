@@ -98,7 +98,8 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
 
 ## Attempt evidence
-Runs of 2026-12-29 (UTC). The base was 46ab2ce22, and commit c526536d2 merges master 9355549e6. The test commit is e42077626, the code commit 983963383.
+Runs of 2026-12-29 (UTC). The base was 46ab2ce22, and the branch merged master two times, in c526536d2 and 1b7e5d30f. The test commit is e42077626, the code commit 983963383.
+Commit 447968870 repairs the finding of the first review: the test reads `report_copies.xml` with a parser that refuses a DOCTYPE.
 
 | Item | Proof | Result |
 |---|---|---|
@@ -108,7 +109,7 @@ Runs of 2026-12-29 (UTC). The base was 46ab2ce22, and commit c526536d2 merges ma
 | A5 | `ReportLinks.link` passes the artifact to `ReportCopies.copy` and calls the provider only on a file. Null stays null, and nothing catches an exception | for the reviewer |
 | A6 | `StoragePlacesTest`, with the new line for `ReportLinks` | pass |
 | A7 | the `dod_command` on e42077626 | exit code 1; both tests of `ReportLinksTest` failed on their assertions: the list of paths was empty, and the name was "Routine inspection" |
-| dod | the `dod_command` on c526536d2 | exit code 0; 7 tests in 4 classes, 0 failed |
+| dod | the `dod_command` on 1b7e5d30f | exit code 0; 7 tests in 4 classes, 0 failed |
 
 The first test commit, 6ae5067e2, declared no provider. Its run stopped at the manifest check with exit code 1: the merged manifest held only `InitializationProvider`. The test commit e42077626 adds the provider, so that the run reaches the tests.
 
@@ -130,22 +131,24 @@ Mutants of the two XML files in Gradle on 983963383. Each run held one change of
 
 Mutants of `reportFileName` in one Gradle run, with a green unchanged copy. A2 failed for each: the day in UTC, no reader, no type, and the reader in capital letters.
 
+Mutant of the test itself on 1b7e5d30f: a parser that accepts a DOCTYPE. `ReportLinksTest` failed, because no `SAXParseException` came.
+
 Guard sweep. The change adds one guard to the manifest check, the comparison of the whole set of providers, and the four manifest mutants change each compared value. The filter for `meta-data` without a resource has a loosened form that fails on the unchanged manifest, because `InitializationProvider` has such entries. The `?.` in `link` cannot be removed: Kotlin does not compile a nullable file there.
 
-Device check on emulator-5580, API 35. The APK of c526536d2 has SHA-256 b060fd7498619a94399ee25503ad3cd0f5ddb80cc29c08bb73aeee24ab73b35d.
+Device check on emulator-5580, API 35. The APK of 1b7e5d30f has SHA-256 06bb6b10fd0e40fecc8a6075685f3183ba299fdb8ba74ae6117890449f772400. An earlier run with the APK of c526536d2 gave the same results.
 
 | Row | Output | Result |
 |---|---|---|
-| link | `_link=content://nz.myinspection.app.reports/copies/a38bc409-6606-4b47-9cf7-317c8d641b60.pdf?displayName=Probe%20report.pdf` | Met |
-| seen | `_bytes=147269`, `_type=application/pdf`, `_seen=[_display_name=Probe report.pdf, _size=147269]` | Met |
-| refused, `content read` | `java.lang.SecurityException: Permission Denial: opening provider androidx.core.content.FileProvider from (null) (pid=3778, uid=2000) that is not exported from UID 10210`; no byte of the PDF | Met |
-| refused, `content query` | the same exception for pid 3791; no name and no size | Met |
+| link | `_link=content://nz.myinspection.app.reports/copies/29a92d12-666f-4232-a44f-a603c90acf96.pdf?displayName=Probe%20report.pdf` | Met |
+| seen | `_bytes=147247`, `_type=application/pdf`, `_seen=[_display_name=Probe report.pdf, _size=147247]` | Met |
+| refused, `content read` | `java.lang.SecurityException: Permission Denial: opening provider androidx.core.content.FileProvider from (null) (pid=3730, uid=2000) that is not exported from UID 10210`; no byte of the PDF | Met |
+| refused, `content query` | the same exception for pid 3742; no name and no size | Met |
 | own data of the app | the list of its databases and files is the same before and after | Met |
 
 After the check the lane stopped the app and deleted `cache/probe-report`.
-The driver of the device check ended with exit code 2. Only its video row was Unverified: the recording of the still screen has 15.3 s, and the last step was at 19.6 s. The card asks for no video.
+The driver of the device check ended with exit code 2. Only its video row was Unverified: the recording of the still screen has 15 s, and the last step was at 21.5 s. The card asks for no video.
 
-The verify skills that cover `AndroidManifest.xml`, with the same APK:
+The verify skills that cover `AndroidManifest.xml`, with the APK of c526536d2 (SHA-256 b060fd7498619a94399ee25503ad3cd0f5ddb80cc29c08bb73aeee24ab73b35d). The manifest did not change after it:
 
 | Flow | Result |
 |---|---|
@@ -160,4 +163,4 @@ What another app sees:
 
 Not proven: another app that reads the link with a grant (T3-REPORT-PAGE-OPEN-SHARE), a real phone, and a release APK. Its merged manifest is checked.
 
-Size by `git diff --numstat`, the card file not counted: 83 lines.
+Size by `git diff --numstat`, the card file not counted: 90 lines.
