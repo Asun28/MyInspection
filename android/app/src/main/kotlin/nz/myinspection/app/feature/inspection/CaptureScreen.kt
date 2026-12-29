@@ -1,6 +1,8 @@
 package nz.myinspection.app.feature.inspection
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.*
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
@@ -23,16 +25,17 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import nz.myinspection.app.ui.theme.*
 import nz.myinspection.core.application.*
+import nz.myinspection.core.capture.EvidenceGap
 import nz.myinspection.core.phrase.Phrase
 
 private data object Leave : CaptureStep
 private data class OpenRoom(val roomId: String) : CaptureStep
 private data class ChooseStatus(val roomId: String, val stableId: String) : CaptureStep
 
-/** The page `INSPECTION_CAPTURE` of the draft that [read] gives. [read] and [save] run off the main thread. The page retains them, so they hold no activity. Leaving keeps the draft. */
+/** The page `INSPECTION_CAPTURE` of the draft that [read] gives. [read], [save] and [savePhoto] run off the main thread. The page retains them, so they hold no activity. Leaving keeps the draft. */
 @Composable
-fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, phrases: (String, String) -> List<Phrase>, keptPlace: suspend () -> CapturePlace?, onPlace: (CapturePlace) -> Unit, onClose: () -> Unit) {
-    val page = retain { CapturePage(CoroutineScope(Dispatchers.Main), read, save) }
+fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, savePhoto: suspend (PhotoPick) -> PhotoProblem?, phrases: (String, String) -> List<Phrase>, keptPlace: suspend () -> CapturePlace?, onPlace: (CapturePlace) -> Unit, onClose: () -> Unit) {
+    val page = retain { CapturePage(CoroutineScope(Dispatchers.Main), read, save, savePhoto = savePhoto) }
     var chosenRoom by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) } // the room and the item with the open sheet
     var used by rememberSaveable { mutableStateOf<Triple<String, String, Int>?>(null) } // the room, the item, and which of its two choices takes the focus back
@@ -59,11 +62,32 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         val inFull = items.filter { names[start.roomId to it.key]?.run { isAttached && boundsInWindow().height >= size.height } == true } // the bounds are without what the list cuts off
         if (isFree() && page.failed == null) named = start.focus(items.map { "${it.key}" }, inFull.map { "${it.key}" })?.let { start.roomId to it }
     }
-    LaunchedEffect(named) { if (named != null) name.requestFocus() }
+    LaunchedEffect(named, page.failedPhoto) { // also after the answer to a failed photo
+        val (room, item) = named?.takeIf { page.failedPhoto == null } ?: return@LaunchedEffect
+        val index = page.draft?.rooms.orEmpty().indexOfFirst { it.progress.roomInstanceId == room }
+        val entry = page.draft?.rooms?.getOrNull(index)?.entry(item) ?: 0
+        val list = lists.getOrNull(index)?.takeIf { entry > 0 } ?: return@LaunchedEffect
+        chosenRoom = room
+        repeat(5) { // the room and the item each need a frame to come on the screen. A scroll of the user cancels scrollToItem and so ends this effect
+            if (list.layoutInfo.visibleItemsInfo.none { it.key == item }) list.scrollToItem(entry)
+            else if (name.requestFocus(FocusDirection.Enter)) return@LaunchedEffect
+            withFrameNanos {}
+        }
+    }
     val failure = remember { FocusRequester() }
-    fun ask(next: CaptureStep) { page.ask(next); if (page.failed != null) failure.requestFocus() }
+    var photoOf by rememberSaveable { mutableStateOf<Triple<String, String, Boolean>?>(null) } // the room and the item of the last picker, and whether its photo is one of the room. Android can end the process while the picker is open
+    var isNews by remember { mutableStateOf(true) } // the message of a failed photo still has to take the focus. Without it each stored note would take the user out of the field
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { source ->
+        val (room, item, isOfRoom) = photoOf ?: return@rememberLauncherForActivityResult
+        if (source == null) return@rememberLauncherForActivityResult
+        isNews = true
+        page.addPhoto(PhotoPick(room, item.takeIf { !isOfRoom }, "$source"))
+        if (lists.isNotEmpty() && page.failed == null) named = room to item // the button goes with the gap, so the name of the item takes the focus
+    }
+    fun pickPhoto() = picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+    fun ask(next: CaptureStep) { page.ask(next); if (page.failed != null || page.failedPhoto != null) failure.requestFocus() }
     fun rate(roomId: String, stableId: String, status: String, choice: Int) {
-        if (page.failed != null) failure.requestFocus()
+        if (page.failed != null || page.failedPhoto != null) failure.requestFocus()
         if (!page.canLeave) return
         last = roomId to stableId
         used = Triple(roomId, stableId, choice) // also when the page only reads the draft again, because core can hold another note
@@ -80,6 +104,10 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         page.stepDone()
     }
     LaunchedEffect(page.isBusy, page.failed) { if (!page.isBusy && page.failed != null && (page.isStepAsked || !page.isNoteFailed)) failure.requestFocus() } // without a step the user types on in the field
+    LaunchedEffect(page.isBusy, page.failed, page.failedPhoto) {
+        if (page.failed != null) isNews = true // its message hides the one of the photo
+        else if (isNews && !page.isBusy && page.failedPhoto != null) { isNews = false; named = photoOf?.let { it.first to it.second }; failure.requestFocus() }
+    }
     val window = LocalWindowInfo.current
     LaunchedEffect(window) { snapshotFlow { window.isWindowFocused }.collect { if (!it) page.ask(KeepNote) } } // another app, the lock screen or a sheet comes in front, also when no further frame is drawn
     var isSlow by remember { mutableStateOf(false) }
@@ -101,12 +129,20 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
             if (page.isNoteFailed && shown != null) FieldLedgerSecondaryButton(page::keepEditing, Modifier.padding(top = 8.dp), !page.isBusy) { Text("Keep editing") }
             FieldLedgerSecondaryButton(page::keepRecorded, Modifier.padding(vertical = 8.dp), !page.isBusy) { Text(if (page.isNoteFailed) "Keep recorded note" else "Keep recorded status") }
         } }
+        page.failedPhoto?.takeIf { page.failed == null }?.let { (pick, problem) -> Column(Modifier.verticalScroll(rememberScrollState())) { // after the answer to a failed save
+            Text(page.lastDraft.failure(pick, problem), Modifier.focusRequester(failure).focusable().semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+            FieldLedgerPrimaryButton({ isNews = true; page.retryPhoto() }, enabled = !page.isBusy) { Text("Try again") }
+            FieldLedgerSecondaryButton(::pickPhoto, Modifier.padding(top = 8.dp), !page.isBusy) { Text("Choose another photo") }
+            FieldLedgerSecondaryButton(page::dropPhoto, Modifier.padding(vertical = 8.dp), !page.isBusy) { Text("Go on without this photo") }
+        } }
         val back = used?.takeIf { page.canLeave } // a choice takes no focus during a save, and the message keeps it during a failed one
         if (shown != null || isSlow) Text(if (isSlow) "Saving…" else if (page.isStored) "Saved on this device" else "", style = MaterialTheme.typography.bodySmall)
         if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), lists, choosing ?: back?.let { it.first to it.second }, { room, list -> room.place(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, last, page.note) }, onPlace,
             { room, id -> (if (named == room to id) Modifier.focusRequester(name).focusable() else Modifier).onGloballyPositioned { names[room to id] = it } }, { ask(OpenRoom(it)) }) { room, item ->
             val choice = back?.takeIf { it.first == room && it.second == item.stableId }?.third
             StatusChoice(shown.type, item, !page.isBusy, choice, { used = null }, { rate(room, item.stableId, okStatus(shown.type), 0) }) { ask(ChooseStatus(room, item.stableId)) }
+            val isOfRoom = EvidenceGap.ROOM_PHOTO in item.gaps
+            if (isOfRoom || EvidenceGap.PHOTO in item.gaps) FieldLedgerSecondaryButton({ chosenRoom = room; last = room to item.stableId; photoOf = Triple(room, item.stableId, isOfRoom); named = null; pickPhoto() }, Modifier.padding(top = 8.dp), page.canLeave) { Text(if (isOfRoom) "Import room photo" else "Import photo") }
             ItemNote(page, phrases, room, item) { chosenRoom = room; ask(OpenNote(room, item.stableId)) }
         }
         else if (!page.isBusy && page.failed == null && page.draft?.rooms.isNullOrEmpty()) { Text("Couldn’t open the inspection on this device."); FieldLedgerPrimaryButton(page::reread) { Text("Try again") } }

@@ -1,6 +1,7 @@
 package nz.myinspection.app.navigation
 
 import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -38,6 +40,7 @@ import nz.myinspection.app.feature.schedule.readSchedule
 import nz.myinspection.app.feature.settings.defaults.CaptureDefaultsStore
 import nz.myinspection.app.feature.settings.media.PhotoQualityPreferenceStore
 import nz.myinspection.app.feature.settings.media.PhotoQualitySettingsSection
+import nz.myinspection.app.media.PhotoRuntimeStorage
 import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.skeleton.SkeletonScreen
 import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
@@ -65,6 +68,7 @@ fun AppHost(services: AppServices) {
     BackHandler(enabled = navigation.canPop) { go(navigation.pop()) }
     val (page, id) = navigation.top
     val context = LocalContext.current.applicationContext
+    val photos = remember { PhotoRuntimeStorage.from(context).photoImport(services.photoRun, PhotoQualityPreferenceStore.from(context)) }
     Column {
         pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
             Column(Modifier.weight(1f)) {
@@ -81,6 +85,7 @@ fun AppHost(services: AppServices) {
                     AppPage.INSPECTION_SETUP -> InspectionSetupScreen({ withContext(Dispatchers.IO) { readSetup(services.properties, id, (services.templates as? TemplateCatalog.Ready)?.routineV2Id, { CaptureDefaultsStore.from(context).read() }, System.currentTimeMillis()) } },
                         { withContext(Dispatchers.IO) { it.startIn(services.drafts, tenancyId = null) } }, { go(navigation.pop()) }) { go(navigation.pop().push(RouteEntry(AppPage.INSPECTION_CAPTURE, it))) }
                     AppPage.INSPECTION_CAPTURE -> CaptureScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }, { withContext(Dispatchers.IO) { services.roomSaver.stores(it) } },
+                        { pick -> withContext(Dispatchers.IO) { photos.problem(pick) { context.contentResolver.openInputStream(Uri.parse(pick.source)) } } },
                         { item, status -> (services.templates as? TemplateCatalog.Ready)?.phrases?.suggestFor(item, status).orEmpty() },
                         { withContext(Dispatchers.IO) { CapturePlace.decode(places(context).all[id] as? String) } }, { places(context).edit().putString(id, it.encode()).apply() }) { go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
