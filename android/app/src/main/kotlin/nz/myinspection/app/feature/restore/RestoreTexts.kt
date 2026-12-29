@@ -12,7 +12,7 @@ private const val UNSUPPORTED = "This backup version or scope is not supported"
  *  The app shows English only. A later language takes the place of the texts in this file. */
 enum class RestoreProblem(val next: RestoreStep, val text: String) {
     PASSWORD_NOT_ACCEPTED(RestoreStep.PASSWORD, "The app could not open this backup. The password is wrong or the file is damaged"),
-    DAMAGED(RestoreStep.FILE, ""),
+    DAMAGED(RestoreStep.FILE, "This backup file is damaged or not complete"),
     NOT_A_FULL_BACKUP(RestoreStep.FILE, "$UNSUPPORTED. It does not hold all app data"),
     NOT_SUPPORTED(RestoreStep.FILE, "$UNSUPPORTED, or the file is not a backup"),
     TOO_MANY_FILES(RestoreStep.FILE, "This backup holds more files than the app can restore"),
@@ -31,14 +31,14 @@ enum class RestoreProblem(val next: RestoreStep, val text: String) {
 }
 
 /** Each refusal has a problem of the same name. */
-fun RestoreRefusal.problem(): RestoreProblem = RestoreProblem.UNEXPECTED
+fun RestoreRefusal.problem(): RestoreProblem = RestoreProblem.valueOf(name)
 
 /** Null: the app can use the database. */
 fun DatabaseCheck.problem(): RestoreProblem? = when (this) {
     is DatabaseCheck.Complete -> null
-    DatabaseCheck.NewerApp -> RestoreProblem.UNEXPECTED
-    DatabaseCheck.Incomplete -> RestoreProblem.UNEXPECTED
-    DatabaseCheck.NotChecked -> RestoreProblem.UNEXPECTED
+    DatabaseCheck.NewerApp -> RestoreProblem.NEWER_APP
+    DatabaseCheck.Incomplete -> RestoreProblem.DATA_REFUSED
+    DatabaseCheck.NotChecked -> RestoreProblem.NOT_CHECKED
 }
 
 /** The problem of a request, or null if it can stand. Without an [answer] nothing was asked, because something still wrote. */
