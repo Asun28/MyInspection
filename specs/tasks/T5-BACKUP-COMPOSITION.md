@@ -29,7 +29,7 @@ requirements:
 forbid:
   - A page, a button or a text
   - A change under android/core/src/main, to a frozen path, to a manifest, or a new dependency
-  - A second BackupRun or a second FullBackup in the process
+  - A second BackupRun or a second FullBackup in the composition that forProcess keeps for the app. A composition that the debug probe builds for itself has its own two, and starts no backup
   - Any use of a physical phone, adb kill-server, or an adb device call without -s
 non_goals:
   - "A backup on a device: T5-BACKUP-FIRST-FILE"
