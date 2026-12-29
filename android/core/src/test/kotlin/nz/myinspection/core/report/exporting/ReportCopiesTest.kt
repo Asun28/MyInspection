@@ -18,8 +18,9 @@ class ReportCopiesTest {
     @BeforeTest fun setUp() { File(root, path).apply { parentFile.mkdirs() }.writeText("%PDF-a") }
     @AfterTest fun tearDown() { root.deleteRecursively() }
 
-    private fun copy(text: String = "%PDF-a", relPath: String = path) = ReportCopies(root) { now }
-        .copy(VerifiedReportArtifact("insp-1", TENANT, MEDIUM, "f", ContentHash.sha256Hex(text.toByteArray()), text.length.toLong(), relPath))
+    private fun artifact(text: String = "%PDF-a", relPath: String = path) =
+        VerifiedReportArtifact("insp-1", TENANT, MEDIUM, "f", ContentHash.sha256Hex(text.toByteArray()), text.length.toLong(), relPath)
+    private fun copy(artifact: VerifiedReportArtifact = artifact()) = ReportCopies(root) { now }.copy(artifact)
     private fun names() = folder.list().orEmpty().toSet()
     private fun File.old(hours: Long) = apply { parentFile.mkdirs(); writeText("x"); assertTrue(setLastModified(now - hours * hour)) }
 
@@ -37,8 +38,9 @@ class ReportCopiesTest {
 
     @Test
     fun `a report that changed or is gone gives no copy, and a path that is no report path is refused`() {
-        for (other in listOf("%PDF-b", "%PDF-ab")) assertNull(copy(other), other)
-        for (other in listOf("../$path", "photos/p/i/x.jpg", "reports/export/copies/x.pdf")) assertFailsWith<IllegalArgumentException>(other) { copy(relPath = other) }
+        for (other in listOf("%PDF-b", "%PDF-ab")) assertNull(copy(artifact(other)), other)
+        for (other in listOf("../$path", "photos/p/i/x.jpg", "reports/export/copies/x.pdf")) assertFailsWith<IllegalArgumentException>(other) { copy(artifact(relPath = other)) }
+        assertNull(ReportCopies(root) { now }.copy(artifact()) { File(root, path).writeText("%PDF-b") }, "changed after it was opened")
         assertTrue(File(root, path).delete())
         assertNull(copy())
         assertEquals(emptySet(), names())
