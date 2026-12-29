@@ -87,7 +87,8 @@ fun CameraScreen(pick: PhotoPick, longEdge: Int, fits: (Int, Int) -> Boolean, re
 /** Lets the content fade at each edge where [scroll] goes on, so a cut message shows that it has more. */
 private fun Modifier.fades(scroll: ScrollState): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent(); fun edge(rest: Int) = if (rest > 0) Color.Transparent else Color.Black
-    drawRect(Brush.verticalGradient(0f to edge(scroll.value), 0.1f to Color.Black, 0.9f to Color.Black, 1f to edge(scroll.maxValue - scroll.value)), blendMode = BlendMode.DstIn)
+    val fade = (32.dp.toPx() / size.height).coerceAtMost(0.5f) // more than the space between two lines, so it always reaches letters
+    drawRect(Brush.verticalGradient(0f to edge(scroll.value), fade to Color.Black, 1 - fade to Color.Black, 1f to edge(scroll.maxValue - scroll.value)), blendMode = BlendMode.DstIn)
 }
 
 /** One photo in memory, or null when the camera took none. Its turn follows the way the user holds the device, also when the screen does not turn. */
