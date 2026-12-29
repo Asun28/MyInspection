@@ -35,13 +35,14 @@ class PhotoOrphanCleanupWorker(
             cleanup = { ready ->
                 val storage = PhotoRuntimeStorage.from(applicationContext)
                 val deleter = PhotoAssetCleanupExecutor(storage.mediaRoot)
+                var isClear = true
                 ready.photoCleanup.run(
                     storage.mediaRoot,
                     deleter,
                     syncAssetParentDirectory = PhotoDirectoryDurability::sync,
-                ) {}.also { report ->
+                ) { isClear = storage.clearLeftovers() }.also { report ->
                     cleanupReport = report
-                }.decision
+                }.decision.let { if (isClear || it != PhotoOrphanCleanupDecision.SUCCESS) it else PhotoOrphanCleanupDecision.RETRY }
             },
             retryable = ::isRetryableEnvironmentFailure,
         )

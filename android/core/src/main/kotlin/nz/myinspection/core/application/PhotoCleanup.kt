@@ -15,6 +15,7 @@ fun interface PhotoCleanup {
 fun ApplicationAssembly.photoCleanup(): PhotoCleanup = PhotoCleanup { mediaRoot, deleter, syncAssetParentDirectory, deleteLeftovers ->
     if (!photoFiles.tryAcquire()) PhotoOrphanCleanupReport.NOT_STARTED
     else try {
+        deleteLeftovers() // It can wait for a photo save. No save waits for the photo files, and its record never waits at the gate.
         discardedDraftPhotos().removeEnded() // First, so the orphan cleanup of this run deletes the released files.
         PhotoOrphanCleanupRunner(database, mediaRoot, deleter, syncAssetParentDirectory).run()
     } finally { photoFiles.release() }
