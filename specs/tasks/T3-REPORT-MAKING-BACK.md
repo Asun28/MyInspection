@@ -66,18 +66,18 @@ A prototype changes 35 lines by `git diff --numstat`, without the card file. Abo
 - Assertion: every named test passes.
 
 ## Attempt evidence
-Runs of 2026-12-29 (UTC). The test commit is 1b786946b, the code commit 8e749ad2f, both on the base d9ad9baf2.
+Runs of 2026-12-29 (UTC). The test commit is 1b786946b, the code commit 8e749ad2f, both on the base d9ad9baf2. Commit 9690a5616 makes the test stronger after R3 decision 1. The branch then holds master 66d62dc33, which changes no file of this card.
 
 | Item | Proof | Result |
 |---|---|---|
 | A1 | `ReportMakingTest`, after the return from another app only a new process makes a report without a tap, and the agreement counts only for its own report | pass |
-| A2 | The same test: one page goes through its real changes, and each run is recorded with the agreement at its start | pass |
+| A2 | The same test: one page goes through its real changes. The last assertion compares each of the three runs with its audience and with no agreement at its start | pass |
 | A3 | The `dod_command` on 1b786946b | exit code 1; 14 tests, 1 failed, see below |
-| dod | The `dod_command` on 8e749ad2f | exit code 0; 14 tests in 6 classes, 0 failed, 0 skipped |
+| dod | The `dod_command` on 9690a5616, and before the repair on 8e749ad2f | exit code 0; 14 tests in 6 classes, 0 failed, 0 skipped |
 
 The failure of A3 is the first assertion of the new test: `actual value is not null expected [null] but found [SHARE]`. The stub runs the report, sets the agreement and gives the last action.
 
-Mutants of `ReportMaking.kt` in one Gradle run on 8e749ad2f. The unchanged copy passed, and the worktree was clean after the run. 14 of 14 failed the new test. An asterisk marks the six mutants of `hygiene`.
+Mutants of `ReportMaking.kt` in one Gradle run on 9690a5616. The unchanged copy passed, and the worktree was clean after the run. 14 of 14 failed the new test. An asterisk marks the six mutants of `hygiene`.
 
 | Guard | Loosened form |
 |---|---|
@@ -88,6 +88,8 @@ Mutants of `ReportMaking.kt` in one Gradle run on 8e749ad2f. The unchanged copy 
 | `handOff.isAgreed` in the focus | removed, so the focus needs no agreement * |
 | `is ReportState.Ready` in the focus | removed, so the focus goes to a report that is not ready *; any report or failure counts; a ready report of the other audience counts |
 | `last` | no focus; always `Open PDF` |
+
+R3 decision 1 found that the test recorded the agreement at the second landlord run and did not check it. The test now resets before that run, as the page does before a new report, and checks all runs.
 
 Equivalent today: `states.isEmpty()` in place of `!hasRun`. Nothing removes an entry of `states` yet, so no input can tell them apart. The page card that removes a refused report tests this with `back`.
 
