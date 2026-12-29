@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-ANDROID-DOCUMENT
 title: The app writes a backup into a document of Android, and the end of the write means that a local file is on the storage
-status: todo
+status: merged
 depends_on: [T5-RESTORE-SWAP]
 parallelizable_with: []
 allow_paths:
