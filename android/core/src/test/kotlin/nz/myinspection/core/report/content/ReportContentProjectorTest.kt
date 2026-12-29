@@ -108,6 +108,13 @@ class ReportContentProjectorTest {
     }
 
     @Test
+    fun `the status counts of each room follow the order of the glossary, not of the items`() {
+        val report = ReportTestFixtures.report().let { it.copy(rooms = it.rooms.map { room -> room.copy(items = room.items.reversed()) }) }
+        assertEquals(listOf("POOR", "GOOD"), report.rooms.single().items.map { it.snapshot.status })
+        assertEquals(listOf("GOOD", "POOR"), projector.project(report, Audience.TENANT).summary.roomStatusCounts.map { it.status })
+    }
+
+    @Test
     fun `audience and privacy are removed before content reaches either renderer`() {
         val report = privatePhotoReportWithTenantVocabulary()
         val landlord = projector.project(report, Audience.LANDLORD)

@@ -56,9 +56,9 @@ class ReportComposerPaginationTest {
         val plan = composer.compose(report, Audience.TENANT)
 
         plan.assertNothingOverflows()
-        // 1 cover + 1 glossary + 1 (empty) summary + 20 item-row pages + 40 two-up appendix pages + 1 closing.
+        // 1 cover + 1 glossary + 20 item-row pages + 40 two-up appendix pages + 1 closing.
         // A 54 mm thumbnail on a 56 mm pitch puts 4 pictures in the 257 mm body, so 80 photos need 20 rows.
-        assertEquals(64, plan.pages.size)
+        assertEquals(63, plan.pages.size)
         assertEquals(
             (1..80).associate { "photo-$it" to 1 },
             plan.imageSlots(ImagePurpose.INLINE).groupingBy { it.photoId }.eachCount(),
@@ -586,10 +586,10 @@ class ReportComposerPaginationTest {
             listOf(
                 "50 rooms, LANDLORD: 50 on the cover, []",
                 "50 rooms, TENANT: 50 on the cover, []",
-                "60 rooms, LANDLORD: 56 on the cover, [3]",
-                "60 rooms, TENANT: 57 on the cover, [3]",
-                "200 rooms, LANDLORD: 56 on the cover, [3, 4, 5, 6]",
-                "200 rooms, TENANT: 57 on the cover, [3, 4, 5, 6]",
+                "60 rooms, LANDLORD: 54 on the cover, [3]",
+                "60 rooms, TENANT: 55 on the cover, [3]",
+                "200 rooms, LANDLORD: 54 on the cover, [3, 4, 5, 6]",
+                "200 rooms, TENANT: 55 on the cover, [3, 4, 5, 6]",
             ),
             spread,
         )
@@ -1008,7 +1008,9 @@ class ReportComposerPaginationTest {
         val rows = plan.pages.flatMap { it.blocks }.filter { it.content is ItemRowBlock }
         val supplements = plan.pages.flatMap { it.blocks }.filter { it.content is SupplementBlock }
 
-        assertEquals(20, plan.pages.flatMap { it.blocks }.count { it.content is SummaryItemBlock })
+        val summary = plan.pages.flatMap { it.blocks }.mapNotNull { it.content as? SummaryItemBlock }
+        assertEquals(reportItems.map { it.id }, summary.map { it.itemId }.distinct())
+        assertEquals(longNote, summary.first().itemId.let { id -> summary.filter { it.itemId == id } }.flatMap { it.textRuns }.filter { it.language == TextLanguage.ORIGINAL }.joinToString("") { it.text })
         // 6 chunks for the wrapped item plus one row each for the other 19 items.
         assertEquals(25, rows.size)
         val longRowHeights = rows.filter { (it.content as ItemRowBlock).itemId == "report-item-1" }.map { it.heightMm }
