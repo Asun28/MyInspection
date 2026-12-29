@@ -28,6 +28,11 @@ import kotlinx.coroutines.withContext
 import nz.myinspection.app.platform.composition.AppServices
 import nz.myinspection.app.platform.composition.CompositionResult
 
+/** Android deletes the database and the photos with the data of the app, so each closed screen says this. */
+private const val KEEP_DATA = "Don’t clear the app’s data or uninstall the app: that deletes the records on this device."
+internal const val MAINTENANCE_TEXT = "A recovery step has not finished. Your inspection records stay closed until it does. $KEEP_DATA"
+internal const val NOT_OPENED_TEXT = "This error did not delete any records. $KEEP_DATA"
+
 /** What the root of the app shows. */
 sealed interface RootState {
     data object Opening : RootState
@@ -60,11 +65,8 @@ fun AppRoot(compose: () -> CompositionResult, host: @Composable (AppServices) ->
     }
     when (val shown = state) {
         RootState.Opening -> Unit
-        RootState.Maintenance -> ClosedScreen("Records are closed",
-            "A recovery step has not finished. Your inspection records stay closed until it does.", onTryAgain = { attempt++ })
-        RootState.NotOpened -> ClosedScreen("Couldn’t open your records",
-            "This error did not delete any records. Don’t clear the app’s data or uninstall the app: that deletes the records on this device.",
-            onTryAgain = { attempt++ })
+        RootState.Maintenance -> ClosedScreen("Records are closed", MAINTENANCE_TEXT, onTryAgain = { attempt++ })
+        RootState.NotOpened -> ClosedScreen("Couldn’t open your records", NOT_OPENED_TEXT, onTryAgain = { attempt++ })
         is RootState.Host -> host(shown.services)
     }
 }
