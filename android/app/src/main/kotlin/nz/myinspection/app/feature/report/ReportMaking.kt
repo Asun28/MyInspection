@@ -40,7 +40,7 @@ private fun ready(bytes: Long) = ReportState.Ready("PDF, Medium quality, ${Strin
 class ReportMaking(private val scope: CoroutineScope, private val make: suspend (Audience) -> ReportState) {
     private val states = mutableStateMapOf<Audience, ReportState>()
     /** Stays true when a report leaves [states], so [back] does not make that report again without a tap. */
-    private var hasRun = false
+    var hasRun = false; private set
     val isRunning: Boolean get() = ReportState.Generating in states.values
 
     /** Null before the first run for [audience]. */
@@ -54,7 +54,7 @@ class ReportMaking(private val scope: CoroutineScope, private val make: suspend 
     }.takeUnless { isRunning }
 
     /** Core gives the report of [audience] no longer, so [actionFor] offers to make it again. */
-    fun forget(audience: Audience) {}
+    fun forget(audience: Audience) { states.remove(audience) }
 
     /**
      * After the return from another app. Gives the action that gets the focus: [last] when the page shows a ready report that the user agreed to hand over, else null.
