@@ -64,7 +64,7 @@ internal object ReportContentProjectionBuilder {
             .map { it.copy(text = it.text.printed()) })
         val summary = ReportContentSummary(
             roomStatusCounts = immutable(rooms.flatMap { room ->
-                room.items.map { it.status }.distinct().map { status ->
+                report.statusDefinitions.map { it.status }.filter { status -> room.items.any { it.status == status } }.map { status ->
                     ReportContentRoomStatusCount(room.id, status, room.items.count { it.status == status })
                 }
             }),

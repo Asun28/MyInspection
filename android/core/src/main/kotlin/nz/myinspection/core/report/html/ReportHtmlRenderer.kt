@@ -82,7 +82,7 @@ class ReportHtmlRenderer(
             field("Finalized", "定稿时间", reportTime(identity.finalizedAt))
             field("Times", "时间", REPORT_TIME_ZONE)
             identity.tenancyReference?.let { field("Tenancy reference", "租约编号", it) }
-            field("Template", "模板", "${identity.templateId} v${identity.templateVersion}")
+            field("Template", "模板", identity.templateWords)
             field("Audience", "受众", ReportWording.word(content.audience.name).en)
             line("</dl>")
             line("</header>")

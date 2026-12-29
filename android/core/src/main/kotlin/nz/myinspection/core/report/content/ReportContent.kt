@@ -30,7 +30,10 @@ data class ReportIdentity(
     val templateId: String,
     val templateVersion: Long,
     val templateContentHash: String,
-)
+) {
+    /** The template in each format. Its id says nothing to a reader; it stays in the fingerprint. */
+    internal val templateWords: String get() = "${ReportWording.word(inspectionType).en} inspection, version $templateVersion"
+}
 
 /** Hash of the complete finalized native snapshot, including evidence hidden by report privacy policy. */
 data class NativeIntegrity(val dataHash: String)
