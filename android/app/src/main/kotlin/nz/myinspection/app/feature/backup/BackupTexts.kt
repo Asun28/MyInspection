@@ -56,8 +56,15 @@ object BackupTexts {
     /** The row of the latest attempt. */
     const val NO_ATTEMPT = "No record of a backup attempt"
     fun started(time: String): String = "Started $time"
-    fun unused(name: String?): String = ""
-    fun start(problem: StartProblem): String = ""
+
+    /** For a document that no backup is known to have written to. [name] is null or blank if the provider gave none. */
+    fun unused(name: String?): String =
+        "The app has no record of writing to ${name?.takeUnless(String::isBlank) ?: "the file you chose"}. If that file is empty, you can delete it"
+    fun start(problem: StartProblem): String = when (problem) {
+        StartProblem.APP_FOLDER -> "No backup started. Android deletes this folder when you remove the app or delete its data. Choose another folder"
+        StartProblem.NO_PASSWORD -> "No backup started. Enter the same password in both fields"
+        StartProblem.BUSY -> "No backup started, because another one was not finished. Enter the password again"
+    }
 
     const val NOTIFICATION_CHANNEL = "Backups"
     const val NOTIFICATION = "Backup in progress"
