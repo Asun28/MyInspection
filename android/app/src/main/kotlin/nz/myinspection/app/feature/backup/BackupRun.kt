@@ -20,11 +20,11 @@ class BackupRun(
 
     var state by mutableStateOf(State(null, 0, null)); private set
 
-    /** Starts a backup and takes over [password]. While another one runs, it changes no state and returns false. */
-    fun start(document: BackupDocument, password: RunPassword): Boolean {
+    /** Starts a backup and takes over [runPassword]. While another one runs, it changes no state and returns false. */
+    fun start(document: BackupDocument, runPassword: RunPassword): Boolean {
         var attempt = BackupAttempt(0, document.name)
         var stayed = false
-        return oneRun.start(password, begin = {
+        return oneRun.start(runPassword, begin = {
             stayed = state.attempt?.filesStay == true
             attempt = attempt.copy(startedAtMs = clock.nowMs())
             state = State(BackupPhase.PREPARING, 0, attempt)
