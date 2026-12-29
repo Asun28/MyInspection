@@ -73,3 +73,26 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportHandOffTest`: `only a report that core verified again leaves the app` | Pass. It holds all nine answers of core. M1, M2, G1 and G2 fail it. |
+| A2 | `ReportHandOffTest`: `the user hears why no other app got the report` | Pass. M3 to M6, G3 and G4 fail it. |
+| A3 | `HandOff.intent` in the diff | Both intents add `FLAG_GRANT_READ_URI_PERMISSION` and no other grant flag. Share sets the clip data. |
+| A4 | The `dod_command` on the test commit 39c7e2505 | Exit 1, 4 tests, 2 failed: the two new tests, each on an assertion. |
+
+The `dod_command` with `--rerun` on the implementation f4af06f15: exit 0, 4 tests, 0 failed.
+
+Mutants of f4af06f15 in one Gradle run. The unchanged copy passed.
+- M1 to M6 are the mutants of the `hygiene` line in its order. For M4, core gives no report and the user gets no text. For M6, the check that the user is still on the page is gone.
+- G1 a stored report does not count. G2 another quality.
+- G3 only an `Exception` is caught, so an `OutOfMemoryError` ends the app. G4 a `SecurityException` of the start ends the app.
+
+The grant, read in the sources of Android API 37 (`android/content/Intent.java`):
+- Open: `FLAG_GRANT_READ_URI_PERMISSION` covers "the URI in the Intent's data and any URIs specified in its ClipData". The link is the data.
+- Share: the flag does not cover `EXTRA_STREAM`. `createChooser` copies the clip data and the grant flags of the inner intent to the chooser, and the inner intent keeps its own.
+
+The three texts of the prototype are gone. The new texts name no cause that the app does not know. A fourth text covers an app that Android found but did not open.
+
+Size by `git diff --numstat`, the card file not counted: 94 lines, main file 51 and test file 43.

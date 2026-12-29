@@ -31,7 +31,11 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 - T5-BACKUP-RUN-RECORD: feature/backup/BackupRun.kt, a comment of BackupAttempt.kt, and BackupRunTest.kt. It adds BackupRunRecordTest.kt
 - T5-BACKUP-TEXTS adds feature/backup/BackupTexts.kt and its test
 - T5-BACKUP-SERVICE adds feature/backup/BackupService.kt, its test and a debug probe. It changes the main and the debug manifest
+- T5-BACKUP-PAGE-FACTS adds feature/backup/BackupHealth.kt and its test. It adds texts to BackupTexts.kt
+- T5-BACKUP-PAGE adds feature/backup/BackupScreen.kt. It changes BackupTexts.kt, navigation/AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt, scripts/ui-verify-main-screen.ps1 and .claude/skills/verify-main-screen/SKILL.md
 - T5-BACKUP-ANDROID-DOCUMENT adds export/backup/AndroidDocuments.kt and its test. It adds one line to StoragePlacesTest.kt
+- T5-BACKUP-COMPOSITION: platform/composition/AppComposition.kt, the callers of its compose in the tests and in one debug probe, and both surface tests. It adds platform/composition/BackupComposition.kt
+- T5-BACKUP-FIRST-FILE adds the debug probe platform/composition/BackupProbeActivity.kt, with its lines in the debug manifest and in StoragePlacesTest.kt
 
 ## Order of work
 | Card | Result | depends_on | Budget (prototype) |
@@ -48,16 +52,20 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 | T5-BACKUP-RUN-RECORD | The attempt and the details of a verified backup on disk, so that a new process knows them. The document counts as unfinished only from the open for writing on | T5-BACKUP-RUN | 120 (86) |
 | T5-BACKUP-TEXTS | One text and one recovery for each outcome, in one file. The owner approves the new texts first | T5-BACKUP-OUTCOME, T5-BACKUP-PHASES | 120 (82) |
 | T5-BACKUP-SERVICE | The foreground service that protects a backup after the user left the app | T5-BACKUP-TEXTS | 120 (101) |
+| T5-BACKUP-PAGE-FACTS | The lines of the two permanent rows of the page. The owner approves the new texts first | T5-BACKUP-RUN, T5-BACKUP-STATUS, T5-BACKUP-LAST-DETAILS, T5-BACKUP-TEXTS | 120 (100) |
+| T5-BACKUP-PAGE | The page with its two rows and what a backup holds. Only a debug build has its row on Settings | T5-BACKUP-COMPOSITION, T5-BACKUP-PAGE-FACTS | 120 (70) |
 | T5-BACKUP-ANDROID-DOCUMENT | The Android form of the document access, with a sync before the close of a file | T5-RESTORE-SWAP | 120 (67) |
+| T5-BACKUP-COMPOSITION | `AppServices` holds the one run and the status of the last verified backup | T5-BACKUP-RUN-RECORD, T5-BACKUP-ANDROID-DOCUMENT, T5-BACKUP-SERVICE, T5-BACKUP-STATUS, T5-RESTORE-SWAP | 120 (77) |
+| T5-BACKUP-FIRST-FILE | The first backup on a device, through the production composition | T5-BACKUP-COMPOSITION | 120 (49) |
 
 The first three are merged. T5-BACKUP-INSPECTION-COUNT, T5-BACKUP-PHASES and T5-BACKUP-ONE-RUN can start at once.
 
 ## Cards that follow, not drafted yet
 1. **Run**: drafted as the nine cards from T5-BACKUP-INSPECTION-COUNT to T5-BACKUP-SERVICE of the table above.
    Nothing cancels a run, because `context/DESIGN.md` gives the state RUNNING no action. A later card that adds a cancel ends the run through `OneRun`, which closes the password.
-2. **Composition**: `AppServices` gets the run and the status, with one full backup for the process and the lines of both surface tests. The Android form of the document access is T5-BACKUP-ANDROID-DOCUMENT of the table above. This card waits for that one, T5-BACKUP-RUN-RECORD, T5-BACKUP-SERVICE and T5-BACKUP-STATUS.
+2. **Composition**: `AppServices` gets the run and the status, with one full backup for the process and the lines of both surface tests. The Android form of the document access is T5-BACKUP-ANDROID-DOCUMENT of the table above. Drafted as T5-BACKUP-COMPOSITION of the table above.
    It constructs the one `BackupRun` of the process off the main thread. The `work` of its `OneRun` starts a thread, and `keep` is `BackupService.during`.
-3. **Page**: the row `Backup` on Settings and the page `BACKUP_SETTINGS` with its two permanent rows and the states of `context/DESIGN.md`. It says what a backup holds and leaves out. It waits for T2-CAP2-UI-SETTINGS and card 2.
+3. **Page**: drafted as T5-BACKUP-PAGE-FACTS and T5-BACKUP-PAGE of the table above. Only a debug build shows the row, so that point 1 below holds. T5-BACKUP-IN-RELEASE, the last card of the Restore page, takes that condition away.
 4. **Password form**: the two fields in a secure window, paste, Show and Hide, and `There is no password recovery`. It waits for T5-BACKUP-PASSWORD and card 3.
    The form lives in `remember` only, without a Saver or a route argument. The page hides the entries when the app goes to the background and clears them when the user leaves. The device check shows empty entries after the activity was made again.
 5. **Action**: `ACTION_CREATE_DOCUMENT` with the date and the time in the file name, the start, the phases and the result with its recovery. It waits for card 4.

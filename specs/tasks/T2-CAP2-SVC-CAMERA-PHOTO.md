@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-CAMERA-PHOTO
 title: CameraPhotos stores one photo of the camera from memory, for a room or an item, with the time of the shutter
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-PHOTO-IMPORT]
 parallelizable_with: []
 allow_paths:
