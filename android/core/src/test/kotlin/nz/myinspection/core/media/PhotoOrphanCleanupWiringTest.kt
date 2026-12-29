@@ -101,6 +101,9 @@ class PhotoOrphanCleanupWiringTest {
             composition.contains("appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME)"),
             "the process database must use the single runtime storage database name",
         )
+        assertInOrder(composition, "RestoreSwapTask {", "restoreSwap(AndroidAppStorageEnvironment(app), app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME), PhotoRuntimeStorage.from(app).mediaRoot,",
+            "PhotoDirectoryDurability::sync) { file -> appDatabaseDriver(app, file.path) }", "recovery: List<StartupRecoveryTask> = startupRecovery(context.applicationContext)",
+            "compose(recovery, { MyInspectionDatabase(driver()) }")
         assertTrue(
             Files.readString(app.resolve("platform/composition/AppDatabaseDriver.kt"))
                 .contains("AndroidSqliteDriver(MyInspectionDatabase.Schema, context, name, callback = JournalModeCallback())"),

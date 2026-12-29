@@ -2,7 +2,9 @@ package nz.myinspection.app.platform.composition
 
 import android.content.Context
 import nz.myinspection.app.export.pdf.PdfReportWriter
+import nz.myinspection.app.media.PhotoDirectoryDurability
 import nz.myinspection.app.media.PhotoRuntimeStorage
+import nz.myinspection.app.platform.AndroidAppStorageEnvironment
 import nz.myinspection.core.application.*
 import nz.myinspection.core.db.MyInspectionDatabase
 import nz.myinspection.core.db.SystemClockMs
@@ -30,9 +32,12 @@ sealed interface CompositionResult {
 /** The app composition root: one assembly on the app database file that photo cleanup also uses. */
 object AppComposition {
     /** The registered startup recovery tasks, in run order. Later cards add their tasks here. */
-    val startupRecovery: List<StartupRecoveryTask> = emptyList()
+    private fun startupRecovery(app: Context): List<StartupRecoveryTask> = listOf(RestoreSwapTask {
+        restoreSwap(AndroidAppStorageEnvironment(app), app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME), PhotoRuntimeStorage.from(app).mediaRoot,
+            PhotoDirectoryDurability::sync) { file -> appDatabaseDriver(app, file.path) }
+    })
 
-    fun compose(context: Context, recovery: List<StartupRecoveryTask> = startupRecovery): CompositionResult {
+    fun compose(context: Context, recovery: List<StartupRecoveryTask> = startupRecovery(context.applicationContext)): CompositionResult {
         val app = context.applicationContext
         return closingOnFailure({ appDatabaseDriver(app, PhotoRuntimeStorage.DATABASE_NAME) }) { driver ->
             compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),

@@ -85,7 +85,7 @@ class StoragePlacesTest {
             # Android deletes the data of the app, and each of these with it
             app/platform/composition/AppDatabaseDriverKt <init>: the main database with its side files
             app/media/PhotoRuntimeStorage getFilesDir: photos, audio and their temporary files
-            app/platform/composition/AppComposition getFilesDir: the report files
+            app/platform/composition/AppComposition getDatabasePath getFilesDir: the main database, which a restore replaces, and the report files
             app/feature/backup/BackupDetailsStore getSharedPreferences: the name and the counts of the last backup
             app/feature/backup/BackupAttemptStore getSharedPreferences: the name, the time and the end of the latest attempt at a backup
             app/feature/schedule/ReminderReceiptStoreKt getSharedPreferences: the reminders that were planned
