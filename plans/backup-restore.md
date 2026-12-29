@@ -58,6 +58,7 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-FILES | Core checks a backup file beside the live data, and counts what both hold | T5-RESTORE-UNPACK, T5-BACKUP-DATABASE-CHECK | Registered |
 | T5-RESTORE-FILES-REQUEST | Core asks for the restore of exactly the backup that the last check found good | T5-RESTORE-FILES, T5-RESTORE-QUIET-WRITES | Registered |
 | T5-RESTORE-RUN | The one restore run of the process: its state, its password and the check of a backup | T5-RESTORE-FILES-REQUEST, T5-RESTORE-TEXTS | Registered |
+| T5-RESTORE-COMMIT | The user commits or cancels a checked backup. The process ends as soon as the request can stand | T5-RESTORE-RUN, T5-RESTORE-CANCEL-READ | Registered |
 
 T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
 
@@ -73,7 +74,7 @@ T5-BACKUP-IO names ten of these cards as its first part. This table is the full 
 - **Restore page**: `ACTION_OPEN_DOCUMENT`, the password, the date and the numbers of the backup beside the numbers of the live data, the advice to make a backup first, and the typed word `RESTORE`.
   For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup. T5-RESTORE-TEXTS of the table above has these texts.
   It unpacks into `staging/restore` with T5-RESTORE-FILES, which also has the numbers. Before it asks for the swap it stops new writes and waits until each write that began has ended, the photo files outside the write gate included. `ApplicationAssembly.retire()` does not wait. T5-RESTORE-QUIET-WRITES of the table above adds that for the write gate and the photo cleanup, and T5-RESTORE-QUIET-PHOTOS for the photo files. A later write would be lost.
-  It ends the process after the answer STANDS. After the restart it shows the end of the swap: restored, not restored, or too little space. It takes the end and `filesStay` from the swap that the recovery task made. If there is no end, nothing was restored, and it says so. Then it calls `forgetEnd`.
+  It ends the process after the answer STANDS and after each other end that can stand (T5-RESTORE-COMMIT). After the restart it shows the end of the swap: restored, not restored, or too little space. It takes the end and `filesStay` from the swap that the recovery task made. If there is no end, nothing was restored, and it says so. Then it calls `forgetEnd`.
 - **Archived photos**: T5-BACKUP-ARCHIVED-PHOTOS leaves them out of a new backup. The Backup page names the older backup that holds them; its card brings the query. Both merge before T5-LOCAL-MEDIA-RETENTION starts.
 - **T5-BACKUP-SNAPSHOT-REFERENCE**: the private snapshot reference that T5-PROPERTY-SNAPSHOT-CLOSURE expects from T5-BACKUP-IO. T5-BACKUP-IO closes only after it.
 - **T5-BACKUP-IO** keeps the automatic backup into a folder with the saved password.
@@ -140,7 +141,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreTexts.kt (T5-RESTORE-TEXTS)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/CancellableDocument.kt (T5-RESTORE-CANCEL-READ)
 - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreFiles.kt (T5-RESTORE-FILES, T5-RESTORE-FILES-REQUEST)
-- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreRun.kt (T5-RESTORE-RUN)
+- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreRun.kt (T5-RESTORE-RUN, T5-RESTORE-COMMIT)
 - android/app/src/main/AndroidManifest.xml and android/app/build.gradle.kts (T5-INSTALL-INTERNAL-ONLY)
 - android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt (T5-RECORDS-CLOSED-WARNING-2)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
