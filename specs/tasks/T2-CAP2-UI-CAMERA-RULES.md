@@ -78,3 +78,28 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the named tests of `:app` pass.
+
+## Attempt evidence
+RED: the `dod_command` on 5ddf45ba2 ended with exit code 1. All five tests of CameraPageTest failed, each on an assertion. The other 64 tests of the package passed.
+GREEN: the `dod_command` on 0378506ff ended with exit code 0, with 69 tests in fresh reports.
+
+| Item | Proof in CameraPageTest | Result |
+|---|---|---|
+| A1 | `one tap takes and stores one photo with the time of the tap, and a tap before the answer of core does nothing` | Pass. Fails with M1, M4, M5, M10 and M20 |
+| A2 | `a photo that core did not take stays for a second try, and the shutter waits for it` | Pass. Fails with M2, M4 to M9 and M20 |
+| A3 | `a camera that gives no photo, or no answer in time, stores nothing and can take the next photo` | Pass. Fails with M11, M12, M13, M20 and M22 |
+| A4 | `Close waits for a capture and its save, a stored photo then ends the page, and each failure keeps it open` | Pass. Fails with M1 to M4, M7 to M9, M11, M13 and M16 to M21 |
+| A2, A3, A4: memory | `the page holds no photo that is stored, given up or late, and no camera without an answer` | Pass. Fails with M7, M8, M12 to M15, M18, M20 and M22 |
+| A5 | The RED run above | Exit code 1 |
+
+Mutants, all in one Gradle run with an unchanged control that passed:
+- Tap: M1 during a capture or a save; M2 with a failed photo; M3 after the close; M4 without a check; M5 with another time.
+- Second try: M6 beside a try; M7 does nothing.
+- State: M8 a failed photo is lost; M9 a failure reads as added; M10 added stays; M11 missed stays; M13 a missed photo is silent.
+- Limit: M12 none; M14 the capture is not cancelled; M15 the limit runs on after a photo; M22 the page waits for a late photo.
+- Close: M16 leaves during a save; M17 is lost; M18 keeps the failed photo; M19 a failure closes; M20 each stored photo closes; M21 an old Close ends the next photo.
+
+Two faults of the prototype are repaired: the running limit held a stored photo for up to 10 seconds, and `Try again` after Close stored the photo and opened the page again.
+A probe that is not committed compared all 524288 orders of seven events, each starting with a tap or Close, with a model of the rules: no difference.
+On one thread with the real delay, a camera without an answer ended after 10.0 seconds.
+Not proven here: a real camera, a real rotation and the memory on a phone. T2-CAP2-UI-CAMERA-TAKE has the device check.
