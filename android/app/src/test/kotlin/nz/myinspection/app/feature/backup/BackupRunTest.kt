@@ -56,5 +56,7 @@ class BackupRunTest {
         work = { it() }; stays = false; assertEquals(ended(BackupOutcome.VERIFIED), next())
         backup = { error("no backup") }; assertEquals(ended(BackupOutcome.UNEXPECTED), next())
         backup = { FullBackup { _, _, _, _, _ -> throw OutOfMemoryError() } }; assertEquals(ended(BackupOutcome.UNEXPECTED, filesStay = true), next())
+        val first = run(backup = { error("no backup") }); assertTrue(first.start(chosen, password()))
+        assertEquals(ended(BackupOutcome.UNEXPECTED), first.seen(), "no attempt before it left files")
     }
 }
