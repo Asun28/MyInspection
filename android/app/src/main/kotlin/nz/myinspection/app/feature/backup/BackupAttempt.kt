@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import nz.myinspection.app.export.backup.BackupOutcome
 
 /**
- * One attempt at a backup. The first values are those that a process leaves that ends at any point of it. The user can put an address or a
+ * One attempt at a backup. The first values are those that a process leaves that ends after it opened the document for writing. The user can put an address or a
  * name into [documentName], so the text form leaves everything out.
  */
 data class BackupAttempt(
