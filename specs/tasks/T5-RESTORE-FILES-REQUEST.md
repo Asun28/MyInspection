@@ -88,3 +88,27 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the two filters passes.
+
+## Attempt evidence
+RED is the test commit ab4f52509, GREEN is e55e2c8f0. The base was 67ead4b91.
+| Item | Proof | Result |
+|---|---|---|
+| A1 | RestoreFilesTest, "after a request that does not stand the same backup can be asked for again, and the next start has its data" | RED fails on an assertion, GREEN passes. 9 mutants fail it |
+| A2 | RestoreFilesTest, "the swap gets no files but those of the present backup, also when a clear or a check leaves some" | RED fails on an assertion, GREEN passes. 9 mutants fail it |
+| A3 | RestoreFilesTest, "a clear or a check that begins while a request waits runs after its answer, and the next start has the whole backup" | RED fails on an assertion, GREEN passes. 3 mutants fail it |
+| A4 | RestoreFilesTest, "after a request that can stand each later one has the same end at once, for each backup" | RED fails on an assertion, GREEN passes. 6 mutants fail it |
+| A5 | The test of A2, with "a clear after an exception" and the last clear | GREEN passes. The mutant "a clear deletes nothing" fails it |
+| A6 | The `dod_command` on ab4f52509 | Exit 1: 29 tests, 4 failed on assertions. The two older tests of the file pass |
+| DoD | The `dod_command` on e55e2c8f0 | Exit 0: 29 tests in 7 classes, 0 failed, 0 skipped |
+
+Guard sweep, each loosened form alone against the test of its item, without Gradle:
+- The look at the present backup (A2): each backup counts, any one after a good check, an equal one. All fail.
+- The end of the backup before the first file (A2): a check ends nothing, only with an answer, only without files that stay. A clear ends nothing, only if it succeeds. All fail.
+- What keeps the backup (A1): LOW_STORAGE, NOT_ASKED or null loses it, or counts as an end. All fail.
+- The gate and its limit (A1): the request goes past the gate, only retires the app, or waits 100 s in place of 50 ms. All fail. The test of the last one takes the time of the wait and allows 30 s.
+- The lock (A3): the check, the clear or the request runs without it. All fail.
+- The remembered end (A4): no end, STANDS, EARLIER_RESTORE or an exception is none, another backup gets NOT_ASKED, a check after it reads the archive. All fail.
+
+The `timeOut` of 10 minutes on three tests only stops a test that hangs. Under full load the fixtures of one test took 89 s, because SQLite syncs each write to the disk.
+
+No circle of waits (R6), read on 67ead4b91: `git grep` finds the holders of the write gate and of the photo files in Drafts, DiscardedDraftPhotos, FullBackup, InspectionFinalize, PhotoCleanup, PhotoRun, Properties, RoomSave, TemplateBootstrap and ReportPublisher. None of them names `RestoreFiles`, and no main code calls `restoreFiles`.
