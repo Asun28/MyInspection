@@ -79,3 +79,55 @@ The budget of 120 is the stop limit of the owner. The card file does not count.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the class passes.
+
+## Attempt evidence
+The RED commit is `6ed893864`. The code is in `ebfbc3558`. The later commit changes only this card file.
+Both commits carry the change of `34de210d7` and `06fdaf362` from the branch T5-RECORDS-CLOSED-WARNING, line for line.
+The size is 20 changed lines by `git diff --numstat` against the base `66d62dc33`, the card file not counted.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `AppRootTest`, each closed screen warns against clearing the data of the app | passed |
+| A2 | The other 4 tests of `AppRootTest`, unchanged | passed |
+| A3 | The RED run below | exit 1 |
+
+GREEN: the `dod_command` on `ebfbc3558`, 2026-12-29T11:34Z: exit 0, 5 tests, 0 failures.
+
+### RED (A3)
+The `dod_command` ran on `6ed893864`, ended 2026-12-29T11:30Z: exit 1, 5 tests, 1 failure. That commit holds the test and the two texts as constants, the first one with the old words.
+The new test failed on its first assertion: `expected [A recovery step has not finished. Your inspection records stay closed until it does. Don’t clear the app’s data or uninstall the app: that deletes the records on this device.] but found [A recovery step has not finished. Your inspection records stay closed until it does.]`.
+
+### Mutants
+They ran on `ebfbc3558` in one Gradle run, each on its own copy of `AppRoot.kt`, with the control green. The test of A1 failed for each.
+
+| Mutant | Result |
+|---|---|
+| The warning stands only after an SQLite error | killed |
+| Records are closed says that nothing was deleted | killed |
+| The SQLite text loses its first sentence | killed |
+
+The change adds no guard. No test covers which of the two constants each screen takes; that is by reading.
+
+### Device check
+`verify-main-screen` covers `AppRoot.kt`. Part 1 ran on `emulator-5580`, API 35, with the APK of `ebfbc3558`, sha256 `6efa80dc1d7da9897886bdd442f33c533ff4c0935153a663cde9a54f4dbc1da0`: driver exit 0, last line `job: 0 left`.
+It shows that the root still opens the app. It opens no closed screen, so the longer text was not seen on a device.
+This is the second run. The first one ended with driver exit 1 after the row root: its picture was fully black, the status bar included, and the tap on Schedule had no effect. So the display was off, and the driver does not wake it.
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| root | has:Properties, has:Open the skeleton demo, seen:Add property, seen:Schedule, seen:Settings, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, seen:Add property=True, seen:Schedule=True, seen:Settings=True, no:Walking skeleton=True | root.png sha256 `582a719cae865f5dd64774687abcffe7f2150b572858507344a5720c26919a61` | Met |
+| schedule | no:Not available in this version, no:Couldn, once:Properties, once:Settings, no:Open the skeleton demo | no:Not available in this version=True, no:Couldn=True, once:Properties=True, once:Settings=True, no:Open the skeleton demo=True | schedule.png sha256 `512e2823bc4f73d04b21e173824e8b2010e7f16a59a7abd6e0028e3f6bf38204` | Met |
+| settings | seen:Photo quality, once:Photo quality, once:Properties, once:Schedule, no:Not available in this version, no:Open the skeleton demo, no:New photo quality | seen:Photo quality=True, once:Photo quality=True, once:Properties=True, once:Schedule=True, no:Not available in this version=True, no:Open the skeleton demo=True, no:New photo quality=True | settings.png sha256 `b6af881abd6897be0e4cfc2b97d0e81488efbd0c63aeaef1772de337846c0ae3` | Met |
+| quality-Low | above:Photo quality|New photo quality, seen:Low, no:Schedule, no:Settings | above:Photo quality|New photo quality=True, seen:Low=True, no:Schedule=True, no:Settings=True | quality-Low.png sha256 `ea3d18296936d02bf6b07f934e6c002b3eddd8728aa29134aca590c3400eb0db` | Met |
+| left-Low | once:Photo quality, once:Properties, once:Schedule, no:New photo quality | once:Photo quality=True, once:Properties=True, once:Schedule=True, no:New photo quality=True | left-Low.png sha256 `3c34d3847660639736fcd478363fc2a469b2c9c730314a90728e56811944176c` | Met |
+| quality-Medium | above:Photo quality|New photo quality, seen:Medium, no:Schedule, no:Settings | above:Photo quality|New photo quality=True, seen:Medium=True, no:Schedule=True, no:Settings=True | quality-Medium.png sha256 `63924a3c6c428884de52f233fce820ddf1764f8bd03dc76feb0addc95aab1ea5` | Met |
+| left-Medium | once:Photo quality, once:Properties, once:Schedule, no:New photo quality | once:Photo quality=True, once:Properties=True, once:Schedule=True, no:New photo quality=True | left-Medium.png sha256 `3c34d3847660639736fcd478363fc2a469b2c9c730314a90728e56811944176c` | Met |
+| demo | has:Skeleton demo, has:Walking skeleton, no:Open the skeleton demo, no:Schedule, no:Settings | has:Skeleton demo=True, has:Walking skeleton=True, no:Open the skeleton demo=True, no:Schedule=True, no:Settings=True | demo.png sha256 `2e3ebeb11e48948c2e10b4b4a979b20fc510131444c4a91490ae8e1cba4568d7` | Met |
+| back | has:Properties, has:Open the skeleton demo, no:Walking skeleton | has:Properties=True, has:Open the skeleton demo=True, no:Walking skeleton=True | back.png sha256 `4dc75369221fc3e60618bfa6b6dcd9543e4215573d247f5ec09647a65b5c84f3` | Met |
+| base | has:Walking skeleton, has:Address, has:Start inspection, no:Export PDF | has:Walking skeleton=True, has:Address=True, has:Start inspection=True, no:Export PDF=True | base.png sha256 `2e3ebeb11e48948c2e10b4b4a979b20fc510131444c4a91490ae8e1cba4568d7` | Met |
+| visible | seen:Skeleton demo, seen:Walking skeleton, seen:Address | seen:Skeleton demo=True, seen:Walking skeleton=True, seen:Address=True | visible.png sha256 `2e3ebeb11e48948c2e10b4b4a979b20fc510131444c4a91490ae8e1cba4568d7` | Met |
+| step-1 | has:1 Example Street, has:Started , has:Item, has:Take photo, off:Export PDF | has:1 Example Street=True, has:Started =True, has:Item=True, has:Take photo=True, off:Export PDF=True | step-1.png sha256 `37fc7e68a51b0db89ac735ff11e4a4e1aebd2a18612b32f16655360a9849fd03` | Met |
+| negative | on:Export PDF must exit 1 | exit 1, ASSERT FALSE on:Export PDF | negative.png sha256 `88c95044be0ecbccd31f385a2862cc7cc121fe1d12b8cfaadd73b58e570efd17` | Met |
+| step-2 | has:Sample wall, off:Export PDF | has:Sample wall=True, off:Export PDF=True | step-2.png sha256 `75f007e09f90e9deab6724d4bdbf86f95551538a7f02781c6cf3c25f4c2af5ef` | Met |
+| step-3 | has:Sample wall, on:Export PDF | has:Sample wall=True, on:Export PDF=True | step-3.png sha256 `7ed6d13a197952d40f4983dd6dbbba8781e8f9d9534b6a84dfdf71fbefe5465f` | Met |
+| video | finished file that lasts to the step-3 tap (150.5 s) | 159.2 s, recorder at step-3 alive, at the end gone, error:  | video.mp4 sha256 `5dc73fb83cd13611ad4452382f02102d6cdedabb4f6c8216fe890a2ff119b1a7` | Met |
