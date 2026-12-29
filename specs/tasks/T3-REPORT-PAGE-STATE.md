@@ -81,3 +81,40 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and both tests of ReportMakingTest pass.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC) on base a8853ac8e. The test commit is 065dd0395 and the code commit f1997da1d.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1, A2 | `ReportMakingTest`, a new and a stored report are ready, and each other answer of core has its own problem | pass |
+| A3 | `ReportMakingTest`, two taps make one report, one audience waits for the other, and only a failure that can pass runs again | pass |
+| A4 | the `dod_command` on 065dd0395 | exit code 1; both tests failed on their assertions: Failed in place of Ready, and three runs in place of one |
+| dod | the `dod_command` with `--rerun` on f1997da1d | exit code 0; 2 tests, 0 failed, 0 skipped |
+
+`make` catches `Throwable`, so a run that ends for lack of memory also ends in Failed. The test throws an `OutOfMemoryError` for this.
+
+Mutants of `ReportMaking.kt`, one Gradle run on `ReportMakingTest`. The unchanged copy passed its 2 tests. Each mutant failed one test:
+
+| Mutant | Failed test of |
+|---|---|
+| a stored report as a failure | A1 |
+| another quality | A1 |
+| a size below 0.1 MB printed as it is | A1 |
+| the text for missing photos says that they changed | A2 |
+| damaged rows can be tried again | A2 |
+| a full disk cannot be tried again | A2 |
+| a thrown failure goes on | A2 |
+| only an `Exception` is caught | A2 |
+| a thrown failure cannot be tried again | A2 |
+| the other audience has an action during a run | A3 |
+| a ready report runs again | A3 |
+| each failure can be tried again | A3 |
+| a run without a look at the action | A3 |
+
+Guard sweep: the change adds the least size, the catch, the action during a run, the action after a failure, and the return of `run` without an action. The mutants loosen each one.
+
+Seen in a probe that is not in the diff:
+- The size has a decimal point with the device in English, German and Arabic. 0, 49,999 and 50,000 bytes read 0.1 MB, and 999,950,000 bytes read 1000.0 MB.
+- 90 missing photos give a text of about 870 characters with every reference.
+- A scope that is cancelled during the export leaves the state Generating, not Failed. The caller gives a scope that nobody cancels.
