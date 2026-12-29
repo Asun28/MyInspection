@@ -13,7 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -59,7 +59,7 @@ fun CameraScreen(pick: PhotoPick, longEdge: Int, fits: (Int, Int) -> Boolean, re
     val (shutter, again) = remember { List(2) { FocusRequester() } } // both can have the focus also after a touch, when Android gives a button none
     LaunchedEffect(page.isBusy) { if (!page.isBusy && page.failed != null) again.requestFocus() else if (page.isAdded) shutter.requestFocus() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView({ preview }, Modifier.fillMaxSize().clearAndSetSemantics {})
+        AndroidView({ preview }, Modifier.fillMaxSize().clipToBounds().clearAndSetSemantics {}) // it scales the picture beyond its own edges, and that part is not stored
         Row(Modifier.fillMaxWidth().background(scrim), verticalAlignment = Alignment.CenterVertically) {
             TextButton(page::close, Modifier.heightIn(min = 48.dp)) { Text("Close", color = Color.White) }
             draft.target(pick)?.let { Text(it, Modifier.semantics { heading() }, Color.White, style = MaterialTheme.typography.titleMedium) }
