@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-RUN-RECORD
 title: A new process knows how the latest backup ended, and a verified backup stores the details that its receipt does not hold
-status: todo
+status: merged
 depends_on: [T5-BACKUP-RUN]
 parallelizable_with: []
 allow_paths:

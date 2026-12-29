@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-CAMERA-RULES
 title: CameraPage takes and stores one photo at a time, keeps a photo that core did not take, and lets Close wait for the save
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-PHOTO-SAVE]
 parallelizable_with: []
 allow_paths:
