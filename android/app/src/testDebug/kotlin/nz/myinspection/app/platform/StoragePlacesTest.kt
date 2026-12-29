@@ -109,6 +109,7 @@ class StoragePlacesTest {
             app/export/pdf/AndroidPdfDeviceAcceptanceKt getExternalFilesDir
             app/platform/AppStorageProbeActivity getFilesDir
             app/platform/composition/ReportExportProbeActivity getCacheDir
+            app/platform/composition/TemplateAssetProbeActivity getDatabasePath
             app/platform/LocalSecretBoxLockedProbeReceiver getFilesDir
             app/platform/LocalSecretBoxProbeActivity getFilesDir
             app/platform/LockedChecks getInstance

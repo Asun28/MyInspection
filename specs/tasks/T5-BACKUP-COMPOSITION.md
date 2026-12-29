@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-COMPOSITION
 title: The app holds one backup run on the database that it has open, and the pages can read the last verified backup
-status: todo
+status: merged
 depends_on: [T5-BACKUP-RUN-RECORD, T5-BACKUP-ANDROID-DOCUMENT, T5-BACKUP-SERVICE, T5-BACKUP-STATUS, T5-RESTORE-SWAP]
 parallelizable_with: []
 allow_paths:

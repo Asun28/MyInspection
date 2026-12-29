@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-RUN
 title: The app has one restore run, which checks a backup that the user chose and keeps the answer for the page
-status: todo
+status: merged
 depends_on: [T5-RESTORE-FILES-REQUEST, T5-RESTORE-TEXTS]
 parallelizable_with: []
 allow_paths:

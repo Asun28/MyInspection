@@ -26,6 +26,7 @@ internal interface CameraSteps<B : Any> {
     fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int): B?
     fun ingest(bitmap: B, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile): PhotoIngestOutcome
     fun recycle(bitmap: B)
+    fun storedPath(photoId: String): String?
 }
 
 internal class AndroidCameraSteps(private val mediaRoot: File, private val photoRun: PhotoRun) : CameraSteps<Bitmap> {
@@ -39,6 +40,7 @@ internal class AndroidCameraSteps(private val mediaRoot: File, private val photo
     override fun ingest(bitmap: Bitmap, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile) =
         CameraPhotoIngestPipeline.ingest(bitmap, orientation, photoId, mediaRoot, target, photoRun, takenAtMs, photoRun::activeAssets, { profile })
     override fun recycle(bitmap: Bitmap) = bitmap.recycle()
+    override fun storedPath(photoId: String) = photoRun.storedPath(photoId)
 }
 
 /** Stores photos that the camera took, one at a time in the process and never beside an import, because the memory limit counts one photo. */
@@ -58,6 +60,7 @@ class CameraPhotos internal constructor(private val profiles: PhotoQualityProfil
         val profile = profiles.snapshotForNewPhoto(); val sample = ImportBounds.sampleSize(shown.width, shown.height, profile); val cut = shown.inward(sample)
         check(cut.width, cut.height, profile, orientation, sample).rejectionOrNull()?.let { return it }
         val bitmap = decode(photo.jpeg, cut, sample) ?: return PhotoIngestOutcome.RejectedUndecodable(width, height)
-        return try { ingest(bitmap, orientation, Uuid7Generator().next(), target, photo.takenAtMs, profile) } finally { recycle(bitmap) }
+        val photoId = Uuid7Generator().next()
+        return storedOrThrow(photoId, { storedPath(it) }) { try { ingest(bitmap, orientation, photoId, target, photo.takenAtMs, profile) } finally { recycle(bitmap) } }
     }
 }
