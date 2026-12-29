@@ -90,7 +90,7 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 
 ## Attempt evidence
 The RED commit is `c89e32632`. The implementation is `bea994860`. The commit after it adds one case to the test of A4.
-The size is 117 changed lines by `git diff --numstat`, the card file not counted: 51 in the product files and 66 in the tests.
+The size is 117 changed lines by `git diff --numstat`, the card file not counted: 49 in the product files and 68 in the tests.
 
 | Item | Proof | Result |
 |---|---|---|
