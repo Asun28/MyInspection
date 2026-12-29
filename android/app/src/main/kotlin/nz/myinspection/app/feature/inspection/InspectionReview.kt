@@ -27,6 +27,12 @@ data class InspectionReview(val total: Int, val rooms: List<ReviewRoom>) {
 /** The label of the action that opens Review from the last room. */
 val CaptureDraft.reviewLabel: String get() = review.run { if (missing == 0) "Review inspection" else action }
 
+/** What a draft without missing evidence tells before the user finishes it. */
+val CaptureDraft.readiness: List<String> get() = listOf("All required evidence captured", "Saved on this device", "No items need attention")
+
+/** What the user confirms: the inspection, its property and the effect. */
+fun CaptureDraft.permanence(address: String?): String = ""
+
 /** The review of the draft. Only the gaps that core gives count, so a rated item without its photo has missing evidence. */
 val CaptureDraft.review: InspectionReview get() = InspectionReview(rooms.sumOf { it.items.size }, rooms.map { room ->
     ReviewRoom(room.name, room.items.mapNotNull { item -> item.missing?.let { ReviewRow(room.progress.roomInstanceId, item.stableId, item.text, it) } })
