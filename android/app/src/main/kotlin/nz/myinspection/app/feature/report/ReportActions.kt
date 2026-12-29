@@ -1,6 +1,7 @@
 package nz.myinspection.app.feature.report
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -24,5 +25,9 @@ fun ReportActions(state: HandOffState, isFocused: Boolean, onFocus: (Boolean) ->
     LaunchedEffect(isFocused) { if (isFocused) focus.requestFocus() }
     val button = Modifier.focusRequester(focus).focusProperties { canFocus = true } // also after a touch, when Android gives a button no focus
     FieldLedgerPrimaryButton({ onFocus(false); onOpen() }, button, state.isAgreed && !state.isBusy) { Text(HandOff.OPEN.label) }
-    if (state.isBusy) Text("Preparing a copy of the report…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (state.isBusy) {
+        val inView = remember { BringIntoViewRequester() } // on a phone the text begins below the visible part of the page
+        LaunchedEffect(Unit) { inView.bringIntoView() }
+        Text("Preparing a copy of the report…", Modifier.bringIntoViewRequester(inView).semantics { liveRegion = LiveRegionMode.Polite })
+    }
 }
