@@ -62,6 +62,12 @@ class RequestRestoreTest {
         fun ask() = onAnotherThread { app.requestRestore(50) { STANDS.also { order += "request" } } }.end()
         app.gatedWrite { assertNull(ask(), "a write runs") }
         app.keepingPhotoFiles { assertNull(ask(), "the photo files are in use"); assertEquals(GatedWrite.Done("written"), app.gatedWrite { "written" }) }
+        val begin = System.nanoTime(); fun ms() = (System.nanoTime() - begin) / 1_000_000
+        app.keepingPhotoFiles { // The two waits share one limit: 3 of its 4 seconds go to the write. A new limit for the photo files would end after 7 seconds.
+            lateinit var both: FutureTask<Pair<RestoreRequest?, Long>>
+            app.gatedWrite { both = onAnotherThread { app.requestRestore(4_000) { STANDS.also { order += "request" } } to ms() }; until("3 seconds") { ms() >= 3_000 } }
+            val (answer, end) = both.end(); assertNull(answer, "first a write, then the photo files"); assertTrue(end < 6_000, "the end came after $end ms")
+        }
         assertEquals(emptyList<String>() to open, order.toList() to writes())
         assertEquals(STANDS, ask())
     }
