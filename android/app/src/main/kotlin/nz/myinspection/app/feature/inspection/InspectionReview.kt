@@ -5,7 +5,7 @@ import nz.myinspection.core.application.CaptureDraft
 /** One item that still needs evidence, with its ids and the words for what is missing. */
 data class ReviewRow(val roomId: String, val stableId: String, val text: String, val missing: String) {
     /** Where the capture page opens for `Fix`: this item is the first on the screen and takes the focus. */
-    val place: CapturePlace get() = CapturePlace(roomId, null, 0, null, null)
+    val place: CapturePlace get() = CapturePlace(roomId, stableId, 0, stableId, null)
 }
 
 /** The rows of one room, under the name of the room. */
@@ -25,7 +25,7 @@ data class InspectionReview(val total: Int, val rooms: List<ReviewRoom>) {
 }
 
 /** The label of the action that opens Review from the last room. */
-val CaptureDraft.reviewLabel: String get() = "Review inspection"
+val CaptureDraft.reviewLabel: String get() = review.run { if (missing == 0) "Review inspection" else action }
 
 /** The review of the draft. Only the gaps that core gives count, so a rated item without its photo has missing evidence. */
 val CaptureDraft.review: InspectionReview get() = InspectionReview(rooms.sumOf { it.items.size }, rooms.map { room ->

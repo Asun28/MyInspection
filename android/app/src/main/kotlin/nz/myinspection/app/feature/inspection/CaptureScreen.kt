@@ -29,12 +29,13 @@ import nz.myinspection.core.capture.EvidenceGap
 import nz.myinspection.core.phrase.Phrase
 
 private data object Leave : CaptureStep
+private data object OpenReview : CaptureStep
 private data class OpenRoom(val roomId: String) : CaptureStep
 private data class ChooseStatus(val roomId: String, val stableId: String) : CaptureStep
 
 /** The page `INSPECTION_CAPTURE` of the draft that [read] gives. [read], [save] and [savePhoto] run off the main thread. The page retains them, so they hold no activity. Leaving keeps the draft. */
 @Composable
-fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, savePhoto: suspend (PhotoPick) -> PhotoProblem?, phrases: (String, String) -> List<Phrase>, keptPlace: suspend () -> CapturePlace?, onPlace: (CapturePlace) -> Unit, onClose: () -> Unit) {
+fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, savePhoto: suspend (PhotoPick) -> PhotoProblem?, phrases: (String, String) -> List<Phrase>, keptPlace: suspend () -> CapturePlace?, onPlace: (CapturePlace) -> Unit, onReview: () -> Unit, onClose: () -> Unit) {
     val page = retain { CapturePage(CoroutineScope(Dispatchers.Main), read, save, savePhoto = savePhoto) }
     var chosenRoom by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) } // the room and the item with the open sheet
@@ -98,6 +99,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
     if (page.step != null) SideEffect { // a LaunchedEffect with the step as its key would miss the same step asked again before the next frame
         when (val step = page.step) {
             Leave -> onClose()
+            OpenReview -> { used = null; onReview() } // Back shows the place that the user left, not a choice from before
             is OpenRoom -> { chosenRoom = step.roomId; used = null }
             is ChooseStatus -> { choosing = step.roomId to step.stableId; last = choosing }
         }
@@ -138,7 +140,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         val back = used?.takeIf { page.canLeave } // a choice takes no focus during a save, and the message keeps it during a failed one
         if (shown != null || isSlow) Text(if (isSlow) "Saving…" else if (page.isStored) "Saved on this device" else "", style = MaterialTheme.typography.bodySmall)
         if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), lists, choosing ?: back?.let { it.first to it.second }, { room, list -> room.place(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, last, page.note) }, onPlace,
-            { room, id -> (if (named == room to id) Modifier.focusRequester(name).focusable() else Modifier).onGloballyPositioned { names[room to id] = it } }, { ask(OpenRoom(it)) }) { room, item ->
+            { room, id -> (if (named == room to id) Modifier.focusRequester(name).focusable() else Modifier).onGloballyPositioned { names[room to id] = it } }, { ask(OpenRoom(it)) }, { ask(OpenReview) }) { room, item ->
             val choice = back?.takeIf { it.first == room && it.second == item.stableId }?.third
             StatusChoice(shown.type, item, !page.isBusy, choice, { used = null }, { rate(room, item.stableId, okStatus(shown.type), 0) }) { ask(ChooseStatus(room, item.stableId)) }
             val isOfRoom = EvidenceGap.ROOM_PHOTO in item.gaps
@@ -155,7 +157,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
 }
 
 @Composable
-private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, lists: List<LazyListState>, back: Pair<String, String>?, place: (CaptureRoom, LazyListState) -> CapturePlace, onPlace: (CapturePlace) -> Unit, title: (String, String) -> Modifier, onRoom: (String) -> Unit, choice: @Composable (String, CaptureItem) -> Unit) {
+private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, lists: List<LazyListState>, back: Pair<String, String>?, place: (CaptureRoom, LazyListState) -> CapturePlace, onPlace: (CapturePlace) -> Unit, title: (String, String) -> Modifier, onRoom: (String) -> Unit, onReview: () -> Unit, choice: @Composable (String, CaptureItem) -> Unit) {
     val strip = rememberLazyListState(index)
     val room = draft.rooms[index]
     val ids = listOf(room.progress.roomInstanceId) + room.items.map { it.stableId }
@@ -193,6 +195,7 @@ private fun ColumnScope.CaptureRooms(draft: CaptureDraft, index: Int, lists: Lis
     Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         if (index > 0) FieldLedgerSecondaryButton({ open(index - 1) }, Modifier.weight(1f)) { Text("Previous room") }
         if (index < draft.rooms.lastIndex) FieldLedgerPrimaryButton({ open(index + 1) }, Modifier.weight(1f)) { Text("Next room") }
+        else FieldLedgerPrimaryButton(onReview, Modifier.weight(1f)) { Text(draft.reviewLabel) }
     }
 }
 

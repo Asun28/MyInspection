@@ -87,7 +87,12 @@ fun AppHost(services: AppServices) {
                     AppPage.INSPECTION_CAPTURE -> CaptureScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }, { withContext(Dispatchers.IO) { services.roomSaver.stores(it) } },
                         { pick -> withContext(Dispatchers.IO) { photos.problem(pick) { context.contentResolver.openInputStream(Uri.parse(pick.source)) } } },
                         { item, status -> (services.templates as? TemplateCatalog.Ready)?.phrases?.suggestFor(item, status).orEmpty() },
-                        { withContext(Dispatchers.IO) { CapturePlace.decode(places(context).all[id] as? String) } }, { places(context).edit().putString(id, it.encode()).apply() }) { go(navigation.pop()) }
+                        { withContext(Dispatchers.IO) { CapturePlace.decode(places(context).all[id] as? String) } }, { places(context).edit().putString(id, it.encode()).apply() }, { go(navigation.push(RouteEntry(AppPage.INSPECTION_REVIEW, id))) }) { go(navigation.pop()) }
+                    AppPage.INSPECTION_REVIEW -> InspectionReviewScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }) { row ->
+                        places(context).edit().putString(id, row.place.encode()).apply()
+                        pageStates.removeState(navigation.pop().pageKeys(navigation.selected).last()) // so the page opens at the kept place and not in the room that the user left
+                        go(navigation.pop())
+                    }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
