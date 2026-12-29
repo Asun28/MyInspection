@@ -7,6 +7,7 @@ parallelizable_with: [T5-RESTORE-SWAP]
 allow_paths:
   - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreSwap.kt
   - android/core/src/test/kotlin/nz/myinspection/core/application/RestoreCheckTest.kt
+  - docs/DATABASE-DESIGN.md
   - specs/tasks/T5-RESTORE-REPORT-RECEIPTS.md
 plan_ref: plans/backup-restore.md
 sweep: "On 2080d01d, git grep for report_export_receipt under android/core/src/main outside the frozen folder: no hit. MediaArchiveLedger.kt and ReportPublisher.kt read and write the table through queries. No query deletes a receipt, and no trigger refuses the deletion."

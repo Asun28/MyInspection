@@ -35,7 +35,7 @@ acceptance:
   - "A4 [R1][R3] PhotoOrphanCleanupWiringTest - the composition names the live database, the media root, the sync and the driver inside a RestoreSwapTask, uses the task by default and gives it to the inner compose. This test reads the source text (dod)."
   - "A5 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit has RestoreSwapTask.kt with the final signatures: the task returns FAILED, and the free space is 0. AppComposition.kt is unchanged. The four tests of RestoreSwapTaskTest, StoragePlacesTest and the wiring test fail on an assertion."
   - "A6 [R2] RestoreSwapTaskTest - a start without a journal folder, staging folders and photos returns COMPLETED and makes no file (dod)."
-  - "A7 [R1] StoragePlacesTest - the inventory has one line for the call of `getDatabasePath` in AppComposition (dod)."
+  - "A7 [R1] StoragePlacesTest - the line of AppComposition in the inventory names both calls, `getDatabasePath getFilesDir` (dod)."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.media.PhotoOrphanCleanupWiringTest" :app:testDebugUnitTest --tests "nz.myinspection.app.platform.composition.*" --tests "nz.myinspection.app.platform.StoragePlacesTest"
 dod_exit: 0
 dod_assert: RestoreSwapTaskTest, StoragePlacesTest and the wiring test pass - the task ends a restore in the folders of the app and stays PENDING if the policy refuses them, and the source of the composition uses it. With the stub of A5 the command exits 1.
@@ -62,7 +62,7 @@ It comes before the Restore page, so that a request can never exist in an app ve
 - `File.usableSpace` is 0 for a folder that does not exist. On a new phone the journal folder and the media folder do not exist, and each restore would end with LOW_STORAGE.
 - The staging folders are `staging/restore` and `staging/backup`. `StagingFolder` deletes all that it finds, and `staging/report-import` holds the markers of an unfinished report import.
 - The markers stay after a restore. The import asks the open database for its receipt, and otherwise deletes only the photos that the marker names by their ids.
-- StoragePlacesTest of T5-ERASURE-PLACES (merged) fails for each new call that gives a place for data. So this card adds the line for `getDatabasePath` there.
+- StoragePlacesTest of T5-ERASURE-PLACES (merged) fails for each new call that gives a place for data. So this card adds `getDatabasePath` to the line of AppComposition there. The test joins the calls of one class in one line, and T3-REPORT-EXPORT-WIRING has added that line with `getFilesDir`.
 - IF T5-ERASURE-RESUME is on the base, THEN the erasure stays the first task of `startupRecovery`. Else a restore could bring back data that the user deleted.
 
 ## Not proven
@@ -84,7 +84,7 @@ Runs of 2026-12-25 with the prototypes of all cards of the swap and of T5-RESTOR
 - The files that this card changes are the same on 2080d01d.
 
 ## Size estimate
-A prototype changes 90 lines by `git diff --numstat`, added/deleted: `AppComposition.kt` 7/2, `RestoreSwapTask.kt` 23/0, `RestoreSwapTaskTest.kt` 54/0, `StoragePlacesTest.kt` 1/0, `PhotoOrphanCleanupWiringTest.kt` 3/0.
+A prototype changes 91 lines by `git diff --numstat`, added/deleted: `AppComposition.kt` 7/2, `RestoreSwapTask.kt` 23/0, `RestoreSwapTaskTest.kt` 54/0, `StoragePlacesTest.kt` 1/1, `PhotoOrphanCleanupWiringTest.kt` 3/0.
 The budget of 120 is the stop limit of the owner. The card file does not count.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 

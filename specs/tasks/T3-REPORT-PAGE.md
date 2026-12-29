@@ -2,7 +2,7 @@
 id: T3-REPORT-PAGE
 title: After the finish the app opens the report page, where the user chooses who the report is for and one action makes its PDF
 status: todo
-depends_on: [T2-CAP2-UI-REVIEW-FINISH, T3-REPORT-PAGE-STATE, T3-REPORT-PDF-HEADINGS]
+depends_on: [T2-CAP2-UI-REVIEW-FINISH, T3-REPORT-PAGE-STATE, T3-REPORT-PDF-HEADINGS, T3-REPORT-PDF-ROOM-CONTINUED]
 parallelizable_with: [T1-VERIFIED-REPORT-STAGING]
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/feature/report/ReportScreen.kt
@@ -57,6 +57,8 @@ The page `REPORT_EXPORT` of `context/DESIGN.md` in its smallest form. After this
 ## Design notes
 - The page looks for the id in the past inspections of each active property, so it needs no new read in core.
 - A run goes on when the user leaves the page. Its report is stored, and the next request for it gives the stored one.
+- A failure with `Try again` has the error colour. A failure without an action has not, because `context/DESIGN.md` gives each Error exactly one recovery action.
+- The text of a failure can name 90 photos. So it is body text below a short heading, and it scrolls.
 - The finish starts from an active property, and no page of the app can archive one. The card that adds such a page decides what this one shows.
 
 ## Device check

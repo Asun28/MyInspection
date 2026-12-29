@@ -29,17 +29,18 @@ Each card shows the text to which its digests belong. A lane that writes another
 
 ## Cards after the device check of 2026-12-28 (issue #888)
 
-The device check of T3-REPORT-EXPORT-WIRING made the first PDF from database rows. The look at its 18 pages found six faults. These cards repair five of them:
+The device check of T3-REPORT-EXPORT-WIRING made the first PDF from database rows. The look at its 18 pages found six faults. The first three cards repair five of them. The last one names the room again on each page that continues it:
 
 | Card | Result | Needs | Prototype lines |
 |---|---|---|---|
 | T3-REPORT-PDF-SUMMARY-TEXT | the cover says what the document is and names the template in words, the summary gives the note of each adverse item, and a report without one has no empty summary page | none | 88 |
 | T3-REPORT-PDF-PHOTO-LEFT | a photo stands at the left edge above its caption, and a search finds a word with fi or fl | none | 70 |
 | T3-REPORT-PDF-HEADINGS | bold headings, room names and item names, a heading of 16 points, and a gap above each room | T3-REPORT-PDF-SUMMARY-TEXT, T3-REPORT-PDF-PHOTO-LEFT | 93 |
+| T3-REPORT-PDF-ROOM-CONTINUED | a page that continues a room starts with the name of the room and "(continued)" | T3-REPORT-PDF-HEADINGS | 99 |
 
 They merge before the first page that makes a report (T3-REPORT-PAGE of [report-export-core.md](report-export-core.md)), because a stored PDF does not change later.
 Fault 6, the wording of the published Routine template, version 2, needs no card. A new wording goes into the next version of the template.
-Three small things stay without a card: the room name again on a page that continues the room, the glossary on a page of its own, and the label of the hash in the footer.
+Two small things stay without a card: the glossary on a page of its own, and the label of the hash in the footer.
 
 ## Decisions of this plan
 

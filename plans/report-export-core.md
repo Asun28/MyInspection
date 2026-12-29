@@ -41,7 +41,7 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-EXPORT-AFTER-SUPPLEMENT | a report with another content, for example after a supplement, gets its own file and the receipt, and the earlier receipt stays as proof. Frozen path: the owner approved the query and its exact text on 2026-12-25 | T3-REPORT-EXPORT-FAILURES | 84 |
 | T3-REPORT-PHOTO-CHANGED | a new report is refused when the file of a camera photo changed, and the answer names the photos (issues #882 and #894) | none | 46 |
 | T3-REPORT-PAGE-STATE | the states Generating, Ready and Failed for each audience, with a text for each answer of the export | T3-REPORT-PHOTO-CHANGED | 109 |
-| T3-REPORT-PAGE | the page `REPORT_EXPORT` after the finish of an inspection: the user chooses the audience, and one action makes the PDF | T2-CAP2-UI-REVIEW-FINISH, T3-REPORT-PAGE-STATE, and T3-REPORT-PDF-HEADINGS of [report-look.md](report-look.md) | 115 |
+| T3-REPORT-PAGE | the page `REPORT_EXPORT` after the finish of an inspection: the user chooses the audience, and one action makes the PDF | T2-CAP2-UI-REVIEW-FINISH, T3-REPORT-PAGE-STATE, and T3-REPORT-PDF-HEADINGS and T3-REPORT-PDF-ROOM-CONTINUED of [report-look.md](report-look.md) | 115 |
 | T1-VERIFIED-REPORT-STAGING | a copy of a verified report for another app, under a random name in a folder of its own, for a day | none | 110 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
