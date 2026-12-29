@@ -67,3 +67,36 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every named test passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `HandOffStateTest`: `nothing leaves the app before the user agreed, and one hand-off runs at a time` | Pass. M1 to M5 and G1 to G3 fail it. |
+| A2 | `HandOffStateTest`: `no other app opens over a page that is not in front, and the user can tap again` | Pass. M4, M6 to M8, G2 and G4 to G6 fail it. |
+| A3 | The `dod_command` on the test commit 7a4f2c3e7 | Exit 1, 10 tests, 2 failed: the two new tests, each on an assertion. |
+
+The `dod_command` on the implementation c2c093243: exit 0, 10 tests, 0 failed.
+
+Mutants of c2c093243 in one Gradle run: 14 of 14 failed. The unchanged copy passed.
+- M1 to M8 are the mutants of the `hygiene` line in its order.
+- G1 the text stays after the reset. G2 the reset does not cancel the hand-off that runs, as in the prototype. G3 a late text of the earlier report is shown.
+- G4 a late refusal of the earlier report reaches the page. G5 Home ends the scope of the page. G6 the page always counts as not in front.
+
+The prototype had a fault: after `reset` and a new agreement, the earlier hand-off still opened an app and wrote its text. G2 shows both. `reset` now cancels it.
+
+The orders of events:
+| Order | Result |
+|---|---|
+| tap before the agreement | Nothing runs. |
+| second tap during a hand-off | Nothing runs. |
+| Home, then the link is ready | No app and no text. The next tap runs in the same page scope. |
+| Home, then core refuses | The page hears it, and the text is there after the return. |
+| the user leaves the page, or a new activity ends the page scope | No app and no text. The agreement stays. The state is busy until the work ends, then free. |
+| a new report during a hand-off, then a new agreement | No app, no text and no refusal from the earlier one. A tap runs after the earlier work ended. |
+
+What the page keeps to:
+- It sets `isAgreed` to true only for the report that it shows, after the user agreed for that report. A late result of another app must not set it for a newer report.
+- It launches one coroutine for each call of `run`, on the main thread. `reset` and Home cancel that coroutine.
+- It does not call `reset` inside `onRefused`, because that drops the text of the refusal.
+
+Size by `git diff --numstat`, the card file not counted: 98 lines, main file 39 and test file 59.
