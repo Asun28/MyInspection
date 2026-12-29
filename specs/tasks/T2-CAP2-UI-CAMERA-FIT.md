@@ -89,3 +89,25 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the tests of both packages pass, and the debug app is built.
+
+## Attempt evidence
+Candidate code: commit `e35221b69`. After it, only this card file changes. Changed lines: 107 of 120.
+
+| Item | Proof | Result |
+| --- | --- | --- |
+| A1 | `CameraVerificationTest` in the `dod_command` | Passes. Three mutants each fail it: a shorter item, a shorter room, a problem with fewer words. The unchanged copy passes. |
+| A2 | `scripts/ui-verify-camera.ps1` on the APK of the candidate | Exit 0. 24 rows of 12 cases and the video row are Met. |
+| A3 | The same flow on commit `19c46f8f0`, which has the old `CameraScreen.kt` | Exit 1: `1080x2400-upright-2.0 does not show the whole of Close (0 479 42 623)`. |
+| A4 | The pictures of 1080x1920 (360 x 640 dp) sideways, looked at by the lane | At 200 percent "needs more memory than is free now." is readable above Try again. The fade shows at 100, 130 and 200 percent. |
+| A5 | `git diff origin/master -- CameraScreen.kt` | No line of the preview or of the camera controller changes. The preview stays the first child of the Box. The live region stays on the same text. The order stays Close, message, shutter. |
+| A6 | The `dod_command` | Exit 0 on `e35221b69`: 93 tests, 0 failed, each report newer than the start of the run. The index test gains one name. |
+| A7 | The `dod_command` on test commit `405d0e997` | Exit 1: 90 tests, 1 failed, an AssertionError of `CameraVerificationTest`. |
+
+**Device:** emulator-5580, API 35. APK sha256 of A3 `db1cf91bb002dc77`, of A2 and A4 `6592abd54e5251c4`.
+**Pictures held sideways (sha256, first 16 digits):** 1080x2400-sideways-1.0.png `1552e299b3261058`, 1080x2400-sideways-1.3.png `aaef17614edcca7c`, 1080x2400-sideways-2.0.png `642f46c2e792d40c`, 1080x1920-sideways-1.0.png `5f9de00e308adb9e`, 1080x1920-sideways-1.3.png `9734aec1aa6d88d3`, 1080x1920-sideways-2.0.png `48f93263d3d98643`. They stay outside the repository.
+**A repair after the first device run:** the flow passed, but the picture of 360 x 640 dp sideways at 100 percent showed no fade. The cut fell between two lines, and the fade was one tenth of the region. It is 32 dp now.
+**Settings of the screen:** read after a new boot at the end: no override of size or density, text size 1.0, turn 0, `accelerometer_rotation` 1. On a simulated device the flow restores the five in 12 of 12 error cases. Without its restore, 10 of the 12 fail.
+**verify-schedule:** both flows exit 0, 9 rows Met each, on the APK `d1df1152cf526258` of commit `00c73777c`. That APK is older than the repair of the fade and the last merge of master. Neither changes the host or a Schedule file.
+**Full selftest:** started on `e35221b69` with an empty `git status --porcelain`. The lane ships only after it passes. An earlier full run passed on `ce56d8309`.
+**Guards without a test of their own:** no device run loosened the line limit of the name, the scroll to the end, its condition `page.failed != null`, or the limit of the fade to half of the region. A3 covers the layout as a whole.
+**Not proven:** the announcement by TalkBack, a real phone, and a long message without Try again.
