@@ -43,6 +43,9 @@ interface PhotoRun {
     /** The stored files of [propertyId] with this content, as PhotoIngest.plan takes them. */
     fun activeAssets(propertyId: String, contentHash: String): List<String>
 
+    /** Where the file of the photo [photoId] is below the media root, or null when no active photo has this id. */
+    fun storedPath(photoId: String): String?
+
     /** Records the landed photo of [plan] outside a run: as a photo of the room, or of the item that [target] names by its stable id. It changes no rating.
      *  A photo that the target already has gives Recorded with the id of that photo. After the draft recheck refuses, the publication lease of the ingest owns a new file. */
     fun record(plan: PhotoIngestPlan, photoId: String, target: PhotoTarget, source: PhotoSource, exifTimeMs: Long?,
@@ -74,6 +77,9 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
 
     override fun activeAssets(propertyId: String, contentHash: String): List<String> =
         db.photoQueries.selectActiveAssetsByPropertyAndContentHash(propertyId, contentHash).executeAsList()
+
+    override fun storedPath(photoId: String): String? =
+        db.photoQueries.selectById(photoId).executeAsOneOrNull()?.takeIf { it.deleted_at == null }?.rel_path
 
     override fun record(plan: PhotoIngestPlan, photoId: String, target: PhotoTarget, source: PhotoSource, exifTimeMs: Long?,
                         discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult> = gated { db.transactionWithResult {

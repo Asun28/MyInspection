@@ -67,6 +67,11 @@ class PhotoRunCommandTest {
     private fun retake() = assembly.photoRun().replace(old, PhotoIngestPlan.WriteNewAsset(path("new"), "hash-new"), "new",
         PhotoSource.IMPORTED, NOW - 7) { discarded.add(it) }
 
+    @Test fun `the stored path is the one of an active photo, and a replaced or an unknown photo has none`() {
+        assertEquals(activePhotos().single().rel_path, assembly.photoRun().storedPath(old)); retake()
+        assertEquals(listOf(path("new"), null, null), listOf("new", old, "none").map(assembly.photoRun()::storedPath))
+    }
+
     @Test fun `a retake records the new photo as the one active photo of the room`() {
         assertEquals(PhotoWrite.Done(PhotoReplaceResult.Replaced("new")), retake())
         val active = activePhotos().single()
