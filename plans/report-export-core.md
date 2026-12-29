@@ -43,6 +43,7 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-PAGE-STATE | the states Generating, Ready and Failed for each audience, with a text for each answer of the export | T3-REPORT-PHOTO-CHANGED | 109 |
 | T3-REPORT-PAGE | the page `REPORT_EXPORT` after the finish of an inspection: the user chooses the audience, and one action makes the PDF | T2-CAP2-UI-REVIEW-FINISH, T3-REPORT-PAGE-STATE, and T3-REPORT-PDF-HEADINGS and T3-REPORT-PDF-ROOM-CONTINUED of [report-look.md](report-look.md) | 115 |
 | T1-VERIFIED-REPORT-STAGING | a copy of a verified report for another app, under a random name in a folder of its own, for a day | none | 110 |
+| T1-REPORT-COPY-PROVIDER | a link to such a copy that another app can read only with a grant, and a readable file name without an address | T1-VERIFIED-REPORT-STAGING | 83 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.
@@ -52,10 +53,7 @@ A report prints English only since the owner ruling of 2026-12-24. [report-langu
 1. Now T3-REPORT-EXPORT-CORE and T3-REPORT-EXPORT-FAILURES of the table above. One card had more than 120 lines.
 2. Now T3-REPORT-EXPORT-WIRING of the table above.
 3. Now T1-VERIFIED-REPORT-STAGING of the table above.
-4. The FileProvider and the temporary read grant (the rest of the share half of T1-SHARE-SCREEN-PRIVACY). It needs a check on a phone or an emulator.
-   About 90 lines. The provider is the class of androidx.core, which the app has through Compose. Its one path is `reports/export/copies`, it is not exported, and it gives a grant for one URI.
-   The merged-manifest check of `app/build.gradle.kts` gets the three facts. A display name such as `Routine inspection, tenant.pdf` replaces the random name for the other app.
-   The card shares the manifest and `build.gradle.kts` with no other open card of this plan.
+4. Now T1-REPORT-COPY-PROVIDER of the table above. The temporary read grant comes with the intents of Open and Share.
 5. The screens of T3-REPORT-EXPORT-UI, in this order. The first is T3-REPORT-PAGE of the table above.
    - The finished inspections on the property page, whose row opens the report page again. About 90 lines. Until then the page cannot be opened a second time.
    - Open and Share on the report page, with the sentence that a copy leaves the app. About 100 lines. They need item 4.
@@ -98,6 +96,22 @@ The revision that registers the last card of item 5 sets its `superseded_by` and
 | A5 process restoration and a repeated tap | T3-REPORT-PAGE R5 and R6, T3-REPORT-PAGE-STATE R5 |
 | A5 touch size, TalkBack, 200% text, dark and landscape | T3-FIELD-UX-ACCEPTANCE |
 | A6, R1 the confirmation for private photos | item 6 |
+
+## Where each point of T1-SHARE-SCREEN-PRIVACY goes
+
+The card is superseded in the same way. The revision that registers the card for Open and Share sets its `superseded_by` and moves the depends_on of T5-DIAGNOSTIC-EXPORT and T7-REMEDIATION, the dependents that are not superseded by a plan.
+
+| Old point | New place |
+|---|---|
+| R1 only a verified report is shared, and no path, type or Boolean replaces it | T1-VERIFIED-REPORT-STAGING R5, T1-REPORT-COPY-PROVIDER R1 and R2 |
+| R2 the provider maps the export folder only | T1-REPORT-COPY-PROVIDER R3, with the folder `reports/export/copies` |
+| R2 each hand-off gives a content URI and a temporary read grant | T1-REPORT-COPY-PROVIDER R1 for the URI, the card for Open and Share for the grant |
+| A1 the check of the merged manifest and of the paths | T1-REPORT-COPY-PROVIDER R3 and R7 |
+| A2 an atomic copy of a PDF, compared after the close, under a random name | T1-VERIFIED-REPORT-STAGING R1, R2 and R4 |
+| A2 the same for HTML | item 6 |
+| A3 a changed source, a broken copy, a path that leads elsewhere, copies older than 24 hours | T1-VERIFIED-REPORT-STAGING R2, R3 and R4. The next copy deletes old ones, not the start of the app |
+| A3 no file URI and no lasting grant | the forbid lists of T1-REPORT-COPY-PROVIDER and of the card for Open and Share |
+| doc_sync ADR-0006, SECURITY and the task board | a docs card after the card for Save |
 
 ## Decisions of this plan
 

@@ -259,6 +259,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-NOTE-STORE.md, T2-CAP2-UI-NOTE.md, T2-CAP2-UI-NOTE-AUTOSAVE.md, T2-CAP2-UI-PHRASE-RULES.md, T2-CAP2-UI-PHRASES.md and T2-CAP2-UI-RESUME-PLACE.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-SVC-PHOTO-PORT.md, T2-CAP2-SVC-PHOTO-IMPORT.md, T2-CAP2-UI-PHOTO-SAVE.md and T2-CAP2-UI-PHOTO-ADD.md (new, the photos of issue #706)
 - specs/tasks/T2-CAP2-UI-REVIEW-PAGE.md and T2-CAP2-UI-REVIEW-FINISH.md (new, the page Review of issue #771)
+- specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md (new, the camera of issue #706)
 - The fourth screen set adds CapturePlace.kt, InspectionReview.kt and InspectionFinish.kt in feature/inspection/, each with its test class. It changes CapturePage.kt, CaptureState.kt, their test classes, CaptureScreen.kt, AppHost.kt and the verify skill with its flow.
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
@@ -442,6 +443,13 @@ The photo set, of 2026-12-28, lets a user add each photo that finalize needs (fi
 
 The first two change no file of the capture page, so they run beside every card of the fourth set. T2-CAP2-UI-PHOTO-SAVE runs beside no card that changes `CapturePage.kt`. T2-CAP2-UI-PHOTO-ADD changes the four shared files above and runs alone among such cards. T2-CAP2-UI-REVIEW-PAGE and T2-CAP2-UI-REVIEW-FINISH do the same and follow it. After T2-CAP2-UI-REVIEW-FINISH a user can finish an inspection with room photos.
 T2-MEDIA-SYMLINK-PROOF adds one test and changes no source file. The checks that it proves for a file link are merged, and only the app writes into its private folder. So no card of this set waits for it. It is due before the first release in which a user can store a photo.
+The camera set, of 2026-12-29, lets a user take a photo for a room or an item with the camera (fix 3). One tap on the shutter saves the photo, and `Retake` replaces it. The import stays the way on without the permission or the camera:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-SVC-CAMERA-PHOTO | 3 | `CameraPhotos` stores one photo of the camera from memory, with the time of the shutter | T2-CAP2-SVC-PHOTO-IMPORT | 120 (100) |
+
+T2-CAP2-SVC-CAMERA-PHOTO changes only files of the media package, so it runs beside each card that changes a page.
 The order after this set, not registered:
 1. T2-CAP2-UI-GAP-JUMP adds the tap on the missing evidence. It opens the room of the first gap and puts the focus on the exact missing control. It needs only T2-CAP2-UI-PHOTO-ADD: each kind of gap then has a control on the page. The rest of the photos (fix 3) can come after Review: the choice `Contains tenant belongings` of a photo; the photo tile of an item with `MEDIA_PREVIEW`; the camera page with its permission, and the sheet that offers the camera and the import.
    Core orders the gaps by room and item, and within an item by rating, photo, room photo and note. So the first gap is soon a missing photo, and before the photo controls each jump would stop there.
