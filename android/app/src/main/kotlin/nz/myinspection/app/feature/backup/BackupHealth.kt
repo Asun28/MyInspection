@@ -29,11 +29,20 @@ class BackupHealth(private val zone: ZoneId) {
     private val clock = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
     fun lastVerified(last: LastBackup): List<String> = when (last) {
-        LastBackup.Failed -> emptyList()
-        is LastBackup.Loaded -> if (last.verified == null) listOf(BackupTexts.NO_BACKUP) else emptyList()
+        LastBackup.Failed -> listOf(BackupTexts.LAST_NOT_READ)
+        is LastBackup.Loaded -> last.verified?.let { backup ->
+            listOfNotNull(time(backup.verifiedAtMs), BackupTexts.SCOPE, last.details?.let { BackupTexts.dataTime(time(it.dataTimeMs)) },
+                BackupTexts.counts(last.details?.inspections, backup.photoFiles), last.details?.documentName?.takeUnless(String::isBlank)?.let(BackupTexts::document))
+        } ?: listOf(BackupTexts.NO_BACKUP)
     }
 
-    fun latestAttempt(state: BackupRun.State): List<String> = if (state.attempt == null) emptyList() else listOf(time(state.attempt.startedAtMs))
+    fun latestAttempt(state: BackupRun.State): List<String> {
+        val attempt = state.attempt ?: return listOf(BackupTexts.NO_ATTEMPT)
+        val started = BackupTexts.started(time(attempt.startedAtMs))
+        state.phase?.let { return listOf(BackupTexts.phase(it), started) }
+        return listOfNotNull(BackupTexts.outcome(attempt.outcome), started,
+            BackupTexts.unfinished(attempt.documentName).takeIf { attempt.unfinished }, BackupTexts.FILES_STAY.takeIf { attempt.filesStay })
+    }
 
     /** The date in the one form of the app, with a clock of 24 hours. Neither asks the device for its language or its clock setting. */
     private fun time(ms: Long): String = Instant.ofEpochMilli(ms).let { SchedulePresentation.absoluteDate(it, zone) + ", " + clock.format(it.atZone(zone)) }
