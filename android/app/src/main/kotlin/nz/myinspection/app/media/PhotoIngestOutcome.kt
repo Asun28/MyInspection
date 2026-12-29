@@ -8,6 +8,7 @@ import nz.myinspection.core.media.ImportBoundsResult
 import nz.myinspection.core.media.PhotoAssociationResult
 import nz.myinspection.core.media.PhotoIngest
 import nz.myinspection.core.media.PhotoIngestPlan
+import nz.myinspection.core.media.PhotoReplaceResult
 import nz.myinspection.core.media.PhotoSource
 import nz.myinspection.core.media.PhotoTarget
 
@@ -90,10 +91,20 @@ internal fun PhotoRun.recordLanded(
     mediaRoot: File,
     replaces: String? = null,
 ): PhotoIngestOutcome =
-    when (val write = record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot))) {
+    replaces?.let { replaceLanded(it, plan, photoId, source, exifTimeMs, mediaRoot) } ?: when (val write = record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot))) {
         is PhotoWrite.Done -> write.result.toOutcome(exifTimeMs)
         PhotoWrite.AlreadyInRoom -> PhotoIngestOutcome.AlreadyInRoom
         PhotoWrite.Unavailable -> PhotoIngestOutcome.Unavailable
+    }
+
+/** Puts the landed photo in the place of [old] in one step of core. Null when [old] is gone already, for example after a first try whose answer was lost: the photo is then recorded as a new one.
+ * With the content of [old] core removes [old] and records nothing, so a second try records the photo. */
+private fun PhotoRun.replaceLanded(old: String, plan: PhotoIngestPlan, photoId: String, source: PhotoSource, exifTimeMs: Long?, mediaRoot: File): PhotoIngestOutcome? =
+    when (val result = (replace(old, plan, photoId, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot)) as? PhotoWrite.Done)?.result) {
+        PhotoReplaceResult.OldPhotoNotActive -> null
+        is PhotoReplaceResult.Replaced -> PhotoIngestOutcome.Recorded(result.photoId, plan.relPath, plan is PhotoIngestPlan.ReuseExistingAsset, exifTimeMs)
+        is PhotoReplaceResult.Refused -> result.rejection.toOutcome(exifTimeMs)
+        PhotoReplaceResult.SameContentOldRemoved, null -> PhotoIngestOutcome.Unavailable
     }
 
 /**
