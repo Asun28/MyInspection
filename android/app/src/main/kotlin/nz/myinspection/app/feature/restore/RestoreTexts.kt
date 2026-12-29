@@ -62,7 +62,7 @@ object RestoreTexts {
     /** [name] is null or blank if the provider gave none. */
     fun document(name: String?): String = name?.takeUnless(String::isBlank)?.let { "File: $it" } ?: "The file you chose has no name"
     /** What stands on the page while no backup is open. [problem] is the one of [RestoreForm.problem]. */
-    fun closed(problem: RestoreProblem?, filesStay: Boolean): List<String> = emptyList()
+    fun closed(problem: RestoreProblem?, filesStay: Boolean): List<String> = listOfNotNull(problem?.text, UNCHANGED.takeIf { problem != null }, FILES_STAY.takeIf { filesStay })
 
     /** Beside each problem. Never after a request that throws: then nobody knows whether the restore stands. */
     const val UNCHANGED = "Your data on this device is unchanged"

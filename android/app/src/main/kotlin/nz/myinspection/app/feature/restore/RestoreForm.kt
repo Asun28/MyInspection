@@ -25,10 +25,15 @@ class RestoreForm private constructor(saved: List<Any?>) {
 
     /** What the page offers, the main step first. PASSWORD and AGAIN ask for the password of the chosen document. FILE is always there: the right to read the
      *  document can be gone, and the app cannot tell that from an offline provider. Choosing the same document again gives a new right. */
-    fun steps(closed: State.Closed): List<RestoreStep> = emptyList()
+    fun steps(closed: State.Closed): List<RestoreStep> = listOf(if (uri == null) RestoreStep.FILE else problem(closed)?.next ?: RestoreStep.PASSWORD, RestoreStep.FILE).distinct()
 
     /** Gives the document and the entry to [start], as [RestoreRun.check] takes them, and empties the entry. Without one of the two it does nothing. */
     fun check(start: (String, String?, RunPassword) -> Boolean) {
+        val document = uri ?: return
+        val entry = entered.text
+        if (entry.isEmpty()) return
+        clear()
+        isTried = start(document, name, RunPassword(CharArray(entry.length) { entry[it] })) || isTried
     }
 
     /** Hides and empties the entry. An undo would bring the text back, so the history goes too. */

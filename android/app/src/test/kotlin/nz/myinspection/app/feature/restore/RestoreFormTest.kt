@@ -26,8 +26,9 @@ class RestoreFormTest {
             assertEquals(listOf(null to entry, PASSWORD_NOT_ACCEPTED to entry, SOURCE_UNAVAILABLE to listOf(AGAIN, FILE), DAMAGED to listOf(FILE)), listOf(null, PASSWORD_NOT_ACCEPTED, SOURCE_UNAVAILABLE, DAMAGED).map { shown(next, it) })
         form.choose("content://x/1", "a.mibk"); assertEquals(null to entry, shown(form, SOURCE_UNAVAILABLE), "the same document again, with a new right")
         enter("maple"); form.check(::start); assertEquals(SOURCE_UNAVAILABLE to listOf(AGAIN, FILE), shown(form, SOURCE_UNAVAILABLE)); assertEquals(listOf<String?>("content://x/1", "content://x/1"), starts.map { it[0] })
+        accepts = false; enter(" "); form.check(::start); assertEquals(SOURCE_UNAVAILABLE to listOf(AGAIN, FILE), shown(form, SOURCE_UNAVAILABLE), "a refused start changes no problem"); assertEquals(" ", starts.last()[2], "an entry of one space")
         form.choose("content://x/2", null); assertEquals(null to entry, shown(form, DAMAGED)); assertNull(form.name)
-        accepts = false; enter("maple"); form.check(::start); assertEquals(null to entry, shown(form, DAMAGED), "the run refused the document")
+        enter("maple"); form.check(::start); assertEquals(null to entry, shown(form, DAMAGED), "the run refused the document")
     }
 
     @OptIn(ExperimentalFoundationApi::class)
