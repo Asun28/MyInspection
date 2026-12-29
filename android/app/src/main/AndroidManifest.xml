@@ -29,6 +29,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- ReportLinks: another app reads one copy of a report, and only with a grant for its URI. -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.reports" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/report_copies" />
+        </provider>
         <service android:name=".feature.backup.BackupService" android:exported="false" android:foregroundServiceType="dataSync" />
     </application>
 
