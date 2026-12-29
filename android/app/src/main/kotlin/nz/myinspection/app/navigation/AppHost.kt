@@ -36,6 +36,7 @@ import nz.myinspection.app.feature.property.PropertyCreateScreen
 import nz.myinspection.app.feature.property.PropertyHubScreen
 import nz.myinspection.app.feature.property.readProperties
 import nz.myinspection.app.feature.property.readProperty
+import nz.myinspection.app.feature.report.*
 import nz.myinspection.app.feature.schedule.SchedulePage
 import nz.myinspection.app.feature.schedule.readSchedule
 import nz.myinspection.app.feature.settings.defaults.CaptureDefaultsStore
@@ -94,7 +95,9 @@ fun AppHost(services: AppServices) {
                         places(context).edit().putString(id, row.place.encode()).apply()
                         pageStates.removeState(navigation.pop().pageKeys(navigation.selected).last()) // so the page opens at the kept place and not in the room that the user left
                         go(navigation.pop())
-                    }) { if (navigation.top.page == page) { places(context).edit().remove(id).apply(); go(navigation.pop().pop()) } } // a second tap or Back within one frame leaves the property open
+                    }) { if (navigation.top.page == page) { places(context).edit().remove(id).apply(); go(navigation.pop().pop().push(RouteEntry(AppPage.REPORT_EXPORT, id))) } } // a second tap or Back within one frame leaves the property open
+                    AppPage.REPORT_EXPORT -> ReportScreen({ withContext(Dispatchers.IO) { readFinished(services.properties, services.history, id) } },
+                        { withContext(Dispatchers.IO) { services.reportExports.make(id.orEmpty(), it) } }) { if (navigation.top.page == page) go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
