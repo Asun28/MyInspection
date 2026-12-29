@@ -20,6 +20,10 @@ data class PhotoRuntimeStorage(
             PhotoImportPipeline.ingest(source, tempDir, photoId, mediaRoot, target, photoRun, photoRun::activeAssets, profiles)
         }
 
+    /** Stores photos of the camera under [mediaRoot] with their records in [photoRun]. No file holds the photo before its own staged file. */
+    fun cameraPhotos(photoRun: PhotoRun, profiles: PhotoQualityProfileSource): CameraPhotos =
+        CameraPhotos(profiles, { PhotoMemoryBudget.transientBytes() }, AndroidCameraSteps(mediaRoot, photoRun))
+
     companion object {
         const val DATABASE_NAME = "myinspection.db"
 
