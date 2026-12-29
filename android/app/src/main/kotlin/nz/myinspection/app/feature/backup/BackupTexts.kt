@@ -56,6 +56,8 @@ object BackupTexts {
     /** The row of the latest attempt. */
     const val NO_ATTEMPT = "No record of a backup attempt"
     fun started(time: String): String = "Started $time"
+    fun unused(name: String?): String = ""
+    fun start(problem: StartProblem): String = ""
 
     const val NOTIFICATION_CHANNEL = "Backups"
     const val NOTIFICATION = "Backup in progress"
