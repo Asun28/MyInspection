@@ -23,7 +23,25 @@ enum class ReportSaving(val text: String) {
 class ReportSaver(private val copies: ReportCopies, private val access: DocumentAccess) {
     /** The text for the user after [artifact] was written to the document [uri] and read back from there. Blocking: call it off the main thread. */
     fun save(artifact: VerifiedReportArtifact, uri: String): String {
-        return ""
+        val copy = try { copies.copy(artifact) } catch (_: Exception) { return ReportSaving.NOT_PREPARED.text } ?: return ReportSaving.REPORT_CHANGED.text
+        val store = DocumentStore(access)
+        val target = ArchiveIdentity("SAF_DOCUMENT", null, uri, null)
+        val outcome = try {
+            store.write(target) { out -> copy.inputStream().use { it.copyTo(out) } }
+            store.reopen(target).input.use { StreamDigests.verify(it, StreamDigest(artifact.sha256, artifact.byteSize)) }
+            ReportSaving.TAKEN
+        } catch (_: IllegalStateException) { // other bytes came back
+            ReportSaving.NOT_WHOLE
+        } catch (_: IOException) {
+            when (store.failure) {
+                DocumentFailure.ACCESS_DENIED -> ReportSaving.ACCESS_DENIED
+                DocumentFailure.FULL -> ReportSaving.FULL
+                DocumentFailure.UNAVAILABLE -> ReportSaving.UNAVAILABLE
+                DocumentFailure.NOT_EMPTY -> ReportSaving.NOT_EMPTY
+                null -> ReportSaving.NOT_PREPARED
+            }
+        } finally { copy.delete() }
+        return if (store.attempted && outcome != ReportSaving.TAKEN) "${outcome.text} $UNFINISHED" else outcome.text
     }
 
     private companion object { const val UNFINISHED = "The file may hold a part of the report. The app doesn’t delete it." }
