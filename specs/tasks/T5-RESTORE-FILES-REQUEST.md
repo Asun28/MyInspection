@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-FILES-REQUEST
 title: Core asks for the restore of exactly the backup that the last check found good, and of no other files
-status: todo
+status: merged
 depends_on: [T5-RESTORE-FILES, T5-RESTORE-QUIET-WRITES]
 parallelizable_with: []
 allow_paths:
