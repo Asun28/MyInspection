@@ -81,3 +81,41 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package and StoragePlacesTest pass.
+
+## Attempt evidence
+Runs of 2026-12-29 (UTC) on the base 011625095. The test commit is 96ddc07e6, the code commit f5870d3af.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `AndroidDocumentsTest`, a document gets each block whole, and is synced once between its last byte and its close | pass |
+| A2 | `AndroidDocumentsTest`, a failed sync is the failure of the close, and the document is closed | pass |
+| A3 | `AndroidDocuments.openForWrite` passes `wt`, and its sync catches only an `ErrnoException` with EINVAL | for the reviewer; no test runs these lines |
+| A4 | `StoragePlacesTest`, with the new line for `AndroidDocuments` | pass |
+| A5 | the `dod_command` on 96ddc07e6 | exit code 1; 17 tests, 3 failed, each on an assertion, see below |
+| dod | the `dod_command` on f5870d3af | exit code 0; 17 tests in 7 classes, 0 failed, 0 skipped |
+
+The three failures of A5:
+- A1: expected `write 2 5, byte, flush, sync, close`, found `byte` six times, `flush, flush, close`.
+- A2: expected an `IOException`, but the close completed.
+- A4: `line without a place in the code: app/export/backup/AndroidDocuments openFileDescriptor`.
+
+Mutants of `AndroidDocuments.kt` in one Gradle run on f5870d3af. The unchanged copy passed, and the worktree was clean after the run.
+
+| Mutant | Failed test |
+|---|---|
+| each byte goes alone | A1 |
+| no sync | A1 and A2 |
+| the sync comes after the close | A1 |
+| a second close syncs again | A1 |
+| a failed sync leaves the document open | A2 |
+| a failed sync is hidden | A2 |
+| no code for the line in PLACES: the run of A5 | A4 |
+
+Guard sweep. The change adds three guards.
+- `if (isClosed) return`: without it A1 fails, as the table shows.
+- `errno != EINVAL`: no test can reach it, because the `android.jar` of the tests throws at each call of `Os`. A3 gives it to the reviewer.
+- `?: return null`: `DocumentAccess` lets the form return null, and `DocumentStore` reports that as UNAVAILABLE. No test reaches this line of the form. Kotlin does not compile the constructor call with a nullable document.
+
+Not proven: a real document, on a phone or on the emulator. The card Composition writes one.
+
+Size by `git diff --numstat`, the card file not counted: 67 lines.
