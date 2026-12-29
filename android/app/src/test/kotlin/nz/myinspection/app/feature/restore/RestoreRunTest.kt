@@ -115,7 +115,7 @@ class RestoreRunTest {
         check(); assertEquals<Any>(State.Closed() to listOf("clear"), run.state to calls)
         checks = { _, _ -> run.cancel(); good }; clears = { false }; check(); assertEquals<State>(State.Closed(filesStay = true), run.state, "after the last read")
         var beside: Any? = null; oneRun.start(RunPassword("pass".toCharArray()), {}, { beside = check() to run.state }, {}); assertEquals<Any?>(false to State.Closed(filesStay = true), beside, "the last check has not quite ended")
-        clears = { true }; checks = { _, _ -> good }; check(); lateinit var later: () -> Unit; work = { later = it }
-        run.cancel(); assertEquals(State.Cancelling, run.state); run.commit(); assertFalse(check()); later(); assertEquals<Any>(State.Closed() to 3, run.state to calls.size)
+        checks = { _, _ -> good }; check(); lateinit var later: () -> Unit; work = { later = it }
+        run.cancel(); assertEquals(State.Cancelling, run.state); run.commit(); assertFalse(check()); later(); assertEquals<Any>(State.Closed(filesStay = true) to 3, run.state to calls.size)
     }
 }
