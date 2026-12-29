@@ -90,3 +90,34 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and no test of the report packages and of the PDF export fails.
+
+## Attempt evidence
+Runs of 2026-12-29 on base 1b61fbde5. The test commit is 1dddf9883 and the code commit a2b72514a.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `ReportComposerGoldenTest`, the two tests of the cover | pass; mutants M1, M2 and M3 fail them |
+| A2 | `ReportComposerGoldenTest`, the summary gives the note of each adverse item, and a report without one has no summary page | passes; mutants M4, M5 and M6 fail it |
+| A3 | `ReportContentProjectorTest`, the status counts of each room follow the order of the glossary, not of the items | passes; mutants M7 and M9 fail it |
+| A4 | `ReportComposerPaginationTest`, the tests of the eighty photos, of the status rows on cover and summary, and of the long original text | pass; mutants M4, M8 and M5 fail them, in this order |
+| A5 | `ReportHtmlStreamTest`, renderTo and render give the bytes of the base | passes; the section below says where its digests come from |
+| A6 | the `dod_command` on 1dddf9883, which changes only the four test files | exit code 1; 8 of 451 core tests failed, each on an assertion |
+| dod | the `dod_command` on a2b72514a | exit code 0; 451 core tests, 6 e2e tests and 78 app tests, 0 failed, 1 skipped (the fixture with the approved photos) |
+
+The 8 failed tests of A6 are three of `ReportComposerGoldenTest`, three of `ReportComposerPaginationTest`, one of `ReportContentProjectorTest` and one of `ReportHtmlStreamTest`.
+
+Digests: a scratch test, which is not committed, wrote the four documents of the unchanged base to files.
+A script outside the code of the app hashed them and got the four old digests of the test. The old text of the template occurs once in each file.
+The script replaced it with `<dd>Routine inspection, version 3</dd>` and hashed the result. This gives the four new digests. No digest comes from a failing test.
+
+Mutants, each run with a green control or alone with a restored file:
+- M1 the cover without the words inspection report. M2 the template id on the cover. M3 the template id in the HTML.
+- M4 a summary page without a row. M5 no note in the summary. M6 a line for a blank note. M7 the counts in the order of the items.
+- M8 a summary page only when an item is adverse. The test with 60 rooms and no adverse item fails, because the cover leaves counts out.
+- M9 a count for each status of the glossary, also when no item has it.
+
+Guards: the change adds three. `summary.isNotEmpty()` is loosened in M4 and M8, `isNotBlank()` in M6, and the filter of the statuses in M9.
+
+A second scratch test used the line breaking of the app and a fixed character width, for both audiences, with the photo of the item public and private.
+Six notes were read back from the summary: line breaks with an empty line, a short and two long Chinese notes, 20,000 Latin characters, and emoji.
+Each note read once, end to end, with the characters of its item row. The summary row held the place, the status and the note, and no text of a photo or of a remediation.
