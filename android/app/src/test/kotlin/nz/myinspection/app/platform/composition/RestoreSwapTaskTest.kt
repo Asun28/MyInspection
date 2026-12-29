@@ -36,6 +36,12 @@ class RestoreSwapTaskTest {
         assertTrue(synced.containsAll(listOf(noBackup, database.parentFile, media.parentFile)), "$synced")
     }
 
+    @Test fun `a backup works on the database and the photos of the app, in a folder that the next start empties`() {
+        val files = backupFiles(environment, database, media) { fail("no database opens") }
+        assertEquals(listOf(database, media, File(staging, "backup")), listOf(files.database, files.mediaRoot, files.staging))
+        write(File(files.staging, "snapshot.db"), "left by a backup"); assertEquals(RecoveryStatus.COMPLETED, RestoreSwapTask(::swap).run()); assertFalse(files.staging.exists())
+    }
+
     @Test fun `a request reads the free space of a folder that exists`() {
         write(File(staging, "restore/myinspection.db"), "new"); media.delete() // Only a photo makes the media folder.
         assertEquals(RestoreRequest.STANDS, StagingFolder.claim(File(staging, "restore"))!!.use { swap().request(it) })

@@ -33,7 +33,7 @@ class CommandSurfaceTest {
     private val assemble = ApplicationAssembly.Companion::class.java.getMethod("assemble", List::class.java,
         Function0::class.java, ClockMs::class.java, Uuid7Generator::class.java)
 
-    /** The JVM facades of the top-level extensions roomSaver(), finalizer(), drafts(), history(), photoRun(), properties(), discardedDraftPhotos() and captureReads(); a moved facade fails the lookup. */
+    /** The JVM facades of the top-level extensions roomSaver(), finalizer(), drafts(), history(), photoRun(), properties(), discardedDraftPhotos(), captureReads() and backupStatus(); a moved facade fails the lookup. */
     private val roomSaveKt = Class.forName("nz.myinspection.core.application.RoomSaveKt")
         .also { it.getMethod("roomSaver", ApplicationAssembly::class.java) }
     private val inspectionFinalizeKt = Class.forName("nz.myinspection.core.application.InspectionFinalizeKt")
@@ -50,12 +50,14 @@ class CommandSurfaceTest {
         .also { it.getMethod("discardedDraftPhotos", ApplicationAssembly::class.java) }
     private val captureReadsKt = Class.forName("nz.myinspection.core.application.CaptureReadsKt")
         .also { it.getMethod("captureReads", ApplicationAssembly::class.java) }
+    private val backupStatusKt = Class.forName("nz.myinspection.core.application.BackupStatusKt")
+        .also { it.getMethod("backupStatus", ApplicationAssembly::class.java) }
 
     private val roots = listOf(ApplicationAssembly::class.java, AssemblyResult::class.java, RoomSaver::class.java,
         RoomSave::class.java, ItemAnswer::class.java, SaveOutcome::class.java, SaveRejection::class.java,
         InspectionFinalizer::class.java, FinalizeCommandOutcome::class.java, FinalizeOutcome::class.java,
-        roomSaveKt, inspectionFinalizeKt, draftsKt, historyKt, photoRunKt, propertiesKt, discardedDraftPhotosKt, captureReadsKt,
-        ReportExports::class.java)
+        roomSaveKt, inspectionFinalizeKt, draftsKt, historyKt, photoRunKt, propertiesKt, discardedDraftPhotosKt, captureReadsKt, backupStatusKt,
+        ReportExports::class.java, BackupStatus::class.java)
 
     /** Every class that [type] names: raw types, generic arguments, wildcard bounds and array components. */
     private fun classesOf(type: Type): List<Class<*>> = when (type) {

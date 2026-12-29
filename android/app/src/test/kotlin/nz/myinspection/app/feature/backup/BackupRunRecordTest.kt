@@ -59,6 +59,8 @@ class BackupRunRecordTest {
     }
 
     companion object {
+        /** The run of a composition that makes no backup. */
+        fun unused() = BackupRun({ error("a backup was made") }, MemoryDocument(), attempts(), details(), { 0 }, OneRun({ it() }, { it() }))
         fun attempts(file: MutableMap<String, Any?> = mutableMapOf(), succeed: Boolean = true) = BackupAttemptStore(CaptureDefaultsStoreTest().preferences(file, succeed = succeed))
         fun details(file: MutableMap<String, Any?> = mutableMapOf(), succeed: Boolean = true) = BackupDetailsStore(CaptureDefaultsStoreTest().preferences(file, succeed = succeed))
     }
