@@ -43,5 +43,6 @@ class BackupDestinationTest {
         assertEquals(listOf("No backup started. Android deletes this folder when you remove the app or delete its data. Choose another folder",
             "No backup started. Enter the same password in both fields", "No backup started, because another one was not finished. Enter the password again"),
             StartProblem.entries.map(BackupTexts::start))
+        for (name in listOf(null, " ")) assertEquals("The app has no record of writing to the file you chose. If that file is empty, you can delete it", BackupTexts.unused(name))
     }
 }
