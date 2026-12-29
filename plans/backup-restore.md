@@ -49,6 +49,7 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-SWAP | The app ends an open restore at its start, before it opens the database | T5-RESTORE-SWAP-CHECK, T2-CAP2-DB-KEEP-DAMAGED-FILE | Registered |
 | T5-RESTORE-REMINDERS | A planned reminder shows only if the data of the app still holds its inspection with the same due date. It merges before the Restore page | - | Registered |
 | T5-RESTORE-QUIET-WRITES | The app asks for a restore only after its own writes have ended, and it writes on if the request does not stand | T5-RESTORE-SWAP | Registered |
+| T5-RESTORE-QUIET-PHOTOS | A restore also waits for the file of a photo, because the file and its record are one write of the app. It merges before the Restore page | T5-RESTORE-QUIET-WRITES | Registered |
 | T5-RECORDS-CLOSED-WARNING-2 | The screen "Records are closed" warns the user against clearing the data of the app (issue 920) | - | Registered |
 | T5-INSTALL-INTERNAL-ONLY | The manifest keeps the app off an SD card or USB drive that is used as internal storage. It merges before the first release | - | Registered |
 | T5-RESTORE-TEXTS | Each way that a restore can fail has a text and one next step | T5-RESTORE-UNPACK, T5-RESTORE-SWAP | Registered |
@@ -128,6 +129,8 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/core/src/main/kotlin/nz/myinspection/core/application/SwapDisk.kt (T5-RESTORE-SWAP-DISK)
 - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreSwap.kt (T5-RESTORE-SWAP-BACK, T5-RESTORE-SWAP-FORWARD, T5-RESTORE-SWAP-REQUEST, T5-RESTORE-SWAP-CHECK, T5-RESTORE-REPORT-RECEIPTS, T5-RESTORE-QUIET-WRITES)
 - android/core/src/main/kotlin/nz/myinspection/core/application/ApplicationAssembly.kt (T5-RESTORE-QUIET-WRITES)
+- android/core/src/main/kotlin/nz/myinspection/core/application/PhotoRun.kt (T5-RESTORE-QUIET-PHOTOS)
+- android/app/src/main/kotlin/nz/myinspection/app/media/CameraPhotos.kt and PhotoRuntimeStorage.kt (T5-RESTORE-QUIET-PHOTOS)
 - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/ (T5-RESTORE-SWAP)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ReminderWorker.kt (T5-RESTORE-REMINDERS)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreTexts.kt (T5-RESTORE-TEXTS)
