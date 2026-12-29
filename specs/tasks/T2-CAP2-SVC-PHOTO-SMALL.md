@@ -66,8 +66,8 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Assertion: the named tests pass.
 
 ## Attempt evidence
-The RED commit is `d33b83e93`. The implementation is `90bbe585b`.
-The size is 86 changed lines by `git diff --numstat`, the card file not counted: 28 in `SmallPhoto.kt` and 58 in `SmallPhotoTest.kt`.
+The RED commit is `d33b83e93`. The implementation is `90bbe585b`. A later commit changes only the comment of `smallPhoto`, so that it says what R3 says.
+The size is 87 changed lines by `git diff --numstat`, the card file not counted: 29 in `SmallPhoto.kt` and 58 in `SmallPhotoTest.kt`.
 
 | Item | Proof | Result |
 |---|---|---|
@@ -100,5 +100,5 @@ Each loosened form ran in one Gradle run beside an unchanged copy, which passed 
 - A file that does not decode has the size -1. `PdfImageSampling.inSampleSize` requires a positive size and throws, so no second decode runs and the answer is null.
 - The camera and the imports store upright pixels (`PhotoOrientationBaker`), and `Bitmap.compress` writes no EXIF. So `smallPhoto` turns nothing.
 
-### Reading of R3
-"Anything fails" is read as each `Exception` and ended memory, as in `storedOrThrow`. Another `Error`, such as a stack overflow, is a fault of the code and goes through.
+### Amendment
+R3 has the text of the amendment on master `8c2fb5c46` (revision 1), which settles the finding of review decision 1.

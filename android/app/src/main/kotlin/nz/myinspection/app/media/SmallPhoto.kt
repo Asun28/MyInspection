@@ -8,7 +8,8 @@ import nz.myinspection.core.application.PhotoRun
 import nz.myinspection.core.report.pdf.PdfImageSampling
 
 /**
- * The stored photo [photoId] as a small picture, or null when no active photo has this id, or its file is missing or cannot be read.
+ * The stored photo [photoId] as a small picture. Null when no active photo has this id, when it has no regular file at a safe path, or when the read ends with an Exception or ended memory.
+ * A cancellation and each other Error go through.
  * The long side of the picture has [edgePx] pixels or more, unless the stored photo is smaller. The stored file is upright, so nothing turns it here.
  * Blocking: call it off the main thread.
  */
