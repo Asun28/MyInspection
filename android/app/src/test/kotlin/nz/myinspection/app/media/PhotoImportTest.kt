@@ -2,6 +2,7 @@ package nz.myinspection.app.media
 
 import java.io.*
 import java.lang.reflect.Proxy
+import java.util.concurrent.CancellationException
 import kotlin.concurrent.thread
 import kotlin.test.*
 import nz.myinspection.app.platform.SafeLog
@@ -36,7 +37,7 @@ class PhotoImportTest {
         assertEquals("the provider is gone", assertFailsWith<IOException> { import().save(source(1), target) }.message)
         next!!.join(10_000)
         assertFailsWith<IOException>("a failure outside of the pipeline") { PhotoImport(temp) { _, _, _, _ -> throw IOException() }.save(source(3), target) }
-        assertEquals(List(3) { listOf<Any?>("pathContext", "room-1") } to setOf(0, 1, 2, 3), calls.takeLast(3) to closed)
+        assertEquals(List(3) { listOf<Any?>("pathContext", "room-1") } to setOf(0, 1, 2, 3), calls.filter { it[0] == "pathContext" }.takeLast(3) to closed)
         assertEquals(listOf(3, 0), listOf(copies.map { it.take(36) }.toSet().size, temp.list().orEmpty().size), "$copies")
     }
 
@@ -45,6 +46,23 @@ class PhotoImportTest {
         assertEquals(PhotoIngestOutcome.Unavailable, storage.photoImport(closed, medium).save("".byteInputStream(), target))
         assertEquals(PhotoIngestOutcome.Unavailable, storage.cameraPhotos(closed, medium).save(TakenPhoto(ByteArray(3), 0, 7, PhotoCut(0, 0, 1, 1)), target))
         assertEquals(emptyList(), dirs.container.walk().filter { it.isFile }.toList())
+    }
+
+    @Test fun `a photo that core recorded before an error is stored, and each other error is thrown`() = MediaTestDirs.use { dirs ->
+        // Its first close gives the error, as a real source does.
+        fun source(end: Throwable?, read: () -> Int) = object : InputStream() { var left = end; override fun read() = read(); override fun close() { left?.let { left = null; throw it } } }
+        fun import(error: Throwable, end: Throwable? = null, stored: () -> String?) = PhotoRuntimeStorage(dirs.root, "db").photoImport(run { if (it[0] == "storedPath") stored() else PhotoPathContext(MediaTestDirs.OWN_PROPERTY, "inspection-1") }) { PhotoQualityProfile.MEDIUM }
+            .save(source(end) { throw error }, target)
+        fun closed(error: Throwable, answer: PhotoIngestOutcome) = PhotoImport(File("no-folder")) { photo, _, _, _ -> photo.close(); answer }.save(source(error) { -1 }, target)
+        listOf(IOException("gone"), OutOfMemoryError()).forEach { error ->
+            val stored = import(error) { path }; assertEquals(PhotoIngestOutcome.Recorded(calls.last()[1] as String, path, false, null), stored)
+            listOf(stored, PhotoIngestOutcome.RejectedUndecodable(0, 0)).forEach { assertEquals(it, closed(error, it)) }
+            assertEquals(PhotoIngestOutcome.Unavailable, PhotoRuntimeStorage(dirs.root, "db").photoImport(run(open = false) { fail("a question to core") }) { PhotoQualityProfile.MEDIUM }.save(source(error) { -1 }, target))
+            listOf<() -> String?>({ null }, { throw IllegalStateException("closed") }, { throw OutOfMemoryError("core") }).forEach { core -> assertSame(error, assertFails { import(error, IOException("close"), core) }) }
+        }
+        listOf<() -> Unit>({ import(CancellationException()) { path } }, { import(IOException()) { throw CancellationException() } }, { closed(CancellationException(), PhotoIngestOutcome.Unavailable) },
+            { import(IOException(), CancellationException()) { path } }, { import(IOException(), CancellationException()) { null } }).forEach { assertFailsWith<CancellationException> { it() } }
+        listOf<() -> Unit>({ import(StackOverflowError()) { path } }, { import(IOException()) { throw StackOverflowError() } }, { import(IOException(), StackOverflowError()) { path } }, { import(IOException(), StackOverflowError()) { null } }, { closed(StackOverflowError(), PhotoIngestOutcome.Unavailable) }).forEach { assertFailsWith<StackOverflowError> { it() } }
     }
 
     @Test fun `each answer of core has its outcome, a refused file goes, and an unrecorded one stays for the cleanup`() = MediaTestDirs.use { dirs ->

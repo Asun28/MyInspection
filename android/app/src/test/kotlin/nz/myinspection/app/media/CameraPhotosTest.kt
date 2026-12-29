@@ -17,6 +17,7 @@ class CameraPhotosTest {
             calls.add(listOf(bitmap, ExifOrientation.transformFor(orientation), target, takenAtMs, profile)); id = photoId; return end()
         }
         override fun recycle(bitmap: String) { calls.add("recycle $bitmap") }
+        override fun storedPath(photoId: String): String? = null
     }
 
     /** Pictures are lists of rows here, so a test sees which part is stored. */
@@ -27,6 +28,7 @@ class CameraPhotosTest {
         override fun ingest(bitmap: List<String>, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile) =
             PhotoIngestOutcome.AlreadyInRoom.also { stored = bitmap.turned(ExifOrientation.transformFor(orientation).rotationDegrees) }
         override fun recycle(bitmap: List<String>) = Unit
+        override fun storedPath(photoId: String): String? = null
     }
 
     private fun save(steps: Steps, degrees: Int = 0, budget: Long = 40_000_000, cut: PhotoCut = PhotoCut(0, 0, steps.size, steps.size * 3 / 4)) = CameraPhotos({ medium }, { budget }, steps).save(TakenPhoto(ByteArray(3), degrees, 1_700L, cut), target)

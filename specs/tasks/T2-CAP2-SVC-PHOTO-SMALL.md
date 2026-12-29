@@ -1,0 +1,66 @@
+---
+id: T2-CAP2-SVC-PHOTO-SMALL
+title: A page gets a stored photo by its id as a small upright picture, or nothing when the photo or its file is gone
+status: todo
+depends_on: [T2-CAP2-SVC-PHOTO-ANSWER]
+parallelizable_with: []
+allow_paths:
+  - android/app/src/main/kotlin/nz/myinspection/app/media/SmallPhoto.kt
+  - android/app/src/test/kotlin/nz/myinspection/app/media/SmallPhotoTest.kt
+  - specs/tasks/T2-CAP2-SVC-PHOTO-SMALL.md
+plan_ref: plans/capture-2.md
+sweep: "git grep -n 'inSampleSize\\|BitmapFactory.decodeFile' 8fb0e565e -- android/app/src/main (2026-12-30): the PDF export decodes a stored photo too, through a port that needs a page canvas. The rule for its sample size is PdfImageSampling of core, and this card uses it."
+requirements:
+  - R1. smallPhoto shall find the file of an active photo by its id through PhotoRun.storedPath of T2-CAP2-SVC-PHOTO-ANSWER.
+  - R2. smallPhoto shall decode that file with the sample size of PdfImageSampling, so its long side has the asked size or more.
+  - R3. IF there is no active photo, no regular photo file at a safe path, or anything fails, also with ended memory, THEN smallPhoto shall give nothing and shall not throw. Only a CancellationException shall go through.
+forbid:
+  - A change to a frozen path, a query or a stored photo, or a new dependency
+  - A write, a delete or a hash of a file
+  - A change of PhotoRun
+non_goals:
+  - "The page that shows the picture: T2-CAP2-UI-CAMERA-RETAKE, and later the photo tile of the capture page"
+  - "A store of small pictures. A page decodes the picture when it shows it"
+  - "A check that the file is unchanged: the report does that"
+acceptance:
+  - "A1 [R1][R3] SmallPhotoTest - the file of a stored photo is read. A photo without a file, a file outside the photo folders, a path out of the media root, an unknown photo and a closed database give nothing. A read that throws OutOfMemoryError gives nothing, and a cancellation goes through (dod)."
+  - "A2 MediaSurfaceTest passes unchanged, so only the media package uses MediaFileStore (dod)."
+  - "A3 [R2] The two decodes read the bounds first and then the sampled picture (reviewer-verified against the diff)."
+  - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the new test and a readStored that gives null. The new tests fail on their assertions."
+dod_command: cmd /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.media.*" --tests "nz.myinspection.app.platform.composition.*"
+dod_exit: 0
+dod_assert: SmallPhotoTest passes - an active photo has its picture, and each other case gives nothing. The other named tests pass.
+review_gate: codex {verdict:pass}
+budget: 120
+hygiene: Mutants, each must fail a named test - a file is read without the check of its path (A1); ended memory ends the app (A1); a cancellation is lost (A1)
+doc_sync: None after merge.
+---
+
+# T2-CAP2-SVC-PHOTO-SMALL
+
+## Deliverable
+The read behind the last photo of the camera (issue #706). The photo tile of the capture page can use it too.
+
+## Why
+`context/DESIGN.md`: the last-shot panel shows the saved photo. `CameraPage` holds no stored photo (T2-CAP2-UI-CAMERA-RULES tests that with weak references), so the panel keeps the id only and reads the stored file.
+
+## Design notes
+- The stored file is upright and holds only the part that the preview showed. So the picture on the panel is the one that the report prints.
+- A photo of 4096 x 1843, the part that a high screen shows, has the sample size 4 for 640 pixels. Its picture needs 1.9 MB.
+
+## Device check
+None in this card, because no page calls it. T2-CAP2-UI-CAMERA-RETAKE runs it on the emulator.
+
+## Order
+- After T2-CAP2-SVC-PHOTO-ANSWER, which adds `PhotoRun.storedPath`. This card only adds files, so it can run beside T2-CAP2-UI-CAMERA-TAKE and T2-CAP2-SVC-CAMERA-REPLACE. T2-CAP2-UI-CAMERA-RETAKE needs it.
+
+## Size estimate
+A prototype changes 38 lines: `SmallPhoto.kt` 18, `SmallPhotoTest.kt` 20.
+Drafter, 2026-12-30, without Gradle: the tests pass, and the RED stub and each mutant fail one.
+The limit is 120 lines by `git diff --numstat`, without the card file.
+IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
+
+## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
+- Command: the `dod_command` of the front matter, run from the card worktree root.
+- Expected exit code: 0
+- Assertion: the named tests pass.
