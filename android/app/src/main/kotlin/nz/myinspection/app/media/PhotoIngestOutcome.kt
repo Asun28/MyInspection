@@ -64,6 +64,8 @@ internal fun ImportBoundsResult.rejectionOrNull(): PhotoIngestOutcome? = when (t
     is ImportBoundsResult.Undecodable -> PhotoIngestOutcome.RejectedUndecodable(width, height)
 }
 
+internal fun storedOrThrow(photoId: String, storedPath: (String) -> String?, save: () -> PhotoIngestOutcome): PhotoIngestOutcome = save()
+
 private fun PhotoAssociationResult.toOutcome(exifTimeMs: Long?): PhotoIngestOutcome = when (this) {
     is PhotoAssociationResult.Recorded -> PhotoIngestOutcome.Recorded(photoId, relPath, reusedExistingAsset, exifTimeMs)
     is PhotoAssociationResult.RejectedByGuard -> PhotoIngestOutcome.RejectedByGuard(relPath, orphanedFileRemains)

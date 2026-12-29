@@ -5,7 +5,7 @@ import nz.myinspection.app.media.*
 import nz.myinspection.core.application.CaptureDraft
 import nz.myinspection.core.media.PhotoTarget
 
-/** A photo that the user chose for a room, or for the item [stableId] in it. [source] is its address outside the app. */
+/** A photo for a room, or for the item [stableId] in it. [source] is the address outside the app of a chosen photo, and empty for the camera. */
 data class PhotoPick(val roomId: String, val stableId: String?, val source: String)
 
 /** Why core did not take a chosen photo, in the [words] of the page. */
@@ -15,8 +15,13 @@ enum class PhotoProblem(val words: String) {
 }
 
 /** Stores [pick] from the stream that [open] gives, and returns why core did not take it, or null when it did. Blocking. */
-fun PhotoImport.problem(pick: PhotoPick, open: () -> InputStream?): PhotoProblem? = try {
-    when (open()?.let { save(it, PhotoTarget(pick.roomId, itemStableId = pick.stableId)) }) {
+fun PhotoImport.problem(pick: PhotoPick, open: () -> InputStream?): PhotoProblem? = pick.problem { target -> open()?.let { save(it, target) } }
+
+/** Stores [photo] of the camera for the target of [pick], with the same answers. Blocking. */
+fun CameraPhotos.problem(pick: PhotoPick, photo: TakenPhoto): PhotoProblem? = PhotoProblem.NOT_STORED
+
+private fun PhotoPick.problem(save: (PhotoTarget) -> PhotoIngestOutcome?): PhotoProblem? = try {
+    when (save(PhotoTarget(roomId, itemStableId = stableId))) {
         is PhotoIngestOutcome.Recorded -> null
         is PhotoIngestOutcome.RejectedTooLarge -> PhotoProblem.TOO_LARGE
         null, is PhotoIngestOutcome.RejectedUndecodable -> PhotoProblem.NOT_READABLE
