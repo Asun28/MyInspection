@@ -86,6 +86,7 @@ tasks.withType<Test>().configureEach {
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfFontMetrics.kt"),
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/export/pdf/AndroidPdfExecutionPort.kt"),
         layout.projectDirectory.file("src/main/kotlin/nz/myinspection/app/privacy/policy/SensitiveSurfacePolicy.kt"),
+        layout.projectDirectory.file("src/main/res/xml/report_copies.xml"),
         repositoryRoot.file("data/templates/routine-v2.json"),
         fileTree("src") { include("*/assets/fonts/**") },
     ).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -255,6 +256,14 @@ androidComponents {
                 check(installLocation == "internalOnly") {
                     "The merged manifest must keep the app on the internal storage: android:installLocation is '$installLocation', not 'internalOnly'"
                 }
+
+                // T1-REPORT-COPY-PROVIDER: no other app reaches a provider of this app without a grant. Another provider needs a decision and a line here.
+                fun elements(parent: Element, tag: String) = parent.getElementsByTagName(tag).let { all -> (0 until all.length).map { all.item(it) as Element } }
+                val providers = elements(applicationEl, "provider").map { p ->
+                    listOf("name", "exported", "grantUriPermissions").map { p.getAttribute("android:$it") } + elements(p, "meta-data").map { it.getAttribute("android:resource") }.filter { it != "" }
+                }.toSet()
+                val expectedProviders = setOf(listOf("androidx.startup.InitializationProvider", "false", ""), listOf("androidx.core.content.FileProvider", "false", "true", "@xml/report_copies"))
+                check(providers == expectedProviders) { "The merged manifest must declare these providers (name, exported, grantUriPermissions, paths) $expectedProviders, and it declares $providers" }
 
                 val declaredForbidden = (0 until manifestRoot.childNodes.length)
                     .mapNotNull { manifestRoot.childNodes.item(it) as? Element }
