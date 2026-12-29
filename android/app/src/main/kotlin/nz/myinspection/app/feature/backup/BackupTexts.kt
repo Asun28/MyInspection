@@ -43,6 +43,20 @@ object BackupTexts {
     /** For an attempt whose private files stay. */
     const val FILES_STAY = "A private copy of your data may still be in the app. The next backup tries to delete it"
 
+    /** The row of the last verified backup. */
+    const val NO_BACKUP = "No verified backup yet"
+    const val LAST_NOT_READ = "Couldn’t read the record of the last verified backup. This did not check the backup file itself."
+    const val SCOPE = "All app data"
+    fun dataTime(time: String): String = "Data up to $time"
+    /** [inspections] is null if this device does not know the number. */
+    fun counts(inspections: Int?, photoFiles: Int): String = listOfNotNull(inspections?.let { count(it, "inspection") }, count(photoFiles, "photo file")).joinToString()
+    fun document(name: String): String = "File: $name"
+    private fun count(n: Int, one: String) = if (n == 1) "1 $one" else "$n ${one}s"
+
+    /** The row of the latest attempt. */
+    const val NO_ATTEMPT = "No record of a backup attempt"
+    fun started(time: String): String = "Started $time"
+
     const val NOTIFICATION_CHANNEL = "Backups"
     const val NOTIFICATION = "Backup in progress"
 }
