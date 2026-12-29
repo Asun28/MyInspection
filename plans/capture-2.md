@@ -259,7 +259,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-NOTE-STORE.md, T2-CAP2-UI-NOTE.md, T2-CAP2-UI-NOTE-AUTOSAVE.md, T2-CAP2-UI-PHRASE-RULES.md, T2-CAP2-UI-PHRASES.md and T2-CAP2-UI-RESUME-PLACE.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-SVC-PHOTO-PORT.md, T2-CAP2-SVC-PHOTO-IMPORT.md, T2-CAP2-UI-PHOTO-SAVE.md and T2-CAP2-UI-PHOTO-ADD.md (new, the photos of issue #706)
 - specs/tasks/T2-CAP2-UI-REVIEW-PAGE.md and T2-CAP2-UI-REVIEW-FINISH.md (new, the page Review of issue #771)
-- specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md and T2-CAP2-UI-CAMERA-RULES.md (new, the camera of issue #706)
+- specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md, T2-CAP2-UI-CAMERA-RULES.md and T2-CAP2-SVC-CAMERA-CUT.md (new, the camera of issue #706)
 - The fourth screen set adds CapturePlace.kt, InspectionReview.kt and InspectionFinish.kt in feature/inspection/, each with its test class. It changes CapturePage.kt, CaptureState.kt, their test classes, CaptureScreen.kt, AppHost.kt and the verify skill with its flow.
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
@@ -449,8 +449,9 @@ The camera set, of 2026-12-29, lets a user take a photo for a room or an item wi
 |---|---|---|---|---|
 | T2-CAP2-SVC-CAMERA-PHOTO | 3 | `CameraPhotos` stores one photo of the camera from memory, with the time of the shutter | T2-CAP2-SVC-PHOTO-IMPORT | 120 (100) |
 | T2-CAP2-UI-CAMERA-RULES | 3 | `CameraPage` takes and stores one photo at a time, keeps a photo that core did not take, and lets Close wait for the save | T2-CAP2-UI-PHOTO-SAVE | 120 (100) |
+| T2-CAP2-SVC-CAMERA-CUT | 3 | `CameraPhotos` stores only the part of a photo that the preview showed, and tells which photo size fits the memory | T2-CAP2-SVC-CAMERA-PHOTO | 120 (86) |
 
-T2-CAP2-SVC-CAMERA-PHOTO changes only files of the media package, so it runs beside each card that changes a page. T2-CAP2-UI-CAMERA-RULES only adds files, so it runs beside each other card.
+T2-CAP2-SVC-CAMERA-PHOTO changes only files of the media package, so it runs beside each card that changes a page. T2-CAP2-UI-CAMERA-RULES only adds files, so it runs beside each other card. T2-CAP2-SVC-CAMERA-CUT changes only files of the media package.
 The order after this set, not registered:
 1. T2-CAP2-UI-GAP-JUMP adds the tap on the missing evidence. It opens the room of the first gap and puts the focus on the exact missing control. It needs only T2-CAP2-UI-PHOTO-ADD: each kind of gap then has a control on the page. The rest of the photos (fix 3) can come after Review: the choice `Contains tenant belongings` of a photo; the photo tile of an item with `MEDIA_PREVIEW`; the camera page with its permission, and the sheet that offers the camera and the import.
    Core orders the gaps by room and item, and within an item by rating, photo, room photo and note. So the first gap is soon a missing photo, and before the photo controls each jump would stop there.
