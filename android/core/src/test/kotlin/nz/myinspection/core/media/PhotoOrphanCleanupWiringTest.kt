@@ -171,6 +171,7 @@ class PhotoOrphanCleanupWiringTest {
             "runAttemptCount,",
             "return when (execution.decision)",
         )
+        assertInOrder(worker, "ready.photoCleanup.run(", ") { isClear = storage.clearLeftovers() }", ".decision.let { if (isClear || it != PhotoOrphanCleanupDecision.SUCCESS) it else PhotoOrphanCleanupDecision.RETRY }", "retryable = ")
         assertInOrder(worker, "private data class CleanupResources", "override fun close() = Unit")
         assertTrue(scheduler.contains("PeriodicWorkRequestBuilder<PhotoOrphanCleanupWorker>(24, TimeUnit.HOURS)"))
         assertTrue(scheduler.contains("setRequiresStorageNotLow(true)"))

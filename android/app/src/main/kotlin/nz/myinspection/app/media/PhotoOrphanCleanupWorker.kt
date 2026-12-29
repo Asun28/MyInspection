@@ -39,7 +39,7 @@ class PhotoOrphanCleanupWorker(
                     storage.mediaRoot,
                     deleter,
                     syncAssetParentDirectory = PhotoDirectoryDurability::sync,
-                ).also { report ->
+                ) {}.also { report ->
                     cleanupReport = report
                 }.decision
             },
