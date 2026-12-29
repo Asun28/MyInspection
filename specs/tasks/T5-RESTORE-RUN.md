@@ -81,3 +81,26 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package `feature.restore` passes.
+
+## Attempt evidence
+RED is the test commit 8de4fe035. GREEN is 7a271bd6c. The base is f086c50ab.
+| Item | Proof | Result |
+|---|---|---|
+| A1 | RestoreRunTest, "a good backup waits for the user, and another one is refused with its password closed" | RED fails on an assertion, GREEN passes. 10 mutants fail it |
+| A2 | RestoreRunTest, "each backup that is not good has its reason, and says if files stay" | RED fails on an assertion, GREEN passes. 10 mutants fail it |
+| A3 | The `dod_command` on 8de4fe035 | Exit 1: 4 tests, 2 failed, both tests of RestoreRunTest on an assertion |
+| DoD | The `dod_command` on 7a271bd6c | Exit 0: 4 tests in 2 classes, 0 failed, 0 skipped |
+
+After RED, 7a271bd6c renamed three names in the test, because `scripts/check-secrets.ps1` read them as a secret. The stub with the renamed test fails the same two assertions, in a run without Gradle.
+
+The run differs from the prototype in one point. A document that fails at its close does not change the answer of core. With `use`, a good backup would end as UNEXPECTED, against R2.
+
+Guard sweep, each loosened form alone against RestoreRunTest, without Gradle:
+- The refusal (A1): a second backup is checked, the refused password stays open, the password of the running check is closed, the run does not keep that password. All fail.
+- The state (A1): it does not say Checking, the name is lost, Ready holds a copy of the object of core. All fail.
+- The document (A1): it stays open, a failed close is the answer, it is opened before the work of the run begins. All fail.
+- No document (A2): only an IOException counts, the problem is UNEXPECTED, files that stay are not named, an empty document does not go to core. All fail.
+- Files that stay (A2): not named after a refusal, not named after an unusable database. Both fail.
+- The deletion after an exception (A2): none, its exception escapes, only its Error escapes, a failed one counts as done. All fail.
+
+Verify skills: the section Coverage of verify-main-screen and of verify-schedule names no file under `feature/restore/`, so no device run belongs to this card.
