@@ -13,7 +13,7 @@ sweep: "git grep -n 'inSampleSize\\|BitmapFactory.decodeFile' 8fb0e565e -- andro
 requirements:
   - R1. smallPhoto shall find the file of an active photo by its id through PhotoRun.storedPath of T2-CAP2-SVC-PHOTO-ANSWER.
   - R2. smallPhoto shall decode that file with the sample size of PdfImageSampling, so its long side has the asked size or more.
-  - R3. IF there is no active photo, no regular photo file at a safe path, or anything fails, also with ended memory, THEN smallPhoto shall give nothing and shall not throw. Only a CancellationException shall go through.
+  - R3. IF there is no active photo or no regular photo file at a safe path, or IF the read ends with an Exception or an OutOfMemoryError, THEN smallPhoto shall give nothing. A CancellationException and each other Error shall go through.
 forbid:
   - A change to a frozen path, a query or a stored photo, or a new dependency
   - A write, a delete or a hash of a file
