@@ -93,3 +93,37 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `RequestRestoreTest`: `a restore waits for a write that runs, and until then its own steps and other writes go on` | Pass. M1 to M4 and G1 fail it. |
+| A2 | `RequestRestoreTest`: `a restore waits for the photo cleanup that runs, and no step of that cleanup waits for the restore` | Pass. M1, M4 to M6 and G1 fail it. |
+| A3 | `RequestRestoreTest`: `during a request nothing writes, and only after a request that does not stand the app writes on` | Pass. M1, M4, M7 to M15, M17 and G1 fail it. |
+| A4 | `RequestRestoreTest`: `while something writes for too long nothing is asked, and the app writes on` | Pass. M1, M6, M15, M16, G1 and G2 fail it. |
+| A5 | The `dod_command` on the implementation 6140af00c | Exit 0, 138 tests, 0 failed, 0 skipped. The diff changes no earlier test. |
+| A6 | The `dod_command` on the test commit ed04919f6 | Exit 1, 138 tests, 4 failed: the four tests of `RequestRestoreTest`, each on an assertion. |
+
+The messages of the RED run (`java.lang.AssertionError`):
+- A1: `expected [[Done(value=another write), own step, request]] but found [[request, Done(value=another write), own step]]`
+- A2: `expected [[Closed, delete, request]] but found [[request, Done(value=a step in the database), delete]]`
+- A3: `during the request expected [(Closed, RETRY)] but found [(Done(value=written), SUCCESS)]`
+- A4: `a write runs expected [null] but found [STANDS]`
+
+Mutants of `ApplicationAssembly.kt`, each compiled alone with the Kotlin 2.4.10 compiler, without Gradle. The control passed its 4 tests.
+- M1 a write holds no lock; M2 a write is refused while the restore only waits; M3 no wait for a write; M4 a write waits for the restore.
+- M5 no wait for the cleanup; M6 the cleanup is not looked at.
+- M7 LOW_STORAGE closes the gate; M8 NOT_ASKED closes it; M9 STANDS reopens it; M10 EARLIER_RESTORE reopens it; M11 an error reopens it.
+- M12 the photo files are free after the end; M13 they are held after a refusal; M14 the gate is open after the end; M15 the write lock is kept.
+- M16 the gate stays closed after the time limit; M17 a retired assembly writes.
+- G1 a write keeps its read lock; G2 the write lock is kept after the time limit of the photo files. The `hygiene` line does not name these two.
+
+Two more mutants pass all four tests:
+- The wait for the photo files gets the whole limit again and not the rest of it. Then a request can wait up to twice the limit. A test of that would have to measure time.
+- A refused write keeps its read lock after the gate is closed for good. `equivalent:` after an end the photo files stay held, so a later request gets null with and without it. Only `retire()` alone could show it, and no code of the app calls that.
+
+An interrupt of the waiting thread, seen in a probe that is not committed: during the wait for a write and during the wait for the photo files, `requestRestore` throws `InterruptedException` and does not call the request. Both locks are free, and the next write and the next request run. An interrupt inside the request counts as an error, so the gate stays closed.
+
+The threads: `RequestRestoreTest` passed 37 times in 37 new processes beside other builds. After each test it waits for the end of each thread that it started, and fails if one is left.
+
+Size by `git diff --numstat`, the card file not counted: 105 lines, `ApplicationAssembly.kt` 28/7, `RestoreSwap.kt` 1/1, `RequestRestoreTest.kt` 68/0.
