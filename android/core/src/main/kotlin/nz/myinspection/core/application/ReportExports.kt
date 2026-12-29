@@ -27,6 +27,8 @@ sealed interface ReportExportOutcome {
     data object RowsDamaged : ReportExportOutcome
     /** The photos that the report names with [references] have no stored file. No report was made. */
     class PhotosMissing internal constructor(val references: List<String>) : ReportExportOutcome
+    /** The files of the camera photos that the report names with [references] do not have the bytes that the app stored. No report was made. */
+    class PhotosChanged internal constructor(val references: List<String>) : ReportExportOutcome
     /** The device has no room for the file or for its receipt. */
     data object NoSpace : ReportExportOutcome
     /** The closed write gate of the assembly refused the receipt of a new report. A stored report still gives [AlreadyThere]. */

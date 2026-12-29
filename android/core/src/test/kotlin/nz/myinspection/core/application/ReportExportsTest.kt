@@ -6,6 +6,7 @@ import kotlin.test.*
 import nz.myinspection.core.application.ReportExportOutcome.*
 import nz.myinspection.core.db.Uuid7Generator
 import nz.myinspection.core.finalize.*
+import nz.myinspection.core.media.ContentHash
 import nz.myinspection.core.report.Audience
 import nz.myinspection.core.report.Audience.*
 import nz.myinspection.core.report.pdf.PdfExportQuality
@@ -22,8 +23,8 @@ class ReportExportsTest {
     }
     @AfterTest fun tearDown() = data.close()
 
-    private fun photo(id: String, private: Long) {
-        data.db.photoQueries.insert(id, null, ready.roomInstanceId, "photos/p/i/$id.jpg", id, null, "CAMERA", private, 1, 1)
+    private fun photo(id: String, private: Long, source: String = "CAMERA", hashed: String = "bytes of $id") {
+        data.db.photoQueries.insert(id, null, ready.roomInstanceId, "photos/p/i/$id.jpg", ContentHash.sha256Hex(hashed.toByteArray()), null, source, private, 1, 1)
         File(data.root, "media/photos/p/i/$id.jpg").apply { parentFile.mkdirs() }.writeText("bytes of $id")
     }
     private fun finalize() { FinalizeInspectionUseCase(data.db, { CompletenessResult(emptyList(), emptyList()) }).finalize(ready.inspectionId) }
@@ -101,5 +102,23 @@ class ReportExportsTest {
         }
         assertIs<AlreadyThere>(export(during = unused))
         assertEquals(1, reports().size)
+    }
+
+    @Test fun `a new report names each camera photo whose file changed, compares no imported photo, and an earlier report stays usable`() {
+        photo("taken", private = 0); photo("import", private = 0, "IMPORTED", hashed = "the source file")
+        finalize()
+        assertIs<Made>(export())
+        val before = reports()
+        fun write(id: String, text: String) = File(data.root, "media/photos/p/i/$id.jpg").writeText(text)
+        for (id in listOf("shown", "taken", "hidden")) write(id, "BYTES of $id") // of the same size, and the private one is not in the report
+        assertEquals(listOf("1.R.03", "1.R.04"), assertIs<PhotosChanged>(export(LANDLORD, during = unused)).references)
+        assertIs<AlreadyThere>(export(during = unused))
+        assertEquals(before, reports())
+        assertTrue(File(data.root, "media/photos/p/i/taken.jpg").delete())
+        assertEquals(listOf("1.R.04"), assertIs<PhotosMissing>(export(LANDLORD, during = unused)).references, "a missing photo comes first")
+        write("taken", "bytes of taken")
+        assertEquals(listOf("1.R.03"), assertIs<PhotosChanged>(export(LANDLORD, during = unused)).references)
+        write("shown", "bytes of shown")
+        assertIs<Made>(export(LANDLORD))
     }
 }
