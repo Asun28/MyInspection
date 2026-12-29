@@ -1,5 +1,6 @@
 package nz.myinspection.core.application
 
+import app.cash.sqldelight.db.*
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.io.File
 import java.sql.*
@@ -13,7 +14,8 @@ import nz.myinspection.core.media.*
 internal class DataFixture {
     val root: File = createTempDirectory("app-data-").toFile()
     private val live = File(root, "live.db")
-    private val driver = JdbcSqliteDriver("jdbc:sqlite:${live.path}", Properties(), MyInspectionDatabase.Schema)
+    /** SQLite does not wait for the disk here, because no test needs this file after a power cut. The driver opens a new connection for each statement outside a transaction, so the setting is a property of the driver and no PRAGMA. */
+    val driver = JdbcSqliteDriver("jdbc:sqlite:${live.path}", Properties().apply { setProperty("synchronous", "OFF") }, MyInspectionDatabase.Schema)
     private val uuid = Uuid7Generator()
     val assembly = assertIs<AssemblyResult.Ready>(ApplicationAssembly.assemble(emptyList(), { MyInspectionDatabase(driver) }, ClockMs { NOW }, uuid)).assembly
     val db = assembly.database
@@ -67,5 +69,11 @@ class DataSnapshotTest {
         assertEquals(DataSnapshot.MissingFiles(listOf("../live.db")), data.assembly.takeSnapshot(data.files), "a file outside the media folder")
         val blocked = File(data.root, "blocked").apply { writeText("a file in the place of the folder") }
         assertEquals(DataSnapshot.Failed, data.assembly.takeSnapshot(data.files, blocked))
+    }
+
+    @Test fun `the fixture does not wait for the disk, and a file that is opened as the app does`() {
+        fun level(driver: SqlDriver) = driver.executeQuery(null, "PRAGMA synchronous", { QueryResult.Value(it.next().value to it.getLong(0)) }, 0).value
+        assertEquals(true to 0L, level(data.driver), "OFF")
+        assertEquals(true to 2L, openAsTheApp(File(data.root, "other.db")).use(::level), "FULL")
     }
 }

@@ -110,3 +110,90 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the ten classes passes.
+
+## Attempt evidence
+The code is that of commit 7fac7134e. Later commits of the branch change only this card and merge master. The base of the RED and GREEN runs is 9d357074f.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `DataSnapshotTest`, `the fixture does not wait for the disk, and a file that is opened as the app does`: 0 through the driver of the fixture, 2 through `openAsTheApp` | Pass. M1, M2 and M3 fail it |
+| A2 | The names in the reports of the RED run and of the GREEN run, listed below. `git diff 9d357074f 7fac7134e` deletes one line, the declaration of the driver in `DataFixture` | The two lists are equal, 45 names each, none skipped. The source of the base has 44 of them, and the other one is the test of A1. No line of an existing test changed |
+| A3 | The `dod_command` on the test commit 221e219f2 | Exit 1. 45 tests, 1 failed. The test of A1 failed on its first assertion: `java.lang.AssertionError: OFF expected [(true, 0)] but found [(true, 2)]` |
+
+GREEN: the `dod_command` on 7fac7134e ended with exit code 0. 45 tests, 0 failed, 0 skipped. Each of the ten reports was written after the start of its run, in both runs.
+
+Mutants, one Gradle run with copies of `DataSnapshotTest.kt` in packages of their own. The unchanged control passed 3 of 3 tests in that run. Each mutant failed only the test of A1.
+
+| Mutant | Change | Message |
+|---|---|---|
+| M1 | The level NORMAL | `OFF expected [(true, 0)] but found [(true, 1)]` |
+| M2 | One `PRAGMA synchronous = OFF` through the driver, and no property | `OFF expected [(true, 0)] but found [(true, 2)]` |
+| M3 | `openAsTheApp` with the level OFF | `FULL expected [(true, 2)] but found [(true, 0)]` |
+
+Guards: the change adds no comparison, early return or filter.
+
+Use of the sync: the ten classes were read again on 9d357074f, which holds PR 964 and PR 965. No test simulates a power cut, and no test reads the level except the one of A1. The waits for another thread look at its state, its result or the queue of the lock. The failed sync in `RestoreFilesTest` is the function that `RestoreSwap` gets.
+
+Time, with other lanes on the machine:
+- Gradle, one run each, one after the other: the sum of the ten reports is 56.3 s in the RED run and 60.9 s in the GREEN run. These two runs show no gain.
+- The compiled classes of 7fac7134e, started with `java` and TestNG, against a copy whose fixture has the level FULL. One JVM at a time, in changing order, temp files on D: 185.1 s and 191.7 s with FULL, 89.1 s and 98.5 s with OFF. With FULL 1 of 45 tests fails, and with OFF none.
+- Why the two Gradle runs show no gain is not proven. The load of the machine was not recorded.
+
+The tests in the reports of both runs:
+- ArchivedPhotosBackupTest, 3:
+  - a backup leaves out an archived photo that an older backup holds, unless its file is there
+  - a copy that lost the row or the state of an archived photo is refused
+  - a photo without its file is missing if it is not archived or no valid backup holds it
+- DataSnapshotTest, 3:
+  - a snapshot holds the database of one moment and the stored bytes of each photo
+  - each missing file is named, and a snapshot fails in write-ahead mode, on a failed copy or a transaction around it
+  - the fixture does not wait for the disk, and a file that is opened as the app does
+- DatabaseCheckTest, 6:
+  - a check that cannot make its own database says nothing about the copy
+  - a complete database gives its numbers, and an older one is migrated first
+  - a database that lacks a part of the schema or has another part is refused
+  - a full disk while the copy itself is migrated leaves the copy refused
+  - a newer or damaged database and other files than its rows name are refused
+  - the file of an archived photo can be absent, and no other file
+- FullBackupTest, 4:
+  - a file that stays is reported beside the result, and it stops the next backup
+  - a verified backup opens with the password, holds every file, counts the inspections and has a receipt
+  - an archive that reads back changed, a second run and a retired assembly give no receipt
+  - without a snapshot the destination is not touched
+- PhotoCleanupDuringBackupTest, 3:
+  - a backup waits for the cleanup that runs before it reads the database
+  - a cleanup runs again after each way a backup ends, and before a failed document is closed
+  - until the archive is written a cleanup changes nothing and asks for another run, and the read-back does not hold it
+- ReportExportsTest, 6:
+  - a full disk is named, for the file and for the receipt, and another failure of the writer is thrown
+  - a new report names a missing photo, and a stored report needs none
+  - a new report names each camera photo whose file changed, compares no imported photo, and an earlier report stays usable
+  - an export makes one verified file for each audience and quality, and the same export again gives the stored one
+  - an imported inspection prints as an import
+  - rows that give no report are damaged rows, and any other failure is thrown
+- RequestRestoreTest, 5:
+  - a restore waits for a write that runs, and until then its own steps and other writes go on
+  - a restore waits for the file and the record of a photo, and until then other writes go on
+  - a restore waits for the photo cleanup that runs, and no step of that cleanup waits for the restore
+  - during a request nothing writes, and only after a request that does not stand the app writes on
+  - while something writes for too long nothing is asked, and the app writes on
+- RestoreCheckTest, 5:
+  - a deletion of the report receipts that fails or ends the process gives every old byte back
+  - a process that ends in the check leaves the old data, and nothing beside the live database
+  - a restore deletes the report receipts and no other row or file, so a report can be made again
+  - data that does not pass the check in the live place gives every old byte back
+  - the database and the photos of a backup replace the old ones, and an older schema is migrated
+- RestoreFilesTest, 6:
+  - a backup that the app cannot use gives its reason, and says if files of it stay
+  - a clear or a check that begins while a request waits runs after its answer, and the next start has the whole backup
+  - after a request that can stand each later one has the same end at once, for each backup
+  - after a request that does not stand the same backup can be asked for again, and the next start has its data
+  - the numbers of a backup stand beside the live ones, and the check changes no live file
+  - the swap gets no files but those of the present backup, also when a clear or a check leaves some
+- SnapshotCheckTest, 4:
+  - a copy with fewer properties, tenancies, inspections or templates than the live database is refused
+  - a full disk that stops the check is not called damage
+  - a live database without a template and a property gives a snapshot, and one that lacks a table does not
+  - a new database in the place of the copy is refused, also if it has a template
+
+Size by `git diff --numstat`, the card file not counted: 10 lines, 9 added and 1 deleted, budget 120.
