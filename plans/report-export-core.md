@@ -44,6 +44,8 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-PAGE | the page `REPORT_EXPORT` after the finish of an inspection: the user chooses the audience, and one action makes the PDF | T2-CAP2-UI-REVIEW-FINISH, T3-REPORT-PAGE-STATE, and T3-REPORT-PDF-HEADINGS and T3-REPORT-PDF-ROOM-CONTINUED of [report-look.md](report-look.md) | 115 |
 | T1-VERIFIED-REPORT-STAGING | a copy of a verified report for another app, under a random name in a folder of its own, for a day | none | 110 |
 | T1-REPORT-COPY-PROVIDER | a link to such a copy that another app can read only with a grant, and a readable file name without an address | T1-VERIFIED-REPORT-STAGING | 83 |
+| T3-REPORT-SAVE-DOCUMENT | the bytes of a verified report go into the document that the user chose, the app reads them back, and each failure has a text | T1-VERIFIED-REPORT-STAGING | 99 |
+| T3-REPORT-HAND-OFF | the intents of Open and Share with a temporary read grant, a new check of the report before each, and a text when no app opens | none | 67 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.
@@ -105,12 +107,12 @@ The card is superseded in the same way. The revision that registers the card for
 |---|---|
 | R1 only a verified report is shared, and no path, type or Boolean replaces it | T1-VERIFIED-REPORT-STAGING R5, T1-REPORT-COPY-PROVIDER R1 and R2 |
 | R2 the provider maps the export folder only | T1-REPORT-COPY-PROVIDER R3, with the folder `reports/export/copies` |
-| R2 each hand-off gives a content URI and a temporary read grant | T1-REPORT-COPY-PROVIDER R1 for the URI, the card for Open and Share for the grant |
+| R2 each hand-off gives a content URI and a temporary read grant | T1-REPORT-COPY-PROVIDER R1 for the URI, T3-REPORT-HAND-OFF R2 and R3 for the grant |
 | A1 the check of the merged manifest and of the paths | T1-REPORT-COPY-PROVIDER R3 and R7 |
 | A2 an atomic copy of a PDF, compared after the close, under a random name | T1-VERIFIED-REPORT-STAGING R1, R2 and R4 |
 | A2 the same for HTML | item 6 |
 | A3 a changed source, a broken copy, a path that leads elsewhere, copies older than 24 hours | T1-VERIFIED-REPORT-STAGING R2, R3 and R4. The next copy deletes old ones, not the start of the app |
-| A3 no file URI and no lasting grant | the forbid lists of T1-REPORT-COPY-PROVIDER and of the card for Open and Share |
+| A3 no file URI and no lasting grant | the forbid lists of T1-REPORT-COPY-PROVIDER and T3-REPORT-HAND-OFF |
 | doc_sync ADR-0006, SECURITY and the task board | a docs card after the card for Save |
 
 ## Decisions of this plan
