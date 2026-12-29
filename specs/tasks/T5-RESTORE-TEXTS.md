@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-TEXTS
 title: Each way that a restore can fail has its own text and one next step
-status: todo
+status: merged
 depends_on: [T5-RESTORE-UNPACK, T5-RESTORE-SWAP]
 parallelizable_with: []
 allow_paths:
@@ -96,42 +96,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package passes.
-
-## Attempt evidence
-Runs of 2026-12-29 (UTC). The test commit is 5abe1009a, the code commit 66e8e895e, both on the base a892aabae. The branch then took in master ef0914524, which changes no file of this card.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `RestoreTextsTest`, each problem has its own text and one next step | pass |
-| A2 | `RestoreTextsTest`, each answer of the unpack, the check and the request has its problem, and a good one has none | pass |
-| A3 | the `dod_command` on 5abe1009a | exit code 1; 2 tests, 2 failed, each on an assertion, see below |
-| dod | the `dod_command` on 66e8e895e | exit code 0; 2 tests in 1 class, 0 failed, 0 skipped |
-
-The two failures of A3:
-- A1: the text of `DAMAGED` is empty, and the test expects `This backup file is damaged or not complete`.
-- A2: expected the names of the 8 refusals, found `UNEXPECTED` 8 times.
-
-A script compared the 16 rows of the table Texts with `RestoreTexts.kt`: all texts and next steps are equal. Each of the four phrases marked "design" is in `context/DESIGN.md`.
-
-Mutants of `RestoreTexts.kt` in one Gradle run on 66e8e895e. The unchanged copy passed, and the worktree was clean after the run. 18 of 18 failed a test.
-
-| Mutant | Failed test |
-|---|---|
-| a wrong password asks for a file; it names one cause | A1 |
-| a newer app has the plain text; it is said to be proven | A1 |
-| refused data names one cause | A1 |
-| a damaged file is tried again | A1 |
-| the files are said to be gone | A1 |
-| another text beside each problem | A1 |
-| `NewerApp` gives `DATA_REFUSED`; `Incomplete` gives `NEWER_APP`; `NotChecked` gives `DATA_REFUSED` | A2 |
-| good data has a problem | A2 |
-| no answer is `NOT_ASKED` | A2 |
-| `EARLIER_RESTORE` is a problem; `STANDS` is a problem | A2 |
-| `LOW_STORAGE` gives `NOT_ASKED`; `NOT_ASKED` gives `LOW_STORAGE` | A2 |
-| a refusal gets the problem of its neighbour | A2 |
-
-Guard sweep. The change adds no comparison, filter or early return. Its only choices are the branches of the two `when` expressions, and the mutants above change each of them.
-
-A new value: a new refusal without a problem of the same name makes `valueOf` throw in A2. The compiler refuses a new `DatabaseCheck` or `RestoreRequest`, because neither `when` has an `else`. No run added a value to core.
-
-Size by `git diff --numstat`, the card file not counted: 94 lines.
