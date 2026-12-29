@@ -33,23 +33,24 @@ data class ReportTypography(
     val title: TextStyleProfile,
     val body: TextStyleProfile,
     val caption: TextStyleProfile,
+    val label: TextStyleProfile = body,
 ) {
     fun profileFor(style: TextStyle): TextStyleProfile = when (style) {
         TextStyle.TITLE -> title
-        TextStyle.LABEL -> body
+        TextStyle.LABEL -> label
         TextStyle.BODY -> body
         TextStyle.CAPTION -> caption
     }
 
     /** The packaged font for the other languages has no bold face. */
     fun roleFor(language: TextLanguage, style: TextStyle): TextFontRole = when (language) {
-        TextLanguage.EN -> TextFontRole.LATIN_SANS
+        TextLanguage.EN -> if (style == TextStyle.TITLE || style == TextStyle.LABEL) TextFontRole.LATIN_BOLD else TextFontRole.LATIN_SANS
         TextLanguage.ZH, TextLanguage.ORIGINAL, TextLanguage.NEUTRAL -> TextFontRole.CJK_FALLBACK
     }
 
     companion object {
         val DEFAULT = ReportTypography(
-            title = TextStyleProfile(fontSizePt = 12.0, lineHeightMm = 5),
+            title = TextStyleProfile(fontSizePt = 16.0, lineHeightMm = 8),
             body = TextStyleProfile(fontSizePt = 11.0, lineHeightMm = 6),
             caption = TextStyleProfile(fontSizePt = 9.0, lineHeightMm = 4),
         )

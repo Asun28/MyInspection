@@ -7,8 +7,8 @@ import android.graphics.Typeface
 import nz.myinspection.core.report.TextFontRole
 
 /**
- * The one font-role resolution that measurement and drawing share. LATIN_SANS is the platform sans-serif family and
- * CJK_FALLBACK is the packaged asset [CJK_FALLBACK_ASSET], loaded once. A paint from [paint] carries the typeface
+ * The one font-role resolution that measurement and drawing share. LATIN_SANS is the platform sans-serif family, LATIN_BOLD is
+ * its bold face and CJK_FALLBACK is the packaged asset [CJK_FALLBACK_ASSET], loaded once. A paint from [paint] carries the typeface
  * and the size in PDF points, where one canvas unit of a PdfDocument page is one point. No JVM test executes this
  * file (Paint and Typeface are device code, L280); AndroidPdfFontMetricsTest reads its source text.
  */
@@ -16,7 +16,8 @@ class PdfTextPaints(assets: AssetManager) {
     private val cjkFallback: Typeface = Typeface.createFromAsset(assets, CJK_FALLBACK_ASSET)
 
     fun typeface(role: TextFontRole): Typeface = when (role) {
-        TextFontRole.LATIN_SANS, TextFontRole.LATIN_BOLD -> Typeface.SANS_SERIF
+        TextFontRole.LATIN_SANS -> Typeface.SANS_SERIF
+        TextFontRole.LATIN_BOLD -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         TextFontRole.CJK_FALLBACK -> cjkFallback
     }
 

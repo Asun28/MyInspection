@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import nz.myinspection.core.model.PhotoSnapshot
 import nz.myinspection.core.report.content.PrivatePhotoScope
 import nz.myinspection.core.report.content.ReportContentProjector
 import nz.myinspection.core.report.html.ReportHtmlRenderer
@@ -364,21 +365,26 @@ class ReportComposerGoldenTest {
 
     @Test
     fun `a room name and an item name are bold, and a room on the page of another one stands 8 mm below it`() {
-        val plan = ReportComposer(ReportTestFixtures.measurerOf(ReportTypography.DEFAULT)).compose(multiAdverseReport(), Audience.LANDLORD)
+        val report = multiAdverseReport()
+        val printed = ReportComposer(ReportTestFixtures.measurerOf(ReportTypography.DEFAULT))
+        val plan = printed.compose(report, Audience.LANDLORD)
         val page = plan.pages.single { page -> page.blocks.any { it.content is RoomTitleBlock } }
         assertEquals(
             listOf("room:room-z@15:12", "item:item-z-poor@27:20", "item:item-z-good@47:18", "room:room-a@73:12", "item:item-a-fair@85:20", "item:item-a-poor@105:20"),
             page.blocks.dropLast(1).map(::signature),
         )
         // The first room ends at 227 mm or 233 mm. The next one needs 32 mm above the footer at 272 mm, and 8 mm of space.
-        val report = multiAdverseReport()
+        fun placeOfRoomA(changed: ReportSnapshot) = printed.compose(changed, Audience.LANDLORD).pages.flatMap { it.blocks }
+            .single { (it.content as? RoomTitleBlock)?.roomId == "room-a" }.yMm
         for ((lines, place) in listOf(28 to 235, 29 to 15)) {
             val noted = report.canonical.items.first().copy(note = "n".repeat(60 * lines))
             val rooms = report.rooms.map { room -> room.copy(items = room.items.map { if (it.id == "item-z-poor") it.copy(snapshot = noted) else it }) }
-            val long = ReportComposer(ReportTestFixtures.measurerOf(ReportTypography.DEFAULT))
-                .compose(report.copy(canonical = report.canonical.copy(items = listOf(noted) + report.canonical.items.drop(1)), rooms = rooms), Audience.LANDLORD)
-            assertEquals(place, long.pages.flatMap { it.blocks }.single { (it.content as? RoomTitleBlock)?.roomId == "room-a" }.yMm, "$lines lines")
+            val items = listOf(noted) + report.canonical.items.drop(1)
+            assertEquals(place, placeOfRoomA(report.copy(canonical = report.canonical.copy(items = items), rooms = rooms)), "$lines lines")
         }
+        val photos = List(2) { ReportPhoto("photo-$it", PhotoSnapshot("hash-$it", "camera", null, isRoomLevel = true), privacy = false, reference = "2.R.$it", capturedAt = 1L) }
+        val pictured = listOf(report.rooms.first(), report.rooms.last().copy(photos = photos))
+        assertEquals(73, placeOfRoomA(report.copy(canonical = report.canonical.copy(photos = photos.map { it.snapshot }), rooms = pictured)), "a room with two photos")
         // Each bold text of both reports: its block, its style and its place in the block.
         val bold = (plan.contents() + composer.compose(multiAdverseReport(), Audience.TENANT).contents()).filterIsInstance<TextBearingBlock>().flatMap { block ->
             block.textRuns.mapIndexedNotNull { i, run -> "${block::class.simpleName} ${run.style} $i".takeIf { run.metricSnapshot.fontRole == TextFontRole.LATIN_BOLD } }
