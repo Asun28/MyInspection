@@ -78,7 +78,8 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
     override fun activeAssets(propertyId: String, contentHash: String): List<String> =
         db.photoQueries.selectActiveAssetsByPropertyAndContentHash(propertyId, contentHash).executeAsList()
 
-    override fun storedPath(photoId: String): String? = null
+    override fun storedPath(photoId: String): String? =
+        db.photoQueries.selectById(photoId).executeAsOneOrNull()?.takeIf { it.deleted_at == null }?.rel_path
 
     override fun record(plan: PhotoIngestPlan, photoId: String, target: PhotoTarget, source: PhotoSource, exifTimeMs: Long?,
                         discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult> = gated { db.transactionWithResult {

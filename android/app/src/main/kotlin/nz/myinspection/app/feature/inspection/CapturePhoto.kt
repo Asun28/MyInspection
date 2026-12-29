@@ -1,6 +1,7 @@
 package nz.myinspection.app.feature.inspection
 
 import java.io.InputStream
+import kotlin.coroutines.cancellation.CancellationException
 import nz.myinspection.app.media.*
 import nz.myinspection.core.application.CaptureDraft
 import nz.myinspection.core.media.PhotoTarget
@@ -18,7 +19,7 @@ enum class PhotoProblem(val words: String) {
 fun PhotoImport.problem(pick: PhotoPick, open: () -> InputStream?): PhotoProblem? = pick.problem { target -> open()?.let { save(it, target) } }
 
 /** Stores [photo] of the camera for the target of [pick], with the same answers. Blocking. */
-fun CameraPhotos.problem(pick: PhotoPick, photo: TakenPhoto): PhotoProblem? = PhotoProblem.NOT_STORED
+fun CameraPhotos.problem(pick: PhotoPick, photo: TakenPhoto): PhotoProblem? = pick.problem { save(photo, it) }
 
 private fun PhotoPick.problem(save: (PhotoTarget) -> PhotoIngestOutcome?): PhotoProblem? = try {
     when (save(PhotoTarget(roomId, itemStableId = stableId))) {
@@ -28,7 +29,8 @@ private fun PhotoPick.problem(save: (PhotoTarget) -> PhotoIngestOutcome?): Photo
         PhotoIngestOutcome.AlreadyInRoom -> PhotoProblem.ALREADY_IN_ROOM
         is PhotoIngestOutcome.RejectedByGuard, PhotoIngestOutcome.Unavailable -> PhotoProblem.NOT_STORED
     }
-} catch (e: Exception) { PhotoProblem.NOT_STORED }
+} catch (e: CancellationException) { throw e } catch (e: Exception) { PhotoProblem.NOT_STORED }
+catch (e: OutOfMemoryError) { PhotoProblem.TOO_LARGE } // the check before the decode can be wrong, because other code takes memory too
 
 /** Names the target of the photo [pick] that core did not take, and what the user can do. An item or a room that is not in this draft has no name here. */
 fun CaptureDraft?.failure(pick: PhotoPick, problem: PhotoProblem): String {
