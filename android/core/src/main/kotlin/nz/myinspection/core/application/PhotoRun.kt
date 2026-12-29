@@ -23,6 +23,9 @@ sealed interface PhotoWrite<out T> {
 
 /** The photo writes of the capture screens (context/DESIGN.md, Photo run). Blocking: call them off the main thread. */
 interface PhotoRun {
+    /** Runs [ingest], which writes a photo file and then its record, as one write of the app, so that a restore waits for both. Null: the assembly is retired or asks for a restore, and [ingest] did not run. */
+    fun <T : Any> storing(ingest: () -> T): T?
+
     /** The items of the room that a photo run visits (InspectionRepository.photoRunItems). */
     fun items(inspectionId: String, roomInstanceId: String): List<PhotoRunItem>
 
@@ -52,6 +55,8 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
     private val replacer = PhotoReplacer(assembly.database, recorder, assembly.clock)
     private val repository = InspectionRepository(assembly.database, assembly.ids, assembly.clock)
     private val runSave = PhotoRunSave(assembly.database, repository)
+
+    override fun <T : Any> storing(ingest: () -> T): T? = ingest()
 
     override fun items(inspectionId: String, roomInstanceId: String): List<PhotoRunItem> =
         repository.photoRunItems(inspectionId, roomInstanceId)
