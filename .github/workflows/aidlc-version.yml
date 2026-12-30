@@ -1,0 +1,70 @@
+name: aidlc version
+
+# Each day at 10:47 in New Zealand: compares the AIDLC commit that cards.yml pins with the last full release of AIDLC.
+# While the pin is older, one issue of this repository names the release and holds its digest. The run changes no file.
+on:
+  schedule:
+    - cron: '47 10 * * *'
+      timezone: Pacific/Auckland
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: aidlc-version
+
+defaults:
+  run:
+    shell: bash   # with pipefail, so a failed read ends the run
+
+jobs:
+  check:
+    runs-on: ubuntu-latest   # Linux minutes bill at 1x, Windows at 2x
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: Asun28/AIDLC
+          TITLE: A newer AIDLC release is available
+        run: |
+          pin="$(awk '/repository: Asun28\/AIDLC/ { found = 1 } found && $1 == "ref:" { print $2; exit }' .github/workflows/cards.yml)"
+          if ! [[ "$pin" =~ ^[0-9a-f]{40}$ ]]; then echo '::error::cards.yml pins no AIDLC commit.'; exit 1; fi
+          cd "$RUNNER_TEMP"
+          if ! gh api "repos/$UPSTREAM/releases/latest" > release.json 2> error.txt; then
+            if grep -q 'HTTP 404' error.txt; then echo 'AIDLC has no full release yet.'; exit 0; fi
+            cat error.txt; exit 1
+          fi
+          tag="$(jq -r .tag_name release.json)"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo '::error::The release tag has an unknown form.'; exit 1; fi
+          # The place of the pin seen from the tag: identical or ahead means that the pin holds the release.
+          gh api "repos/$UPSTREAM/compare/$tag...$pin" > compare.json
+          place="$(jq -r .status compare.json)"
+          issue="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq '.[] | select(.title == env.TITLE and .user.login == "github-actions[bot]") | .number' | sed -n 1p)"
+          if [ "$place" = identical ] || [ "$place" = ahead ]; then
+            echo "The pin holds $tag."
+            if [ -n "$issue" ]; then gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The pinned commit holds $tag."; fi
+            exit 0
+          fi
+          link="https://github.com/$UPSTREAM/releases/tag/$tag"
+          {
+            echo "AIDLC [$tag]($link) is out. \`.github/workflows/cards.yml\` pins \`${pin:0:12}\`, which is $(jq -r .behind_by compare.json) commits older."
+            echo
+            echo 'This issue changes nothing. A card takes the release: move the pin, and copy the changed files that this repository wants. The review model of `aidlc.config.json` stays until the owner decides. The next check closes this issue when the pin holds the release.'
+            echo
+            jq -r .body release.json | sed '/^<details>/,$d' | head -c 50000
+          } > body.md
+          held=''
+          if [ -n "$issue" ]; then held="$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .body)"; fi
+          if [ -z "$issue" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file body.md --assignee "$GITHUB_REPOSITORY_OWNER"
+          elif [[ "$held" != *"($link)"* ]]; then
+            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body-file body.md
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "AIDLC [$tag]($link) is out."
+          fi
