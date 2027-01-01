@@ -13,6 +13,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
 
+/** The row that takes the focus after the sheet of [closed]. */
+fun focusedRow(closed: String, before: List<String>, now: List<String>): String? = closed.takeIf { it in before && it in now }
+
 /** The page `PROPERTY_HUB` of the one property that [read] gives. */
 @Composable
 fun PropertyHubScreen(read: suspend () -> PropertiesState, onStart: () -> Unit, onContinue: (String) -> Unit) = PropertyRead(read) { found ->
