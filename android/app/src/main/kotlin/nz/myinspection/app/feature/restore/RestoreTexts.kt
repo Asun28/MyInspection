@@ -50,6 +50,20 @@ fun requestProblem(answer: RestoreRequest?): RestoreProblem? = when (answer) {
 }
 
 object RestoreTexts {
+    /** The action of the page Backup that opens the page Restore (context/DESIGN.md). */
+    const val OPEN = "Restore encrypted backup"
+    /** The page Restore, up to a good backup. */
+    const val CHOOSE = "Choose a backup"
+    const val ENTRY = "Backup password"
+    const val CHECK = "Check the backup"
+    const val CHECKING = "Checking the backup"
+    const val CANCELLING = "Stopping the check"
+    const val NO_PICKER = "Android found no app that can open a file"
+    /** [name] is null or blank if the provider gave none. */
+    fun document(name: String?): String = name?.takeUnless(String::isBlank)?.let { "File: $it" } ?: "The file you chose has no name"
+    /** What stands on the page while no backup is open. [problem] is the one of [RestoreForm.problem]. */
+    fun closed(problem: RestoreProblem?, filesStay: Boolean): List<String> = listOfNotNull(problem?.text, UNCHANGED.takeIf { problem != null }, FILES_STAY.takeIf { filesStay })
+
     /** Beside each problem. Never after a request that throws: then nobody knows whether the restore stands. */
     const val UNCHANGED = "Your data on this device is unchanged"
     /** For files that could not be deleted, after a problem and after an end. */

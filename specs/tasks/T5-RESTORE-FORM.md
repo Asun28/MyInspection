@@ -80,3 +80,26 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and every test of the package `feature.restore` passes.
+
+## Attempt evidence
+RED is the test commit bd637ac9b. GREEN is 9b0bde400. The base is 58f0d26a0.
+| Item | Proof | Result |
+|---|---|---|
+| A1 | RestoreFormTest, "the page asks for a document, then for its password, and a problem belongs to the document that had it" | RED fails on an assertion, GREEN passes. 16 mutants fail it |
+| A2 | RestoreFormTest, "a check gets the document and the entry once, and the entry is in no saved form" | RED fails on an assertion, GREEN passes. 12 mutants fail it |
+| A3 | RestoreTextsTest, "beside a problem the page says that the data is unchanged, and files that stay have their line also without one" | RED fails on an assertion, GREEN passes. 5 mutants fail it |
+| A4 | The `dod_command` on bd637ac9b | Exit 1: the three tests above fail on an assertion, the other tests pass |
+| DoD | The `dod_command` on 9b0bde400 | Exit 0: 9 tests in 4 classes, 0 failed, 0 skipped |
+| DoD after the merge of 3a2cff1c0 (T5-RESTORE-COMMIT) | The `dod_command` on 67f700c93 | Exit 0: 14 tests in 4 classes, 0 failed, 0 skipped |
+
+After RED, GREEN added one line to the test of A1. A start that the run refuses keeps the problem that the page showed, and an entry of one space is an entry. Two mutants of the sweep needed it.
+
+Guard sweep, each loosened form alone against both test classes, without Gradle. All 30 fail a test, and the unchanged code passes.
+- The problem (A1): shown for a new document, hidden without a document, kept for the same document, a new document counts as checked, a refused start counts as a check, a refused start hides the problem.
+- The steps (A1): a damaged file asks for its password, a wrong password asks for another file, only the main step, no Try again, no document asks for a password, the steps read a hidden problem, a step stands twice.
+- The entry (A1, A2): it stays after a check, after another document, in the undo or in clear text, an empty one starts a check, one of a space does not.
+- The start (A1, A2): it runs without a document, the name is lost, the run does not get the name.
+- The saved form (A1, A2): it forgets the check, it forgets the name, it holds the entry.
+- The texts (A3): no line about the data, that line without a problem, files that stay only with a problem or always, a blank name is shown.
+
+Verify skills: the section Coverage of verify-main-screen and of verify-schedule names no file under `feature/restore/`, so no device run belongs to this card.
