@@ -47,7 +47,7 @@ fun ReportScreen(kept: ReportPage, isSheet: Boolean, isOpen: () -> Boolean, read
     var last by rememberSaveable(audience) { mutableStateOf<HandOff?>(null) } // set only when its app opens, so a second tap beside a hand-off changes nothing
     var focused by remember(handOff) { mutableStateOf<HandOff?>(null) } // the action that has the focus, or gets it
     val otherApp = rememberLauncherForActivityResult(StartActivityForResult()) { focused = last?.let { reports.back(audience, handOff, it) } }
-    LaunchedEffect(Unit) { last?.let { reports.back(audience, handOff, it) } } // Home closes the share sheet of Android, so its return can end with the old process
+    LaunchedEffect(Unit) { focused = last?.let { reports.back(audience, handOff, it) } } // Home closes the share sheet of Android, so its return can end with the old process or activity
     LaunchedEffect(tries) { inspection = read(); reads = tries }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         if (isSheet) Text("Report actions", Modifier.focusRequester(top).focusable().semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -71,7 +71,7 @@ fun ReportScreen(kept: ReportPage, isSheet: Boolean, isOpen: () -> Boolean, read
             } }
         }
     }
-    if (isSheet && (inspection != null || tries == 1)) LaunchedEffect(reads) { top.requestFocus() } // the last effect, so what comes with the read does not take the focus from the title
+    if (isSheet && (inspection != null || tries == 1)) LaunchedEffect(reads) { if (focused == null || inspection == null) top.requestFocus() } // the last effect, so what comes with the read does not take the focus from the title, except the action that the user comes back to
     if (inspection == null) { if (reads == tries) FieldLedgerPrimaryButton({ tries++ }) { Text("Try again") } } else reports.actionFor(audience)?.let { FieldLedgerPrimaryButton({ handOff.reset(); reports.run(audience); runs++ }) { Text(it) } }
     FieldLedgerSecondaryButton({ page.cancel(); onClose() }, Modifier.padding(bottom = 8.dp)) { Text(if (isSheet) "Close" else "Open property") } // a copy that is ready before the next frame opens no app
 }
