@@ -26,16 +26,16 @@ class BackupTextsTest {
 
     @Test fun `the form says what is wrong and that nobody recovers the password`() {
         assertEquals(listOf("Enter a password", "The two passwords are different"), PasswordProblem.entries.map(BackupTexts::problem))
-        assertEquals(listOf("Back up now", "There is no password recovery", "Backup password", "Repeat the password"),
-            listOf(BackupTexts.BACK_UP, BackupTexts.NO_RECOVERY, BackupTexts.FIRST_ENTRY, BackupTexts.SECOND_ENTRY))
+        assertEquals(listOf("Back up now", "Choose destination", "There is no password recovery", "Backup password", "Repeat the password"),
+            listOf(BackupTexts.BACK_UP, BackupTexts.CHOOSE, BackupTexts.NO_RECOVERY, BackupTexts.FIRST_ENTRY, BackupTexts.SECOND_ENTRY))
         assertEquals(listOf("Discard the password?", "The password that you entered on this page will be lost.", "Discard password"),
             listOf(BackupTexts.DISCARD_QUESTION, BackupTexts.DISCARD_LOSS, BackupTexts.DISCARD))
     }
 
     @Test fun `each phase has the word of the design, and what stays is named`() {
         assertEquals("Preparing, Encrypting, Writing, Verifying", BackupPhase.entries.joinToString(transform = BackupTexts::phase))
-        for ((name, shown) in listOf("a.mibk" to "a.mibk", null to "the file you chose", " " to "the file you chose"))
-            assertEquals("The app could not confirm that $shown is a complete backup. It does not delete the file. Delete it yourself if you do not need it", BackupTexts.unfinished(name))
+        for ((name, shown) in listOf("a.mibk" to "a.mibk", null to "the file you chose", " " to "the file you chose")) for ((outcome, advice) in listOf(BackupOutcome.CHECK_FAILED to "Delete it yourself if you do not need it", BackupOutcome.INTERRUPTED to "Keep the file until a new backup is verified, because it can be your last good backup"))
+            assertEquals("The app could not confirm that $shown is a complete backup. It does not delete the file. $advice", BackupTexts.unfinished(name, outcome))
         assertEquals(listOf("A private copy of your data may still be in the app. The next backup tries to delete it", "Backups", "Backup in progress"),
             listOf(BackupTexts.FILES_STAY, BackupTexts.NOTIFICATION_CHANNEL, BackupTexts.NOTIFICATION))
     }

@@ -42,16 +42,25 @@ class BackupHealthTest {
             health.lastVerified(readLastBackup({ error("disk") }, store())))
     }
 
+    @Test fun `the page has one action, and none while a backup runs`() {
+        fun action(phase: BackupPhase?, outcome: BackupOutcome?) = health.action(BackupRun.State(phase, 0, outcome?.let { BackupAttempt(nine, null, it) }))
+        for (phase in BackupPhase.entries) assertNull(action(phase, BackupOutcome.INTERRUPTED))
+        assertEquals(listOf("Back up now", "Back up now", "Try again", "Choose another folder"),
+            listOf(null, BackupOutcome.VERIFIED, BackupOutcome.INTERRUPTED, BackupOutcome.DESTINATION_FULL).map { action(null, it) })
+    }
+
     @Test fun `the latest attempt shows its phase while it runs, and then its end and what stays`() {
         fun lines(phase: BackupPhase?, attempt: BackupAttempt?) = health.latestAttempt(BackupRun.State(phase, 5, attempt))
         val attempt = BackupAttempt(nine, "a.mibk"); val started = "Started 29 December 2026, 21:05"
         assertEquals(listOf("No record of a backup attempt"), lines(null, null))
         assertEquals(listOf("Writing", started), lines(BackupPhase.WRITING, attempt))
-        assertEquals(listOf("The backup was interrupted", started, BackupTexts.unfinished("a.mibk"), BackupTexts.FILES_STAY), lines(null, attempt))
+        assertEquals(listOf("The backup was interrupted", started, BackupTexts.unfinished("a.mibk", BackupOutcome.INTERRUPTED), BackupTexts.FILES_STAY), lines(null, attempt))
+        for (outcome in BackupOutcome.entries - BackupOutcome.VERIFIED) // the receipt is stored before the end, so without a known end the file can be the last good backup
+            assertEquals(outcome !in listOf(BackupOutcome.INTERRUPTED, BackupOutcome.UNEXPECTED), "Delete it yourself" in lines(null, BackupAttempt(nine, "a.mibk", outcome))[2], outcome.name)
         assertEquals(listOf("Encrypted backup verified", started), lines(null, BackupAttempt(nine, "a.mibk", BackupOutcome.VERIFIED, unfinished = false, filesStay = false)))
         fun untouched(outcome: BackupOutcome) = lines(null, BackupAttempt(nine, "a.mibk", outcome, unfinished = false, filesStay = false)).drop(2)
         for (outcome in BackupOutcome.entries - BackupOutcome.VERIFIED - BackupOutcome.DOCUMENT_NOT_EMPTY)
-            assertEquals(listOf("The app has no record of writing to a.mibk. If that file is empty, you can delete it"), untouched(outcome), outcome.name)
+            assertEquals(listOf("The app has no record that this attempt wrote to a.mibk. If that file is empty, you can delete it"), untouched(outcome), outcome.name)
         assertEquals(emptyList(), untouched(BackupOutcome.DOCUMENT_NOT_EMPTY))
     }
 }

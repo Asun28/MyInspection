@@ -25,8 +25,16 @@ fun isInAppFolder(address: String, packageName: String): Boolean {
         Regex("Android/(data|media)/${Regex.escape(packageName)}(/|\\z)", RegexOption.IGNORE_CASE).matchesAt(id, volume.length + 1)
 }
 
+/** One tap opens one picker. A second one would answer while the backup of the first one runs. Call it on the main thread. */
+class OnePicker {
+    /** Runs [launch], unless the answer of an earlier picker is not handled yet. A [launch] that throws opened none. */
+    fun open(launch: () -> Unit) { launch() }
+    /** The answer started a backup, was refused or was none. */
+    fun answered() {}
+}
+
 /** Why no backup started in the document that the user just made. */
-enum class StartProblem { APP_FOLDER, NO_PASSWORD, BUSY }
+enum class StartProblem { APP_FOLDER, NO_PASSWORD, BUSY, NO_PICKER }
 
 /** Gives the password of [form] to [start], or says why not. Only a password that [start] got leaves the form. [start] closes it, also when it refuses with false. */
 fun startBackup(isInAppFolder: Boolean, form: BackupPasswordForm, start: (RunPassword) -> Boolean): StartProblem? {

@@ -37,7 +37,7 @@ object BackupTexts {
     }
 
     /** For an attempt with an unfinished document. [name] is null or blank if the provider gave none. */
-    fun unfinished(name: String?): String =
+    fun unfinished(name: String?, outcome: BackupOutcome): String =
         "The app could not confirm that ${name?.takeUnless(String::isBlank) ?: "the file you chose"} is a complete backup. It does not delete the file. Delete it yourself if you do not need it"
 
     /** For an attempt whose private files stay. */
@@ -51,6 +51,7 @@ object BackupTexts {
 
     /** The form for the password of one backup. */
     const val BACK_UP = "Back up now"
+    const val CHOOSE = "Choose destination"
     const val NO_RECOVERY = "There is no password recovery"
     const val FIRST_ENTRY = "Backup password"
     const val SECOND_ENTRY = "Repeat the password"
@@ -82,6 +83,7 @@ object BackupTexts {
     fun start(problem: StartProblem): String = when (problem) {
         StartProblem.APP_FOLDER -> "No backup started. Android deletes this folder when you remove the app or delete its data. Choose another folder"
         StartProblem.NO_PASSWORD -> "No backup started. Enter the same password in both fields"
+        StartProblem.NO_PICKER -> ""
         StartProblem.BUSY -> "No backup started, because another one was not finished. Enter the password again"
     }
 
