@@ -4,7 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.util.Log
 import app.cash.sqldelight.db.QueryResult
-import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import app.cash.sqldelight.db.SqlDriver
 import nz.myinspection.core.application.ReportExports
 import nz.myinspection.core.application.TemplateCatalog
 import nz.myinspection.core.capture.InspectionRepository
@@ -18,7 +18,7 @@ import nz.myinspection.core.template.TemplateStore
  * production database. With the extra transaction=true it runs [startTransactionProbe] instead.
  */
 class TemplateAssetProbeActivity : Activity() {
-    private var driver: AndroidSqliteDriver? = null
+    private var driver: SqlDriver? = null
     private var database: MyInspectionDatabase? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
