@@ -16,7 +16,7 @@ requirements:
   - R1. AppHost shall give the page Backup the action that opens the page Restore. That page shall have the title Restore and no navigation bar.
   - R2. WHEN the page Restore opens while no check runs, no good backup waits and no problem or leftover file is on record, the app shall open the picker of Android once. IF the user closes the picker and the page has no document, no problem and no leftover file on record, THEN the page shall close. A document whose name is not read yet counts as a document.
   - R3. WHEN the user chose a document, and it has no problem or one whose step is not Choose another backup, the page shall show its name, one hidden entry for the password, and the action to check it. It shall also let the user choose another document, with and without a problem. The latest choice shall count. IF Android makes the activity again while the name of a chosen document is read, THEN the app shall read that name again.
-  - R4. WHILE the page shows, its window shall be secure. WHEN the app pauses, the entry shall be hidden. WHEN the page goes, the entry shall be empty and the window shall not be secure any more.
+  - R4. WHILE the page shows, its window shall be secure. WHEN the app pauses or its window loses the focus, for example to the overview of the apps, the entry shall be hidden. WHEN the page goes, the entry shall be empty and the window shall not be secure any more.
   - R5. WHILE a check runs, the page shall say so and offer Cancel. The check shall go on when the user leaves the page.
   - R6. IF a check ends with a problem, THEN the page shall show its text, that the data on this device is unchanged, and the steps that RestoreForm.steps gives.
   - R7. WHEN a backup is good, the page shall show its file name and offer Cancel, which deletes the unpacked files.
@@ -31,14 +31,14 @@ forbid:
   - Any use of the physical phone, adb kill-server, an adb device call without -s, or a capture or an APK inside a worktree (the ignored Gradle output is allowed)
 non_goals:
   - "What a good backup holds, the confirmation and the restore: T5-RESTORE-PAGE-CONFIRM"
-  - "The flow of the page in the repository, the skill verify-restore and its name in docs/DELIVERY-CHAINS.md: T5-BACKUP-RESTORE-FLOW"
+  - "The flow of the page in the repository, the skill verify-restore and its name in docs/DELIVERY-CHAINS.md: T5-RESTORE-FLOW. The row large-restore of the backup flow: T5-BACKUP-RESTORE-FLOW"
   - "The action Restore encrypted backup of the first run, and the page in a release: T5-BACKUP-IN-RELEASE and a card after it"
 acceptance:
   - "A1 [R1] FieldLedgerNavigationBarTest, Settings opens the page Backup without a bar, and only in a debug build. It also asserts the title of the page Restore and that it has no bar (dod)."
-  - "A2 [R1][R2][R3][R4][R6][R9] Attempt evidence holds one run of the restore flow on the candidate APK, started from the lane folder: exit 0, and each row Met, with the rows leave-asked, leave-kept, leave-discarded, left, file, shown, hidden, question, kept, discarded, empty, refused, negative, again, gone, closed and video, and with its checks of the secure window and of the picture of the entry: letters after Show, dots after the return. It holds the sha256 of both scripts (reviewer-verified against the diff)."
+  - "A2 [R1][R2][R3][R4][R6][R9] Attempt evidence holds one run of the restore flow on the candidate APK, started from the lane folder: exit 0, and each row Met, with the rows leave-asked, leave-kept, leave-discarded, left, file, shown, hidden, question, kept, discarded, empty, refused, negative, again, gone, closed and video, and with its checks of the secure window and of the picture of the entry: letters after Show, dots after the return. The row kept also shows that the question hid the entry. It holds the sha256 of both scripts (reviewer-verified against the diff)."
   - "A3 [R2][R4][R6][R8] Attempt evidence holds the rows by hand of section Device check, each Met, and the state before and after them (reviewer-verified against the diff)."
   - "A4 [R1] Attempt evidence holds one run of the parts 1 to 8 of the main-screen flow and one run of the merged backup flow of verify-backup with the two lines of flow-backup.diff on the candidate APK, each with exit 0 and the second one with the new row large-restore Met. It holds the sha256 of that copy and its comparison with the merged script, which shows only added lines. AppHost.kt and AppNavigation.kt are under verify-main-screen, and the page Backup now shows one more line (reviewer-verified against the diff)."
-  - "A5 [R3][R5][R7][R10] The page starts a check only through RestoreForm.check, and nothing cancels it but the two Cancel buttons. RestoreScreen sends each launch and each answer of the picker through RestoreForm. The effect that reads the name has form.waiting as its key and gives the name only to form.named. After a closed picker the page closes only if form.isBlank. The read runs off the main thread. AppHost names one composable and one service of the feature (reviewer-verified against the diff)."
+  - "A5 [R3][R4][R5][R7][R10] The page starts a check only through RestoreForm.check, and nothing cancels it but the two Cancel buttons. RestoreScreen sends each launch and each answer of the picker through RestoreForm. The effect that reads the name has form.waiting as its key and gives the name only to form.named. After a closed picker the page closes only if form.isBlank. The read runs off the main thread. The pause of the activity and the lost focus of its window both hide the entry. AppHost names one composable and one service of the feature (reviewer-verified against the diff)."
   - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the test, the page RESTORE_TASK with an empty title and with the bar, and an empty branch for it in AppHost.kt. The test of A1 fails on an assertion."
   - "A7 [R3][R5][R6][R7] RestoreRunTest and RestoreFormTest pass without a change (dod)."
   - "A8 StoragePlacesTest passes without a change, so the page adds no class that asks Android for a place to keep data (dod)."
@@ -89,10 +89,11 @@ Nothing in this card asks for a restore, so each row leaves the records and the 
 - After Cancel the page asks for the password of the same file again.
 - **Back asks before it throws an entry away.** `context/DESIGN.md` puts the unsaved task payload before the way back (Overlay dismissal and interception), and T5-BACKUP-ENTRY-FORM does the same for its two fields. The page uses the same dialog and the same texts. The old draft had no such question.
 - **The page Backup asks before it opens this page with a filled entry** (R9 of T5-BACKUP-ENTRY-FORM). No run of that card can show it, because nothing gave the action then. So the rows are here.
+- **The entry hides when the window loses the focus, and not only at the pause.** The overview of Android shows the page live and does not pause it, so a shown password stayed readable there (emulator, T5-BACKUP-ENTRY-FORM, commit 74cb399e3). The question before Back takes the focus too. So after Cancel the entry is hidden.
 - **One entry in `AppHost.kt`**: `RestoreScreen(services.restoreRun)` and the way back. So T5-RESTORE-PAGE-CONFIRM changes neither `AppHost.kt` nor `AppNavigation.kt`.
 - **The state Committing shows nothing here.** No button of this card leads to it. Its text comes with T5-RESTORE-PREFLIGHT, which merges later, and T5-RESTORE-PAGE-CONFIRM shows it.
 - **The flow checks a file that is no backup**, which it makes itself. So this card does not wait for T5-BACKUP-ACTION, and the check still runs in core.
-- **The flow is not in the repository yet** (decision D15 of 2027-01-01, 3.1). The lane runs it from its lane folder, and T5-BACKUP-RESTORE-FLOW brings it with the skill verify-restore and one full selftest. The candidate changes no file of the meta layer, so it needs no selftest run. Only the closing commit moves two Sync lines. Until T5-BACKUP-RESTORE-FLOW is merged, the repository has no repeatable flow for this page.
+- **The flow is not in the repository yet** (decision D15 of 2027-01-01, 3.1). The lane runs it from its lane folder, and T5-RESTORE-FLOW brings it with the skill verify-restore and one full selftest. The candidate changes no file of the meta layer, so it needs no selftest run. Only the closing commit moves two Sync lines. Until T5-RESTORE-FLOW is merged, the repository has no repeatable flow for this page.
 - `BackupDestination.kt` of T5-BACKUP-ACTION also reads the name of a document. The two reads stay apart: that one also keeps the right to the document, and this page must not.
 
 ## Device check
@@ -112,6 +113,7 @@ On the emulator only. The one file is `restore-flow.mibk` in `Download`, with th
 | Row | Steps | Met when |
 |---|---|---|
 | new activity | Open the picker, set font scale 1.3 with adb, choose the file | The page shows the file and an empty entry |
+| recents | Choose the file, type `maple`, tap Show, and open the overview of the apps. Take the picture from the console of the emulator (`adb -s emulator-5580 emu screenrecord screenshot <file>`), because adb gives a black one. Then go back to the app | The card of the app shows no letter of the entry. After the return the page shows `Show` and dots |
 | earlier problem | Check the file, so that the page shows its problem. Go Back, and open Restore again | The page shows the problem, `Your data on this device is unchanged` and one button for another backup. No picker opens |
 | no picker | Force stop. Disable the picker of Android (`pm disable-user` for its package) and open the page. Enable it again | The page says that Android found no app that can open a file. The app runs on |
 | look | Light, dark, and the largest font size, each with the keyboard open | The page scrolls to each control. No text is cut. An adb capture is black, so take it from the emulator window on the computer |
@@ -142,26 +144,26 @@ After T5-RESTORE-COMPOSITION, T5-RESTORE-FORM-PICKER, T5-BACKUP-PAGE and T5-BACK
 
 ## Drafting evidence
 Checked on 2027-01-01 by reading and with `git apply`. The prototype applies on 9863d0fa9 with the candidate of T5-BACKUP-PAGE at 366a422ec and the prototypes of T5-BACKUP-ENTRY-FORM, T5-RESTORE-COMPOSITION, T5-RESTORE-END, T5-BACKUP-ACTION and T5-RESTORE-FORM-PICKER. It does not use anything of T5-RESTORE-END and T5-BACKUP-ACTION. The drafter compiled and ran nothing.
-It differs from the prototype of 2026-12-30 in four places: `BackupScreen.kt` is no longer in it, the question before Back is new, the picker and the name go through the guard and the waiting document of T5-RESTORE-FORM-PICKER (two readings of 2027-01-01), and the state Committing no longer uses a text that only T5-RESTORE-PREFLIGHT brings. With that text this card did not compile on its own.
+It differs from the prototype of 2026-12-30 in five places: `BackupScreen.kt` is no longer in it, the question before Back is new, the picker and the name go through the guard and the waiting document of T5-RESTORE-FORM-PICKER (two readings of 2027-01-01), the entry hides when the window loses the focus (decision D29 of 2027-01-01, two lines as in commit 74cb399e3), and the state Committing no longer uses a text that only T5-RESTORE-PREFLIGHT brings. With that text this card did not compile on its own.
 Runs of 2026-12-30 on cfd35fbc0 with the prototypes of the restore and backup pages up to T5-RESTORE-PAGE-CONFIRM. Their output is on file in `D:/Projects/MyInspection/_local/orch-2026-12-28/next-restore/T5-RESTORE-PAGE-CHOOSE/ev`:
 - Gradle: exit code 0 after 1313 s, 106 tests in 27 classes, and the debug app was built. Lint was not in that run.
 - RED, the stub of A6, with the Kotlin 2.4.10 compiler and TestNG: the test of A1 failed on an assertion, and so did the test of the class that lists the pages with a bar.
 - Mutants: 2 of 2 failed the test of A1.
 - The flow ran with the functions of the driver on a simulated app, without the rows leave-asked, leave-kept, leave-discarded, question, kept, discarded and empty: each row was Met. The file also holds runs on wrong versions of that app, and each shown one failed.
 
-The restore flow of this form ran on 2027-01-02 in the same way, with all its rows: each was Met, also with a keyboard on the screen. 13 wrong apps and 3 apps with a cut line each failed it. The flow needs a page Restore whose texts and buttons fit on one screen at font scale 1. On a shorter screen it stops with an error.
+The restore flow of this form ran on 2027-01-01 at 14:55Z in the same way, with all its rows: each was Met, also with a keyboard on the screen. 14 wrong apps and 3 apps with a cut line each failed it. One of the 14 keeps the entry shown behind the question, and the flow before decision D29 did not find it. The output is in `ev/flow-sim-4.txt` of the folder that the next lines name. The flow needs a page Restore whose texts and buttons fit on one screen at font scale 1. On a shorter screen it stops with an error.
 The backup flow with the two lines ran on a simulated app with both buttons, with and without T5-BACKUP-ACTION: each row was Met. The merged script alone failed at `large-end` with both buttons, and with the longer text of T5-BACKUP-ACTION. The output of all runs is on file in `D:/Projects/AIDLC/_local/orch-2027-01-01/cards-MI/T5-RESTORE-PAGE-CHOOSE/ev/flow-sim-3.txt`. A simulated app says nothing about the real one.
 
-Without a run on file: lint, the question before Back (R9), and the read of the name. The three scripts have no syntax error (the parser of PowerShell 7, 2027-01-02).
+Without a run on file: lint, the question before Back (R9), the lost focus of the window, and the read of the name. The three scripts have no syntax error (the parser of PowerShell 7, 2027-01-02).
 
 ## Size estimate
-The prototype changes 79 lines by `git diff --numstat`, added/deleted.
-- Main source, 78: `RestoreScreen.kt` 73/0, `AppHost.kt` 3/1, `AppNavigation.kt` 1/0.
+The prototype changes 81 lines by `git diff --numstat`, added/deleted.
+- Main source, 80: `RestoreScreen.kt` 75/0, `AppHost.kt` 3/1, `AppNavigation.kt` 1/0.
 - Tests, 1: `FieldLedgerNavigationBarTest.kt` 1/0.
 
-The restore flow of the lane folder has 30 lines in two files, and `flow-backup.diff` adds 2 lines to the copy of the backup flow. They do not count here, because they are not in the candidate. They count in T5-BACKUP-RESTORE-FLOW.
-The budget of 120 is the stop limit of the owner. The card file does not count. 41 lines are left for a review repair.
-IF a review repair takes the count above 120, THEN the lane stops before ship and reports. The split is then: `RestoreScreen.kt` goes first as a card of its own (73 lines and the repair), which no page opens and which needs no emulator. The way to it stays in this card: `AppHost.kt`, `AppNavigation.kt` and the test (6 lines, R1, R10), with all device rows.
+The restore flow of the lane folder has 30 lines in two files, and `flow-backup.diff` adds 2 lines to the copy of the backup flow. They do not count here, because they are not in the candidate. They count in T5-RESTORE-FLOW, and the steps and the two lines in T5-BACKUP-RESTORE-FLOW.
+The budget of 120 is the stop limit of the owner. The card file does not count. 39 lines are left for a review repair.
+IF a review repair takes the count above 120, THEN the lane stops before ship and reports. The split is then: `RestoreScreen.kt` goes first as a card of its own (75 lines and the repair), which no page opens and which needs no emulator. The way to it stays in this card: `AppHost.kt`, `AppNavigation.kt` and the test (6 lines, R1, R10), with all device rows.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.
