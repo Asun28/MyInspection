@@ -24,7 +24,7 @@ class BackupPasswordForm {
         }
 
     /** Back asks before it throws an entry away (context/DESIGN.md, exit guards). */
-    val asksBeforeExit: Boolean get() = false
+    val asksBeforeExit: Boolean get() = entered.text.isNotEmpty() || repeated.text.isNotEmpty()
 
     /** Empties the form and gives its password to one run. While there is a [problem] it gives null and changes nothing. */
     fun take(): RunPassword? {

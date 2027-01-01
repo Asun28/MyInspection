@@ -23,3 +23,4 @@ Look at each picture as well: the dump lists nodes that another view covers, and
 
 ## Not covered
 A verified backup, the phases of a run, a failed read, what TalkBack announces, a release build, API levels other than 35, and a physical phone.
+Of the password form: the rows `form`, `form-shown`, `form-hidden`, `form-again`, `form-empty`, `form-question`, `form-kept` and `form-left` wait for T5-BACKUP-RESTORE-FLOW. Until then one run of them is in the Attempt evidence of `specs/tasks/T5-BACKUP-ENTRY-FORM.md` at the squash merge commit of that card; the closing commit removes that section. No card plans a row for the form in the overview of the apps, a paste into it, or the form at font scale 2; that card did these by hand.

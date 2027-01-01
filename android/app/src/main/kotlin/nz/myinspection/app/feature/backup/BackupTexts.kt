@@ -58,8 +58,8 @@ object BackupTexts {
     const val DISCARD_LOSS = "The password that you entered on this page will be lost."
     const val DISCARD = "Discard password"
     fun problem(problem: PasswordProblem): String = when (problem) {
-        PasswordProblem.EMPTY -> ""
-        PasswordProblem.DIFFERENT -> ""
+        PasswordProblem.EMPTY -> "Enter a password"
+        PasswordProblem.DIFFERENT -> "The two passwords are different"
     }
 
     /** The row of the last verified backup. */
