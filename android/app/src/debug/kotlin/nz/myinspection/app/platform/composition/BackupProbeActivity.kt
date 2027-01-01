@@ -3,6 +3,7 @@ package nz.myinspection.app.platform.composition
 import android.app.Activity
 import android.content.ContentValues
 import android.content.ContextWrapper
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore.Downloads
 import android.util.Log
@@ -22,6 +23,7 @@ class BackupProbeActivity : Activity() {
     }
 
     private fun probe(): String {
+        if (Build.VERSION.SDK_INT < 29) return "error=Downloads needs API 29"
         val folder = File(cacheDir, "probe-backup"); val photo = File(folder, "media/photos/p/i/1.jpg")
         check(folder.deleteRecursively() && photo.parentFile!!.mkdirs())
         val app = object : ContextWrapper(applicationContext) {
