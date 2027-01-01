@@ -18,7 +18,7 @@ Before its first change the flow stops the app, copies the folder `shared_prefs`
 ## Flows
 One run through the real navigation of the app. Only a debug build has the row Backup.
 - Delete the record of the latest attempt, start the app, open Settings and then Backup, and go Back with the system key. The rows `settings`, `backup` and `left-backup` assert each state. `negative` asserts the latest attempt above the last verified backup and must fail.
-- Write the record of an interrupted attempt, start the app, open Backup, set the font scale to 2, scroll to the end, and go Back. The rows `interrupted`, `large`, `large-end` and `returned` assert each state. End state: Settings at font scale 2, and after the cleanup the app is stopped.
+- Write the record of an interrupted attempt, start the app, open Backup, set the font scale to 2, scroll until the last line has its full height, and go Back. The rows `interrupted`, `large`, `large-end` and `returned` assert each state. End state: Settings at font scale 2, and after the cleanup the app is stopped.
 Look at each picture as well: the dump lists nodes that another view covers, and it does not show that a text is cut.
 
 ## Not covered

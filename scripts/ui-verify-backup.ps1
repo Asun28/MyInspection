@@ -1,6 +1,7 @@
 # Flow of .claude/skills/verify-backup; scripts/ui-verify-android.ps1 dot-sources it once MainActivity shows Properties.
 function Await([string]$t) { foreach ($n in 1..15) { Dump; if (Check "seen:$t") { return }; Start-Sleep 1 }; throw "the page does not show $t" }
-function Reach([string]$t) { foreach ($n in 1..10) { Dump; if (Check "seen:$t") { return }; Dev shell input swipe 540 1200 540 700 400; Start-Sleep 1 }; throw "the page does not reach $t" } # scrolls down to $t
+function High([string]$t) { $r = Rect (Find $t); $r[3] - $r[1] }
+function Reach([string]$t, [string]$whole) { foreach ($n in 1..10) { Dump; if ((Check "seen:$t") -and (High $t) -eq (High $whole)) { return }; Dev shell input swipe 540 1200 540 700 400; Start-Sleep 1 }; throw "the page does not reach $t" } # scrolls down until $t is as high as $whole, another text of one line: the dump gives a text that the edge of the page cuts a smaller height
 function Restart([string]$files) { Dev shell am force-stop nz.myinspection.app; Dev shell $files; $null = Dev shell am start -W -n nz.myinspection.app/.MainActivity; Await 'Properties'; Tap 'Settings'; Await 'Photo quality' } # $files changes files of the app while it does not run
 function State { @(Dev shell "$app sh -c 'find $dirs -type f -exec sha256sum {} +'" | Sort-Object) + "font_scale $(Dev shell settings get system font_scale)" } # the files in $dirs and the font scale
 $app = 'run-as nz.myinspection.app'; $dirs = 'shared_prefs'; $last = 'No verified backup yet'; $record = 'shared_prefs/latest_backup_attempt.xml'; $none = "$app rm -f $record" # the store of the latest attempt
@@ -14,7 +15,7 @@ try { Dev shell settings put system font_scale 1.0; Restart $none; Row 'settings
   Restart "echo $([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($xml))) | base64 -d | run-as nz.myinspection.app sh -c 'cat > $record'"; Tap 'Backup'; Await $last
   Row 'interrupted' "above:Last verified backup|$last", 'above:Latest attempt|The backup was interrupted', "above:The backup was interrupted|Started $started", 'seen:The app could not confirm that a.mibk is a complete backup', 'no:No record', 'no:Couldn'
   Dev shell settings put system font_scale 2.0; Start-Sleep 4; Row 'large' 'seen:Backup', "above:Last verified backup|$last" # a new font scale creates the activity again
-  Reach 'Backups are encrypted'; Row 'large-end' 'seen:Backups are encrypted', 'no:Couldn'
+  Reach 'Backups are encrypted' 'The backup was interrupted'; Row 'large-end' 'seen:Backups are encrypted', 'no:Couldn'
   Mark 'returned'; Dev shell input keyevent 4; Start-Sleep 2; Row 'returned' 'once:Backup', 'once:Photo quality', 'once:Schedule', 'no:Latest attempt'
 } finally { foreach ($c in $back) { foreach ($n in 1, 2) { try { Dev shell $c | Out-Null; break } catch { "$_" } } } # an error of one command stops no other one
   $now = @(State); if ("$now" -cne "$before") { throw "the emulator is not as before the flow. The folder kept of the app holds its first files. Before: $before. Now: $now" }; Dev shell $app rm -r kept }
