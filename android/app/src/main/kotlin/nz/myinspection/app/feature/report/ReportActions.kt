@@ -10,6 +10,9 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import nz.myinspection.app.ui.theme.*
 
+/** The page has one action. The sheet has them all. */
+fun waysOut(isSheet: Boolean): List<HandOff> = listOf(HandOff.OPEN)
+
 /** What leaves this app, and directly after it the action that takes it out. The action is off until the user agreed. It gets the focus when [isFocused] becomes true. */
 @Composable
 fun ReportActions(state: HandOffState, isFocused: Boolean, onFocus: (Boolean) -> Unit, onOpen: () -> Unit) {

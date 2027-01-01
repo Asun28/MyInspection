@@ -8,6 +8,13 @@ import nz.myinspection.core.report.Audience.*
 
 class ReportActionsTest {
     @Test
+    fun `the page has Open as its one action, and the sheet has every way out with Open first`() {
+        assertEquals(listOf(HandOff.OPEN), waysOut(isSheet = false))
+        assertEquals(HandOff.entries.toSet(), waysOut(isSheet = true).toSet())
+        assertEquals(HandOff.OPEN, waysOut(isSheet = true).first())
+    }
+
+    @Test
     fun `a report that core refuses is not ready any more, and the page makes it again only after a tap`() = runBlocking {
         val runs = mutableListOf<Audience>(); val handOff = HandOffState().apply { isAgreed = true }
         val reports = ReportMaking(CoroutineScope(Dispatchers.Unconfined)) { runs += it; if (it == TENANT) Ready("PDF") else Failed("damaged") }.apply { run(LANDLORD); run(TENANT) }
