@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-PREFLIGHT
 title: Before a restore the app can say what the backup holds beside this device, and what the restore does to the data
-status: todo
+status: merged
 depends_on: [T5-RESTORE-FORM, T5-BACKUP-PAGE-FACTS, T5-BACKUP-ACTION]
 parallelizable_with: []
 allow_paths:
@@ -132,63 +132,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, the named tests pass, lint reports no error and the debug app is built.
-
-## Attempt evidence
-Test commit `df4a8b3e240f8f98bdfab600466500ef32abc15c`. Run commit `a1e29d1c6`. Later commits change only this card file.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | RestorePreflightTest, first test, in the DoD; the six mutants A1 each fail it | pass |
-| A2 | RestorePreflightTest, second test, in the DoD; the seven mutants A2 each fail it | pass |
-| A3 | `dod_command` on the test commit, 2027-01-01T20:04:42Z to 2027-01-01T20:13:29Z | exit 1, 22 tests, 2 failed |
-| DoD | `dod_command` on the run commit, 2027-01-01T20:13:56Z to 2027-01-01T20:20:34Z | exit 0, 22 tests, 0 failed, lint and the debug app built |
-| A4 | Backup flow `backup-1a` below | exit 0, every row Met |
-
-### RED (A3)
-Both tests of RestorePreflightTest failed on an assertion, and the other 20 tests passed.
-- First test: `expected [[File: a.mibk, Backup made 29 December 2026, 14:05. Changes saved while that backup ran may not be in it, All app data, format 1]] but found [[]]`.
-- Second test: `expected [[RESTORE,  RESTORE, RESTORE ]] but found [[, RESTOR, restore, RESTORE,  RESTORE, RESTORE , RESTORE IT]]`.
-
-### Mutants and guards
-One Gradle run on the run commit. The unchanged copy passed. Each mutant failed the test beside it. The one guard of the change is the confirmed word; its looser and stricter forms are the mutants A2-small, A2-longer, A2-space-start, A2-space-end and A2-only-string.
-
-| Mutant | Failed test |
-|---|---|
-| A1-data-up-to | `the user reads what the backup is, and its numbers beside those of this device` |
-| A1-no-warning | `the user reads what the backup is, and its numbers beside those of this device` |
-| A1-swapped | `the user reads what the backup is, and its numbers beside those of this device` |
-| A1-other-line | `the user reads what the backup is, and its numbers beside those of this device` |
-| A1-other-time | `the user reads what the backup is, and its numbers beside those of this device` |
-| A1-no-count-line | `the user reads what the backup is, and its numbers beside those of this device` |
-| A2-small | `only the word RESTORE confirms, and the page says what the restore does` |
-| A2-longer | `only the word RESTORE confirms, and the page says what the restore does` |
-| A2-space-start | `only the word RESTORE confirms, and the page says what the restore does` |
-| A2-space-end | `only the word RESTORE confirms, and the page says what the restore does` |
-| A2-only-string | `only the word RESTORE confirms, and the page says what the restore does` |
-| A2-effect-lost | `only the word RESTORE confirms, and the page says what the restore does` |
-| A2-old-button | `only the word RESTORE confirms, and the page says what the restore does` |
-
-### Backup flow (A4)
-Run `backup-1a`, 2027-01-01T20:41:23Z to 2027-01-01T20:46:17Z, driver exit 0, last line of the driver `job: 0 left`. Emulator Pixel_6, serial emulator-5580, API 35. APK sha256 `b5fddc549fbefc800c3b1d83275915cb45977ee49a5691d76974b6cd0d7ba429`, built by the DoD on the run commit.
-The merged `scripts/ui-verify-backup.ps1` has sha256 `60b5b46d691b9cde5c59388949fd29e3e6bdc48d8d577a6f2748f4e099ad784e`, the copy `3e1d93d0e132b3d0f9c65efe67be6120224de3dfeea5f8ca27b1edbdc9b0059d`. Their comparison shows one added line before the row `large-end`, and no other change. It is the line of `flow-large-end.diff`:
-
-```text
-Dev shell settings put system font_scale 1.0; Restart "echo $([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($xml -replace 'true', 'false')))) | base64 -d | run-as nz.myinspection.app sh -c 'cat > $record'"; Tap 'Backup'; Await $last; Dev shell settings put system font_scale 2.0; Start-Sleep 4; foreach ($n in 1..25) { Dump; if ((Check 'seen:The backup was interrupted') -and (Check 'seen:Backups are encrypted') -and (High 'Backups are encrypted') -eq (High 'The backup was interrupted')) { break }; Dev shell input swipe 540 1100 540 1030 800; Start-Sleep 1 } # the attempt again, but without an unfinished file: with the long text of it no place of the page shows both lines of Reach whole. Small steps, because one swipe of Reach can go past the place
-```
-
-| Row | Expected | Observed | Capture | Result |
-|---|---|---|---|---|
-| settings | above:Backup|Photo quality, seen:Backup, once:Properties, once:Schedule, no:Latest attempt | above:Backup|Photo quality=True, seen:Backup=True, once:Properties=True, once:Schedule=True, no:Latest attempt=True | settings.png sha256 `9d65419fc62099617cfb4fa179d90e0b02523d7810db2b21b1798750b9421fae` | Met |
-| backup | seen:Backup, above:Last verified backup|No verified backup yet, above:No verified backup yet|Latest attempt, above:Latest attempt|No record of a backup attempt, above:No record of a backup attempt|What a backup holds, seen:Includes all app data and media, seen:Settings and report PDFs are not in the backup, seen:Backups are encrypted, no:Couldn, no:Schedule, no:Photo quality | seen:Backup=True, above:Last verified backup|No verified backup yet=True, above:No verified backup yet|Latest attempt=True, above:Latest attempt|No record of a backup attempt=True, above:No record of a backup attempt|What a backup holds=True, seen:Includes all app data and media=True, seen:Settings and report PDFs are not in the backup=True, seen:Backups are encrypted=True, no:Couldn=True, no:Schedule=True, no:Photo quality=True | backup.png sha256 `b4a77f4d5be2e6dbcd260ae2f5588c418699ef46236e4387f9c4143c4f602db7` | Met |
-| negative | above:Latest attempt|Last verified backup must exit 1 | exit 1, ASSERT FALSE above:Latest attempt|Last verified backup | negative.png sha256 `b4a77f4d5be2e6dbcd260ae2f5588c418699ef46236e4387f9c4143c4f602db7` | Met |
-| left-backup | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | left-backup.png sha256 `78651803650fb1e4bf9df2253d05d224f176d79b2da10c5883499897082dbe21` | Met |
-| interrupted | above:Last verified backup|No verified backup yet, above:Latest attempt|The backup was interrupted, above:The backup was interrupted|Started 29 December 2026, 21:05, seen:The app could not confirm that a.mibk is a complete backup, no:No record, no:Couldn | above:Last verified backup|No verified backup yet=True, above:Latest attempt|The backup was interrupted=True, above:The backup was interrupted|Started 29 December 2026, 21:05=True, seen:The app could not confirm that a.mibk is a complete backup=True, no:No record=True, no:Couldn=True | interrupted.png sha256 `2a9ed5cb3889f5460989b479f1a79892244007f06f9a0e4f2155c2eab5340b51` | Met |
-| large | seen:Backup, above:Last verified backup|No verified backup yet | seen:Backup=True, above:Last verified backup|No verified backup yet=True | large.png sha256 `6b8f0fa5cf218455a7b672da0da08056fa4d53cbbfe8c5f9ae6f6c17719e0a1f` | Met |
-| large-end | seen:Backups are encrypted, no:Couldn | seen:Backups are encrypted=True, no:Couldn=True | large-end.png sha256 `a5322ac86a27949823a810acbc048b380c29284f2ae36e565498579aff6298f8` | Met |
-| returned | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | returned.png sha256 `fd4ead6ba53f06305688a3800fe4b6a60248069df55e7e3d061828d6a99d4617` | Met |
-| video | finished file that lasts to the returned tap (159.2 s) | 165.1 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `7fa168943d7a4ab38c17173f94d491be72dea80a661255893f16ce53d60bd1e7` | Met |
-
-With exit 0 the flow found the files of the app and the font scale as before.
-
-### Follow-up
-Issue 1013: a count again at the return to the page.
