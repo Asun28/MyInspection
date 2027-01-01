@@ -189,7 +189,15 @@ val systemCallers = setOf("android.permission.DUMP", "android.permission.BIND_JO
 
 /** Each entry of [manifest] that the lists above do not allow. Providers have a check of their own, which compares their whole list. */
 fun offlineProblems(manifest: Element, open: Set<String>): List<String> {
-    return emptyList()
+    fun entries(of: Element) = (0 until of.childNodes.length).mapNotNull { of.childNodes.item(it) as? Element }
+    val namespace = "http://schemas.android.com/apk/res/android" // a manifest can use another prefix than android:
+    fun Element.android(name: String) = getAttributeNS(namespace, name)
+    val application = childElement(manifest, "application")
+    val permissions = entries(manifest).filter { it.tagName.startsWith("uses-permission") && it.android("name") !in allowedPermissions }
+    val network = application.getAttributeNodeNS(namespace, "networkSecurityConfig") // it takes the place of usesCleartextTraffic and can name other trust anchors
+    val exported = entries(application).filter { it.tagName in setOf("activity", "activity-alias", "service", "receiver") }
+        .filter { it.android("exported") != "false" && it.android("permission") !in systemCallers && it.android("name") !in open }
+    return (permissions + exported).map { "${it.tagName} ${it.android("name")}" } + listOfNotNull(network?.let { "networkSecurityConfig ${it.value}" })
 }
 
 fun excludedDomains(scope: Element): Set<BackupExclude> =
