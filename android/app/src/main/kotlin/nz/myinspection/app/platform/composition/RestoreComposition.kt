@@ -8,7 +8,7 @@ import kotlin.concurrent.thread
 import nz.myinspection.app.MainActivity
 import nz.myinspection.app.export.backup.AndroidDocuments
 import nz.myinspection.app.feature.backup.OneRun
-import nz.myinspection.app.feature.restore.RestoreRun
+import nz.myinspection.app.feature.restore.*
 import nz.myinspection.app.media.*
 import nz.myinspection.app.platform.*
 import nz.myinspection.core.application.*
@@ -20,9 +20,13 @@ private const val WAIT_FOR_WRITES_MS = 30_000L
 internal fun restoreRun(app: Context, assembly: ApplicationAssembly, database: File): RestoreRun {
     val files = assembly.restoreFiles(AndroidAppStorageEnvironment(app), database, PhotoRuntimeStorage.from(app).mediaRoot, PhotoDirectoryDurability::sync) { file -> appDatabaseDriver(app, file.path) }
     return RestoreRun(AndroidDocuments(app.contentResolver), files, OneRun(::onThread) { it() }, ::onThread) {
-        startAgain({ app.startActivity(Intent.makeRestartActivityTask(ComponentName(app, MainActivity::class.java))) }, end = ::endProcess)
+        startAgain({ RestoreMark.from(app).set(); app.startActivity(Intent.makeRestartActivityTask(ComponentName(app, MainActivity::class.java))) }, end = ::endProcess)
     }
 }
+
+/** What the app says about the restore that a task of [recovery] ended in this start. */
+internal fun restoreNotice(recovery: List<StartupRecoveryTask>, mark: RestoreMark, work: (() -> Unit) -> Unit = ::onThread): RestoreNotice? =
+    recovery.filterIsInstance<RestoreSwapTask>().firstNotNullOfOrNull { it.ran }?.let { swap -> RestoreNotice.of(swap.end, swap.filesStay, mark, work) { swap.forgetEnd() } }
 
 /** A thread that is no daemon, whichever thread starts it. */
 private fun onThread(block: () -> Unit) = Thread(block, "restore").apply { isDaemon = false }.start()

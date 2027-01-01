@@ -5,6 +5,8 @@ import java.io.*
 import java.lang.reflect.Proxy
 import kotlin.io.path.createTempDirectory
 import kotlin.test.*
+import nz.myinspection.app.feature.restore.*
+import nz.myinspection.app.feature.settings.defaults.CaptureDefaultsStoreTest
 import nz.myinspection.app.platform.AppStorageEnvironment
 import nz.myinspection.core.application.*
 import nz.myinspection.core.backup.format.*
@@ -73,6 +75,19 @@ class RestoreSwapTaskTest {
                 200L to { Thread.sleep(600_000) }, 60_000L to { caller.interrupt(); Thread.sleep(600_000) }))
             assertFailsWith<End> { startAgain(open, limit) { calls += "end"; throw End() } }
         assertEquals(listOf("open", "end", "end", "end", "end"), calls)
+    }
+
+    @Test fun `the start that ended a restore says how, until the user has seen it, and a start without an end says so only after a request`() {
+        val mark = RestoreMark(CaptureDefaultsStoreTest().preferences(mutableMapOf())); val end = File(noBackup, "restore-journal/RESTORED"); val later = mutableListOf<() -> Unit>()
+        fun start() = restoreNotice(listOf(RestoreSwapTask(::swap).also { assertEquals(RecoveryStatus.COMPLETED, it.run()) }), mark) { later += it }
+        assertNull(start(), "no restore"); mark.set(); assertEquals("Nothing was restored", start()?.title)
+        end.mkdirs(); repeat(2) { assertEquals("Backup restored", start()!!.title) }
+        val seen = start()!!; assertTrue(seen.isOpen); seen.close(); assertFalse(seen.isOpen); assertTrue(end.exists(), "the deletion runs on another thread")
+        later.single()(); assertEquals(listOf(false, false), listOf(end.exists(), mark.isSet)); assertNull(start())
+        end.mkdirs(); assertEquals(listOf(1, 2), listOf(start()!!.lines.size, StagingFolder.claim(File(staging, "restore"))!!.use { start()!!.lines.size }), "files stay")
+        val kept = mutableMapOf<String, Any?>("asked" to ""); val deleted = mutableListOf<Boolean>()
+        for (works in listOf(false, true)) RestoreMark(CaptureDefaultsStoreTest().preferences(kept, succeed = works)).let { m -> RestoreNotice.of(RestoreEnd.RESTORED, false, m, { it() }) { deleted += m.isSet }!!.close() }
+        assertEquals(listOf(false), deleted, "the end goes only after the mark")
     }
 
     @Test fun `the first start after an update finds nothing and makes nothing`() {

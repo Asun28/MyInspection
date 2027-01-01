@@ -66,6 +66,18 @@ object RestoreTexts {
 
     /** Beside each problem. Never after a request that throws: then nobody knows whether the restore stands. */
     const val UNCHANGED = "Your data on this device is unchanged"
-    /** For files that could not be deleted, after a problem and after an end. */
+    /** For files of a backup that could not be deleted, after a problem or a cancel. */
     const val FILES_STAY = "Private files of a backup may still be in the app. The app tries to delete them when it starts again"
+    /** The same after the end of a restore. Then it can be the old data that stays. */
+    const val UNUSED_FILES_STAY = "Private files that the app no longer uses may still be in it. The app tries to delete them when it starts again"
+    /** Closes the text about the end of a restore. */
+    const val SEEN = "OK"
+
+    /** The heading and the text after the start that ended a restore. Without an [end] the start found no restore. */
+    fun end(end: RestoreEnd?): Pair<String, String> = when (end) {
+        RestoreEnd.RESTORED -> "Backup restored" to "The app now has the data of the backup. Settings are not in a backup, so they are as before"
+        RestoreEnd.NOT_RESTORED -> "Current data restored safely" to "The backup was not restored. The app has the same data as before. You can start the restore again"
+        RestoreEnd.LOW_STORAGE -> "Current data restored safely" to "The backup was not restored, because this device did not have enough free space. Free up space, then start the restore again"
+        null -> "Nothing was restored" to "The app has the same data as before. You can start the restore again"
+    }
 }
