@@ -113,7 +113,7 @@ Device rows, serial emulator-5580, API 35, APK sha256 `bdeca86b213166ecfa1c8dafb
 | Row | Observed | Capture | Result |
 |---|---|---|---|
 | empty | `No finalized inspections yet` under Past inspections, and no row | empty.png | Met |
-| run | Close directly after Generate PDF: the row has the focus. The sheet opened again shows Report ready without a tap, and the title has the focus. The run took about a second, so Generating did not show | run.png, run-ready.png | Met |
+| run | Close directly after Generate PDF: the row has the focus. The sheet opened again shows Report ready without a tap, and the title has the focus. The run had ended before the sheet opened again, so Generating did not show | run.png, run-ready.png | Met |
 | Back | After system Back and after the swipe down, the row has the focus | back.png, swipe.png | Met |
 | closed | The video shows `Preparing a copy of the report…` at 216.68 s and the page with the focused row at 216.71 s. The folder of the copies went from 9 to 10 files. Six seconds later the app is on top, and no app has a right to a copy | closed.png, video | Met |
 | closed with Back, added by the lane | The same with system Back, at 279.85 s and 280.24 s, from 11 to 12 files | closed-back.png, video | Met |
@@ -123,7 +123,7 @@ Device rows, serial emulator-5580, API 35, APK sha256 `bdeca86b213166ecfa1c8dafb
 | home | The copy came behind the home screen, from 7 to 8 files. No app opened, and no app has a right. After the return the sheet is there with Open PDF enabled | home.png, video | Met |
 
 For closed, closed with Back and home, a first try without load showed nothing: the copy was ready before the tap or key had an effect, so the PDF app opened. The video shows that the sheet had not begun to close. The counted tries keep the processor of the emulator busy.
-Two earlier runs of the row script stopped. In `rows1a` the script tapped the choice that was already chosen, which takes no tap. In `rowsba` it took a try with an open PDF app as a closed sheet. The script now checks that the sheet is gone, and `rowsca` ran all rows from the start. `rowsba` made the first landlord report, also in about a second.
+Two earlier runs of the row script stopped. In `rows1a` the script tapped the choice that was already chosen, which takes no tap. In `rowsba` it took a try with an open PDF app as a closed sheet. The script now checks that the sheet is gone, and `rowsca` ran all rows from the start. `rowsba` made the first landlord report. There too the run had ended before the sheet opened again.
 
 Part 1, `part1-1a`, 2027-01-01T02:26:09Z to 2027-01-01T02:30:18Z, driver exit 0, settle: 0 system dialogs answered with Wait, last line `job: 0 left`:
 
