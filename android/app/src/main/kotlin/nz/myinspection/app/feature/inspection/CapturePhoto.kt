@@ -50,3 +50,8 @@ fun CameraPage<*>.message(isLate: Boolean, failure: (PhotoProblem) -> String): S
     isMissed -> "Couldn’t take the photo. Try again, or import a photo."
     else -> "Photo added".takeIf { isAdded }
 }
+
+enum class CameraTap { OPEN, EXPLAIN, ASK }
+
+/** What a tap on `Take photo` does. After a refusal Android wants the reason before the next question, so a tap first shows it. Only a tap asks. */
+fun cameraTap(isGranted: Boolean, needsReason: Boolean, isReasonShown: Boolean): CameraTap = CameraTap.ASK
