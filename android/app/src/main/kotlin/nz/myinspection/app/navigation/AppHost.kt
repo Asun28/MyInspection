@@ -120,6 +120,7 @@ fun AppHost(services: AppServices) {
                     )
                     AppPage.SETTINGS_ROOT -> settingsPages(isDebugBuild = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0).forEach { row -> ListItem({ Text(row.title) }, Modifier.clickable(role = Role.Button) { go(navigation.push(RouteEntry(row))) }) }
                     AppPage.BACKUP_SETTINGS -> BackupScreen(services.backupRun, services.backupStatus)
+                    AppPage.RESTORE_TASK -> {}
                     AppPage.QUALITY_SETTINGS -> PhotoQualitySettingsSection(
                         PhotoQualityPreferenceStore.from(LocalContext.current),
                         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
