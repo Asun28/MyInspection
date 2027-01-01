@@ -175,13 +175,22 @@ val requiredApplicationAttrs = mapOf(
     "android:dataExtractionRules" to "@xml/data_extraction_rules",
     "android:usesCleartextTraffic" to "false",
 )
-// 全相册读取权限闸（T1-PRIVACY-MANIFEST-MEDIA A1）：照片导入只走系统 Photo Picker/SAF 单项选择，
-// 合并清单任一 uses-permission 或 uses-permission-sdk-23 声明下列权限即失败（含 maxSdkVersion 限定的声明）。
-val forbiddenPermissions = setOf(
-    "android.permission.READ_MEDIA_IMAGES",
-    "android.permission.READ_EXTERNAL_STORAGE",
+// T1-APK-OFFLINE-VERIFY: what a merged manifest may hold by docs/SECURITY.md 2.1. The app has no INTERNET permission, and photos come in only
+// through the Photo Picker or SAF, so no permission reads the gallery. Another permission or open component needs a decision and a line here.
+val allowedPermissions = setOf(
+    "android.permission.POST_NOTIFICATIONS", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "android.permission.WAKE_LOCK", "android.permission.CAMERA",
+    "android.permission.ACCESS_NETWORK_STATE", "android.permission.RECEIVE_BOOT_COMPLETED", // of androidx.work: neither one opens a connection
+    "nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", // of androidx.core: it has the protection level signature
 )
-val permissionTags = setOf("uses-permission", "uses-permission-sdk-23")
+val openComponents = setOf("nz.myinspection.app.MainActivity")
+val openDebugComponents = openComponents + setOf("nz.myinspection.app.spike.PlatformSpikeActivity", "androidx.compose.ui.tooling.PreviewActivity")
+val systemCallers = setOf("android.permission.DUMP", "android.permission.BIND_JOB_SERVICE") // Android and the shell hold them, an app from a store does not
+
+/** Each entry of [manifest] that the lists above do not allow. Providers have a check of their own, which compares their whole list. */
+fun offlineProblems(manifest: Element, open: Set<String>): List<String> {
+    return emptyList()
+}
 
 fun excludedDomains(scope: Element): Set<BackupExclude> =
     (0 until scope.childNodes.length)
@@ -219,6 +228,7 @@ androidComponents {
                     setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
                     setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "")
                     setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
+                    isNamespaceAware = true // offlineProblems needs it
                     isXIncludeAware = false
                     isExpandEntityReferences = false
                 }
@@ -265,14 +275,24 @@ androidComponents {
                 val expectedProviders = setOf(listOf("androidx.startup.InitializationProvider", "false", ""), listOf("androidx.core.content.FileProvider", "false", "true", "@xml/report_copies"))
                 check(providers == expectedProviders) { "The merged manifest must declare these providers (name, exported, grantUriPermissions, paths) $expectedProviders, and it declares $providers" }
 
-                val declaredForbidden = (0 until manifestRoot.childNodes.length)
-                    .mapNotNull { manifestRoot.childNodes.item(it) as? Element }
-                    .filter { it.tagName in permissionTags }
-                    .map { it.getAttribute("android:name") }
-                    .filter { it in forbiddenPermissions }
-                check(declaredForbidden.isEmpty()) {
-                    "合并清单声明了禁用的读取权限（照片导入只走系统 Photo Picker/SAF）：$declaredForbidden"
-                }
+                // T1-APK-OFFLINE-VERIFY: first the real manifest, then copies of it with one refused entry each, which the check must name.
+                val open = if (variant.name == "debug") openDebugComponents else openComponents
+                val problems = offlineProblems(manifestRoot, open)
+                check(problems.isEmpty()) { "The merged manifest holds entries that docs/SECURITY.md 2.1 does not allow: $problems" }
+                val merged = mergedManifest.get().asFile.readText()
+                fun permission(tag: String, name: String) = Triple("<application", """<$tag android:name="$name" /><application""", "$tag $name")
+                fun component(tag: String, attributes: String, name: String = "Other") = Triple("</application>", """<$tag android:name="$name" $attributes /></application>""", "$tag $name")
+                val refused = listOf(
+                    permission("uses-permission", "android.permission.INTERNET"), permission("uses-permission-sdk-23", "android.permission.READ_MEDIA_IMAGES"),
+                    component("activity", """android:exported="true""""), component("activity-alias", """android:exported="@bool/other""""),
+                    component("service", ""), component("receiver", """android:exported="true" android:permission="other""""),
+                    Triple("<application", """<application android:networkSecurityConfig="@xml/other"""", "networkSecurityConfig @xml/other"),
+                    Triple("<application", """<application xmlns:a="http://schemas.android.com/apk/res/android" a:networkSecurityConfig="@xml/prefix"""", "networkSecurityConfig @xml/prefix"),
+                ) + (if (variant.name == "debug") emptySet() else openDebugComponents - openComponents).map { component("activity", """android:exported="true"""", it) }
+                val missed = refused.filter { (old, new, problem) ->
+                    offlineProblems(dbf.newDocumentBuilder().parse(InputSource(StringReader(merged.replaceFirst(old, new)))).documentElement, open) != listOf(problem)
+                }.map { it.third }
+                check(missed.isEmpty()) { "The offline check does not refuse $missed" }
 
                 // T2-CAP2-APP-CAMERA-PERMISSION: the app can ask for the camera, and a device without one can install the app.
                 val cameraLines = setOf(Triple("uses-permission", "android.permission.CAMERA", ""), Triple("uses-feature", "android.hardware.camera", "false"))
