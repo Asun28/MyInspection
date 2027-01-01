@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-COMMIT
 title: The user commits or cancels a checked backup, and the process ends as soon as the request can stand
-status: todo
+status: merged
 depends_on: [T5-RESTORE-RUN, T5-RESTORE-CANCEL-READ, T5-RESTORE-QUIET-PHOTOS]
 parallelizable_with: []
 allow_paths:
