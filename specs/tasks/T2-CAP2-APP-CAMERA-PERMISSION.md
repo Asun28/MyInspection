@@ -65,3 +65,81 @@ The budget of 60 leaves room for a review repair. IF the count goes above it, TH
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, both manifest checks pass, lint reports no error, and the debug app is built.
+
+## Attempt evidence
+The code is that of commit 7a25c3ba6. The later commit of the branch changes only this card.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | The `dod_command` on 7a25c3ba6 | Exit 0. Both manifest checks pass, lint reports 0 errors, the debug app is built |
+| A2 | The diff of the two manifests, and the lists below | The permission is in the main manifest only, and `android.hardware.camera` took the place of `android.hardware.camera.any` |
+| A3 | The `dod_command` on the test commit 18d68a52a, which changes only `build.gradle.kts` | Exit 1 at `:app:verifyDebugBackupManifest` |
+
+RED: the `dod_command` stops at its first failed task. A second run on 18d68a52a, of the two manifest tasks with `--continue`, shows both variants. Exit 1:
+
+```text
+debug:   The merged manifest lacks (tag, name, android:required) [(uses-feature, android.hardware.camera, false)]
+release: The merged manifest lacks (tag, name, android:required) [(uses-permission, android.permission.CAMERA, ), (uses-feature, android.hardware.camera, false)]
+```
+
+### Mutants
+Each is one change of the main manifest on 7a25c3ba6, and one run of the two manifest tasks of the `dod_command` with `--continue`. Each run ended with exit code 1, and the check failed for debug and for release.
+
+| Mutant | The message names |
+|---|---|
+| The permission is gone | The permission |
+| The feature line is gone | The feature |
+| The feature is required | The feature |
+| The feature has no `android:required` | The feature |
+| The feature is `android.hardware.camera.any` | The feature |
+
+### Merged manifests
+Each `permission`, `uses-permission`, `uses-permission-sdk-23` and `uses-feature` line, from libraries too. Before is 18d68a52a, whose manifests are those of master. After is 7a25c3ba6.
+Release gains `CAMERA` and the optional feature. Debug keeps its permissions, and only the name of its feature changes.
+
+```text
+before, debug (10)
+  permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION protectionLevel=signature
+  uses-feature android.hardware.camera.any required=false
+  uses-permission android.permission.ACCESS_NETWORK_STATE
+  uses-permission android.permission.CAMERA
+  uses-permission android.permission.FOREGROUND_SERVICE
+  uses-permission android.permission.FOREGROUND_SERVICE_DATA_SYNC
+  uses-permission android.permission.POST_NOTIFICATIONS
+  uses-permission android.permission.RECEIVE_BOOT_COMPLETED
+  uses-permission android.permission.WAKE_LOCK
+  uses-permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+before, release (8)
+  permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION protectionLevel=signature
+  uses-permission android.permission.ACCESS_NETWORK_STATE
+  uses-permission android.permission.FOREGROUND_SERVICE
+  uses-permission android.permission.FOREGROUND_SERVICE_DATA_SYNC
+  uses-permission android.permission.POST_NOTIFICATIONS
+  uses-permission android.permission.RECEIVE_BOOT_COMPLETED
+  uses-permission android.permission.WAKE_LOCK
+  uses-permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+after, debug (10)
+  permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION protectionLevel=signature
+  uses-feature android.hardware.camera required=false
+  uses-permission android.permission.ACCESS_NETWORK_STATE
+  uses-permission android.permission.CAMERA
+  uses-permission android.permission.FOREGROUND_SERVICE
+  uses-permission android.permission.FOREGROUND_SERVICE_DATA_SYNC
+  uses-permission android.permission.POST_NOTIFICATIONS
+  uses-permission android.permission.RECEIVE_BOOT_COMPLETED
+  uses-permission android.permission.WAKE_LOCK
+  uses-permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+after, release (10)
+  permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION protectionLevel=signature
+  uses-feature android.hardware.camera required=false
+  uses-permission android.permission.ACCESS_NETWORK_STATE
+  uses-permission android.permission.CAMERA
+  uses-permission android.permission.FOREGROUND_SERVICE
+  uses-permission android.permission.FOREGROUND_SERVICE_DATA_SYNC
+  uses-permission android.permission.POST_NOTIFICATIONS
+  uses-permission android.permission.RECEIVE_BOOT_COMPLETED
+  uses-permission android.permission.WAKE_LOCK
+  uses-permission nz.myinspection.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+```
+
+Size by `git diff --numstat`, the card file not counted: 12 lines, 10 added and 2 deleted, budget 60.

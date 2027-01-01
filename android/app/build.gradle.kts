@@ -274,6 +274,13 @@ androidComponents {
                     "合并清单声明了禁用的读取权限（照片导入只走系统 Photo Picker/SAF）：$declaredForbidden"
                 }
 
+                // T2-CAP2-APP-CAMERA-PERMISSION: the app can ask for the camera, and a device without one can install the app.
+                val cameraLines = setOf(Triple("uses-permission", "android.permission.CAMERA", ""), Triple("uses-feature", "android.hardware.camera", "false"))
+                val declared = (0 until manifestRoot.childNodes.length).mapNotNull { manifestRoot.childNodes.item(it) as? Element }
+                    .map { Triple(it.tagName, it.getAttribute("android:name"), it.getAttribute("android:required")) }
+                val missingCameraLines = cameraLines - declared.toSet()
+                check(missingCameraLines.isEmpty()) { "The merged manifest lacks (tag, name, android:required) $missingCameraLines" }
+
                 val extractionRoot = dbf.newDocumentBuilder().parse(dataExtractionRules.asFile).documentElement
                 for (channel in listOf("cloud-backup", "device-transfer")) {
                     val found = excludedDomains(childElement(extractionRoot, channel))
