@@ -49,6 +49,19 @@ object BackupTexts {
     const val CONTENT = "What a backup holds"
     val CONTENTS = listOf("Includes all app data and media", "Settings and report PDFs are not in the backup", "Backups are encrypted")
 
+    /** The form for the password of one backup. */
+    const val BACK_UP = "Back up now"
+    const val NO_RECOVERY = "There is no password recovery"
+    const val FIRST_ENTRY = "Backup password"
+    const val SECOND_ENTRY = "Repeat the password"
+    const val DISCARD_QUESTION = "Discard the password?"
+    const val DISCARD_LOSS = "The password that you entered on this page will be lost."
+    const val DISCARD = "Discard password"
+    fun problem(problem: PasswordProblem): String = when (problem) {
+        PasswordProblem.EMPTY -> ""
+        PasswordProblem.DIFFERENT -> ""
+    }
+
     /** The row of the last verified backup. */
     const val NO_BACKUP = "No verified backup yet"
     const val LAST_NOT_READ = "Couldn’t read the record of the last verified backup. This did not check the backup file itself."
