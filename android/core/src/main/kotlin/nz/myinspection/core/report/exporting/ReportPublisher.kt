@@ -51,6 +51,8 @@ internal class ReportPublisher(private val assembly: ApplicationAssembly, root: 
             val queries = assembly.database.reportInterchangeQueries
             // Two statements without a transaction: a full disk can end a transaction, and the rollback then throws and hides the full disk.
             // A stop between them loses no proof. The next export of this content adds the receipt.
+            // The empty transaction throws when SQLite is still inside one whose COMMIT failed. The two statements would then be lost.
+            assembly.database.transaction { }
             own.find { it.inspection_id == id }?.let { queries.supersedeFormatExportReceipt(it.id) }
             queries.insertFormatExportReceipt(assembly.ids.next(), id, content.audience.name, quality.name,
                 relPath, digest.sha256, digest.sizeBytes, assembly.clock.nowMs(), "PDF")
