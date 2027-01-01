@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-APP-CAMERA-PERMISSION
 title: A release can ask for the camera, and a device without a camera can still install the app
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-CAMERA-TAKE]
 parallelizable_with: []
 allow_paths:
