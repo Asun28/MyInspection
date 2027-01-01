@@ -28,6 +28,7 @@ class FieldLedgerNavigationBarTest {
     @Test
     fun `Settings opens the page Backup without a bar, and only in a debug build`() {
         assertEquals("Backup", AppPage.BACKUP_SETTINGS.title); assertFalse(AppPage.BACKUP_SETTINGS.isBottomBarVisible)
+        assertEquals("Restore", AppPage.RESTORE_TASK.title); assertFalse(AppPage.RESTORE_TASK.isBottomBarVisible)
         assertEquals(listOf(AppPage.BACKUP_SETTINGS, AppPage.QUALITY_SETTINGS), settingsPages(isDebugBuild = true))
         assertEquals(listOf(AppPage.QUALITY_SETTINGS), settingsPages(isDebugBuild = false))
     }

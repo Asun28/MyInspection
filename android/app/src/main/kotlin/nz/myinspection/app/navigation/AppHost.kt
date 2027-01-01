@@ -42,6 +42,7 @@ import nz.myinspection.app.feature.property.readHub
 import nz.myinspection.app.feature.property.readProperties
 import nz.myinspection.app.feature.property.readProperty
 import nz.myinspection.app.feature.report.*
+import nz.myinspection.app.feature.restore.RestoreScreen
 import nz.myinspection.app.feature.schedule.SchedulePage
 import nz.myinspection.app.feature.schedule.readSchedule
 import nz.myinspection.app.feature.settings.defaults.CaptureDefaultsStore
@@ -67,7 +68,7 @@ fun AppHost(services: AppServices) {
     /** The one way to change [navigation]: a covered page keeps its state, and a closed page loses it. */
     fun go(next: AppNavigation) {
         for (destination in TopLevelDestination.entries) {
-            (navigation.pageKeys(destination) - next.pageKeys(destination).toSet()).forEach(pageStates::removeState)
+            (navigation.pageKeys(destination) - next.pageKeys(destination).toSet()).forEach { closed -> repeat(2) { pageStates.removeState(closed) } } // the first call drops the page that shows, the second one what an earlier stop of the activity saved of it
         }
         navigation = next
     }
@@ -119,7 +120,8 @@ fun AppHost(services: AppServices) {
                         onAddProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_CREATE))) },
                     )
                     AppPage.SETTINGS_ROOT -> settingsPages(isDebugBuild = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0).forEach { row -> ListItem({ Text(row.title) }, Modifier.clickable(role = Role.Button) { go(navigation.push(RouteEntry(row))) }) }
-                    AppPage.BACKUP_SETTINGS -> BackupScreen(services.backupRun, services.backupStatus)
+                    AppPage.BACKUP_SETTINGS -> BackupScreen(services.backupRun, services.backupStatus) { go(navigation.push(RouteEntry(AppPage.RESTORE_TASK))) }
+                    AppPage.RESTORE_TASK -> RestoreScreen(services.restoreRun) { if (navigation.top.page == page) go(navigation.pop()) }
                     AppPage.QUALITY_SETTINGS -> PhotoQualitySettingsSection(
                         PhotoQualityPreferenceStore.from(LocalContext.current),
                         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
