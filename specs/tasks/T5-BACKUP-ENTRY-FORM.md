@@ -24,7 +24,7 @@ requirements:
   - R6. IF the user leaves a filled second field, THEN the page shall say below the second field that a filled first entry differs, or below an empty first field Enter a password.
   - R7. WHILE one of the two entries is not empty, Back shall ask first, and the page shall close only after Discard password. WHILE both are empty, Back shall close the page at once.
   - R8. The question shall show no entry, and its window shall be secure.
-  - R9. BackupScreen shall take an optional action onRestore. WHEN it is given, the last line of the page shall be the button Restore encrypted backup, which calls it. No build gives it before T5-RESTORE-PAGE-CHOOSE.
+  - R9. BackupScreen shall take an optional action onRestore. WHEN it is given, the last line of the page shall be the button Restore encrypted backup. WHILE no entry is filled, a tap shall call it at once. WHILE one is filled, a tap shall ask the question of R7 and call it only after Discard password. No build gives it before T5-RESTORE-PAGE-CHOOSE.
 forbid:
   - An entry in a Saver, a route argument, a log, a preference or a semantics text of its own
   - A picker, or a start of a backup
@@ -44,7 +44,7 @@ acceptance:
   - "A5 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the new tests and the constants, BackupTexts.problem gives an empty text, and asksBeforeExit is always false. The tests of A1 and A7 fail on an assertion."
   - "A6 scripts/selftest.ps1 -Only 1,7 passes on the candidate. Attempt evidence holds the command and the result lines."
   - "A7 [R7] BackupPasswordTest, Back asks while one entry is not empty (dod)."
-  - "A8 [R9] The parameter onRestore has the default null, the text of its button is RestoreTexts.OPEN, and the button is the last line of BackupScreen (reviewer-verified against the diff)."
+  - "A8 [R9] The parameter onRestore has the default null, the text of its button is RestoreTexts.OPEN, and the button is the last line of BackupScreen (reviewer-verified against the diff). The tap reads form.asksBeforeExit, which the test of A7 covers. The device rows leave-asked, leave-kept and leave-discarded are in T5-RESTORE-PAGE-CHOOSE."
   - "A9 StoragePlacesTest passes without a change, so the form adds no class that asks Android for a place to keep data (dod)."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.backup.*" --tests "nz.myinspection.app.platform.StoragePlacesTest" :app:lintDebug :app:assembleDebug
 dod_exit: 0
