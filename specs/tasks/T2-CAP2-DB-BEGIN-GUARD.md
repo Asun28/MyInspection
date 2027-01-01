@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-DB-BEGIN-GUARD
 title: After a transaction that could not start, the next database writes of the app can be rolled back again
-status: todo
+status: merged
 depends_on: [T2-CAP2-DB-BEGIN-PROBE, T2-CAP2-UI-OPEN-FAILED, T5-RESTORE-COMPOSITION]
 parallelizable_with: []
 allow_paths:
