@@ -167,3 +167,86 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, every test of the package `feature.backup` and StoragePlacesTest pass, lint reports no error and the debug app is built.
+
+## Attempt evidence
+Run commit `74cb399e3868c227174b8346e18da5d72e5a6ec0`. It holds the code and the skill. Emulator Pixel_6, serial emulator-5580, API 35. Only `maple` and `mapel` were typed.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | BackupTextsTest in the DoD; mutants M1 to M4 each fail it | pass |
+| A2 | Flow run `flow-2a` below, script sha256 `02a0b22a5c1b6f964f2e4ed827ef0bff620fce60382b168aed609d9270f2dda7` | exit 0, every row Met |
+| A3 | Rows recents, paste and large below | each Met |
+| A4 | BackupEntryForm.kt and BackupScreen.kt | for the reviewer |
+| A5 | DoD on the test commit `484c19ad3` | exit 1, 34 tests, 2 failed |
+| A6 | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7` | exit 0, lines below |
+| A7 | BackupPasswordTest in the DoD; mutants M5 to M8 each fail it | pass |
+| A8 | BackupScreen.kt | for the reviewer |
+| A9 | StoragePlacesTest in the DoD, file unchanged | pass |
+
+### RED (A5)
+The two new tests failed on their assertion: `expected [[Enter a password, The two passwords are different]] but found [[, ]]` and `expected [[false, true, true, true]] but found [[false, false, false, false]]`. The other 32 tests passed.
+
+### Mutants
+One Gradle run on `561d87551`. The two source files and the two test files are the same on the run commit. The unchanged copies passed.
+M1 problems swapped, M2 one label for both fields, M3 no sentence on recovery, M4 no sentence on the loss, M5 only the first entry, M6 only the second, M7 only with both, M8 always: each was killed by one test.
+
+### What the first device run found
+The first run, on `561d87551`, had the row form-hidden Not Met, and the row recents by hand was Not Met. Both causes are handled:
+- **form-hidden: the check was wrong, the app was right.** Compose gives the plain text of a password field to a dump also while the field shows dots. So `no:maple` could not pass after the return, and `seen:maple` did not prove that an entry is visible. The new function `Drawn` takes a picture from the console of the emulator, which also shows a secure window, and reads if both entries are drawn as letters or as dots. The row now checks that both entries are still there and drawn as dots, and form-shown also checks that they are drawn as letters. Tried in both states, `Drawn` accepted the right one and refused the other.
+- **recents: the app was wrong.** The overview of Android shows the page live and does not pause the activity, so a shown entry stayed readable. The form now also hides the entries when its window loses the focus. The question before Back takes the focus too, so after Cancel the entries are hidden. The row form-kept therefore expects Show in place of Hide.
+
+### Flow run (A2)
+Run `flow-2a`, 2027-01-01T14:28:04Z to 2027-01-01T14:34:15Z, driver exit 0, APK sha256 `b00f37a36ded2c27abda13bbf7eb99581b4c32f6d3dfb2cf963a6e873f90fbb7`, last line of the driver `job: 0 left`.
+The script is the merged `scripts/ui-verify-backup.ps1` (sha256 `60b5b46d691b9cde5c59388949fd29e3e6bdc48d8d577a6f2748f4e099ad784e`) with 16 added lines. A comparison shows no changed and no removed line. Adb pictures of the rows with the form are black, which is the secure window.
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| settings | above:Backup|Photo quality, seen:Backup, once:Properties, once:Schedule, no:Latest attempt | above:Backup|Photo quality=True, seen:Backup=True, once:Properties=True, once:Schedule=True, no:Latest attempt=True | settings.png sha256 `3365e741f3976a47c960105dc77344f462e6a0726c6355cf604b5edff015117b` | Met |
+| backup | seen:Backup, above:Last verified backup|No verified backup yet, above:No verified backup yet|Latest attempt, above:Latest attempt|No record of a backup attempt, above:No record of a backup attempt|What a backup holds, seen:Includes all app data and media, seen:Settings and report PDFs are not in the backup, seen:Backups are encrypted, no:Couldn, no:Schedule, no:Photo quality | seen:Backup=True, above:Last verified backup|No verified backup yet=True, above:No verified backup yet|Latest attempt=True, above:Latest attempt|No record of a backup attempt=True, above:No record of a backup attempt|What a backup holds=True, seen:Includes all app data and media=True, seen:Settings and report PDFs are not in the backup=True, seen:Backups are encrypted=True, no:Couldn=True, no:Schedule=True, no:Photo quality=True | backup.png sha256 `47cebcd9bd7acd75732adcde6cedf21213c571085afd54d781aaa54f286e4653` | Met |
+| negative | above:Latest attempt|Last verified backup must exit 1 | exit 1, ASSERT FALSE above:Latest attempt|Last verified backup | negative.png sha256 `5078cd9af43367eec6f67ec37d4d8bf11e7f6c6744f6622b585cc12fef0cf435` | Met |
+| left-backup | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | left-backup.png sha256 `ebdf87f255d74f0eecefca2db4ff786dc02dda8b83b859e1311f6e621000b68a` | Met |
+| form | seen:There is no password recovery, above:There is no password recovery|Backup password, above:Backup password|Repeat the password, above:Repeat the password|Show, seen:Show, no:Back up now, no:Enter a password, no:The two passwords | seen:There is no password recovery=True, above:There is no password recovery|Backup password=True, above:Backup password|Repeat the password=True, above:Repeat the password|Show=True, seen:Show=True, no:Back up now=True, no:Enter a password=True, no:The two passwords=True | form.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-shown | seen:maple, above:maple|mapel, above:Repeat the password|The two passwords are different, above:The two passwords are different|Hide, seen:Hide, no:Enter a password | seen:maple=True, above:maple|mapel=True, above:Repeat the password|The two passwords are different=True, above:The two passwords are different|Hide=True, seen:Hide=True, no:Enter a password=True | form-shown.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-hidden | above:maple|mapel, above:Repeat the password|The two passwords are different, seen:Show, no:Hide | above:maple|mapel=True, above:Repeat the password|The two passwords are different=True, seen:Show=True, no:Hide=True | form-hidden.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-again | seen:Back up now, no:Backup password, no:maple | seen:Back up now=True, no:Backup password=True, no:maple=True | form-again.png sha256 `8f2947a7c733396f5970078cd4ea10f4b63af7324be4cf7033f6b166b34e9e88` | Met |
+| form-empty | seen:Backup password, seen:Repeat the password, seen:Hide, no:maple, no:mapel, no:The two passwords | seen:Backup password=True, seen:Repeat the password=True, seen:Hide=True, no:maple=True, no:mapel=True, no:The two passwords=True | form-empty.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-question | above:Discard the password?|The password that you entered on this page will be lost., seen:The password that you entered on this page will be lost., seen:Cancel, seen:Discard password, no:maple | above:Discard the password?|The password that you entered on this page will be lost.=True, seen:The password that you entered on this page will be lost.=True, seen:Cancel=True, seen:Discard password=True, no:maple=True | form-question.png sha256 `69c964fd8d175f18fb1f8ae351a57bbef47e66596d73a9aab64f4144ca8fdc4e` | Met |
+| form-kept | seen:maple, seen:Show, no:Hide, no:Discard | seen:maple=True, seen:Show=True, no:Hide=True, no:Discard=True | form-kept.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-left | seen:Backup password, seen:Repeat the password, seen:Hide, no:maple, no:mapel | seen:Backup password=True, seen:Repeat the password=True, seen:Hide=True, no:maple=True, no:mapel=True | form-left.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| interrupted | above:Last verified backup|No verified backup yet, above:Latest attempt|The backup was interrupted, above:The backup was interrupted|Started 29 December 2026, 21:05, seen:The app could not confirm that a.mibk is a complete backup, no:No record, no:Couldn | above:Last verified backup|No verified backup yet=True, above:Latest attempt|The backup was interrupted=True, above:The backup was interrupted|Started 29 December 2026, 21:05=True, seen:The app could not confirm that a.mibk is a complete backup=True, no:No record=True, no:Couldn=True | interrupted.png sha256 `d6f13bb9d88febeac14951e95a85f3d1593be4f0f4ca30a894f9308e4593dedf` | Met |
+| large | seen:Backup, above:Last verified backup|No verified backup yet | seen:Backup=True, above:Last verified backup|No verified backup yet=True | large.png sha256 `9e8496c07d26e62f8306cae1d33ae31d508412edae4de2b62003ab133c515926` | Met |
+| large-end | seen:Backups are encrypted, no:Couldn | seen:Backups are encrypted=True, no:Couldn=True | large-end.png sha256 `3c802446c5f66746f8e0fa7cf5cfb193863d8db27958989b5ea959b78cab18c8` | Met |
+| returned | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | returned.png sha256 `360eb9b1bd52d94c044ceb1a0860e09f817efee3555d75aa2f7ac713eaab4d2d` | Met |
+| video | finished file that lasts to the returned tap (262.9 s) | 273.3 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `41e2b33c1c8b03283c9f27853387a067a245e6b3f75dc03804ce8709af40aa09` | Met |
+
+Checks between the rows, in their order:
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- the two entries are drawn as letters, 44 and 44 px high, drawn-letters.png sha256 12655aa9a01ac1faf2f598ec4b3c7e283893b3e3e9d4deacfc5f3ace37142136
+- the two entries are drawn as dots, 9 and 9 px high, drawn-dots.png sha256 22b80b02d75df37153ffbd067a56ca9f94b2e7a7ddb6706a22a9a2ba0036bae1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 2 of 2
+- secure windows of the app: 2 of 2
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- secure windows of the app: 0 of 1
+
+### Rows by hand (A3)
+Same APK, with the window of the emulator. The font scale was 1.0 before the first row and 1.0 after the last. Nothing was saved in the app.
+
+| Row | Observed | Capture of the window | Result |
+|---|---|---|---|
+| recents | With `maple` shown, the overview was opened. Its card shows five dots and Show. After Home and the overview again, the card is blank | hand-2a/recents.png sha256 `971139422296cd451153e9bab77a52d090367a8b745a7cb2cd1d948f09dadd56`; hand-2a/recents-after-home.png sha256 `7910d5d2782e9626df86b45d8b8458a2bc8b5d15efce8c5688359c806118b202` | Met |
+| paste | `maple` was copied in the field Address and pasted into both fields with the menu. After Show both are drawn as letters. A long press on each entry offers Paste and Read aloud, and no Copy or Cut | hand-2a/paste-shown.png sha256 `965487df21de45ac38031eb1420e3c5521fbed7a3174fb30321f044c07e0a8e2`; hand-2a/paste-long-press-0.png sha256 `bfcd91153acc646287394ff7dae0e6a52277dec757ba6986b8d735408a6a77a4`; hand-2a/paste-long-press-1.png sha256 `2f6c7fbc406d3757fe40a779f9aba8af96179be3d6c565b1dab105dec8a57ab0` | Met |
+| large | Font scale 2.0 with the keyboard open. The page scrolls to both fields, to the problem and to Show. Each is whole | hand-2b/large-second.png sha256 `ce0992fd5570747b1bf2218fd594b290e2b068fe512472534d92996ff7c45f61`; hand-2b/large-show.png sha256 `a2b8c92ec4982b1f5f5eba6c99b0346aca64b0e26274776f985e62cdd2e4aa68`; hand-2b/large-shown-second.png sha256 `4b091f01838059603f3405141c56a5d643134fa4a56de7237cf74516fcb23a76` | Met |
+
+### Selftest (A6)
+- `[GATE-RESULT] 1 PASS 220.1s`
+- `[GATE-RESULT] 7 PASS 56.3s`
+- `[SELFTEST-ONLY-PASS] gates=1,7`
+- `exit 0 74cb399e3868c227174b8346e18da5d72e5a6ec0 2027-01-01T14:33:00Z`
+
+### Seen on the emulator and not part of this card
+- An accessibility service that the user turned on can read an entry also while it is hidden, because Compose gives it the text. Compose marks the field as a password.
+- The menu of a long press also offers Read aloud, and for a hidden entry Translate. No run shows what a tap gives to the app behind them.
