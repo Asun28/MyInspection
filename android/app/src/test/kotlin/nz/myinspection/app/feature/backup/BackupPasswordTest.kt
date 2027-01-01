@@ -38,6 +38,11 @@ class BackupPasswordTest {
         for (good in listOf(secret, "  ")) assertEquals(null to good, form(good).run { problem to take()!!.use { String(it.characters) } })
     }
 
+    @Test fun `Back asks while one entry is not empty`() {
+        assertEquals(listOf(false, true, true, true), listOf(form(""), form(secret, ""), form("", secret), form()).map { it.asksBeforeExit })
+        for (empty in listOf<(BackupPasswordForm) -> Unit>({ it.take()!!.close() }, { it.clear() })) assertFalse(form().also(empty).asksBeforeExit)
+    }
+
     @Test fun `after a run took the password, and after a cancel, no object behind the form holds it`() {
         for (empty in listOf<(BackupPasswordForm) -> Unit>({ it.take()!!.close() }, { it.clear() })) {
             val form = form()

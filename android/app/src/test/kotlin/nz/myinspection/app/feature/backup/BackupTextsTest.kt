@@ -24,6 +24,14 @@ class BackupTextsTest {
         ), BackupOutcome.entries.map { it to (BackupTexts.outcome(it) to BackupTexts.recovery(it)) })
     }
 
+    @Test fun `the form says what is wrong and that nobody recovers the password`() {
+        assertEquals(listOf("Enter a password", "The two passwords are different"), PasswordProblem.entries.map(BackupTexts::problem))
+        assertEquals(listOf("Back up now", "There is no password recovery", "Backup password", "Repeat the password"),
+            listOf(BackupTexts.BACK_UP, BackupTexts.NO_RECOVERY, BackupTexts.FIRST_ENTRY, BackupTexts.SECOND_ENTRY))
+        assertEquals(listOf("Discard the password?", "The password that you entered on this page will be lost.", "Discard password"),
+            listOf(BackupTexts.DISCARD_QUESTION, BackupTexts.DISCARD_LOSS, BackupTexts.DISCARD))
+    }
+
     @Test fun `each phase has the word of the design, and what stays is named`() {
         assertEquals("Preparing, Encrypting, Writing, Verifying", BackupPhase.entries.joinToString(transform = BackupTexts::phase))
         for ((name, shown) in listOf("a.mibk" to "a.mibk", null to "the file you chose", " " to "the file you chose"))

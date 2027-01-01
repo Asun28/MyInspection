@@ -8,7 +8,7 @@ description: Project verify skill for the page Backup of the Android app (featur
 Under `android/app/src/main/kotlin/nz/myinspection/app/feature/backup/`: every file. Under `scripts/`: `ui-verify-backup.ps1`, the flow.
 `AppHost.kt` and `AppNavigation.kt`, which open the page, and the driver `scripts/ui-verify-android.ps1` stay under verify-main-screen.
 
-Sync commit: `3a092c6eb7fa408b8719e1a0dd9cb89be4b4c2ba`
+Sync commit: `74cb399e3868c227174b8346e18da5d72e5a6ec0`
 
 ## Launch, Drive and Cleanup
 As verify-main-screen, each under its name: the build command, a new `$out` outside every worktree, exit codes, checks, `Negative`, `Mark`, the device rules and the job. The driver boots the emulator itself.
@@ -23,3 +23,4 @@ Look at each picture as well: the dump lists nodes that another view covers, and
 
 ## Not covered
 A verified backup, the phases of a run, a failed read, what TalkBack announces, a release build, API levels other than 35, and a physical phone.
+Of the password form: the rows `form`, `form-shown`, `form-hidden`, `form-again`, `form-empty`, `form-question`, `form-kept` and `form-left` wait for T5-BACKUP-RESTORE-FLOW. Until then one run of them is in the Attempt evidence of `specs/tasks/T5-BACKUP-ENTRY-FORM.md` at the squash merge commit of that card; the closing commit removes that section. No card plans a row for the form in the overview of the apps, a paste into it, or the form at font scale 2; that card did these by hand.
