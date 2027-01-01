@@ -266,6 +266,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-DB-JOURNAL-MODE.md (new, issue #710), android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriver.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriverTest.kt (new). The card also changes AppComposition.kt, the debug template probe, the wiring test, android/core/build.gradle.kts and docs/DATABASE-DESIGN.md.
 - specs/tasks/T2-CAP2-DB-KEEP-DAMAGED-FILE.md (new, issue #773). The card changes AppDatabaseDriver.kt, AppDatabaseDriverTest.kt and docs/DATABASE-DESIGN.md.
 - specs/tasks/T2-CAP2-UI-OPEN-FAILED.md (new, follow-up of issue #773). The card changes AppRoot.kt, AppRootTest.kt, AppComposition.kt, AppDatabaseDriver.kt and AppDatabaseDriverTest.kt.
+- specs/tasks/T2-CAP2-DB-BEGIN-PROBE.md (new, issue #947). The card adds TransactionProbe.kt and TransactionProbeTest.kt for the debug build, and a mode of the debug template probe.
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -536,6 +537,13 @@ T2-CAP2-SVC-PROPERTIES also changes `AppComposition.kt`. The two cards do not ru
 | T2-CAP2-UI-OPEN-FAILED | `AppRoot` shows that the records could not be opened, with `Try again`, when SQLite fails at the start | T2-CAP2-DB-KEEP-DAMAGED-FILE | 120 (94) |
 
 After the first card the app crashes at a start whose first transaction cannot open the database. The file stays. The second card replaces that crash by a message.
+
+### A transaction that cannot start (issue #947)
+| Card | Output | depends_on | Budget (prototype) |
+|---|---|---|---|
+| T2-CAP2-DB-BEGIN-PROBE | A debug probe makes a BEGIN fail on a lock and shows what the next writes of the same thread keep: a rollback, an exception and a commit | T2-CAP2-UI-REVIEW-FINISH, T5-BACKUP-FIRST-FILE | 120 (99) |
+
+T2-CAP2-DB-BEGIN-GUARD, not registered yet, repairs the driver factory and runs the same probe again. The run on a physical phone stays with the owner, so issues #907 and #947 stay open after both cards.
 
 ### Wave 2b open items
 W1. Photo ingest. `CameraPhotoIngestPipeline` and `PhotoImportPipeline` take a `PhotoAssociationRecorder`, which needs the database, and an `activeAssetLookup` that reads it. `PhotoRun` covers the record step of a run photo and of a retake. It does not cover the path context, the reuse lookup, a room photo, or an item photo outside a run. Recommendation: one service card for that port, drafted with screen fix 3. T2-CAP2-SVC-PHOTO-PORT is that card. It runs after T2-CAP2-PUBLISH-SYNC (#704), which changes the same pipelines. The third set takes no photo, so the card is registered with the room photo.
