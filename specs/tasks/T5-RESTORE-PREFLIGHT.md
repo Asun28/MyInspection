@@ -36,7 +36,7 @@ dod_exit: 0
 dod_assert: Every test of the package feature.restore and BackupHealthTest pass, lint reports no error and the debug app is built. With the test commit of A3 the command exits 1.
 review_gate: codex {verdict:pass}
 budget: 120
-hygiene: R4 mutants, each must fail a named test - the line says Data up to, the warning about changes during the backup is lost, the numbers of the backup and of this device change places, a number stands on the line of another one, the time is another one, the line about the count is lost (A1); small letters confirm, a longer text confirms, a space at the end refuses, only a String confirms, a line about the effects is lost, the button has the old text (A2)
+hygiene: R4 mutants, each must fail a named test - the line says Data up to, the warning about changes during the backup is lost, the numbers of the backup and of this device change places, a number stands on the line of another one, the time is another one, the line about the count is lost (A1); small letters confirm, a longer text confirms, a space at the start refuses, a space at the end refuses, only a String confirms, a line about the effects is lost, the button has the old text (A2)
 doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-backup/SKILL.md to the squash merge commit of this card, after confirming that the skill still describes the merged code. IF another lane changed that file in the meantime, THEN pull first and change only that line.
 ---
 
@@ -99,7 +99,7 @@ The rows are `settings`, `backup`, `negative`, `left-backup`, `interrupted` (the
 
 The candidate changes no file of the meta layer, so `CLAUDE.md` asks for no full selftest. For the Sync commit in the closing commit the lane runs `pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7`.
 
-IF a row fails on the time of a backup, THEN the lane repairs it within `allow_paths`. IF it fails on a system dialog of the emulator, THEN the lane runs the flow again. IF the cause is in another file, THEN the lane stops and reports. This card changes no flow.
+IF a row fails on the time of a backup, THEN the lane repairs it within `allow_paths`. IF the cause is a step or a wait of the added line, THEN the lane corrects it in the copy, names the change in the evidence, and runs the whole flow again. It drops no row and makes no check weaker. The added line scrolls at most 25 small steps and needs about 23 of them (an estimate from the times of the run of T5-BACKUP-ACTION). IF they are too few, THEN the lane takes 40, as T5-BACKUP-RESTORE-FLOW does. IF it fails on a system dialog of the emulator, THEN the lane runs the flow again. IF the cause is in another file, THEN the lane stops and reports. This card changes no flow.
 
 ## Not proven
 - How the lines look on a page, and what a screen reader says. T5-RESTORE-PAGE-CONFIRM shows them.
@@ -116,14 +116,16 @@ Runs of 2026-12-30 with the older texts. Their output is on file in `D:/Projects
 - Mutants: 12 of 12 and the stub failed the test that the front matter names. In that stack the class had a third test, which T5-RESTORE-PAGE-CONFIRM adds.
 - Gradle on fbbad9a6f, with every test of the `dod_command` of that day: exit code 0 after 728 s, 12 tests in 5 classes. Gradle on cfd35fbc0 with all restore and backup prototypes: exit code 0 after 745 s, and the debug app was built. Lint was in neither run.
 
+On 2027-01-01 a second judge put `proto-2.diff` on 9fde53400 with the branches of T5-BACKUP-ACTION (e18141201) and T5-RESTORE-PAGE-CHOOSE (7c50612e8). It adds one line to the test, for a space before the word. The same way without Gradle passed the same 6 tests, and a mutant that refuses that space failed the test of A2.
+
 Without a run on file: lint and Gradle on this form, and the mutants of the three changed texts.
 
 ## Size estimate
-The prototype changes 68 lines by `git diff --numstat`, added/deleted.
+The prototype (`proto-2.diff`) changes 69 lines by `git diff --numstat`, added/deleted.
 - Main source, 42: `RestorePreflight.kt` 40/0, `BackupHealth.kt` 1/1.
-- Tests, 26: `RestorePreflightTest.kt` 26/0.
+- Tests, 27: `RestorePreflightTest.kt` 27/0.
 
-The budget of 120 is the stop limit of the owner. The card file does not count. 52 lines are left for a review repair.
+The budget of 120 is the stop limit of the owner. The card file does not count. 51 lines are left for a review repair.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports. The split is then: the numbers and the facts of the backup (`RestorePreflight.backup` and `numbers`, `BackupHealth.time`, the test of A1) in this card, and the effects with the confirmed word (`EFFECTS`, `isConfirmed`, the test of A2) in a second one.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
