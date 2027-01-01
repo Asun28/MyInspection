@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -26,6 +27,8 @@ fun BackupEntryForm(form: BackupPasswordForm) = Column(verticalArrangement = Arr
         onDispose { form.clear(); window?.clearFlags(FLAG_SECURE) }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { form.revealed = false } // before the stop, so that no old frame shows them after the return
+    val isInFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(isInFront) { if (!isInFront) form.revealed = false } // the overview of the apps shows this page live and does not pause it; the question hides them too
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var isAsking by remember { mutableStateOf(false) }
     var isDiscarded by remember { mutableStateOf(false) }
