@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-PHOTO-LEFTOVERS
 title: The daily photo cleanup deletes the unfinished photos that a save left when Android ended the app
-status: todo
+status: merged
 depends_on: [T5-RESTORE-QUIET-PHOTOS]
 parallelizable_with: []
 allow_paths:
@@ -87,42 +87,3 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the named tests pass, and the debug app is built.
-
-## Attempt evidence
-RED is the test commit a55efc510, GREEN is 2d5ea519e. The base was bda6c96f6. The merge e24fa0812 brings in master up to 481240dce, and the checks ran again on it.
-Review repair: fb9fa3eda is the failing test, 14cabbd46 the repair. A folder with the name `entry` stopped the cleanup of the folder that holds it, because the check of a folder asked for that name. The check now asks for a new name each time.
-| Item | Proof | Result |
-|---|---|---|
-| A1 | PhotoLeftoversTest, "the unfinished files of photos go, and each other file stays". Since fb9fa3eda two more unfinished photos go, below a property and an inspection with the name `entry` | RED fails on an assertion, GREEN passes. On fb9fa3eda the test fails because both files stay, on 14cabbd46 it passes |
-| A2 | PhotoLeftoversTest, "no linked folder is entered, and a file that cannot be deleted does not stop the others" | RED fails on an assertion, GREEN passes |
-| A3 | The test of A2 for the files. "a folder that cannot be read does not stop the others, in each order, and an error goes through" for the folders | RED fails on an assertion, GREEN passes |
-| A4 | PhotoLeftoversTest, "it waits for a running save" | RED fails on an assertion, GREEN passes |
-| A5 | RequestRestoreTest, "a restore waits for the delete of the leftovers, and after its request nothing deletes them" | RED fails on an assertion, GREEN passes |
-| A6 | RequestRestoreTest, "a photo save, the cleanup and a restore do not wait for each other in a circle" | RED fails on an assertion, GREEN passes |
-| A7 | PhotoOrphanCleanupWiringTest, "worker uses internal runtime storage and the process database, ..." | RED fails on an assertion, GREEN passes |
-| A8 | The other named tests. AppCompositionTest, PhotoCleanupTest and PhotoCleanupDuringBackupTest give the new parameter | GREEN passes |
-| A9 | The device check with the APK of 14cabbd46, on a new emulator with API 35, a data disk of its own and no earlier install. Its output is in the PR summary | Met: 21.4 s after the start command only `b.txt` was there |
-| A10 | The `dod_command` on a55efc510 | Exit 1: 326 tests, 7 failed, each on an assertion |
-| DoD | The `dod_command` on 14cabbd46 | Exit 0: 331 tests, 0 failed. Gradle ran the app tests and kept the results of the core tests from the run on e24fa0812, because no core file changed |
-
-In the RED commit the worker also gives an empty step, so that the test of A7 fails.
-
-Who writes below the media root, read on bda6c96f6 and again after the merge:
-- A save of a camera photo or of an imported photo writes `photos/(property)/(inspection)/(photo id).jpg-(digits).tmp`, then `.jpg.pending`, then the `.jpg`. Both hold `onePhoto` for the whole save.
-- The report import only moves a finished `.jpg` there. Its temporary files are in `report-import` of the staging folder.
-- The restore renames the whole folder before the database opens, when no worker can run. It unpacks in the staging folder.
-- The copy of an original is in `photo-import` beside the media root. The backup only reads the photos. The reports are in another folder.
-
-So the pattern matches only the first name of that list.
-
-Guard sweep on 14cabbd46. 30 changed forms, each alone against its test, and each fails one. The unchanged copies pass.
-- The name (A1): any text or no digit in place of the digits, any character before `tmp`, text after `.tmp`, no check of the photo path, one folder level less or more.
-- The folder with such a name (A1): it counts as a failure.
-- The missing media folder (A1): it counts as a failure.
-- The link (A2): a linked folder is listed.
-- The name in the check of a folder (A1): the fixed name `entry`.
-- The failures (A3): an IOException or a SecurityException goes through; every Throwable or every RuntimeException is caught; a failure, a refused delete or a missing list is lost; the first failure stops the others.
-- The lock (A4): no lock of a save.
-- The hold (A5, A6): the delete before the hold, after it, also without it, or never.
-- The worker (A7): no delete, a lost answer, the delete beside the hold, a left file as a success, a left file that hides a failure, another composition.
-- equivalent: `.jpg` with any character before `jpg` in the pattern, because the check of the photo path asks for the dot.
