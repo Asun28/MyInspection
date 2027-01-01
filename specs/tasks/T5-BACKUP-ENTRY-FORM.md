@@ -154,13 +154,13 @@ Runs of 2026-12-30 on bda6c96f6 with the prototype of T5-BACKUP-PAGE, with the K
 Without a run on file: the question before Back (R7, R8, A7, its rows and its mutants), R9 with its button, and lint. The report of the drafter says that the two new tests fail in the RED form and that 8 of 8 mutants fail, but the files hold only the runs above. So the lane takes RED and all eight mutants itself.
 
 ## Size estimate
-The prototype changes 86 lines by `git diff --numstat`, added/deleted.
-- Main source, 70: `BackupEntryForm.kt` 46/0, `BackupTexts.kt` 13/0, `BackupScreen.kt` 7/1, `BackupPassword.kt` 3/0.
+The prototype changes 89 lines by `git diff --numstat`, added/deleted.
+- Main source, 73: `BackupEntryForm.kt` 46/0, `BackupTexts.kt` 13/0, `BackupScreen.kt` 10/1, `BackupPassword.kt` 3/0.
 - Tests, 13: `BackupTextsTest.kt` 8/0, `BackupPasswordTest.kt` 5/0.
 - Skill, 3: one new line 1/0, and the Sync commit 1/1.
 
 The flow of the lane folder has 11 added lines. They do not count here, because they are not in the candidate. They count in T5-BACKUP-RESTORE-FLOW.
-The budget of 120 is the stop limit of the owner. The card file does not count. 34 lines are left for a review repair.
+The budget of 120 is the stop limit of the owner. The card file does not count. 31 lines are left for a review repair.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
