@@ -268,6 +268,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-OPEN-FAILED.md (new, follow-up of issue #773). The card changes AppRoot.kt, AppRootTest.kt, AppComposition.kt, AppDatabaseDriver.kt and AppDatabaseDriverTest.kt.
 - specs/tasks/T2-CAP2-DB-BEGIN-PROBE.md (new, issue #947). The card adds TransactionProbe.kt and TransactionProbeTest.kt for the debug build, and a mode of the debug template probe.
 - specs/tasks/T2-CAP2-DB-BEGIN-GUARD.md (new, issue #947). The card changes AppDatabaseDriver.kt, AppDatabaseDriverTest.kt, TemplateAssetProbeActivity.kt and PhotoOrphanCleanupWiringTest.kt.
+- specs/tasks/T2-CAP2-DB-LOST-WRITES.md (new, issue #1011). The card changes Properties.kt, ReportPublisher.kt, PropertiesCommandTest.kt and ReportPublisherTest.kt.
 - specs/tasks/T2-CAP2-SVC-IMPORT-SCRATCH.md (new, issues #901 and #952). The card changes PhotoImport.kt, PhotoRuntimeStorage.kt, AppComposition.kt, PhotoImportTest.kt, AppCompositionTest.kt and PhotoOrphanCleanupWiringTest.kt.
 
 ## Order of work
@@ -547,6 +548,7 @@ After the first card the app crashes at a start whose first transaction cannot o
 |---|---|---|---|
 | T2-CAP2-DB-BEGIN-PROBE | A debug probe makes a BEGIN fail on a lock and shows what the next writes of the same thread keep: a rollback, an exception and a commit | T2-CAP2-UI-REVIEW-FINISH, T5-BACKUP-FIRST-FILE | 120 (99) |
 | T2-CAP2-DB-BEGIN-GUARD | `appDatabaseDriver` begins a transaction before it keeps it for the thread, so the next write after a failed BEGIN can be rolled back. The same probe gives CLEAN | T2-CAP2-DB-BEGIN-PROBE, T2-CAP2-UI-OPEN-FAILED, T5-RESTORE-COMPOSITION | 120 (115) |
+| T2-CAP2-DB-LOST-WRITES | A new property and the receipt of a report run a BEGIN first, so they are not called saved when SQLite cannot store them (issue #1011) | T2-CAP2-DB-BEGIN-GUARD | 60 (27) |
 
 Remove the guard with the first stable SQLDelight release after 2.4.1 that has pull request 6406. The run on a physical phone stays with the owner, so issues #907 and #947 stay open after both cards.
 
