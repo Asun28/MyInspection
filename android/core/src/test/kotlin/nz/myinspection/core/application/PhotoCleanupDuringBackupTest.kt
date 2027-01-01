@@ -15,7 +15,7 @@ class PhotoCleanupDuringBackupTest {
     @AfterTest fun tearDown() = data.close()
 
     private fun cleanup(beforeDelete: () -> Unit = {}) =
-        data.assembly.photoCleanup().run(data.files.mediaRoot, { beforeDelete(); File(data.files.mediaRoot, it).delete() }, {}).decision
+        data.assembly.photoCleanup().run(data.files.mediaRoot, { beforeDelete(); File(data.files.mediaRoot, it).delete() }, {}, {}).decision
     private fun backup(store: Store) = data.assembly.fullBackup().run(data.files, store, ArchiveIdentity("SAF", "provider", "a.mibk", null), TEST_PASSPHRASE, "1.0").result
     private fun <T> onAnotherThread(work: () -> T) = FutureTask(work).also { thread(isDaemon = true, block = it::run) }
     private fun <T> FutureTask<T>.end(): T = get(20, TimeUnit.SECONDS)

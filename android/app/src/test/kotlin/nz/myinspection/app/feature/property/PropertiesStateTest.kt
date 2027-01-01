@@ -53,6 +53,13 @@ class PropertiesStateTest {
     }
 
     @Test
+    fun `after the sheet closes its row takes the focus, else the next one, else the nearest one before it, else the heading`() {
+        val rows = listOf("a", "b", "c", "d")
+        assertEquals(listOf("b", "d", null), listOf(rows, listOf("a", "d"), emptyList()).map { focusedRow("b", rows, it) })
+        assertEquals("b", focusedRow("d", rows, listOf("a", "b")))
+    }
+
+    @Test
     fun `each kind has its own word`() {
         val kinds = listOf(PropertyKind.RENTAL, PropertyKind.OWNER_OCCUPIED).map { PropertySummary("a", "a Street", it, boardingHouse = false) }
         assertEquals(listOf("Rental", "Owner-occupied"), kinds.map { it.kindLabel })

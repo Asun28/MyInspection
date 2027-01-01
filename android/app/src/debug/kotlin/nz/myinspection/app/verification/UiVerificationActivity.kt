@@ -25,8 +25,8 @@ import java.time.Instant
 import java.time.ZoneId
 import nz.myinspection.app.ui.theme.FieldLedgerTheme
 
-/** One screen of the host. [content] draws it and passes each callback it observes to its `report` argument. */
-class UiVerificationScenario(val name: String, val content: @Composable (report: (String) -> Unit) -> Unit)
+/** One screen of the host. [content] draws it and passes each callback it observes to its `report` argument. With [fillsWindow] the host shows no line of its own beside it. */
+class UiVerificationScenario(val name: String, val fillsWindow: Boolean = false, val content: @Composable (report: (String) -> Unit) -> Unit)
 
 /** The host's own fixture: a lazy list, which fails in a parent of unbounded height. It reports each button tapped. */
 private val hostCheck = UiVerificationScenario("Host check") { report ->
@@ -35,8 +35,8 @@ private val hostCheck = UiVerificationScenario("Host check") { report ->
     }
 }
 
-/** The index: Host check, then the Schedule scenarios, Retention clear, Notice scroll and the other Notice scenarios. */
-internal val scenarios = listOf(hostCheck) + scheduleScenarios + retentionScenario + noticeScrollScenario + noticeScenarios
+/** The index: Host check, then the Schedule scenarios, Retention clear, Camera message, Notice scroll and the other Notice scenarios. */
+internal val scenarios = listOf(hostCheck) + scheduleScenarios + retentionScenario + cameraScenario + noticeScrollScenario + noticeScenarios
 
 /** The one fixed instant and zone of every fixture. An object, so that no fixture file has an initialisation cycle with this one. */
 internal object FixtureClock {
@@ -45,7 +45,7 @@ internal object FixtureClock {
 }
 
 /**
- * Debug-only host of the Schedule, Notice and Retention emulator checks (issues 656 and 708). The debug manifest exports it with no launcher
+ * Debug-only host of the Schedule, Notice, Retention and Camera emulator checks (issues 656 and 708). The debug manifest exports it with no launcher
  * entry, and a caller needs android.permission.DUMP, which adb shell holds. The release APK holds none of this package.
  */
 class UiVerificationActivity : ComponentActivity() {
@@ -63,6 +63,7 @@ private fun VerificationHost() {
     val scenario = scenarios.firstOrNull { it.name == open }
     val back = { event = "Back from $open"; open = null }
     BackHandler(enabled = scenario != null, onBack = back)
+    if (scenario?.fillsWindow == true) return Box(Modifier.fillMaxSize().safeDrawingPadding()) { scenario.content { event = it } }
     // As in MainActivity, the content clears the system bars, a cutout and the keyboard. The box has a bounded height.
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Text("UI verification", style = MaterialTheme.typography.titleLarge)

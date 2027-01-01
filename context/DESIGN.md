@@ -1243,7 +1243,7 @@ The app never waits for a connectivity probe before showing local data. It does 
 
 #### Backup setup and health
 
-Setup explains three facts before choosing a folder: `Backups are encrypted`, `There is no password recovery`, and `A local or USB folder works without internet`. It recommends, but does not require, a second independent copy. The user can paste from a password manager, Show/Hide, confirm the phrase, and choose the destination without exposing the phrase again.
+Setup explains three facts before choosing a folder: `Backups are encrypted`, `There is no password recovery`, and `A local or USB folder works without internet`. It recommends, but does not require, a second independent copy. The user can paste from a password manager, Show/Hide, confirm the phrase, and choose the destination without exposing the phrase again. A manual backup writes one new file that the user names in the picker. Only the automatic backup uses a folder.
 
 Backup health has two permanent rows:
 
@@ -1256,9 +1256,9 @@ Product V1 retains `All app data` and `This property` backup scopes. Format v1 e
 
 | Package | Export disclosure | Recoverable verified receipt | Restore preflight and result |
 | --- | --- | --- | --- |
-| v1 `full` | `Includes all app data and media` | Yes, only after reopen/decrypt/manifest verification | Accepted after full validation; show `All app data`; action `Replace all data on this device` |
+| v1 `full` | `Includes all app data and media` | Yes, only after reopen/decrypt/manifest verification | Accepted after full validation; show `All app data`; action `Replace records and photos on this device` |
 | Legacy v1 `property` | No export choice; legacy package contains all properties in its database and only selected-property media | No | Reject after manifest inspection, before replacement confirmation; action `Choose another backup` |
-| v2 `full` after its frozen-format version review | `Includes all app data and media` | Yes, only after full verification | Accepted after full validation; show `All app data`; action `Replace all data on this device` |
+| v2 `full` after its frozen-format version review | `Includes all app data and media` | Yes, only after full verification | Accepted after full validation; show `All app data`; action `Replace records and photos on this device` |
 | v2 `property` after its frozen-format version review | `Contains only {property}; restoring replaces current app data with this property` | Yes, only after row-set, logical-reference, media, and manifest completeness verification | Accepted after isolated-snapshot validation; show `This property`; action `Replace current data with this property`; when other data exists, recommend `Back up all current data first` |
 | Unknown scope, future format, or unsupported schema | `This backup version or scope is not supported` | No | Reject before replacement confirmation; action `Choose another backup` |
 
@@ -1277,15 +1277,17 @@ Until the v2 format, closure, and integration cards ship, v2 rows are reserved b
 | `LOW_STORAGE` | Required additional space and which side is full | Manage storage |
 | `FAILED` | Specific, non-secret reason; prior receipt retained | Try again |
 
+`NOT_CONFIGURED` applies to the automatic backup only. A manual backup keeps no folder and no password, so without a verified backup the page shows `No verified backup yet`.
+
 Progress shown for more than 300ms is announced politely at phase changes, not on every byte. A running backup can leave the screen and continues safely; duplicate starts are rejected. Notifications use generic copy and never include an address, tenant name, photo, folder URI, or object name.
 
 #### Restore as a guarded task
 
 Restore is full-screen and sequential: choose package → enter password → inspect and verify into staging → review scope-specific preflight → confirm replacement → commit/relaunch. Preflight always shows backup date, exact format and scope, effective data coverage, property/inspection/photo counts, required free space, and whether the selected provider must remain connected. A v1 `property`, unknown scope, future format, or unsupported schema stops at the rejection copy in the matrix and never reaches replacement confirmation.
 
-For accepted full packages, the destructive action reads `Replace all data on this device`. For an accepted v2 `property`, it reads `Replace current data with this property` and explains that every other current property and setting will be removed. Neither action ever reads `Continue`. It stays unavailable until the applicable verification, completeness, compatibility, and space checks pass; the adjacent explanation names the unmet condition. Confirmation requires typing `RESTORE`. Cancel and any failure leave current data untouched. Before a full replacement offer `Back up current data first`; before a property replacement with other current data offer `Back up all current data first`.
+For accepted full packages, the destructive action reads `Replace records and photos on this device`, and the preflight says that settings and report files stay. For an accepted v2 `property`, it reads `Replace current data with this property` and explains that every other current property and setting will be removed. Neither action ever reads `Continue`. It stays unavailable until the applicable verification, completeness, compatibility, and space checks pass; the adjacent explanation names the unmet condition. Confirmation requires typing `RESTORE`. Cancel and any failure leave current data untouched. Before a full replacement offer `Back up current data first`; before a property replacement with other current data offer `Back up all current data first`.
 
-Wrong password, corrupt package, unsupported version, insufficient space, provider disconnect, and interrupted verification each have distinct copy and one safe next action. After a process restart, the restore journal resolves first; the UI reports either `Current data restored safely` or `Backup restored`, never exposes a half-restored home screen.
+Wrong password, corrupt package, unsupported version, insufficient space, provider disconnect, and interrupted verification each have distinct copy and one safe next action. After a process restart, the restore journal resolves first; the UI reports `Backup restored`, `Current data restored safely` or, when the app closed for a restore and the next start finds none, `Nothing was restored`. It never exposes a half-restored home screen.
 
 #### Diagnostics and support export
 

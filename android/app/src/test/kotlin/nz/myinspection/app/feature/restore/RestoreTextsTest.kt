@@ -27,6 +27,12 @@ class RestoreTextsTest {
         assertEquals("Private files of a backup may still be in the app. The app tries to delete them when it starts again", RestoreTexts.FILES_STAY)
     }
 
+    @Test fun `beside a problem the page says that the data is unchanged, and files that stay have their line also without one`() {
+        assertEquals(listOf(emptyList(), listOf(DAMAGED.text, RestoreTexts.UNCHANGED), listOf(RestoreTexts.FILES_STAY), listOf(DAMAGED.text, RestoreTexts.UNCHANGED, RestoreTexts.FILES_STAY)),
+            listOf(null to false, DAMAGED to false, null to true, DAMAGED to true).map { (problem, stay) -> RestoreTexts.closed(problem, stay) })
+        assertEquals(listOf("File: a.mibk") + List(2) { "The file you chose has no name" }, listOf("a.mibk", null, " ").map(RestoreTexts::document))
+    }
+
     @Test fun `each answer of the unpack, the check and the request has its problem, and a good one has none`() {
         assertEquals(RestoreRefusal.entries.map { it.name }, RestoreRefusal.entries.map { it.problem().name })
         assertEquals(listOf(null, NEWER_APP, DATA_REFUSED, NOT_CHECKED),

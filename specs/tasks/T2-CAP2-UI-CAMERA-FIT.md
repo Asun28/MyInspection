@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-CAMERA-FIT
 title: Close, Try again and the shutter stay whole on the camera page, upright and sideways, up to 200 percent text
-status: todo
+status: merged
 depends_on: [T2-CAP2-UI-CAMERA-SCREEN]
 parallelizable_with: [T2-CAP2-SVC-PHOTO-ANSWER]
 allow_paths:

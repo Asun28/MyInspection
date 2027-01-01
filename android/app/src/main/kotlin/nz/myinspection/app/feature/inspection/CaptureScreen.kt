@@ -1,8 +1,13 @@
 package nz.myinspection.app.feature.inspection
 
+import android.Manifest.permission.CAMERA
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.*
 import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
@@ -30,12 +35,13 @@ import nz.myinspection.core.phrase.Phrase
 
 private data object Leave : CaptureStep
 private data object OpenReview : CaptureStep
+private data class OpenCamera(val pick: PhotoPick) : CaptureStep
 private data class OpenRoom(val roomId: String) : CaptureStep
 private data class ChooseStatus(val roomId: String, val stableId: String) : CaptureStep
 
 /** The page `INSPECTION_CAPTURE` of the draft that [read] gives. [read], [save] and [savePhoto] run off the main thread. The page retains them, so they hold no activity. Leaving keeps the draft. */
 @Composable
-fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, savePhoto: suspend (PhotoPick) -> PhotoProblem?, phrases: (String, String) -> List<Phrase>, keptPlace: suspend () -> CapturePlace?, onPlace: (CapturePlace) -> Unit, onReview: () -> Unit, onClose: () -> Unit) {
+fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) -> Boolean, savePhoto: suspend (PhotoPick) -> PhotoProblem?, phrases: (String, String) -> List<Phrase>, keptPlace: suspend () -> CapturePlace?, onPlace: (CapturePlace) -> Unit, onReview: () -> Unit, onCamera: (PhotoPick) -> Unit, onClose: () -> Unit) {
     val page = retain { CapturePage(CoroutineScope(Dispatchers.Main), read, save, savePhoto = savePhoto) }
     var chosenRoom by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) } // the room and the item with the open sheet
@@ -43,6 +49,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
     var last by remember { mutableStateOf<Pair<String, String>?>(null) } // the room and the item that the user touched last
     var lists by remember { mutableStateOf(emptyList<LazyListState>()) } // one for each room; empty until the page knows the kept place, and it then shows the rooms
     var named by remember { mutableStateOf<Pair<String, String>?>(null) } // the room and the item whose name takes the focus once, after the page has opened at a kept place
+    var atCamera by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) } // the room and the item that the camera was opened for, until the page shows again
     val name = remember { FocusRequester() }
     val names = remember { mutableMapOf<Pair<String, String>, LayoutCoordinates>() } // where the name of each room and item is
     LaunchedEffect(page) {
@@ -57,6 +64,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         }
         lists = draft.rooms.map { if (it.progress.roomInstanceId == start?.roomId && isFree()) LazyListState(it.entry(start.top), start.offset) else LazyListState() }
         launch { snapshotFlow { page.note?.let { it.place to it.text } }.drop(1).filterNotNull().collect { last = it.first } } // a note that opens, and each change of its text
+        atCamera?.let { named = it; atCamera = null; return@LaunchedEffect } // also when its name was not on the screen
         if (start == null || start.roomId != chosenRoom || !isFree()) return@LaunchedEffect // no late focus when the user comes back to this room, and none after a used choice took it
         val list = lists[draft.roomIndex(start.roomId)]
         val items = snapshotFlow { list.layoutInfo.visibleItemsInfo.filter { it.key is String } }.first { it.isNotEmpty() }
@@ -87,6 +95,12 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
     }
     fun pickPhoto() = picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
     fun ask(next: CaptureStep) { page.ask(next); if (page.failed != null || page.failedPhoto != null) failure.requestFocus() }
+    var isCameraOff by rememberSaveable { mutableStateOf(false) } // the page says that the permission is missing
+    var refusals by remember { mutableIntStateOf(0) } // each one gives the message the focus, also when it already shows
+    val activity = LocalActivity.current; fun isAllowed() = activity?.checkSelfPermission(CAMERA) == PackageManager.PERMISSION_GRANTED
+    fun openCamera() { isCameraOff = !isAllowed(); photoOf?.let { (room, item, isOfRoom) -> if (!isCameraOff) ask(OpenCamera(PhotoPick(room, item.takeIf { !isOfRoom }, source = ""))) } }
+    val permission = rememberLauncherForActivityResult(RequestPermission()) { openCamera(); refusals++ }; val settings = rememberLauncherForActivityResult(StartActivityForResult()) { isCameraOff = !isAllowed() }
+    fun takePhoto() = when (cameraTap(isAllowed(), activity?.shouldShowRequestPermissionRationale(CAMERA) == true, isCameraOff)) { CameraTap.OPEN -> openCamera(); CameraTap.EXPLAIN -> isCameraOff = true; CameraTap.ASK -> permission.launch(CAMERA) }
     fun rate(roomId: String, stableId: String, status: String, choice: Int) {
         if (page.failed != null || page.failedPhoto != null) failure.requestFocus()
         if (!page.canLeave) return
@@ -100,6 +114,7 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
         when (val step = page.step) {
             Leave -> onClose()
             OpenReview -> { used = null; onReview() } // Back shows the place that the user left, not a choice from before
+            is OpenCamera -> { used = null; atCamera = photoOf?.let { it.first to it.second }; onCamera(step.pick) }
             is OpenRoom -> { chosenRoom = step.roomId; used = null }
             is ChooseStatus -> { choosing = step.roomId to step.stableId; last = choosing }
         }
@@ -137,6 +152,11 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
             FieldLedgerSecondaryButton(::pickPhoto, Modifier.padding(top = 8.dp), !page.isBusy) { Text("Choose another photo") }
             FieldLedgerSecondaryButton(page::dropPhoto, Modifier.padding(vertical = 8.dp), !page.isBusy) { Text("Go on without this photo") }
         } }
+        if (isCameraOff && page.failed == null && page.failedPhoto == null) Column(Modifier.verticalScroll(rememberScrollState())) { // one message at a time
+            Text("Camera permission is off. Allow it in Settings or import a photo.", Modifier.focusRequester(failure).focusable().semantics { liveRegion = LiveRegionMode.Polite })
+            FieldLedgerSecondaryButton({ settings.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity?.packageName, null))) }, Modifier.padding(vertical = 8.dp)) { Text("Open settings") }
+            LaunchedEffect(refusals) { failure.requestFocus() }
+        }
         val back = used?.takeIf { page.canLeave } // a choice takes no focus during a save, and the message keeps it during a failed one
         if (shown != null || isSlow) Text(if (isSlow) "Saving…" else if (page.isStored) "Saved on this device" else "", style = MaterialTheme.typography.bodySmall)
         if (shown != null) CaptureRooms(shown, shown.roomIndex(chosenRoom), lists, choosing ?: back?.let { it.first to it.second }, { room, list -> room.place(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset, last, page.note) }, onPlace,
@@ -144,7 +164,11 @@ fun CaptureScreen(read: suspend () -> CaptureDraft?, save: suspend (RoomSave) ->
             val choice = back?.takeIf { it.first == room && it.second == item.stableId }?.third
             StatusChoice(shown.type, item, !page.isBusy, choice, { used = null }, { rate(room, item.stableId, okStatus(shown.type), 0) }) { ask(ChooseStatus(room, item.stableId)) }
             val isOfRoom = EvidenceGap.ROOM_PHOTO in item.gaps
-            if (isOfRoom || EvidenceGap.PHOTO in item.gaps) FieldLedgerSecondaryButton({ chosenRoom = room; last = room to item.stableId; photoOf = Triple(room, item.stableId, isOfRoom); named = null; pickPhoto() }, Modifier.padding(top = 8.dp), page.canLeave) { Text(if (isOfRoom) "Import room photo" else "Import photo") }
+            if (isOfRoom || EvidenceGap.PHOTO in item.gaps) {
+                fun begin() { chosenRoom = room; last = room to item.stableId; photoOf = Triple(room, item.stableId, isOfRoom); named = null }
+                if (activity?.packageManager?.hasSystemFeature(PackageManager.FEATURE_CAMERA) == true) FieldLedgerSecondaryButton({ begin(); takePhoto() }, Modifier.padding(top = 8.dp), page.canLeave) { Text(if (isOfRoom) "Take room photo" else "Take photo") }
+                FieldLedgerSecondaryButton({ begin(); isCameraOff = false; pickPhoto() }, Modifier.padding(top = 8.dp), page.canLeave) { Text(if (isOfRoom) "Import room photo" else "Import photo") }
+            }
             ItemNote(page, phrases, room, item) { chosenRoom = room; ask(OpenNote(room, item.stableId)) }
         }
         else if (!page.isBusy && page.failed == null && page.draft?.rooms.isNullOrEmpty()) { Text("Couldn’t open the inspection on this device."); FieldLedgerPrimaryButton(page::reread) { Text("Try again") } }
