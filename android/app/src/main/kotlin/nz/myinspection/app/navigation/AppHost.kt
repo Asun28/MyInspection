@@ -82,7 +82,7 @@ fun AppHost(services: AppServices) {
     Column {
         pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
             Column(Modifier.weight(1f)) {
-                Text(page.title, Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                if (page != AppPage.CAMERA_CAPTURE) Text(page.title, Modifier.padding(16.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 when (page) {
                     AppPage.PROPERTIES_ROOT -> {
                         FieldLedgerPrimaryButton({ go(navigation.push(RouteEntry(AppPage.PROPERTY_CREATE))) }, Modifier.padding(horizontal = 16.dp)) { Text("Add property") }
@@ -97,7 +97,13 @@ fun AppHost(services: AppServices) {
                     AppPage.INSPECTION_CAPTURE -> CaptureScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }, { withContext(Dispatchers.IO) { services.roomSaver.stores(it) } },
                         { pick -> withContext(Dispatchers.IO) { photos.problem(pick) { context.contentResolver.openInputStream(Uri.parse(pick.source)) } } },
                         { item, status -> (services.templates as? TemplateCatalog.Ready)?.phrases?.suggestFor(item, status).orEmpty() },
-                        { withContext(Dispatchers.IO) { CapturePlace.decode(places(context).all[id] as? String) } }, { places(context).edit().putString(id, it.encode()).apply() }, { go(navigation.push(RouteEntry(AppPage.INSPECTION_REVIEW, id))) }) { go(navigation.pop()) }
+                        { withContext(Dispatchers.IO) { CapturePlace.decode(places(context).all[id] as? String) } }, { places(context).edit().putString(id, it.encode()).apply() }, { go(navigation.push(RouteEntry(AppPage.INSPECTION_REVIEW, id))) },
+                        { go(navigation.push(RouteEntry(AppPage.CAMERA_CAPTURE, "$id/${it.roomId}/${it.stableId.orEmpty()}"))) }) { go(navigation.pop()) }
+                    AppPage.CAMERA_CAPTURE -> {
+                        val (inspection, room, item) = id.orEmpty().split("/"); val pick = PhotoPick(room, item.ifEmpty { null }, source = "")
+                        val (camera, longEdge) = remember { PhotoQualityPreferenceStore.from(context).let { PhotoRuntimeStorage.from(context).cameraPhotos(services.photoRun, it) to it.snapshotForNewPhoto().maximumLongEdgePx } }
+                        CameraScreen(pick, longEdge, camera::fits, { withContext(Dispatchers.IO) { readCapture(services.captureReads, inspection) } }, { withContext(Dispatchers.IO) { camera.problem(pick, it) } }) { if (navigation.top.page == page) go(navigation.pop()) }
+                    }
                     AppPage.INSPECTION_REVIEW -> InspectionReviewScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } },
                         { withContext(Dispatchers.IO) { (readProperty(services.properties, it) { null } as? PropertiesState.Loaded)?.properties?.single()?.address } }, { withContext(Dispatchers.IO) { services.finalizer.finish(id.orEmpty()) } }, { row ->
                         places(context).edit().putString(id, row.place.encode()).apply()

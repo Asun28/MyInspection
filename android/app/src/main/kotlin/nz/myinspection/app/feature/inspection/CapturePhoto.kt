@@ -54,4 +54,4 @@ fun CameraPage<*>.message(isLate: Boolean, failure: (PhotoProblem) -> String): S
 enum class CameraTap { OPEN, EXPLAIN, ASK }
 
 /** What a tap on `Take photo` does. After a refusal Android wants the reason before the next question, so a tap first shows it. Only a tap asks. */
-fun cameraTap(isGranted: Boolean, needsReason: Boolean, isReasonShown: Boolean): CameraTap = CameraTap.ASK
+fun cameraTap(isGranted: Boolean, needsReason: Boolean, isReasonShown: Boolean): CameraTap = if (isGranted) CameraTap.OPEN else if (needsReason && !isReasonShown) CameraTap.EXPLAIN else CameraTap.ASK
