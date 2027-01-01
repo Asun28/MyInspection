@@ -18,7 +18,9 @@ class RequestRestoreTest {
     private fun <T> onAnotherThread(work: () -> T) = FutureTask(work).also { start(it) }
     private fun <T> FutureTask<T>.end(): T = get(20, TimeUnit.SECONDS)
     private fun until(what: String, done: () -> Boolean) { val limit = System.nanoTime() + 20_000_000_000; while (!done()) check(System.nanoTime() < limit) { "not in time: $what" } }
-    private fun cleanup(delete: () -> Unit = {}) = app.photoCleanup().run(data.files.mediaRoot, { delete(); true }, {}).decision
+    private fun cleanup(delete: () -> Unit = {}, leftovers: () -> Unit = {}) = app.photoCleanup().run(data.files.mediaRoot, { delete(); true }, {}, leftovers).decision
+    /** Starts a restore on another thread and returns when it waits for the photo files, or for a write. */
+    private fun restoreThatWaits(): FutureTask<RestoreRequest?> { val restore = FutureTask { app.requestRestore(20_000) { order += "request"; STANDS } }; val waiting = start(restore); until("the restore waits") { waiting.state == Thread.State.TIMED_WAITING || restore.isDone }; return restore }
     /** What a write, a photo and a cleanup of another thread get. */
     private fun writes() = onAnotherThread { listOf(app.gatedWrite { "written" }, app.photoRun().storing { "stored" }, cleanup()) }.end()
     private val open = listOf(GatedWrite.Done("written"), "stored", SUCCESS); private val closed = listOf(GatedWrite.Closed, null, RETRY)
@@ -55,6 +57,22 @@ class RequestRestoreTest {
         })
         assertEquals(SUCCESS to STANDS, decision to restore.end())
         assertEquals(listOf(GatedWrite.Closed.toString(), "delete", "request"), order.toList())
+    }
+
+    @Test(timeOut = 60_000) fun `a restore waits for the delete of the leftovers, and after its request nothing deletes them`() {
+        var restore: FutureTask<RestoreRequest?>? = null
+        assertEquals(SUCCESS, cleanup(leftovers = { restore = restoreThatWaits(); order += "leftovers" })); assertEquals(STANDS, restore?.end())
+        assertEquals(RETRY, cleanup(leftovers = { order += "too late" })); assertEquals(listOf("leftovers", "request"), order.toList())
+    }
+
+    @Test(timeOut = 60_000) fun `a photo save, the cleanup and a restore do not wait for each other in a circle`() {
+        val onePhoto = Any() // stands for the lock that a save of the app takes before the gate
+        val (record, clean, restore) = synchronized(onePhoto) { app.photoRun().storing {
+            val clean = onAnotherThread { cleanup(leftovers = { synchronized(onePhoto) { order += "leftovers" } }) }
+            until("the cleanup has the files") { app.photoFiles.availablePermits() == 0 || clean.isDone }; val restore = restoreThatWaits()
+            Triple(app.gatedWrite { "record" }, clean, restore)
+        }!! }
+        assertEquals(listOf(GatedWrite.Done("record"), SUCCESS, STANDS), listOf(record, clean.end(), restore.end())); assertEquals(listOf("leftovers", "request"), order.toList())
     }
 
     @Test(timeOut = 60_000) fun `during a request nothing writes, and only after a request that does not stand the app writes on`() {

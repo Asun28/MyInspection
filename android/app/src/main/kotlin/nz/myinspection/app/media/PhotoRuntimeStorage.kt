@@ -17,7 +17,7 @@ data class PhotoRuntimeStorage(
     /** Stores chosen photos under [mediaRoot] with their records in [photoRun]. The copy of an original is in a folder next to that root while its import runs. */
     fun photoImport(photoRun: PhotoRun, profiles: PhotoQualityProfileSource): PhotoImport =
         PhotoImport(File(mediaRoot.parentFile, "photo-import")) { source, tempDir, photoId, target ->
-            photoRun.storing { PhotoImportPipeline.ingest(source, tempDir, photoId, mediaRoot, target, photoRun, photoRun::activeAssets, profiles) } ?: PhotoIngestOutcome.Unavailable
+            storedOrThrow(photoId, photoRun::storedPath) { photoRun.storing { PhotoImportPipeline.ingest(source, tempDir, photoId, mediaRoot, target, photoRun, photoRun::activeAssets, profiles) } ?: PhotoIngestOutcome.Unavailable }
         }
 
     /** Stores photos of the camera under [mediaRoot] with their records in [photoRun]. No file holds the photo before its own staged file. */

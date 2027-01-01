@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-PHOTO-LEFTOVERS
 title: The daily photo cleanup deletes the unfinished photos that a save left when Android ended the app
-status: todo
+status: merged
 depends_on: [T5-RESTORE-QUIET-PHOTOS]
 parallelizable_with: []
 allow_paths:

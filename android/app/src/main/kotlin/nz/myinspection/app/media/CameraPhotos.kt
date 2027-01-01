@@ -24,8 +24,9 @@ internal interface CameraSteps<B : Any> {
     fun storing(save: () -> PhotoIngestOutcome): PhotoIngestOutcome? = save()
     fun bounds(jpeg: ByteArray): Pair<Int, Int>
     fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int): B?
-    fun ingest(bitmap: B, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile): PhotoIngestOutcome
+    fun ingest(bitmap: B, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile, replaces: String?): PhotoIngestOutcome
     fun recycle(bitmap: B)
+    fun storedPath(photoId: String): String?
 }
 
 internal class AndroidCameraSteps(private val mediaRoot: File, private val photoRun: PhotoRun) : CameraSteps<Bitmap> {
@@ -36,28 +37,32 @@ internal class AndroidCameraSteps(private val mediaRoot: File, private val photo
         val decoder = try { BitmapRegionDecoder.newInstance(jpeg, 0, jpeg.size, false) } catch (_: IOException) { null } // It throws for a photo that it cannot read, and no second try helps.
         return decoder?.run { try { decodeRegion(Rect(cut.left, cut.top, cut.right, cut.bottom), BitmapFactory.Options().apply { inSampleSize = sampleSize }) } finally { recycle() } }
     }
-    override fun ingest(bitmap: Bitmap, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile) =
-        CameraPhotoIngestPipeline.ingest(bitmap, orientation, photoId, mediaRoot, target, photoRun, takenAtMs, photoRun::activeAssets, { profile })
+    override fun ingest(bitmap: Bitmap, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile, replaces: String?) =
+        CameraPhotoIngestPipeline.ingest(bitmap, orientation, photoId, mediaRoot, target, photoRun, takenAtMs, photoRun::activeAssets, { profile }, replaces = replaces)
     override fun recycle(bitmap: Bitmap) = bitmap.recycle()
+    override fun storedPath(photoId: String) = photoRun.storedPath(photoId)
 }
 
 /** Stores photos that the camera took, one at a time in the process and never beside an import, because the memory limit counts one photo. */
 class CameraPhotos internal constructor(private val profiles: PhotoQualityProfileSource, private val budgetBytes: () -> Long, private val steps: CameraSteps<*>) {
-    /** Stores [photo] for [target], a room or an item by its stable id. Blocking: call it off the main thread. It throws the failure of a file. A second call with the same photo is safe, because core records a photo once for its target. */
-    fun save(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome = synchronized(onePhoto) { steps.storing { steps.store(photo, target) } ?: PhotoIngestOutcome.Unavailable }
+    /** Stores [photo] for [target], a room or an item by its stable id. Blocking: call it off the main thread. It throws the failure of a file. A second call with the same photo is safe, because core records a photo once for its target.
+     * With [replaces], the id of a stored photo of that target, the new photo takes its place in one step of core. The old photo stays until core has stored the new one. Only for a photo with the same content core removes the old one and stores nothing: the answer is Unavailable, and a second call stores the photo.
+     * Core takes the target of the old photo and does not compare it with [target]: a caller with an id from somewhere else checks that itself. */
+    fun save(photo: TakenPhoto, target: PhotoTarget, replaces: String? = null): PhotoIngestOutcome = synchronized(onePhoto) { steps.storing { steps.store(photo, target, replaces) } ?: PhotoIngestOutcome.Unavailable }
 
     /** True when a whole photo of this size can be stored now, also after a quarter turn. The camera asks for no larger one. */
     fun fits(width: Int, height: Int): Boolean = profiles.snapshotForNewPhoto().let { check(width, height, it, 6, ImportBounds.sampleSize(width, height, it)) } == ImportBoundsResult.Accepted
 
     private fun check(width: Int, height: Int, profile: PhotoQualityProfile, orientation: Int, sample: Int) = ImportBounds.check(width, height, budgetBytes(), profile, orientation, sample)
 
-    private fun <B : Any> CameraSteps<B>.store(photo: TakenPhoto, target: PhotoTarget): PhotoIngestOutcome {
+    private fun <B : Any> CameraSteps<B>.store(photo: TakenPhoto, target: PhotoTarget, replaces: String?): PhotoIngestOutcome {
         val (width, height) = bounds(photo.jpeg); val shown = photo.cut
         if (shown.left < 0 || shown.top < 0 || shown.right > width || shown.bottom > height) return PhotoIngestOutcome.RejectedUndecodable(width, height) // such a cut is not what the preview showed
         val orientation = when (photo.rotationDegrees) { 90 -> 6; 180 -> 3; 270 -> 8; else -> 1 }
         val profile = profiles.snapshotForNewPhoto(); val sample = ImportBounds.sampleSize(shown.width, shown.height, profile); val cut = shown.inward(sample)
         check(cut.width, cut.height, profile, orientation, sample).rejectionOrNull()?.let { return it }
         val bitmap = decode(photo.jpeg, cut, sample) ?: return PhotoIngestOutcome.RejectedUndecodable(width, height)
-        return try { ingest(bitmap, orientation, Uuid7Generator().next(), target, photo.takenAtMs, profile) } finally { recycle(bitmap) }
+        val photoId = Uuid7Generator().next()
+        return storedOrThrow(photoId, { storedPath(it) }) { try { ingest(bitmap, orientation, photoId, target, photo.takenAtMs, profile, replaces) } finally { recycle(bitmap) } }
     }
 }

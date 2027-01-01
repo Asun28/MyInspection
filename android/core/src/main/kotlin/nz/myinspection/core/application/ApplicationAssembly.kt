@@ -64,7 +64,7 @@ class ApplicationAssembly private constructor(
     /** Closes the gate for good. It does not wait for a write that runs. */
     fun retire() { retired = true }
 
-    /** Calls [request] after each gated write and each photo cleanup that began has ended, and while no other one starts. A photo that is stored just then gets no record.
+    /** Calls [request] after each gated write and each photo cleanup that began has ended, and while no other one starts. A save of a photo that begins just then gets Unavailable and leaves no file.
      *  Null: something still wrote after [limitMs]. Then [request] was not called. After null, LOW_STORAGE and NOT_ASKED the app writes on, and also after an InterruptedException of the wait.
      *  After any other end the gate stays closed, because the next start can replace the data. Then the caller ends the process. Blocking: call it off the main thread. */
     fun requestRestore(limitMs: Long, request: () -> RestoreRequest): RestoreRequest? {

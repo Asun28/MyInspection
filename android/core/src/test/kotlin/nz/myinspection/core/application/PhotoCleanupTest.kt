@@ -66,7 +66,7 @@ class PhotoCleanupTest {
     private fun jpeg(path: String): File = File(root, path).apply { checkNotNull(parentFile).mkdirs(); writeText(path) }
 
     /** The deleter records each path and deletes its file; the sync records each directory. */
-    private fun run() = assembly.photoCleanup().run(root, OrphanFileDeleter { deleted += it; File(root, it).delete() }) { synced += it.canonicalFile }
+    private fun run() = assembly.photoCleanup().run(root, OrphanFileDeleter { deleted += it; File(root, it).delete() }, { synced += it.canonicalFile }) {}
 
     /** The path and the content of each JPEG under the media root. */
     private fun jpegs(): Map<String, String> =

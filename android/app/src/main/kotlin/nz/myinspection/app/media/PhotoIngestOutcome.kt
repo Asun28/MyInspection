@@ -1,12 +1,14 @@
 package nz.myinspection.app.media
 
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import nz.myinspection.core.application.PhotoRun
 import nz.myinspection.core.application.PhotoWrite
 import nz.myinspection.core.media.ImportBoundsResult
 import nz.myinspection.core.media.PhotoAssociationResult
 import nz.myinspection.core.media.PhotoIngest
 import nz.myinspection.core.media.PhotoIngestPlan
+import nz.myinspection.core.media.PhotoReplaceResult
 import nz.myinspection.core.media.PhotoSource
 import nz.myinspection.core.media.PhotoTarget
 
@@ -64,6 +66,13 @@ internal fun ImportBoundsResult.rejectionOrNull(): PhotoIngestOutcome? = when (t
     is ImportBoundsResult.Undecodable -> PhotoIngestOutcome.RejectedUndecodable(width, height)
 }
 
+/** Runs [save] for the new photo [photoId]. After an Exception or ended memory [storedPath], PhotoRun.storedPath, decides: a photo that core recorded is stored, and its file time is unknown. A cancellation and each other Error go through. */
+internal fun storedOrThrow(photoId: String, storedPath: (String) -> String?, save: () -> PhotoIngestOutcome): PhotoIngestOutcome {
+    fun path() = try { storedPath(photoId) } catch (e: CancellationException) { throw e } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
+    fun stored(first: Throwable) = PhotoIngestOutcome.Recorded(photoId, path() ?: throw first, reusedExistingAsset = false, exifTimeMs = null)
+    return try { save() } catch (e: CancellationException) { throw e } catch (e: Exception) { stored(e) } catch (e: OutOfMemoryError) { stored(e) }
+}
+
 private fun PhotoAssociationResult.toOutcome(exifTimeMs: Long?): PhotoIngestOutcome = when (this) {
     is PhotoAssociationResult.Recorded -> PhotoIngestOutcome.Recorded(photoId, relPath, reusedExistingAsset, exifTimeMs)
     is PhotoAssociationResult.RejectedByGuard -> PhotoIngestOutcome.RejectedByGuard(relPath, orphanedFileRemains)
@@ -80,11 +89,22 @@ internal fun PhotoRun.recordLanded(
     source: PhotoSource,
     exifTimeMs: Long?,
     mediaRoot: File,
+    replaces: String? = null,
 ): PhotoIngestOutcome =
-    when (val write = record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot))) {
+    replaces?.let { replaceLanded(it, plan, photoId, source, exifTimeMs, mediaRoot) } ?: when (val write = record(plan, photoId, target, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot))) {
         is PhotoWrite.Done -> write.result.toOutcome(exifTimeMs)
         PhotoWrite.AlreadyInRoom -> PhotoIngestOutcome.AlreadyInRoom
         PhotoWrite.Unavailable -> PhotoIngestOutcome.Unavailable
+    }
+
+/** Puts the landed photo in the place of [old] in one step of core. Null when [old] is gone already, for example after a first try whose answer was lost: the photo is then recorded as a new one.
+ * With the content of [old] core removes [old] and records nothing, so a second try records the photo. */
+private fun PhotoRun.replaceLanded(old: String, plan: PhotoIngestPlan, photoId: String, source: PhotoSource, exifTimeMs: Long?, mediaRoot: File): PhotoIngestOutcome? =
+    when (val result = (replace(old, plan, photoId, source, exifTimeMs, MediaFileStore.discardIn(mediaRoot)) as? PhotoWrite.Done)?.result) {
+        PhotoReplaceResult.OldPhotoNotActive -> null
+        is PhotoReplaceResult.Replaced -> PhotoIngestOutcome.Recorded(result.photoId, plan.relPath, plan is PhotoIngestPlan.ReuseExistingAsset, exifTimeMs)
+        is PhotoReplaceResult.Refused -> result.rejection.toOutcome(exifTimeMs)
+        PhotoReplaceResult.SameContentOldRemoved, null -> PhotoIngestOutcome.Unavailable
     }
 
 /**

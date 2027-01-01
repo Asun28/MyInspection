@@ -80,7 +80,7 @@ class AppCompositionTest {
     @Test
     fun `compose calls no database for the photo cleanup, and a run of it reaches the database of the composition`() {
         val cleanup = composeReady().photoCleanup
-        assertFailsWith<DatabaseCalled> { cleanup.run(File("no-such-media-root"), { fail("a file was deleted") }) {} }
+        assertFailsWith<DatabaseCalled> { cleanup.run(File("no-such-media-root"), { fail("a file was deleted") }, {}) {} }
     }
 
     @Test

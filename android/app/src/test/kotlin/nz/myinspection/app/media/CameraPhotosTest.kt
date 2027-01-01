@@ -13,10 +13,11 @@ class CameraPhotosTest {
         val calls = mutableListOf<Any?>(); var id = ""; var part: PhotoCut? = null
         override fun bounds(jpeg: ByteArray) = (size to size * 3 / 4).also { calls.add("bounds ${jpeg.size}") }
         override fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int) = "bitmap".takeIf { decodes }.also { calls.add("decode ${jpeg.size} 1/$sampleSize"); part = cut }
-        override fun ingest(bitmap: String, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile): PhotoIngestOutcome {
-            calls.add(listOf(bitmap, ExifOrientation.transformFor(orientation), target, takenAtMs, profile)); id = photoId; return end()
+        override fun ingest(bitmap: String, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile, replaces: String?): PhotoIngestOutcome {
+            calls.add(listOf(bitmap, ExifOrientation.transformFor(orientation), target, takenAtMs, profile, replaces)); id = photoId; return end()
         }
         override fun recycle(bitmap: String) { calls.add("recycle $bitmap") }
+        override fun storedPath(photoId: String): String? = null
     }
 
     /** Pictures are lists of rows here, so a test sees which part is stored. */
@@ -24,17 +25,18 @@ class CameraPhotosTest {
         val whole = List(6) { y -> List(8) { x -> 'A' + y * 8 + x }.joinToString("") }; var stored = emptyList<String>()
         override fun bounds(jpeg: ByteArray) = 8 to 6
         override fun decode(jpeg: ByteArray, cut: PhotoCut, sampleSize: Int) = whole.subList(cut.top, cut.bottom).map { it.substring(cut.left, cut.right) }
-        override fun ingest(bitmap: List<String>, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile) =
+        override fun ingest(bitmap: List<String>, orientation: Int, photoId: String, target: PhotoTarget, takenAtMs: Long, profile: PhotoQualityProfile, replaces: String?) =
             PhotoIngestOutcome.AlreadyInRoom.also { stored = bitmap.turned(ExifOrientation.transformFor(orientation).rotationDegrees) }
         override fun recycle(bitmap: List<String>) = Unit
+        override fun storedPath(photoId: String): String? = null
     }
 
-    private fun save(steps: Steps, degrees: Int = 0, budget: Long = 40_000_000, cut: PhotoCut = PhotoCut(0, 0, steps.size, steps.size * 3 / 4)) = CameraPhotos({ medium }, { budget }, steps).save(TakenPhoto(ByteArray(3), degrees, 1_700L, cut), target)
+    private fun save(steps: Steps, degrees: Int = 0, budget: Long = 40_000_000, cut: PhotoCut = PhotoCut(0, 0, steps.size, steps.size * 3 / 4)) = CameraPhotos({ medium }, { budget }, steps).save(TakenPhoto(ByteArray(3), degrees, 1_700L, cut), target, "old-$degrees")
 
     @Test fun `a photo is decoded near its stored size, turned upright, and stored for its target with the time of the shutter`() {
         val ids = listOf(0, 90, 180, 270).map { degrees ->
             val steps = Steps(); assertEquals(PhotoIngestOutcome.AlreadyInRoom, save(steps, degrees))
-            assertEquals(listOf<Any?>("bounds 3", "decode 3 1/2", listOf("bitmap", OrientationTransform(degrees, false), target, 1_700L, medium), "recycle bitmap"), steps.calls); steps.id
+            assertEquals(listOf<Any?>("bounds 3", "decode 3 1/2", listOf("bitmap", OrientationTransform(degrees, false), target, 1_700L, medium, "old-$degrees"), "recycle bitmap"), steps.calls); steps.id
         }
         assertEquals(4, ids.toSet().size, "each photo has its own id")
     }

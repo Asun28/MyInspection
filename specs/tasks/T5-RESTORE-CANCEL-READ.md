@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-CANCEL-READ
 title: The app reads a chosen document on a thread of its own, so a cancel never waits for the app that provides it
-status: todo
+status: merged
 depends_on: [T5-RESTORE-UNPACK]
 parallelizable_with: []
 allow_paths:
