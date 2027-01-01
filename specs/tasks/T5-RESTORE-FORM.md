@@ -90,6 +90,7 @@ RED is the test commit bd637ac9b. GREEN is 9b0bde400. The base is 58f0d26a0.
 | A3 | RestoreTextsTest, "beside a problem the page says that the data is unchanged, and files that stay have their line also without one" | RED fails on an assertion, GREEN passes. 5 mutants fail it |
 | A4 | The `dod_command` on bd637ac9b | Exit 1: the three tests above fail on an assertion, the other tests pass |
 | DoD | The `dod_command` on 9b0bde400 | Exit 0: 9 tests in 4 classes, 0 failed, 0 skipped |
+| DoD after the merge of 3a2cff1c0 (T5-RESTORE-COMMIT) | The `dod_command` on 67f700c93 | Exit 0: 14 tests in 4 classes, 0 failed, 0 skipped |
 
 After RED, GREEN added one line to the test of A1. A start that the run refuses keeps the problem that the page showed, and an entry of one space is an entry. Two mutants of the sweep needed it.
 
