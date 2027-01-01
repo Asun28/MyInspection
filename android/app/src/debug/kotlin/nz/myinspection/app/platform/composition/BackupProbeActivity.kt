@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.MediaStore.Downloads
 import android.util.Log
 import java.io.File
+import nz.myinspection.app.export.backup.AndroidDocuments
 import nz.myinspection.app.feature.backup.*
 import nz.myinspection.core.application.*
 import nz.myinspection.core.capture.ItemPhotoPolicy
@@ -37,6 +38,10 @@ class BackupProbeActivity : Activity() {
         MyInspectionDatabase(appDatabaseDriver(app, "myinspection.db")).photoQueries.insert("1", null, services.captureReads.draft(draft.inspectionId)!!.rooms.first().progress.roomInstanceId,
             "photos/p/i/1.jpg", ContentHash.sha256Hex(photo.readBytes()), null, "CAMERA", 0, 1, 1)
         val document = contentResolver.insert(Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(Downloads.DISPLAY_NAME, "probe.mibk") })!!
+        fun read() = runCatching { AndroidDocuments(contentResolver).openForRead(document.toString())!!.use { it.read() } }.getOrElse { it }
+        val before = read()
+        contentResolver.openOutputStream(document)!!.close() // insert makes a row without a file, and a file picker also makes the empty file
+        Log.i("BACKUP-PROBE", "before=$before after=${read()}")
         val run = services.backupRun
         check(run.start(BackupDocument(document.toString(), document.authority!!, "probe.mibk"), RunPassword(CharArray(8) { 'x' })))
         while (run.state.phase != null) Thread.sleep(50)
