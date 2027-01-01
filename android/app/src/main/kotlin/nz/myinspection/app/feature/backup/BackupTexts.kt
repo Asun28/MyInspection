@@ -43,6 +43,12 @@ object BackupTexts {
     /** For an attempt whose private files stay. */
     const val FILES_STAY = "A private copy of your data may still be in the app. The next backup tries to delete it"
 
+    /** The page Backup. */
+    const val LAST_VERIFIED = "Last verified backup"
+    const val LATEST_ATTEMPT = "Latest attempt"
+    const val CONTENT = "What a backup holds"
+    val CONTENTS = listOf("Includes all app data and media", "Settings and report PDFs are not in the backup", "Backups are encrypted")
+
     /** The row of the last verified backup. */
     const val NO_BACKUP = "No verified backup yet"
     const val LAST_NOT_READ = "Couldn’t read the record of the last verified backup. This did not check the backup file itself."

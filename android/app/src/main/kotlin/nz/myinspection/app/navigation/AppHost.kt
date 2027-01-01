@@ -1,6 +1,7 @@
 package nz.myinspection.app.navigation
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nz.myinspection.app.feature.backup.BackupScreen
 import nz.myinspection.app.feature.inspection.*
 import nz.myinspection.app.feature.property.PropertiesScreen
 import nz.myinspection.app.feature.property.PropertiesState
@@ -116,10 +118,8 @@ fun AppHost(services: AppServices) {
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
                         onAddProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_CREATE))) },
                     )
-                    AppPage.SETTINGS_ROOT -> ListItem(
-                        headlineContent = { Text(AppPage.QUALITY_SETTINGS.title) },
-                        modifier = Modifier.clickable(role = Role.Button) { go(navigation.push(RouteEntry(AppPage.QUALITY_SETTINGS))) },
-                    )
+                    AppPage.SETTINGS_ROOT -> settingsPages(isDebugBuild = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0).forEach { row -> ListItem({ Text(row.title) }, Modifier.clickable(role = Role.Button) { go(navigation.push(RouteEntry(row))) }) }
+                    AppPage.BACKUP_SETTINGS -> BackupScreen(services.backupRun, services.backupStatus)
                     AppPage.QUALITY_SETTINGS -> PhotoQualitySettingsSection(
                         PhotoQualityPreferenceStore.from(LocalContext.current),
                         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),

@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-PAGE
 title: In a debug build, Settings opens the page Backup with the last verified backup, the latest attempt and what a backup holds
-status: todo
+status: merged
 depends_on: [T5-BACKUP-COMPOSITION, T5-BACKUP-PAGE-FACTS, T3-REPORT-PAGE-OPEN]
 parallelizable_with: []
 allow_paths:
