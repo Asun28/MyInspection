@@ -35,8 +35,29 @@ class RestoreFormTest {
     @Test fun `a check gets the document and the entry once, and the entry is in no saved form`() {
         enter("maple"); form.check(::start); assertEquals("maple", "${form.entered.text}", "no document")
         form.choose("content://x/1", "a.mibk"); assertEquals("" to false, "${form.entered.text}" to form.isRevealed, "an entry for another document"); form.check(::start); assertEquals(emptyList(), starts, "no entry")
-        enter(" ma ple "); assertEquals(listOf("content://x/1", "a.mibk", false), saved(form)); form.check(::start)
+        enter(" ma ple "); assertEquals(listOf("content://x/1", "a.mibk", false, null), saved(form)); form.check(::start)
         assertEquals(listOf<List<String?>>(listOf("content://x/1", "a.mibk", " ma ple ")), starts); assertEquals(listOf<Any>("", false, false), listOf("${form.entered.text}", form.isRevealed, form.entered.undoState.canUndo))
-        form.check(::start); assertEquals(1, starts.size); assertEquals(listOf("content://x/1", "a.mibk", true), saved(form))
+        form.check(::start); assertEquals(1, starts.size); assertEquals(listOf("content://x/1", "a.mibk", true, null), saved(form))
+    }
+
+    @Test fun `one picker opens at a time, and a choice that waits for its name starts no check, is not lost and keeps the page open`() {
+        var opened = 0; fun RestoreForm.tap() = pick { opened++ }
+        fun next() = RestoreForm.Saver.restore(saved(form))!!
+        fun held(entry: String, vararg saved: Any?, message: String) = assertEquals(Triple(entry, 0, saved.toList()), Triple("${form.entered.text}", starts.size, saved(form)), message)
+        assertTrue(form.isBlank(State.Closed())); for (state in listOf(State.Closed(DAMAGED), State.Closed(filesStay = true))) assertFalse(form.isBlank(state), "$state")
+        form.answer("content://x/0"); assertFalse(form.isBlank(State.Closed()), "only a document without its name")
+        form.named(form.waiting!!, "a.mibk"); assertFalse(form.isBlank(State.Closed()), "a document"); enter("maple")
+
+        form.tap(); form.tap(); assertEquals(1, opened, "a second tap before the answer"); next().tap(); assertEquals(2, opened, "a new page")
+        form.check(::start); held("maple", "content://x/0", "a.mibk", false, null, message = "a picker is open")
+        form.answer(null); assertFailsWith<IllegalStateException> { form.pick { error("no app") } }; form.tap(); assertEquals(3, opened, "no picker opened")
+        held("maple", "content://x/0", "a.mibk", false, null, message = "no document came")
+
+        form.answer("content://x/2"); form.tap(); assertEquals(4, opened, "the name is not read yet"); form.answer(null)
+        form.check(::start); held("maple", "content://x/0", "a.mibk", false, "content://x/2", message = "a document waits for its name"); assertEquals("content://x/2", next().waiting?.uri)
+        val late = form.waiting!!; form.answer(late.uri); assertNotSame(late, form.waiting); assertNotEquals(late, form.waiting, "the same document again is a new choice")
+        form.answer("content://x/3"); form.named(late, "b.mibk"); held("maple", "content://x/0", "a.mibk", false, "content://x/3", message = "a late name of an earlier choice")
+        form.named(form.waiting!!, null); held("", "content://x/3", null, false, null, message = "the entry was for the document before")
+        enter("birch"); form.check(::start); assertEquals(listOf<List<String?>>(listOf("content://x/3", null, "birch")), starts)
     }
 }
