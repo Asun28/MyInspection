@@ -97,3 +97,61 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and StoragePlacesTest passes.
+
+## Attempt evidence
+The code is that of commit 5a45c8576. Later commits of the branch change only this card.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `StoragePlacesTest`, `each class that asks Android for a place to keep data has a line in the inventory`, with the one new line for the probe | Pass. The mutant R4 fails it |
+| A2 | `BackupProbeActivity.kt`: the context answers `getFilesDir`, `getNoBackupFilesDir` and `getDatabasePath` below `cache/probe-backup`, and `getSharedPreferences` with the prefix `probe_`. An absolute path stays as it is. `AndroidManifest.xml`: the activity has `android:permission="android.permission.DUMP"` | Read in the diff |
+| A3 | The table Device run below | 6 of 6 rows Met |
+| A4 | The `dod_command` on the test commit fac5cec23, which holds the line in `PLACES` and no probe | Exit 1. 1 test, 1 failed, on its assertion |
+
+RED, run on 2026-12-29 before the amendment. The line in `PLACES` was then `app/platform/composition/BackupProbeActivity getCacheDir getSharedPreferences insert`, without `openOutputStream`. The message: `java.lang.AssertionError: expected [] but found [line without a place in the code: app/platform/composition/BackupProbeActivity getCacheDir getSharedPreferences insert]`. The RED run was not repeated with the amended line.
+GREEN: the `dod_command` on 5a45c8576 ended with exit code 0. 1 test, 0 failed, and the debug app was built. Each test report was written after the start of its run.
+Mutant R4, the probe of 5a45c8576 without its line in `PLACES`: exit code 1, the same test failed with `new place, add its line and check that the erasure reaches it: app/platform/composition/BackupProbeActivity getCacheDir getSharedPreferences insert openOutputStream`.
+
+Guards: the probe is a check itself, and no test runs it without a device. `check(folder.deleteRecursively() && ...mkdirs())` and `check(run.start(...))` end the probe with an `error=` line. No input of the device check makes one of them false, so neither has a failing test.
+
+### First run, before the amendment
+On 2026-12-29 the probe of 0ec0c23f1, which did not make the empty file, ended with `PROVIDER_UNAVAILABLE unfinished=false filesStay=false photos=null inspections=null`, and the document had 0 bytes. The rows verified and document were Not Met. This run is the reason for R4.
+
+### Device run
+On 2027-01-01, 06:10Z to 06:14Z: emulator-5580, API 35, an AVD of this lane with an empty data disk. The installed APK has the sha256 `225ce7f4eedb2ca1d0b9ce130c05dc701372cdc576f134126d0ade39dfe5a171`, the same as the build of 5a45c8576. The app was started once before the lists, so that it had its own database.
+
+| Row | Output | Result |
+|---|---|---|
+| new row | `BACKUP-PROBE: before=java.io.FileNotFoundException: open failed: ENOENT (No such file or directory) after=-1` | Met |
+| verified | `BACKUP-PROBE: content://media/external/downloads/1000000020 VERIFIED unfinished=false filesStay=false photos=1 inspections=1` | Met |
+| document | `content read` gave 30831 bytes, which begin with `MYINSPBK`. `grep -c "Example Probe Road"` gave 0 | Met |
+| staging | `ls cache/probe-backup/no_backup/staging` gave exit code 0 and no name | Met |
+| service | `dumpsys activity services nz.myinspection.app` gave `(nothing)`. logcat has no line of level E or F with BackupService. The event log has `am_foreground_service_start` at 19:14:18.738 and `am_foreground_service_stop` with `STOP_SERVICE` at 19:14:23.477 | Met |
+| own data | Outside the named files, 0 lines changed. Of the named ones, `total`, `androidx.work.workdb-wal` and the two new `probe_` files changed | Met |
+
+The read uses `AndroidDocuments.openForRead`, the call that the backup makes first. So the answer `ENOENT` explains the end of the first run.
+
+The lists by `run-as nz.myinspection.app ls -lR databases files no_backup shared_prefs`, with owner and group left out. Each time is of 2027-01-01 on the device.
+
+| File | Control: before | Control: after | Probe: before | Probe: after |
+|---|---|---|---|---|
+| `databases`, total | 432 | 432 | 432 | 432 |
+| `databases/myinspection.db` | 434176, 19:12 | 434176, 19:12 | 434176, 19:12 | 434176, 19:12 |
+| `databases/myinspection.db-journal` | 0, 19:12 | 0, 19:12 | 0, 19:12 | 0, 19:12 |
+| `files`, total | 8 | 8 | 8 | 8 |
+| `files/profileInstalled` | 24, 19:12 | 24, 19:14 | 24, 19:14 | 24, 19:14 |
+| `no_backup`, total | 280 | 308 | 308 | 336 |
+| `no_backup/androidx.work.workdb` | 4096, 19:12 | 4096, 19:12 | 4096, 19:12 | 4096, 19:12 |
+| `no_backup/androidx.work.workdb-shm` | 32768, 19:12 | 32768, 19:14 | 32768, 19:14 | 32768, 19:14 |
+| `no_backup/androidx.work.workdb-wal` | 234872, 19:12 | 263712, 19:14 | 263712, 19:14 | 292552, 19:14 |
+| `shared_prefs`, total | 0 | 0 | 0 | 16 |
+| `shared_prefs/probe_last_backup.xml` | none | none | none | 296, 19:14 |
+| `shared_prefs/probe_latest_backup_attempt.xml` | none | none | none | 314, 19:14 |
+
+The control is a start of `UiVerificationActivity` without the probe. There `-shm` and `-wal` changed, and `androidx.work.workdb` itself did not.
+Cleanup: after it, Downloads had no row, and no `probe-backup` and no `probe_` file was left. The driver ended with exit code 0 and `job: 0 left`.
+
+### verify-schedule
+The debug manifest is in the coverage of this skill. With the same APK and emulator, `ui-verify-schedule.ps1` and `ui-verify-schedule-banners.ps1` each ended with exit code 0, and each had 9 of 9 rows Met.
+
+Size by `git diff --numstat`, the card file not counted: 54 lines, 54 added and 0 deleted, budget 120.
