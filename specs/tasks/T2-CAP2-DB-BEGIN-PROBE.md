@@ -140,3 +140,66 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and TransactionProbeTest and StoragePlacesTest pass.
+
+## Attempt evidence
+The code is that of commit e7d219673. The later commit of the branch changes only this card.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `TransactionProbeTest`, `only the trace without a fault is clean` | Pass |
+| A2 | `TransactionProbeTest`, `a trace without the lock, the row of B or an insert of X or Y is incomplete, clean or not` | Pass |
+| A3 | `StoragePlacesTest`, without a change of the file | Pass |
+| A4 | The table Device run and the three lines below | Each row Met. Each line is a dirty baseline |
+| A5 | The `dod_command` on the test commit c715c7a8b, which holds `TransactionProbeTest` and the two data classes with a `result()` that always gives CLEAN | Exit 1. 3 tests, 2 failed: both tests of `TransactionProbeTest`, each with `java.lang.AssertionError: expected [[]] but found [[TransactionTrace(...` |
+
+GREEN: the `dod_command` on e7d219673 ended with exit code 0. 3 tests, 0 failed, lint reports no error, and the debug app was built. Each test report was written after the start of its run.
+
+### Mutants
+One Gradle run on e7d219673, each mutant a copy of `TransactionProbe.kt` with its own copy of the test. The unchanged copy passes 2 tests.
+
+| Mutant of `result()` | Failed test |
+|---|---|
+| A dirty trace gives CLEAN | A1 |
+| The current transaction after begin is not compared | A1 |
+| The notices are not compared | A1 |
+| The rows are not compared | A1 |
+| An incomplete trace gives DIRTY | A2 |
+| Without the lock error, without `inserts=0` of begin, without "no hook" of begin, without row B, without the insert of X, without the insert of Y (six mutants) | A2, each |
+
+Guards without a failing test: the `catch` around the steps, the check for files that stay, and the `use` that closes each driver. They need an Android device and a failure that this device check does not make. They were read in the code.
+
+### Device run
+2027-01-01, 08:06Z to 08:09Z, emulator-5580 with an AVD of its own and an empty data disk. The lock was held from before the boot to after the last row.
+`getprop ro.build.version.sdk`: 35. APK sha256, built and installed: `6d01f5a88fa3c7396405ea1d1a30ae36f411b2caa20201e3a123ada9df109b10`.
+Before the list of files, one start of MainActivity made the database of the app. `run-as nz.myinspection.app ls databases` before: `myinspection.db`, `myinspection.db-journal`.
+Three starts were enough. Each start was `am force-stop`, `logcat -c` and the `am start` of section Device check, each with `-s emulator-5580`.
+
+```text
+start 1: 01-01 21:09:20.504  4091  4125 I TRANSACTION-PROBE: DIRTY TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=true), x=ProbeStep(end=RollbackException, inserts=1, hooks=[], current=true), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[], current=true), z=ProbeStep(end=IllegalStateException, inserts=0, hooks=[], current=true), notices=0, rows=[B, X, Y])
+start 2: 01-01 21:09:29.588  4213  4238 I TRANSACTION-PROBE: DIRTY TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=true), x=ProbeStep(end=RollbackException, inserts=1, hooks=[], current=true), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[], current=true), z=ProbeStep(end=IllegalStateException, inserts=0, hooks=[], current=true), notices=0, rows=[B, X, Y])
+start 3: 01-01 21:09:38.608  4395  4432 I TRANSACTION-PROBE: DIRTY TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=true), x=ProbeStep(end=RollbackException, inserts=1, hooks=[], current=true), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[], current=true), z=ProbeStep(end=IllegalStateException, inserts=0, hooks=[], current=true), notices=0, rows=[B, X, Y])
+without the extra: 01-01 21:09:44.387  4506  4506 I TEMPLATE-PROBE: TEMPLATE-PROBE_catalog=Ready_v1Items=83_v2Items=92_phrases=66_routineStarted=true_secondRunUnchanged=true_journal=truncate_sync=2
+```
+
+| Row | Output | Result |
+|---|---|---|
+| complete | 3 of 3 starts have the lock error, `inserts=0` and no hook in begin, row B, and `inserts=1` in X and Y | Met |
+| dirty baseline | Each of the three lines begins with `DIRTY` and has `current=true` in `begin` | Met |
+| measurement | The table below | Met |
+| no crash | `FATAL EXCEPTION` in the logcat of each of the four starts: 0, of any process | Met |
+| own files | `ls databases` after start 3 and after the start without the extra: `myinspection.db`, `myinspection.db-journal` | Met |
+| template mode | The line of the start without the extra is the expected one | Met |
+
+The three lines have the same values:
+
+| Step | end | inserts | hooks | current |
+|---|---|---|---|---|
+| begin | SQLiteDatabaseLockedException | 0 | none | true |
+| X | RollbackException | 1 | none | true |
+| Y | SENTINEL | 1 | none | true |
+| Z | IllegalStateException | 0 | none | true |
+
+`notices=0` and `rows=[B, X, Y]` in each. So on this emulator the rows of X and Y stayed although X called rollback and Y threw, and Z was refused. These are the values that section Device check expects from the source.
+No system dialog had the focus after a start, and no log line has "isn't responding" or `ANR in`.
+
+Size by `git diff --numstat`, the card file not counted: 100 lines, 99 added and 1 deleted, budget 120.
