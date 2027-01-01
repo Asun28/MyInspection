@@ -2,16 +2,15 @@
 id: T5-RESTORE-PREFLIGHT
 title: Before a restore the app can say what the backup holds beside this device, and what the restore does to the data
 status: todo
-depends_on: [T5-RESTORE-FORM, T5-BACKUP-PAGE-FACTS, T5-BACKUP-ACTION, T5-RESTORE-END]
+depends_on: [T5-RESTORE-FORM, T5-BACKUP-PAGE-FACTS, T5-BACKUP-ACTION]
 parallelizable_with: []
 allow_paths:
   - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestorePreflight.kt
-  - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreTexts.kt
   - android/app/src/main/kotlin/nz/myinspection/app/feature/backup/BackupHealth.kt
   - android/app/src/test/kotlin/nz/myinspection/app/feature/restore/RestorePreflightTest.kt
   - specs/tasks/T5-RESTORE-PREFLIGHT.md
 plan_ref: plans/backup-restore.md
-sweep: "On c8369e17f with the prototypes of the cards before it: BackupHealth.time is private, and git grep 'ofPattern' finds no other code of the app that writes a date with a clock for a page. BackupHeader.readFrom accepts only BackupFormat.FORMAT_VERSION, and unpackFullBackup refuses each scope but Full. So a backup that is ready always has that format and all app data. RestoreSwap.request and the swap at the next start both refuse below 512 MiB of free space (roomFor in RestorePackage.kt). git grep 'Replace all data on this device' finds nothing under android, and context/DESIGN.md has 'Replace records and photos on this device' (lines 1259, 1261 and 1288). RestoreTextsTest reads RestoreTexts.closed, document and end, which do not change."
+sweep: "On c8369e17f with the prototypes of the cards before it: BackupHealth.time is private, and git grep 'ofPattern' finds no other code of the app that writes a date with a clock for a page. BackupHeader.readFrom accepts only BackupFormat.FORMAT_VERSION, and unpackFullBackup refuses each scope but Full. So a backup that is ready always has that format and all app data. RestoreSwap.request and the swap at the next start both refuse below 512 MiB of free space (roomFor in RestorePackage.kt). git grep 'Replace all data on this device' finds nothing under android, and context/DESIGN.md has 'Replace records and photos on this device' (lines 1259, 1261 and 1288). This card reads RestoreTexts.document and does not change RestoreTexts.kt."
 requirements:
   - R1. The app shall give the name of the file, the time at which the backup was made, a warning that changes saved while it ran may not be in it, the scope and the format of a backup that is ready.
   - R2. The app shall give the numbers of properties, inspections and photo files of the backup beside those of this device. It shall say that it counted this device during the check.
@@ -22,7 +21,7 @@ requirements:
   - R7. The four other texts of the confirmation shall read "Back up current data first", "Replace records and photos on this device", "Type RESTORE to confirm" and "Restore in progress".
 forbid:
   - A page or a button that asks for the restore
-  - A change to RestoreRun.kt, to core, to a file under scripts/ or .claude/ except the Sync commit that doc_sync names, to context/DESIGN.md or to a frozen path, a new dependency or a new permission
+  - A change to RestoreRun.kt, to RestoreTexts.kt, which T5-RESTORE-END can change at the same time, to core, to a file under scripts/ or .claude/ except the Sync commit that doc_sync names, to context/DESIGN.md or to a frozen path, a new dependency or a new permission
   - Any use of a physical phone, adb kill-server, an adb device call without -s, or a capture or an APK inside a worktree (the ignored Gradle output is allowed)
 non_goals:
   - "The second half of the page: T5-RESTORE-PAGE-CONFIRM"
@@ -31,7 +30,7 @@ acceptance:
   - "A1 [R1][R2] RestorePreflightTest, the user reads what the backup is, and its numbers beside those of this device (dod)."
   - "A2 [R3][R4][R5][R6][R7] RestorePreflightTest, only the word RESTORE confirms, and the page says what the restore does (dod)."
   - "A3 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the test and the final signatures, the lists are empty, and each word confirms. Both tests fail on an assertion."
-  - "A4 BackupHealth.kt is under verify-backup. Attempt evidence holds one run of the merged backup flow on the candidate APK, with exit 0 (reviewer-verified against the diff)."
+  - "A4 BackupHealth.kt is under verify-backup. Attempt evidence holds one run of the merged backup flow with the line of flow-large-end.diff on the candidate APK, with exit 0. It holds the sha256 of that copy and its comparison with the merged script, which shows one added line and no other change (reviewer-verified against the diff)."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.feature.restore.*" --tests "nz.myinspection.app.feature.backup.BackupHealthTest" :app:lintDebug :app:assembleDebug
 dod_exit: 0
 dod_assert: Every test of the package feature.restore and BackupHealthTest pass, lint reports no error and the debug app is built. With the test commit of A3 the command exits 1.
@@ -44,7 +43,7 @@ doc_sync: In the closing commit, set the Sync commit of .claude/skills/verify-ba
 # T5-RESTORE-PREFLIGHT
 
 ## Deliverable
-`RestorePreflight.kt` and its texts. `BackupHealth.time` becomes public, so that both pages write a time in the same way. No page uses the class yet.
+`RestorePreflight.kt` with its texts. `BackupHealth.time` becomes public, so that both pages write a time in the same way. No page uses the class yet.
 
 ## The texts
 `Replace records and photos on this device`, `Back up current data first`, `Restore in progress` and the word `RESTORE` are those of `context/DESIGN.md`. The others were decided on 2026-12-30 under the delegation of the owner, who gets the list (decision D2, 2.9). The two texts with the mark (new) were changed on 2027-01-01 under the same delegation, and the owner has not seen them.
@@ -89,10 +88,11 @@ This card reads two numbers objects and a time, and gives texts. It writes nothi
 - **The numbers of this device are those of the check.** `context/DESIGN.md` says for `preflight-summary`: "Must be recomputed before commit". The same row says that a stale replacement preview blocks the restore and offers Refresh. This form does neither. Decided under the delegation, not seen by the owner. Core looks again before the commit at what can make a restore fail or use wrong data: the free space, the identity of the checked backup, and writes that still run. It does not count again. A count needs a new call in core and would only change a number that the line above it already dates. The user gets new numbers with Cancel and a new check. A count again at the return to the page is a follow-up issue, which the lane opens.
 - **The counts can be one write apart.** Core counts with several reads, so a write during the check can move one of them.
 - **An archived photo is not in the numbers**, because its file is not on the device. No build archives photos yet. T5-LOCAL-MEDIA-RETENTION has to say here that a restore needs the older backup too.
+- **The texts stand in `RestorePreflight`, not in `RestoreTexts`.** Only the page with a good backup uses them, and this card then shares no file with T5-RESTORE-END. Decision D29 of 2027-01-01, so that both cards can run at the same time.
 - **`BackupHealth.time` becomes public** instead of a second formatter. So this card changes a file that verify-backup covers, and A4 asks for one run of its flow. The plan of decision D15 says that this card needs no emulator. It did not count that rule.
 
 ## Device check
-One run of the merged backup flow on the APK of the `dod_command`, as `.claude/skills/verify-backup/SKILL.md` describes, with a new output directory outside every checkout. It uses the data that the flow makes, puts the first state back and compares it. No page of this card is there to look at.
+One run of the merged backup flow on the APK of the `dod_command`, as `.claude/skills/verify-backup/SKILL.md` describes, with a new output directory outside every checkout. Run it with `-Flow` on a copy of `scripts/ui-verify-backup.ps1` in the lane folder, with `flow-large-end.diff` of this prototype put in. It adds one line before the row `large-end` and changes none. The script of the candidate stays as merged. Without that line the merged script stops at `large-end` since T5-BACKUP-ACTION: at font scale 2 no place of the page shows both lines that the row compares. That is a limit of the row and no fault of the page. IF T5-BACKUP-RESTORE-FLOW is merged first, THEN run the script of the repository without a copy. It uses the data that the flow makes, puts the first state back and compares it. No page of this card is there to look at.
 The rows are `settings`, `backup`, `negative`, `left-backup`, `interrupted` (the one that shows a time of `BackupHealth.time`), `large`, `large-end` and `returned`.
 1. Take the emulator lock `D:/k/emulator.lock`. The driver starts an adb server and an emulator of its own, and it stops while something listens on 5037, 5580 or 5581 (`Get-NetTCPConnection`). IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports.
 2. Record the serial, the API level, the APK sha256, each output row and the exit code.
@@ -106,23 +106,24 @@ IF a row fails on the time of a backup, THEN the lane repairs it within `allow_p
 - That the restored data is there after a real restore on Android. T5-RESTORE-PAGE-CONFIRM shows that.
 
 ## Order
-It starts after T5-BACKUP-ACTION (`BackupHealth.kt`) and T5-RESTORE-END (`RestoreTexts.kt`), and runs beside neither. T5-RESTORE-FORM and T5-BACKUP-PAGE-FACTS are merged. It can run beside T5-RESTORE-PAGE-CHOOSE: they share no file. T5-RESTORE-PAGE-CONFIRM waits for it.
+It starts after T5-BACKUP-ACTION, because both change `BackupHealth.kt`. T5-RESTORE-FORM and T5-BACKUP-PAGE-FACTS are merged. It can run beside T5-RESTORE-END, T5-RESTORE-PAGE-CHOOSE and T2-CAP2-DB-BEGIN-GUARD: they share no file with it. The emulator takes one card at a time. T5-RESTORE-PAGE-CONFIRM waits for it.
 
 ## Drafting evidence
-Checked on 2027-01-01 by reading and with `git apply`. The prototype applies on c8369e17f with the prototypes of T5-BACKUP-PAGE, T5-BACKUP-ENTRY-FORM, T5-RESTORE-COMPOSITION, T5-RESTORE-END and T5-BACKUP-ACTION. Nothing of this form was compiled or run. It differs from the prototype of 2026-12-30 in the text of the button, in the two texts with the mark (new), and in the place of the texts in `RestoreTexts.kt`.
+Checked on 2027-01-01 by reading and with `git apply`. The prototype applies on fcb7732e6 with the branch of T5-RESTORE-FORM-PICKER and the prototype of T5-BACKUP-ACTION, with and without those of T5-RESTORE-END and T5-RESTORE-PAGE-CHOOSE. On 2027-01-01 at 15:25Z the main files of both features compiled with Kotlin 2.4.10 and without Gradle, and the 6 tests of RestorePreflightTest and BackupHealthTest passed. The output is in `ev/compile-d29.txt` of the folder below. It differs from the prototype of 2026-12-30 in the text of the button, in the two texts with the mark (new), and in the place of the texts: they moved from `RestoreTexts.kt` to `RestorePreflight.kt`, and the test names them there.
+The merged backup flow with the line of `flow-large-end.diff` ran on a simulated app with T5-BACKUP-ACTION, with and without the button Restore: it ended with each row Met. The merged script alone failed there. The output is in `ev/flow-large-end.txt` beside the draft in `D:/Projects/AIDLC/_local/orch-2027-01-01/cards-MI/T5-RESTORE-PREFLIGHT`. A simulated app says nothing about the real one.
 Runs of 2026-12-30 with the older texts. Their output is on file in `D:/Projects/MyInspection/_local/orch-2026-12-28/next-restore/T5-RESTORE-PREFLIGHT/ev`:
 - RED, the stub of A3, with the Kotlin 2.4.10 compiler and TestNG: both tests of `RestorePreflightTest` failed on an assertion.
 - Mutants: 12 of 12 and the stub failed the test that the front matter names. In that stack the class had a third test, which T5-RESTORE-PAGE-CONFIRM adds.
 - Gradle on fbbad9a6f, with every test of the `dod_command` of that day: exit code 0 after 728 s, 12 tests in 5 classes. Gradle on cfd35fbc0 with all restore and backup prototypes: exit code 0 after 745 s, and the debug app was built. Lint was in neither run.
 
-Without a run on file: lint, the three changed texts and their mutants.
+Without a run on file: lint and Gradle on this form, and the mutants of the three changed texts.
 
 ## Size estimate
-The prototype changes 67 lines by `git diff --numstat`, added/deleted.
-- Main source, 41: `RestorePreflight.kt` 22/0, `RestoreTexts.kt` 17/0, `BackupHealth.kt` 1/1.
+The prototype changes 68 lines by `git diff --numstat`, added/deleted.
+- Main source, 42: `RestorePreflight.kt` 40/0, `BackupHealth.kt` 1/1.
 - Tests, 26: `RestorePreflightTest.kt` 26/0.
 
-The budget of 120 is the stop limit of the owner. The card file does not count. 53 lines are left for a review repair.
+The budget of 120 is the stop limit of the owner. The card file does not count. 52 lines are left for a review repair.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports. The split is then: the numbers and the facts of the backup (`RestorePreflight.backup` and `numbers`, `BackupHealth.time`, the test of A1) in this card, and the effects with the confirmed word (`EFFECTS`, `isConfirmed`, the test of A2) in a second one.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)

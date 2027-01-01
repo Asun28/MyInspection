@@ -16,7 +16,7 @@ allow_paths:
   - android/app/src/testDebug/kotlin/nz/myinspection/app/platform/StoragePlacesTest.kt
   - specs/tasks/T5-RESTORE-END.md
 plan_ref: plans/backup-restore.md
-sweep: "On c955be365 with the prototypes of T5-BACKUP-ENTRY-FORM, T5-RESTORE-COMPOSITION and T5-BACKUP-ACTION, git grep finds the constructor of AppServices only in AppComposition.compose. RestoreSwap.end and RestoreSwap.filesStay have no reader outside core, and RestoreSwap.forgetEnd has no caller outside core and its tests. AppRoot has one caller, MainActivity. The callers of AppComposition.compose in tests and probes stay as they are, because the new parameter has a default. StoragePlacesTest is the only test that lists the preferences files. PhotoOrphanCleanupWiringTest of core reads the source text of AppComposition.kt and MainActivity.kt, and the prototype keeps each string that it looks for."
+sweep: "On 9fde53400 with the branch of T5-BACKUP-ACTION (e18141201), git grep finds the constructor of AppServices only in AppComposition.compose. RestoreSwap.end and RestoreSwap.filesStay have no reader outside core, and RestoreSwap.forgetEnd has no caller outside core and its tests. AppRoot has one caller, MainActivity. The callers of AppComposition.compose in tests and probes stay as they are, because the new parameter has a default. StoragePlacesTest is the only test that lists the preferences files. PhotoOrphanCleanupWiringTest of core reads the source text of AppComposition.kt and MainActivity.kt, and the prototype keeps each string that it looks for."
 requirements:
   - R1. WHEN a start of the app finds the end of a restore, the app shall say which data it has now, before it shows a page. RESTORED reads "Backup restored", and NOT_RESTORED and LOW_STORAGE read "Current data restored safely".
   - R2. IF the mark says that the app ended its process for a restore, and a start finds no end, THEN the app shall say "Nothing was restored".
@@ -95,20 +95,20 @@ The swap is over before this card does anything. This card reads its result, sho
 On the emulator only, with the test data that the flow makes. No real backup and no real record is used.
 1. Hold the emulator lock `D:/k/emulator.lock` from the install to the last row. The driver starts an adb server and an emulator of its own, and it stops while something listens on 5037, 5580 or 5581 (`Get-NetTCPConnection`). IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports. Do not run `adb devices` before the driver: it starts a server.
 2. Run the parts 1 to 8 of the main-screen flow with the APK of the `dod_command`, as `.claude/skills/verify-main-screen/SKILL.md` describes, each with a new output directory. Each part starts the app without an end, so they show R6. They took about 50 minutes on this computer. Part 9, the camera, shows nothing of a restore and is not needed.
-3. The driver ends its emulator with each part. Start the same emulator again on port 5580, and do the rows of the table by hand, with `-s emulator-5580` in each adb call and the captures outside every checkout.
-4. Before the first row, with the app stopped, record `settings get system font_scale`, `cmd uimode night`, and with `run-as nz.myinspection.app` the lists of `no_backup/restore-journal` and `shared_prefs`. IF the journal holds any entry, or `shared_prefs/restore.xml` is there, THEN stop and report: a start could then replace data.
-5. After the last row, also after an error, stop the app, delete `no_backup/restore-journal/RESTORED` and `shared_prefs/restore.xml` with `run-as` if they are still there, put the font scale and the dark mode back, and record the same four values again.
+3. The driver ends its emulator with each part. Start the same emulator again on port 5580, and do the rows of the table by hand, with `-s emulator-5580` in each adb call and the captures outside every checkout. **No file of the app changes while the app runs.** "Stop the app" means here: `am force-stop nz.myinspection.app`, then repeat `pidof nz.myinspection.app || echo none` until it gives `none`, as `Halt` in the backup flow does. IF the app still runs after 10 seconds, THEN change no file, and report. Android can start the app by itself after a boot, and a running app can write its preferences over the file of the lane.
+4. Before the first row, stop the app and record `settings get system font_scale`, `cmd uimode night`, and with `run-as nz.myinspection.app` the lists of `no_backup/restore-journal` and `shared_prefs`. IF the journal holds any entry, or `shared_prefs/restore.xml` is there, THEN stop and report: a start could then replace data.
+5. After the last row, also after an error, stop the app, delete `no_backup/restore-journal/RESTORED` and `shared_prefs/restore.xml` with `run-as` if they are still there, remove an empty `no_backup/restore-journal` with `rmdir` if it was not there before, put the font scale and the dark mode back (a font scale of `null` means: delete the setting), and record the same four values again.
 
 | Row | Steps | Met when |
 |---|---|---|
-| restored | `run-as nz.myinspection.app mkdir -p no_backup/restore-journal/RESTORED`, then start the app | `Backup restored`, its text and OK show. No page and no navigation bar shows |
-| dark-large | Dark mode and font scale 2.0 | The heading, the whole text and OK can be reached. No text is cut. The same picture at font scale 1.0 in light and in dark mode |
-| again | Force stop, and start the app | The same text shows |
-| closed | Tap OK. Wait until the journal is empty. Force stop, and start the app | Properties shows at once after OK, with the properties of the flow. After the second start it shows again without the text |
-| nothing | App stopped. Push a preferences file with the one string `asked` (an empty text) to `/data/local/tmp`, copy it to `shared_prefs/restore.xml` with `run-as`, and delete the pushed file. Start the app and tap OK. Wait until `shared_prefs/restore.xml` has no `asked`. Force stop, and start the app | `Nothing was restored` and its text show. After OK Properties shows, and after the second start the text does not come back |
+| restored | Stop the app. `run-as nz.myinspection.app mkdir -p no_backup/restore-journal/RESTORED`, then start the app | `Backup restored`, its text and OK show. No page and no navigation bar shows |
+| dark-large | Dark mode and font scale 2.0 | The heading, the whole text and OK can be reached. No text is cut: in two pictures, one at the top and one after scrolling to the end, each line of the text and the whole button can be read. A dump is no proof of this, because it also holds a text that the edge of the screen cuts. The same picture at font scale 1.0 in light and in dark mode |
+| again | Stop the app, and start it | The same text shows |
+| closed | Tap OK. Wait until the journal is empty. Stop the app, and start it | Properties shows at once after OK, with the properties of the flow. After the second start it shows again without the text |
+| nothing | Stop the app. Push a preferences file with `<map><string name="asked"></string></map>` to `/data/local/tmp`, copy it to `shared_prefs/restore.xml` with `run-as`, and delete the pushed file. Start the app and tap OK. Wait until `shared_prefs/restore.xml` has no `asked`. Stop the app, and start it | `Nothing was restored` and its text show. After OK Properties shows, and after the second start the text does not come back |
 
 What the lane does when a row fails:
-- The cause is in the code of this card: repair it within `allow_paths` and the budget, commit, and do step 2 and all rows again on the new APK.
+- The cause is in the code of this card: repair it within `allow_paths` and the budget, commit, do step 5, and then do step 2 and all rows again on the new APK. A part of the flow does not find `Properties` while an end or the mark is there.
 - The cause is a step by hand or a system dialog of the emulator: that is no pass. Do the row again, and name it in the evidence.
 - A part of the flow fails on a line that has nothing to do with this card, or the cause is in another file: stop and report. This card changes no flow.
 
@@ -126,8 +126,8 @@ No row is dropped and no check is made weaker.
 ## Order
 It starts after T5-RESTORE-COMPOSITION, whose `RestoreComposition.kt` it changes. T5-RESTORE-FORM is merged. T5-RESTORE-PAGE-CONFIRM waits for this card.
 It also comes after T5-BACKUP-ACTION (decision D23 of 2027-01-01, section 5), because both change `StoragePlacesTest.kt`. It uses nothing of that card, so `depends_on` does not name it. IF T5-BACKUP-ACTION is parked, THEN this card can start without it, and the prototype applies there too.
-It does not run beside T5-RESTORE-PREFLIGHT (`RestoreTexts.kt`), T5-BACKUP-ACTION and T5-ERASURE-RUN (`StoragePlacesTest.kt`), or T5-ERASURE-RESUME (`AppComposition.kt`).
-It can run beside T5-RESTORE-FORM-PICKER, T2-CAP2-DB-BEGIN-GUARD, T5-RESTORE-PAGE-CHOOSE and T3-REPORT-SHEET-SHARE, which share no file with it. The emulator takes one card at a time.
+It does not run beside T5-BACKUP-ACTION and T5-ERASURE-RUN (`StoragePlacesTest.kt`), or T5-ERASURE-RESUME (`AppComposition.kt`).
+It can run beside T5-RESTORE-PREFLIGHT, T2-CAP2-DB-BEGIN-GUARD and T5-RESTORE-PAGE-CHOOSE, which share no file with it. T5-RESTORE-PREFLIGHT keeps its texts in its own file since decision D29 of 2027-01-01. The emulator takes one card at a time.
 
 ## Drafting evidence
 The prototype of 2027-01-02 stands on c955be365, which holds T5-BACKUP-PAGE, with the prototypes of T5-BACKUP-ENTRY-FORM, T5-RESTORE-COMPOSITION and T5-BACKUP-ACTION. Its changed lines are the same as those of 2027-01-01 after the judge. It also applies after the prototypes of T5-RESTORE-FORM-PICKER and T2-CAP2-DB-BEGIN-GUARD, and without the one of T5-BACKUP-ACTION (`git apply`).
@@ -135,6 +135,13 @@ Runs of 2027-01-02 on that base, each with Gradle:
 - RED, the test commit of A7, with the tests of the `dod_command`: exit code 1. Of 46 tests in 12 classes exactly two failed on an assertion: the test of A1 and the test of A3.
 - GREEN, the whole `dod_command` with lint and the debug app: exit code 0, 46 tests in 12 classes. Lint has no error. It gives three warnings for `RestoreNotice.kt`: UseKtx twice, as for the other stores of the app, and ApplySharedPref for `set`. Do not follow the last one: `apply` writes later, and the app ends its process just after `set`, so the mark could be lost.
 - Mutants: each of the 15 of the front matter failed a named test, and the unchanged control passed. `D:/k/mutants-one-run.mjs` copies one source for each mutant, and the test of A1 reaches `RestoreNotice.kt` only through `RestoreComposition.kt`. So each copy needs the four files `RestoreNotice.kt`, `RestoreTexts.kt`, `RestoreComposition.kt` and `RestoreSwapTask.kt`.
+
+The lane starts from `proto-2.diff` of 2027-01-01, which judge 2 made on 9fde53400 with the branch of T5-BACKUP-ACTION (e18141201). It has the same 113 changed lines. Only the place in `RestoreSwapTaskTest.kt` is new, because T5-RESTORE-COMPOSITION made the test before it longer.
+Runs of judge 2 on that base, with the Kotlin 2.4.10 compiler and the Compose plugin and without Gradle (`ev/judge-2.txt`):
+- All 148 main and debug files and 110 test files of the app compiled. The 51 tests of the `dod_command` and of CaptureDefaultsStoreTest passed.
+- Each of the 15 mutants failed the test that `hygiene` names, and the unchanged control passed.
+- A test outside the card (`ev/EndMatrixTest.kt`) passed in 80 cases: each end and none, with and without the mark, a deletion of the mark that works or fails, and five courses after the start. No case gave a false text, and only the mark and the end folders were deleted.
+- Lint and the emulator did not run.
 
 The judge of this card ran `RestoreNotice.of`, `restoreNotice`, the mark and the texts with the Kotlin 2.4.10 compiler over older base classes, without Gradle. By the report of the judge, the draft deleted the end although the mark stayed, the last three lines of A1 failed on it, and they passed with the guard. The new line of A2 failed when `restoreNotice` dropped the answer of the swap. No output of these runs is on file.
 Runs of 2026-12-30 on cfd35fbc0 with the prototypes of T5-RESTORE-COMMIT, T5-RESTORE-COMPOSITION and the later restore cards:
