@@ -148,20 +148,20 @@ The budget of 120 is the stop limit of the owner. The card file does not count. 
 - Assertion: the Gradle run ends with exit code 0, and every test of both packages passes.
 
 ## Attempt evidence
-The RED commit is `92fb11baf`. The app code is in `366a422ec`. `f352dde66` changes only the flow and its skill. `953f2c802` merges master and is the run commit: its APK is byte-identical to the one of `366a422ec`.
-Each commit after it changes only this card and the Sync commit of verify-backup.
-The size is 111 changed lines by `git diff --numstat` against master `da4f57865`, the card file not counted.
+The RED commit is `92fb11baf`. The app code is in `366a422ec`. `f352dde66` changes only the flow and its skill. `953f2c802` merges master: its APK is byte-identical to the one of `366a422ec`. Parts 1 to 8 ran on it.
+`bc078fd3d` and `1cb50f6ca` repair the finding of R3 decision 1 in the flow and its skill. `1cb50f6ca` is the run commit of the backup flow and of the full selftest. Each commit after it changes only this card and the Sync commit of verify-backup.
+The size is 112 changed lines by `git diff --numstat` against master `da4f57865`, the card file not counted.
 
 | Item | Proof | Result |
 |---|---|---|
 | A1 | `FieldLedgerNavigationBarTest` in the `dod_command` on `953f2c802`: exit 0, 44 tests in 12 classes, 0 failed, 0 skipped | pass |
 | A2 | `AppHost.kt` reads `FLAG_DEBUGGABLE` of `applicationInfo`. Only `settingsPages` names the row | pass |
-| A3 | Run `flow-2a` below: the rows settings, backup, negative, left-backup and video | exit 0, every row Met |
-| A4 | Run `flow-2a` below: the rows interrupted, large, large-end and returned. The pictures were looked at | Met |
-| A5 | Parts 1 to 8 below, on the same APK | each exit 0, every row Met |
+| A3 | Run `flow-3a` below: the rows settings, backup, negative, left-backup and video | exit 0, every row Met |
+| A4 | Run `flow-3a` below: the rows interrupted, large, large-end and returned. The pictures were looked at | Met |
+| A5 | Parts 1 to 8 below, on the same APK. They stay valid after the repair, see below | each exit 0, every row Met |
 | A6 | `BackupScreen.kt`: the keys of `LaunchedEffect` are `tries` and `shown.phase == null`. `liveRegion` stands on the first line of Latest attempt. Try again runs `tries++` | pass |
-| A7 | The six sections and the Coverage of the skill. The flow copies the files and reads the font scale before its first change. Run `probe-1a` below shows the `finally` | pass |
-| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on `953f2c802` | exit 0, see below |
+| A7 | The six sections and the Coverage of the skill. The flow copies the files and reads the font scale before its first change. Run `probe-1a` and the nine cases of the fake device below show the `finally` | pass |
+| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` on `1cb50f6ca` | exit 0, see below |
 | A9 | The `dod_command` on `30798c107`, the RED commit with master merged: exit 1, 44 tests, 2 failed | RED |
 
 The two failures of A9, each on its assertion:
@@ -182,8 +182,39 @@ The guards in the composables have no unit test: the flag in `AppHost.kt`, and t
 
 What the lane changed in the prototype of the flow:
 - A copy of the files that fails half way leaves no folder `kept`. The comparison at the end sees upper and lower case.
-- The row large-end was Met in the first run `flow-1a` although the edge of the page cut the last line, and the page had not scrolled. The dump gives such a text a smaller height, and `seen` takes it. The flow now scrolls until the line has the height of another text of one line. In `flow-2a` the page scrolled, and the line is whole.
+- The row large-end was Met in the first run `flow-1a` although the edge of the page cut the last line, and the page had not scrolled. The dump gives such a text a smaller height, and `seen` takes it. The flow now scrolls until the line has the height of another text of one line. In `flow-2a` and `flow-3a` the page scrolled, and the line is whole.
 In `large` the edge of the page cuts the last line, because the page scrolls. `large-end` shows it whole.
+
+Repair of R3 decision 1, F1. The flow put the files of the app back although the app could still run. `Halt` now stops the app and then reads that no process of it is left. Four places wait for it: before the first change, before each start that changes a file, before the files go back, and before the comparison and the end of `kept`. Without that answer the flow changes no file, keeps `kept` and ends with an error. It puts the font scale back in every case.
+
+`fake.ps1` of the lane runs the flow script on a fake device, without adb. In it a running app goes on writing its files. Flow before the repair: 6 of the 9 cases fail. Flow of `1cb50f6ca`:
+
+| Case | Observed | Result |
+|---|---|---|
+| No fault | No error. Files and font scale as before, no `kept` | pass |
+| An error in the middle | That error. Files and font scale as before, no `kept` | pass |
+| The stop fails once at the end | The second try puts the files back. No error | pass |
+| The stop fails each time at the end | Error. No file changed, `kept` whole, font scale as before | pass, failed before the repair |
+| The stop reports success, and the app still runs at the end | the same | pass, failed before the repair |
+| The same after an error in the middle | the same | pass, failed before the repair |
+| The app still runs before the second start | the same | pass, failed before the repair |
+| The app still runs before the first change | Error. No change and no `kept` | pass, failed before the repair |
+| No attempt before, and at the end the app still runs but wrote nothing yet | Error. `kept` stays | pass, failed before the repair |
+
+Guard sweep of the repair, with the unchanged flow as the green control:
+
+| Guard taken away | Failed cases of 9 |
+|---|---|
+| The look at the process after the stop | 5 |
+| The stop before the first change | 1 |
+| The stop before a start that changes a file | 7 |
+| The stop before the files go back | 8 |
+| The stop before the comparison and the end of `kept` | 1 |
+| The second try | 1 |
+
+Parts 1 to 8 stay valid for the repaired candidate. Both commands below end with exit 0 and print nothing:
+- `git diff --quiet 953f2c802 1cb50f6ca -- android data configs`
+- `git diff --quiet 953f2c802 1cb50f6ca -- scripts/ui-verify-android.ps1 scripts/ui-verify-main-screen.ps1`
 
 Lane probe `probe-1a`, on the same APK. It ran the flow of `366a422ec` with a font scale of 1.15 and a stored attempt of another kind:
 
@@ -195,28 +226,28 @@ Lane probe `probe-1a`, on the same APK. It ran the flow of `366a422ec` with a fo
 The driver ended with exit 2. In the last two cases the probe also compared the mode of one file, which the probe itself had changed. The hashes and the font scale are equal. At its end the first state was back.
 
 `:app:lintDebug` ends with exit 0 on `953f2c802`.
-The full selftest ran on `953f2c802` from 11:39:15Z to 12:15:34Z on 2027-01-01, with TEMP on C:, exit 0. Its result lines:
+The full selftest ran on `1cb50f6ca` from 12:31:03Z to 13:08:42Z on 2027-01-01, with TEMP on C:, exit 0. Its result lines:
 - `9j [SKILL-CONTRACT] OK (28 skills parse, declare name+description, match their directory or a declared exemption, and equal the trigger-layer index row)`
 - `[SELFTEST-PARALLEL]`: the 5 shards ended with exit 0, and together they ran all 17 gates
 - `selftest: PASS`
 
 Not proven: a verified backup on the page, a failed read, a release build, a physical phone, a screen reader, and an API level other than 35.
 
-Serial emulator-5580, API 35. The APK of `flow-2a` and the APK of parts 1 to 8 have the same sha256: `7caad7fb72f6883c51e8407532694189f1da6e0781488381f2b547cde0edb7e2`.
+Serial emulator-5580, API 35. The APK of `flow-3a` and the APK of parts 1 to 8 have the same sha256: `7caad7fb72f6883c51e8407532694189f1da6e0781488381f2b547cde0edb7e2`.
 
-Run `flow-2a`, 2027-01-01T11:31:01Z to 2027-01-01T11:33:12Z, driver exit 0, settle: 0 system dialogs answered with Wait, last line `job: 0 left`:
+Run `flow-3a`, 2027-01-01T12:39:15Z to 2027-01-01T12:42:11Z, driver exit 0, settle: 0 system dialogs answered with Wait, last line `job: 0 left`:
 
 | Row | Expected | Observed | Capture | Result |
 |---|---|---|---|---|
-| settings | above:Backup|Photo quality, seen:Backup, once:Properties, once:Schedule, no:Latest attempt | above:Backup|Photo quality=True, seen:Backup=True, once:Properties=True, once:Schedule=True, no:Latest attempt=True | settings.png sha256 `62c5f2dce6ef98a07fd4362ee6381336682bcafc965fd4f6b982e1a76fbd8539` | Met |
-| backup | seen:Backup, above:Last verified backup|No verified backup yet, above:No verified backup yet|Latest attempt, above:Latest attempt|No record of a backup attempt, above:No record of a backup attempt|What a backup holds, seen:Includes all app data and media, seen:Settings and report PDFs are not in the backup, seen:Backups are encrypted, no:Couldn, no:Schedule, no:Photo quality | seen:Backup=True, above:Last verified backup|No verified backup yet=True, above:No verified backup yet|Latest attempt=True, above:Latest attempt|No record of a backup attempt=True, above:No record of a backup attempt|What a backup holds=True, seen:Includes all app data and media=True, seen:Settings and report PDFs are not in the backup=True, seen:Backups are encrypted=True, no:Couldn=True, no:Schedule=True, no:Photo quality=True | backup.png sha256 `647e8eee467ec3d1c4f7a9de19fb9358190ca54bf65cd7418bede895a25ab28e` | Met |
-| negative | above:Latest attempt|Last verified backup must exit 1 | exit 1, ASSERT FALSE above:Latest attempt|Last verified backup | negative.png sha256 `647e8eee467ec3d1c4f7a9de19fb9358190ca54bf65cd7418bede895a25ab28e` | Met |
-| left-backup | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | left-backup.png sha256 `d6971b749c6966abe4455fdf57356c7af88e3d43f4c1b10b530540b8ba7a136b` | Met |
-| interrupted | above:Last verified backup|No verified backup yet, above:Latest attempt|The backup was interrupted, above:The backup was interrupted|Started 29 December 2026, 21:05, seen:The app could not confirm that a.mibk is a complete backup, no:No record, no:Couldn | above:Last verified backup|No verified backup yet=True, above:Latest attempt|The backup was interrupted=True, above:The backup was interrupted|Started 29 December 2026, 21:05=True, seen:The app could not confirm that a.mibk is a complete backup=True, no:No record=True, no:Couldn=True | interrupted.png sha256 `e7be14dfe0a70694ecc3e827c54d6c08cb8fe88daa8d31b7ba1402e967d27f38` | Met |
-| large | seen:Backup, above:Last verified backup|No verified backup yet | seen:Backup=True, above:Last verified backup|No verified backup yet=True | large.png sha256 `f3dee22b374d34346b156f6a0e040c0fd18f8c76729d4e41f6edee2e068dd264` | Met |
-| large-end | seen:Backups are encrypted, no:Couldn | seen:Backups are encrypted=True, no:Couldn=True | large-end.png sha256 `868fffef4d14f887364e44676ae2b896c9523ab8c89e8ce09a39a38a82073e84` | Met |
-| returned | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | returned.png sha256 `6e9baa93eaa2cd1b2dfea7a734f11c39b5983e199e26513064ca4faa41e4a92e` | Met |
-| video | finished file that lasts to the returned tap (66.4 s) | 72.7 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `76e07d1100096e5476fbc06c44bc1b9ab95aa19628ab38f7136ee34c8dbf8834` | Met |
+| settings | above:Backup|Photo quality, seen:Backup, once:Properties, once:Schedule, no:Latest attempt | above:Backup|Photo quality=True, seen:Backup=True, once:Properties=True, once:Schedule=True, no:Latest attempt=True | settings.png sha256 `872a2ea0f7b28d7f3014cc1ddfb95f600b6dee231e5d236194cd18c3cea2bbbb` | Met |
+| backup | seen:Backup, above:Last verified backup|No verified backup yet, above:No verified backup yet|Latest attempt, above:Latest attempt|No record of a backup attempt, above:No record of a backup attempt|What a backup holds, seen:Includes all app data and media, seen:Settings and report PDFs are not in the backup, seen:Backups are encrypted, no:Couldn, no:Schedule, no:Photo quality | seen:Backup=True, above:Last verified backup|No verified backup yet=True, above:No verified backup yet|Latest attempt=True, above:Latest attempt|No record of a backup attempt=True, above:No record of a backup attempt|What a backup holds=True, seen:Includes all app data and media=True, seen:Settings and report PDFs are not in the backup=True, seen:Backups are encrypted=True, no:Couldn=True, no:Schedule=True, no:Photo quality=True | backup.png sha256 `5063b8091ae4b2962a41deccceaf8b43da82d4a26a77f70fc07971ab673d54f0` | Met |
+| negative | above:Latest attempt|Last verified backup must exit 1 | exit 1, ASSERT FALSE above:Latest attempt|Last verified backup | negative.png sha256 `5063b8091ae4b2962a41deccceaf8b43da82d4a26a77f70fc07971ab673d54f0` | Met |
+| left-backup | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | left-backup.png sha256 `872a2ea0f7b28d7f3014cc1ddfb95f600b6dee231e5d236194cd18c3cea2bbbb` | Met |
+| interrupted | above:Last verified backup|No verified backup yet, above:Latest attempt|The backup was interrupted, above:The backup was interrupted|Started 29 December 2026, 21:05, seen:The app could not confirm that a.mibk is a complete backup, no:No record, no:Couldn | above:Last verified backup|No verified backup yet=True, above:Latest attempt|The backup was interrupted=True, above:The backup was interrupted|Started 29 December 2026, 21:05=True, seen:The app could not confirm that a.mibk is a complete backup=True, no:No record=True, no:Couldn=True | interrupted.png sha256 `2aeeb66bb176ac270eba968458231ea7e6d50094f53bdfe82460c321cad3997f` | Met |
+| large | seen:Backup, above:Last verified backup|No verified backup yet | seen:Backup=True, above:Last verified backup|No verified backup yet=True | large.png sha256 `2b227dd0cb54555b431418b5944a9a55cb6bf2849e762bea37b453d6a168b3f1` | Met |
+| large-end | seen:Backups are encrypted, no:Couldn | seen:Backups are encrypted=True, no:Couldn=True | large-end.png sha256 `249371a7e4107278b4125a09bacc277f91d766dc402724d57ab6e92790d36aae` | Met |
+| returned | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | returned.png sha256 `0d13a1e23010f391a567d974ad228f7c908d24f8cc69140d0d33cc92a66043e6` | Met |
+| video | finished file that lasts to the returned tap (78 s) | 84.8 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `5cded27077be751e8638cf7da1803a29be01b4cbca026fd533fa2dc9ba5b87d4` | Met |
 
 Run `part1-1a`, 2027-01-01T11:49:06Z to 2027-01-01T11:53:25Z, driver exit 0, settle: 0 system dialogs answered with Wait, last line `job: 0 left`:
 
