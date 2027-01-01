@@ -49,7 +49,7 @@ object AppComposition {
                 PhotoRuntimeStorage.from(app).photoReadable(),
                 { it.reportExports(app.filesDir, PhotoRuntimeStorage.from(app).mediaRoot, PdfReportWriter.of(app.assets)) },
                 { backupRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME)) }) {
-                restoreRun(app, it, app.getDatabasePath("restore-test.db"))
+                restoreRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME))
             }
         }
     }
