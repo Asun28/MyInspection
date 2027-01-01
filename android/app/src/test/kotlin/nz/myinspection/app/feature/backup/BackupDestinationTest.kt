@@ -27,6 +27,13 @@ class BackupDestinationTest {
             assertFalse(refused(inside, provider), provider)
     }
 
+    @Test fun `one tap opens one picker until its answer is handled`() {
+        val one = OnePicker(); var opened = 0
+        fun tap() = one.open { opened++ }
+        tap(); tap(); assertEquals(1, opened, "a second tap before the answer"); one.answered(); tap(); assertEquals(2, opened)
+        one.answered(); assertFailsWith<IllegalStateException> { one.open { error("no app") } }; tap(); assertEquals(3, opened, "no picker opened")
+    }
+
     @Test fun `a start gives the password once, and each refusal has its reason and its text`() {
         val given = mutableListOf<String>()
         fun start(form: BackupPasswordForm, inAppFolder: Boolean = false, accepted: Boolean = true) =
@@ -41,8 +48,8 @@ class BackupDestinationTest {
         assertEquals(StartProblem.BUSY, start(late, accepted = false)); assertEquals(listOf("", ""), entries(late))
         assertEquals(listOf("a", "a"), given)
         assertEquals(listOf("No backup started. Android deletes this folder when you remove the app or delete its data. Choose another folder",
-            "No backup started. Enter the same password in both fields", "No backup started, because another one was not finished. Enter the password again"),
+            "No backup started. Enter the same password in both fields", "No backup started, because another one was not finished. Enter the password again", "No backup started. Android found no app that can make a new file"),
             StartProblem.entries.map(BackupTexts::start))
-        for (name in listOf(null, " ")) assertEquals("The app has no record of writing to the file you chose. If that file is empty, you can delete it", BackupTexts.unused(name))
+        for (name in listOf(null, " ")) assertEquals("The app has no record that this attempt wrote to the file you chose. If that file is empty, you can delete it", BackupTexts.unused(name))
     }
 }

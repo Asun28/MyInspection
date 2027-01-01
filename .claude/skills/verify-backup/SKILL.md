@@ -8,7 +8,7 @@ description: Project verify skill for the page Backup of the Android app (featur
 Under `android/app/src/main/kotlin/nz/myinspection/app/feature/backup/`: every file. Under `scripts/`: `ui-verify-backup.ps1`, the flow.
 `AppHost.kt` and `AppNavigation.kt`, which open the page, and the driver `scripts/ui-verify-android.ps1` stay under verify-main-screen.
 
-Sync commit: `fcb7732e631dd4c39c7515b765c94ba02ba9b63e`
+Sync commit: `5136c04599795a225b520129aef8c61547d40d3d`
 
 ## Launch, Drive and Cleanup
 As verify-main-screen, each under its name: the build command, a new `$out` outside every worktree, exit codes, checks, `Negative`, `Mark`, the device rules and the job. The driver boots the emulator itself.
@@ -24,3 +24,4 @@ Look at each picture as well: the dump lists nodes that another view covers, and
 ## Not covered
 A verified backup, the phases of a run, a failed read, what TalkBack announces, a release build, API levels other than 35, and a physical phone.
 Of the password form: the rows `form`, `form-shown`, `form-hidden`, `form-again`, `form-empty`, `form-question`, `form-kept` and `form-left` wait for T5-BACKUP-RESTORE-FLOW. Until then one run of them is in the Attempt evidence of `specs/tasks/T5-BACKUP-ENTRY-FORM.md` at the squash merge commit of that card; the closing commit removes that section. No card plans a row for the form in the overview of the apps, a paste into it, or the form at font scale 2; that card did these by hand.
+Of the start of a backup: the rows `form-asked`, `verified`, `interrupted-action` and `large-keep` wait for T5-BACKUP-RESTORE-FLOW. Until then one run of them is in the Attempt evidence of `specs/tasks/T5-BACKUP-ACTION.md` at the squash merge commit of that card; the closing commit removes that section. Until then `scripts/ui-verify-backup.ps1` alone stops at the row `large-end`: at font scale 2 the text after an interrupted attempt is two lines longer, and no place of the page shows both lines that the row compares. The page itself scrolls and cuts no text. Run a copy with the line that the same evidence quotes, put before `large-end`. No card plans a row for a file with content, a refused folder or a picker without a choice; that card did these by hand.

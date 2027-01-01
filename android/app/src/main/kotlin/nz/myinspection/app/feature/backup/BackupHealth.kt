@@ -42,10 +42,13 @@ class BackupHealth(private val zone: ZoneId) {
         val started = BackupTexts.started(time(attempt.startedAtMs))
         state.phase?.let { return listOf(BackupTexts.phase(it), started) }
         return listOfNotNull(BackupTexts.outcome(attempt.outcome), started,
-            BackupTexts.unfinished(attempt.documentName).takeIf { attempt.unfinished },
+            BackupTexts.unfinished(attempt.documentName, attempt.outcome).takeIf { attempt.unfinished },
             BackupTexts.unused(attempt.documentName).takeIf { !attempt.unfinished && attempt.outcome !in listOf(BackupOutcome.VERIFIED, BackupOutcome.DOCUMENT_NOT_EMPTY) },
             BackupTexts.FILES_STAY.takeIf { attempt.filesStay })
     }
+
+    /** The label of the one action of the page, or null while a backup runs. After a failure it is the recovery. */
+    fun action(state: BackupRun.State): String? = if (state.phase != null) null else state.attempt?.let { BackupTexts.recovery(it.outcome) } ?: BackupTexts.BACK_UP
 
     /** The date in the one form of the app, with a clock of 24 hours. Neither asks the device for its language or its clock setting. */
     private fun time(ms: Long): String = Instant.ofEpochMilli(ms).let { SchedulePresentation.absoluteDate(it, zone) + ", " + clock.format(it.atZone(zone)) }
