@@ -51,6 +51,7 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-SAVE-VERIFIED | a save asks core for the report again, and a text says when the app wrote nothing to the file | T3-REPORT-SAVE-DOCUMENT, T3-REPORT-HAND-OFF | 57 |
 | T3-REPORT-PAGE-OPEN | Open PDF on the report page, after the sentence that a copy leaves the app | T1-REPORT-COPY-PROVIDER, T3-REPORT-HAND-OFF-STATE, T3-REPORT-MAKING-BACK, T3-REPORT-PAGE | 95 |
 | T3-REPORT-SHEET-STATE | the finished inspections of a property for its page, and the reports that the app keeps after the user left them | T3-REPORT-PAGE-STATE, T3-REPORT-HAND-OFF-STATE | 85 |
+| T3-REPORT-SHEET | a list of the finished inspections on the page of a property, and a tap opens the sheet `REPORT_ACTION_SHEET` with the reports and Open PDF | T3-REPORT-PAGE-OPEN, T3-REPORT-SHEET-STATE | 97 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.
@@ -62,11 +63,11 @@ A report prints English only since the owner ruling of 2026-12-24. [report-langu
 3. Now T1-VERIFIED-REPORT-STAGING of the table above.
 4. Now T1-REPORT-COPY-PROVIDER of the table above. The temporary read grant comes with the intents of Open and Share.
 5. The screens of T3-REPORT-EXPORT-UI, in this order. The first is T3-REPORT-PAGE of the table above.
-   - The finished inspections on the property page, whose row opens the report page again. About 90 lines. Until then the page cannot be opened a second time.
+   - Now T3-REPORT-SHEET-STATE and T3-REPORT-SHEET of the table above. The row opens the sheet, not the page, as line 1039 of `context/DESIGN.md` says.
    - Open on the report page, with the sentence that a copy leaves the app: now T3-REPORT-HAND-OFF-STATE, T3-REPORT-MAKING-BACK and T3-REPORT-PAGE-OPEN of the table above. This is a temporary part of lines 860 and 1172 of `context/DESIGN.md`.
    - Share, with the same sentence. The owner decides whether the report page may show Open, Save and Share together, or one action.
    - Save on the report page, through the document picker of Android. About 90 lines. It writes the verified bytes to the document and says only that Android took them.
-   - `REPORT_ACTION_SHEET`, and `REPORT_REEXPORT` with a choice of the quality.
+   - `REPORT_REEXPORT` with a choice of the quality, and its action `Export another` on the sheet.
    - Both audiences beside each other, together with the HTML of item 6.
 6. The HTML export, and the export with private photos after a bound confirmation. Before HTML receipts exist, the check for a path that a receipt names must read both formats; T3-REPORT-RECEIPT-PUBLISH reads PDF receipts only.
 

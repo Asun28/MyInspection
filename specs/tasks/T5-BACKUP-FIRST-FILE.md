@@ -15,6 +15,7 @@ requirements:
   - R1. The debug probe shall make one backup with AppServices.backupRun of the production compose, into a new document that the media provider of Android holds.
   - R2. The probe shall use a database, photos, a staging folder and preferences of its own, and shall not read or change those of the app.
   - R3. On Android, the backup shall end as verified, and AppServices.backupStatus shall show it with its photo.
+  - R4. WHEN the probe has made the row of the new document, it shall report how Android answers a read of that row, and shall then create the empty file, as a file picker does, before the backup starts.
 forbid:
   - A change under android/app/src/main or android/core, or a new dependency
   - A new permission in the main or the debug manifest
@@ -26,7 +27,7 @@ non_goals:
 acceptance:
   - "A1 [R2] StoragePlacesTest passes with one new line in PLACES, for the probe (dod)."
   - "A2 [R1][R2] The context of the probe gives a cache folder for files, database and private folders, and its own names for the preferences. The activity needs the permission DUMP (reviewer-verified against the diff)."
-  - "A3 [R1][R2][R3] Attempt evidence holds the rows of section Device check on the emulator with the candidate APK, each Met with its command output (reviewer-verified against the diff)."
+  - "A3 [R1][R2][R3][R4] Attempt evidence holds the rows of section Device check on the emulator with the candidate APK, each Met with its command output (reviewer-verified against the diff)."
   - "A4 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the line in PLACES and no probe. StoragePlacesTest fails on its assertion."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest --tests "nz.myinspection.app.platform.StoragePlacesTest" :app:assembleDebug
 dod_exit: 0
@@ -50,6 +51,8 @@ Each part of a backup has JVM tests with a document in memory. The calls on Cont
 - **The document comes from the media provider.** It has a `content:` address, and another process opens the file. That is closer to the picker than a file of the app. An app may add a file to Downloads without a permission.
 - An absolute path goes through `getDatabasePath` unchanged, as Android does it. The check of the copy opens such a path.
 - The preferences of the probe have the prefix `probe_`, so the latest attempt of the user stays.
+- **The probe makes the empty file.** `ContentResolver.insert` makes a row without a file. DocumentStore reads a new document first, so that it never writes over content. The production code stays. T5-BACKUP-ACTION checks a document of the real picker. The line in PLACES is `app/platform/composition/BackupProbeActivity getCacheDir getSharedPreferences insert openOutputStream`.
+- Amended on 2027-01-01 (R4, A3, the rows "new row" and "own data"): the first backup on Android ended with PROVIDER_UNAVAILABLE. Decided under the owner's delegation of 2027-01-01T01:33Z.
 
 ## Device check
 On the emulator emulator-5580 (API 35) with the debug APK of the candidate, and `-s` in each adb call.
@@ -58,11 +61,14 @@ Start: `am start -n nz.myinspection.app/.platform.composition.BackupProbeActivit
 
 | Row | Met when |
 |---|---|
+| new row | `BACKUP-PROBE: before=` names the exception of the read of the row without a file, and the read after the creation gives the end of the file |
 | verified | The line holds `VERIFIED unfinished=false filesStay=false photos=1 inspections=1`, and it begins with a `content://media/` address |
 | document | `content read --uri <address>` gives a file with more than 0 bytes. `grep -c "Example Probe Road"` on it gives 0, because the backup is encrypted |
 | staging | `run-as nz.myinspection.app ls cache/probe-backup/no_backup/staging` shows no `backup` |
 | service | `dumpsys activity services nz.myinspection.app` shows no BackupService after the end, and logcat has no error of BackupService |
-| own data | The list from before is the same, except `total`, `files/profileInstalled` and the two files `shared_prefs/probe_*.xml` |
+| own data | The list from before is the same, except `total`, `files/profileInstalled`, the two files `shared_prefs/probe_*.xml` and the three files `no_backup/androidx.work.workdb`, `-shm` and `-wal`, which WorkManager writes at a start of the app. Attempt evidence holds the same two lists around a start of the app without the probe, and names which of the three changed there |
+
+IF the read of the row without a file works, THEN the lane stops and reports, because the cause is another one.
 
 After: `content delete --uri <address>`, `am force-stop nz.myinspection.app`, then `run-as nz.myinspection.app rm -r cache/probe-backup` and `rm` of the two `probe_` files.
 IF the backup ends with another outcome, THEN the lane stops and reports the line. The repair belongs to the card of the part that failed.

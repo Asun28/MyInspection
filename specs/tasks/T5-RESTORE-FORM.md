@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-FORM
 title: The Restore page has a form that keeps the chosen document and never its password, and it knows what the user does next
-status: todo
+status: merged
 depends_on: [T5-RESTORE-RUN]
 parallelizable_with: []
 allow_paths:

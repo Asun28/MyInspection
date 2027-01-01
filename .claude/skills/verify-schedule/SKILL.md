@@ -11,7 +11,7 @@ Under `android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/`: every
 Under `android/app/src/debug/`: `AndroidManifest.xml`, `kotlin/nz/myinspection/app/verification/UiVerificationActivity.kt`, the host, and `ScheduleVerification.kt` beside it, the fixtures. Under `android/app/src/main/`: `AndroidManifest.xml` and `res/values/themes.xml`, which set the window theme of the host.
 Under `scripts/`: `ui-verify-android.ps1`, the driver, and `ui-verify-schedule.ps1` and `ui-verify-schedule-banners.ps1`, the two flows.
 
-Sync commit: `0163add291e041c7ed875e4d66d90c5e216816cb`
+Sync commit: `de98195ad2380e453d01a437dc1e60be02912dc3`
 
 ## Launch
 As verify-main-screen, Launch: the same build command, and a new `$out` outside every worktree for each flow. The driver boots the emulator itself.
@@ -20,6 +20,7 @@ As verify-main-screen, Launch: the same build command, and a new `$out` outside 
 Run the two flows one after the other, each with its own `$out` and a limit of at least 10 min:
 `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out $out -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .verification.UiVerificationActivity -Ready 'UI verification' -Flow scripts\ui-verify-schedule.ps1`
 `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out $out -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .verification.UiVerificationActivity -Ready 'UI verification' -Flow scripts\ui-verify-schedule-banners.ps1`
+The same command with `-Flow scripts\ui-verify-camera.ps1` checks the longest message of the camera page on this host: on two screens, upright and sideways, at 100, 130 and 200 percent text. Its 12 cases are one run of about 15 min, so give it a limit of at least 25 min. The limit of 120 s below is for the videos of the two Schedule flows, not for this one. Look at its pictures too: a dump does not show what the fade hides.
 Exit codes, checks, `Negative`, `Mark`, the device rules and the job: verify-main-screen, Drive. A video row of more than 120 s fails the check, like an Unverified one.
 
 ## Flows

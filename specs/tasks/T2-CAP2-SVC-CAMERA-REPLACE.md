@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-CAMERA-REPLACE
 title: CameraPhotos puts a new photo in the place of a stored one, and a failure keeps the stored one
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-PHOTO-ANSWER]
 parallelizable_with: []
 allow_paths:
