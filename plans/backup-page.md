@@ -35,7 +35,7 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 - T5-BACKUP-PAGE adds feature/backup/BackupScreen.kt, scripts/ui-verify-backup.ps1 and .claude/skills/verify-backup/SKILL.md. It changes BackupTexts.kt, navigation/AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt and docs/DELIVERY-CHAINS.md
 - T5-BACKUP-DESTINATION adds feature/backup/BackupDestination.kt and its test. It changes BackupHealth.kt, BackupTexts.kt and BackupHealthTest.kt
 - T5-BACKUP-ENTRY-FORM adds feature/backup/BackupEntryForm.kt. It changes BackupPassword.kt, BackupScreen.kt, BackupTexts.kt, BackupPasswordTest.kt, BackupTextsTest.kt and .claude/skills/verify-backup/SKILL.md
-- T5-BACKUP-ACTION changes BackupDestination.kt, BackupEntryForm.kt, BackupHealth.kt, BackupScreen.kt, BackupTexts.kt, navigation/AppHost.kt, three tests, StoragePlacesTest.kt, scripts/ui-verify-main-screen.ps1 and .claude/skills/verify-main-screen/SKILL.md
+- T5-BACKUP-ACTION changes BackupDestination.kt, BackupEntryForm.kt, BackupHealth.kt, BackupScreen.kt, BackupTexts.kt, BackupDestinationTest.kt, BackupHealthTest.kt, BackupTextsTest.kt, StoragePlacesTest.kt and .claude/skills/verify-backup/SKILL.md
 - T5-BACKUP-ANDROID-DOCUMENT adds export/backup/AndroidDocuments.kt and its test. It adds one line to StoragePlacesTest.kt
 - T5-BACKUP-COMPOSITION: platform/composition/AppComposition.kt, the callers of its compose in the tests and in one debug probe, and both surface tests. It adds platform/composition/BackupComposition.kt
 - T5-BACKUP-FIRST-FILE adds the debug probe platform/composition/BackupProbeActivity.kt, with its lines in the debug manifest and in StoragePlacesTest.kt
@@ -59,7 +59,7 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 | T5-BACKUP-PAGE | The page with its two rows and what a backup holds. Only a debug build has its row on Settings. The skill verify-backup with its flow | T5-BACKUP-COMPOSITION, T5-BACKUP-PAGE-FACTS, T3-REPORT-PAGE-OPEN | 120 (110) |
 | T5-BACKUP-DESTINATION | The file name with date and time, the refused folders and the three refusals of a start, without a screen | T5-BACKUP-PASSWORD, T5-BACKUP-PAGE-FACTS | 120 (89) |
 | T5-BACKUP-ENTRY-FORM | The two password fields in a secure window, the question before Back, and the place for the button of the page Restore. It starts nothing | T5-BACKUP-PAGE, T5-BACKUP-PASSWORD | 120 (86) |
-| T5-BACKUP-ACTION | The picker, the start, the phases and the result with one next step | T5-BACKUP-ENTRY-FORM, T5-BACKUP-DESTINATION | 120 (83) |
+| T5-BACKUP-ACTION | The picker, the start, the phases and the result with one next step | T5-BACKUP-ENTRY-FORM, T5-BACKUP-DESTINATION | 120 (90) |
 | T5-BACKUP-ANDROID-DOCUMENT | The Android form of the document access, with a sync before the close of a file | T5-RESTORE-SWAP | 120 (67) |
 | T5-BACKUP-COMPOSITION | `AppServices` holds the one run and the status of the last verified backup | T5-BACKUP-RUN-RECORD, T5-BACKUP-ANDROID-DOCUMENT, T5-BACKUP-SERVICE, T5-BACKUP-STATUS, T5-RESTORE-SWAP | 120 (77) |
 | T5-BACKUP-FIRST-FILE | The first backup on a device, through the production composition | T5-BACKUP-COMPOSITION | 120 (49) |
