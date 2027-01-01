@@ -104,6 +104,7 @@ class StoragePlacesTest {
             # Stays, because the user put it outside of the app
             app/feature/notice/NoticeScreensKt setPrimaryClip: a notice that the user copied
             app/export/backup/AndroidDocuments openFileDescriptor: a backup in a document that the user chose
+            app/feature/backup/BackupDestinationKt takePersistableUriPermission: the right to that document
             app/skeleton/SkeletonScreenKt openOutputStream: a document that the user saved
             # Debug build only: probes, with test photos of the camera, in the folders, keys and permissions of the app
             app/export/pdf/AndroidPdfDeviceAcceptanceKt getExternalFilesDir

@@ -216,3 +216,126 @@ IF a review repair takes the count above 120, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, every test of the command passes, lint reports no error and the debug app is built.
+
+## Attempt evidence
+Run commit `5136c04599795a225b520129aef8c61547d40d3d`. It holds the code and the skill. Emulator Pixel_6, serial emulator-5580, API 35. Only `maple` and `mapel` were typed.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | BackupHealthTest in the DoD; mutants A1-runs, A1-recovery, A1-verified and A1-first each fail it | pass |
+| A2 | StoragePlacesTest in the DoD | pass |
+| A3 | Flow run `flow-2a` below, script sha256 `fff21ce2c98082f67f5fd63ccaccd490145b59101eb9ad918627d96862ead852` | exit 0, every row Met |
+| A4 | The eight rows by hand below | each Met |
+| A5 | BackupScreen.kt and BackupDestination.kt | for the reviewer |
+| A6 | DoD on the test commit `37f5a6dca` | exit 1, 52 tests, 6 failed |
+| A7 | BackupDestinationTest in the DoD; mutant A7-text fails it | pass |
+| A8 | `pwsh -NoProfile -File scripts/selftest.ps1 -Only 1,7` | lines below |
+| A9 | DocumentStoreTest in the DoD | pass |
+| A10 | BackupDestinationTest in the DoD; mutants A10-second, A10-after and A10-failed each fail it | pass |
+| A11 | BackupTextsTest and BackupHealthTest in the DoD; mutants A11-interrupted, A11-unexpected and A11-known each fail one of them | pass |
+
+### RED (A6)
+Six tests failed on an assertion, and the other 46 passed: both tests of A1, the test of A7, the test of A10, the first test of A11, and StoragePlacesTest with `line without a place in the code: app/feature/backup/BackupDestinationKt takePersistableUriPermission`.
+
+### DoD on the run commit
+Exit 0, 52 tests in 17 classes, no failure and no skip. Lint has no error. Its one warning in a file of this card is for a line that this card does not change.
+
+### Mutants and guards
+One Gradle run on the run commit. The unchanged copies passed, and each of the 11 mutants of the front matter failed a test that it names.
+The guards of the change without a test on the JVM: the check of the entries before the picker (rows form-asked and no document), the missing picker (row no picker), the failed right to a document and the missing name (A5, by reading, because no row makes a provider refuse them), and the guard that an answer takes in a new activity (A5, by reading).
+
+### Flow run (A3)
+Run `flow-2a`, 2027-01-01T15:21:14Z to 2027-01-01T15:30:58Z, driver exit 0, APK sha256 `905babfde29273a44518bfe207e37e9a40c7b420b59c095852ed1872f9d88995`, last line of the driver `job: 0 left`.
+The script of T5-BACKUP-ENTRY-FORM has sha256 `02a0b22a5c1b6f964f2e4ed827ef0bff620fce60382b168aed609d9270f2dda7`, equal to the evidence of that card. `git diff --no-index --numstat` of the two scripts gives 20 added lines and 0 deleted lines. The merged `scripts/ui-verify-backup.ps1` did not change.
+With exit 0 the flow found the folders shared_prefs and databases, the font scale and the files in Download as before.
+
+**One line more than in the prototype.** The first run, `flow-1a`, ended with exit 1 after the picker. The backup was verified, but its file was not in Download: the picker opens in the folder of the last save, and an earlier card had saved in `Documents/MyInspection-Spike-20260906`. The cause was a step of the new lines. So the copy now goes to Downloads in the picker, and the whole flow ran again. The one file that `flow-1a` made there was deleted by its full name, and the three older files of that folder stayed. The added line:
+
+```text
+foreach ($x in "//node[@content-desc='Show roots']", "//node[@resource-id='android:id/title' and @text='Downloads']") { $r = Rect $script:ui.SelectSingleNode($x); Dev shell input tap ([int](($r[0] + $r[2]) / 2)) ([int](($r[1] + $r[3]) / 2)); Start-Sleep 2; Dump }; if (-not (Check 'once:Files in Downloads')) { throw 'the picker does not go to Downloads' }; $save = $script:ui.SelectSingleNode("//node[@resource-id='android:id/button1' and @enabled='true']") # the picker opens in the folder of the last save, and the flow looks for its file only in Download
+```
+
+The line that stands before the row `large-end`, for the new line of the skill. It uses `$xml` and `$record` of the row `interrupted`:
+
+```text
+Dev shell settings put system font_scale 1.0; Restart "echo $([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($xml -replace 'true', 'false')))) | base64 -d | run-as nz.myinspection.app sh -c 'cat > $record'"; Tap 'Backup'; Await $last; Dev shell settings put system font_scale 2.0; Start-Sleep 4; foreach ($n in 1..25) { Dump; if ((Check 'seen:The backup was interrupted') -and (Check 'seen:Backups are encrypted') -and (High 'Backups are encrypted') -eq (High 'The backup was interrupted')) { break }; Dev shell input swipe 540 1100 540 1030 800; Start-Sleep 1 } # the attempt again, but without an unfinished file: with the long text of it no place of the page shows both lines of Reach whole. Small steps, because one swipe of Reach can go past the place
+```
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| settings | above:Backup|Photo quality, seen:Backup, once:Properties, once:Schedule, no:Latest attempt | above:Backup|Photo quality=True, seen:Backup=True, once:Properties=True, once:Schedule=True, no:Latest attempt=True | settings.png sha256 `a0c6aa588f2e1ccc71f3351e355d154c0464027023ce0a3f3aa7cfc4f31f04c7` | Met |
+| backup | seen:Backup, above:Last verified backup|No verified backup yet, above:No verified backup yet|Latest attempt, above:Latest attempt|No record of a backup attempt, above:No record of a backup attempt|What a backup holds, seen:Includes all app data and media, seen:Settings and report PDFs are not in the backup, seen:Backups are encrypted, no:Couldn, no:Schedule, no:Photo quality | seen:Backup=True, above:Last verified backup|No verified backup yet=True, above:No verified backup yet|Latest attempt=True, above:Latest attempt|No record of a backup attempt=True, above:No record of a backup attempt|What a backup holds=True, seen:Includes all app data and media=True, seen:Settings and report PDFs are not in the backup=True, seen:Backups are encrypted=True, no:Couldn=True, no:Schedule=True, no:Photo quality=True | backup.png sha256 `6989394c37b40d164fb88f464a517d2801110ebb43625b4593c0faeb1afa1cd7` | Met |
+| negative | above:Latest attempt|Last verified backup must exit 1 | exit 1, ASSERT FALSE above:Latest attempt|Last verified backup | negative.png sha256 `6989394c37b40d164fb88f464a517d2801110ebb43625b4593c0faeb1afa1cd7` | Met |
+| left-backup | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | left-backup.png sha256 `7d1c227c69bd553277d859f18c5188ba528ebbd98d189f4779cbf1a387dd247a` | Met |
+| form | seen:There is no password recovery, above:There is no password recovery|Backup password, above:Backup password|Repeat the password, above:Repeat the password|Show, seen:Show, no:Back up now, no:Enter a password, no:The two passwords | seen:There is no password recovery=True, above:There is no password recovery|Backup password=True, above:Backup password|Repeat the password=True, above:Repeat the password|Show=True, seen:Show=True, no:Back up now=True, no:Enter a password=True, no:The two passwords=True | form.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-shown | seen:maple, above:maple|mapel, above:Repeat the password|The two passwords are different, above:The two passwords are different|Hide, seen:Hide, no:Enter a password | seen:maple=True, above:maple|mapel=True, above:Repeat the password|The two passwords are different=True, above:The two passwords are different|Hide=True, seen:Hide=True, no:Enter a password=True | form-shown.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-hidden | above:maple|mapel, above:Repeat the password|The two passwords are different, seen:Show, no:Hide | above:maple|mapel=True, above:Repeat the password|The two passwords are different=True, seen:Show=True, no:Hide=True | form-hidden.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-again | seen:Back up now, no:Backup password, no:maple | seen:Back up now=True, no:Backup password=True, no:maple=True | form-again.png sha256 `89354b988edbb44a6d6d990f42ea4b1baf347a69c96ecfb138d2b92cc16a1f7f` | Met |
+| form-empty | seen:Backup password, seen:Repeat the password, seen:Hide, no:maple, no:mapel, no:The two passwords | seen:Backup password=True, seen:Repeat the password=True, seen:Hide=True, no:maple=True, no:mapel=True, no:The two passwords=True | form-empty.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-question | above:Discard the password?|The password that you entered on this page will be lost., seen:The password that you entered on this page will be lost., seen:Cancel, seen:Discard password, no:maple | above:Discard the password?|The password that you entered on this page will be lost.=True, seen:The password that you entered on this page will be lost.=True, seen:Cancel=True, seen:Discard password=True, no:maple=True | form-question.png sha256 `cea02a9ca1c5fe0f52292187a53efddc61eceb60d2f401a8d9cd51472194ad55` | Met |
+| form-kept | seen:maple, seen:Show, no:Hide, no:Discard | seen:maple=True, seen:Show=True, no:Hide=True, no:Discard=True | form-kept.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-left | seen:Backup password, seen:Repeat the password, seen:Hide, no:maple, no:mapel | seen:Backup password=True, seen:Repeat the password=True, seen:Hide=True, no:maple=True, no:mapel=True | form-left.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-asked | above:Backup password|Enter a password, above:Enter a password|Repeat the password, above:Repeat the password|Choose destination, seen:Choose destination, no:The two passwords | above:Backup password|Enter a password=True, above:Enter a password|Repeat the password=True, above:Repeat the password|Choose destination=True, seen:Choose destination=True, no:The two passwords=True | form-asked.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| verified | above:Last verified backup|All app data, above:All app data|File: myinspection-backup-20270102-0427.mibk, above:File: myinspection-backup-20270102-0427.mibk|Latest attempt, above:Latest attempt|Encrypted backup verified, above:Encrypted backup verified|Back up now, seen:File: myinspection-backup-20270102-0427.mibk, seen:Back up now, no:No verified backup, no:Backup password, no:The app , no:Couldn | above:Last verified backup|All app data=True, above:All app data|File: myinspection-backup-20270102-0427.mibk=True, above:File: myinspection-backup-20270102-0427.mibk|Latest attempt=True, above:Latest attempt|Encrypted backup verified=True, above:Encrypted backup verified|Back up now=True, seen:File: myinspection-backup-20270102-0427.mibk=True, seen:Back up now=True, no:No verified backup=True, no:Backup password=True, no:The app =True, no:Couldn=True | verified.png sha256 `4b21dbc7f537e20f4fd9fbc4462dcfa9f7fd9fd88444208a2157cd566ef29477` | Met |
+| interrupted | above:Last verified backup|All app data, above:Latest attempt|The backup was interrupted, above:The backup was interrupted|Started 29 December 2026, 21:05, seen:The app could not confirm that a.mibk is a complete backup, no:No record, no:Couldn | above:Last verified backup|All app data=True, above:Latest attempt|The backup was interrupted=True, above:The backup was interrupted|Started 29 December 2026, 21:05=True, seen:The app could not confirm that a.mibk is a complete backup=True, no:No record=True, no:Couldn=True | interrupted.png sha256 `581ea4553468fa183266b2ba4c5977d0f128bfa395793f4c41a9642d9c9db61e` | Met |
+| interrupted-action | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup, above:The app could not confirm|Try again, once:Try again, seen:Try again, no:Delete it yourself, no:Back up now | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup=True, above:The app could not confirm|Try again=True, once:Try again=True, seen:Try again=True, no:Delete it yourself=True, no:Back up now=True | interrupted-action.png sha256 `581ea4553468fa183266b2ba4c5977d0f128bfa395793f4c41a9642d9c9db61e` | Met |
+| large | seen:Backup, above:Last verified backup|All app data | seen:Backup=True, above:Last verified backup|All app data=True | large.png sha256 `274496b0e76898c2d6090eccf512667d7b5e3b02ef0855b1ccecd8db4497ce94` | Met |
+| large-keep | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup, above:The app could not confirm|Try again, seen:Try again | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup=True, above:The app could not confirm|Try again=True, seen:Try again=True | large-keep.png sha256 `20d6e30656039f64c29927f9e2263e046e29e6f30eab0c6bbf44eb0e42d0fc8a` | Met |
+| large-end | seen:Backups are encrypted, no:Couldn | seen:Backups are encrypted=True, no:Couldn=True | large-end.png sha256 `0a662706efef556567a73394b497552e996c8dbe40b121334674bda7c7035a08` | Met |
+| returned | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | returned.png sha256 `79cee64721d2aa848da14c7c7398b762cb322bd8599aa309ce21d13700ed56f3` | Met |
+| video | finished file that lasts to the returned tap (497.1 s) | 503.6 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `2f6b315300373bd8ac07ac298be2d827cedebbd0711630856429a7d51115cdd8` | Met |
+
+Checks between the rows, in their order:
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- the two entries are drawn as letters, 44 and 44 px high, drawn-letters.png sha256 225e8ce2dadedb1e6adbb7cad1481608c4fec0eb9be9b09f66b63db03bdebd9b
+- the two entries are drawn as dots, 9 and 9 px high, drawn-dots.png sha256 bf2e6e7fc8cfd34715dda2a55144f70ca6e1bbc271beebb5e611b1fd81838b30
+- secure windows of the app: 0 of 1
+- secure windows of the app: 2 of 2
+- secure windows of the app: 2 of 2
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- secure windows of the app: 1 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+
+The picture of each row was looked at. The rows with the form are black, which is the secure window.
+
+### Rows by hand (A4)
+Same APK, with the window of the emulator, 15:31Z to 15:59Z on 2027-01-01. The steps ran from a script of the lane folder, one row at a time.
+
+| Row | Observed | Capture of the window | Result |
+|---|---|---|---|
+| no document | With `maple` and `mapel` the page said `The two passwords are different`, and the app kept the focus. With two equal entries, shown, the picker opened. After Back the form was open with `Show`, both entries were drawn as dots, and a tap on `Show` drew them as letters. The record of the latest attempt did not change, and no file was new | `nodoc-different.png` sha256 `0d994224e56aa289c8e63d193c489a505321fd54a5d1aa707c041f820d4e6c7a`; `nodoc-hidden.png` sha256 `996be2fc20afbe115018b62013ee16c227fd25bf6a2dc0860b6cae135121980d`; `nodoc-shown.png` sha256 `004bad87bd0a0c52dc6ac8d25f1f1ab843bcd5b80b7811b047e6b09d1c45bbff` | Met |
+| app folder | The picker offered `Android/media/nz.myinspection.app`. The page said `No backup started. Android deletes this folder when you remove the app or delete its data. Choose another folder`, and named the file. Both entries stayed. The file has 0 bytes | `appfolder-refused.png` sha256 `eb860624951361600ac9b0f29cd60a8e906a567d605c5d7881bae69aee7fdd42` | Met |
+| new activity | Font scale 1.3 while the picker was open, then Save. The page said `No backup started. Enter the same password in both fields`, and named the file. Both fields were empty. The file has 0 bytes | `newact-refused.png` sha256 `ef430e13c07155a98f9be8d0c017aff3ac67c1f0709cd411c8a316d78c450a97` | Met |
+| no picker | With `com.google.android.documentsui` disabled the page said `No backup started. Android found no app that can make a new file`. The process was the same, both entries stayed, and no file was new. Enabled again, the next tap opened the picker | `nopicker.png` sha256 `f213c84824163cc773cff336ef4f789f1ca707d97f9faeaeeb04199927861a6c` | Met |
+| large | Font scale 2.0 with the keyboard open. The page scrolls to `Choose destination`, and no text is cut | `large-choose.png` sha256 `0b675ad6bcf95aa1b7e0d43d5f8158315c00b8e162e5a2ba56ab2ca4683be485`; `large-problem.png` sha256 `3b6500387f7b32744a3b7c654c244675c87488007e5580fafbf30eda8122f5ec` | Met |
+| leave | The phone itself waited for the stored start of the attempt, opened the overview and swiped the app out. The task was gone 2.6 s after the start. The end was stored 9.9 s after the start. So the backup went on without its activity, and the read after the write was not refused. After a new start the page showed a verified backup with the time of this one | `leave4-page.png` sha256 `0c9e1bccee1c37063c07486c543be1c236e7efb09416814fe25eb07f1d970407` | Met |
+| again | Two verified backups, two files in Download. The page showed the time and the file name of the second one | adb: `backup-first.png` sha256 `83473988f2a175905a520b6787744a6d47c199b4101855a5d9a4ec46e80b5963`; `backup-second.png` sha256 `1e261ee54af4ec14c26cde78bc3bd4e26fbafd463fe7958eb6deab49c53a3004` | Met |
+| older backup | The first file of the row again was chosen, and `OK` answered the question `Overwrite myinspection-backup-20270102-0454.mibk?`. The page said `The file you chose already has content, so the app did not change it`. The file had sha256 `464148562b64896c65cbcd1afa0b6f19521191f5b82f31098e17ba683372e32c` before and after. `Last verified backup` was still the second one | `older-page.png` sha256 `8d911840a37f60ca2ae9600588984bf2ac1d5bc72383079c51c780863cf58d04` | Met |
+
+Two earlier tries of the row leave do not count. In the first one the overview opened before the app had its answer, and in the second one the swipe came before the overview was open. Both backups were verified.
+
+State before the first row and after the last one, equal:
+- `167d8516f5c3032d84df2aa7faddd6331a9974d3ba86ee5080d9a8334eae54d3  shared_prefs/media_settings.xml`
+- `25d168cfffc0a6f9e2331e6b095c9c87ac4d39941ed9eef6b2298b2292600597  shared_prefs/platform-spike.xml`
+- `4d5e0a6b7e1899f411edae3686b69b00990f47768d71d05cd2ed078cb19e524f  shared_prefs/capture_places.xml`
+- `a97ed16944d2b70e4370cde32aa5ed1a14a6b7556503a8c04a4976d7fa9c0f8c  databases/myinspection.db`
+- `font_scale 1.0`
+- `716579bf022ca7a0d3e9220a4bceeec19a8c69664f99db58645c10acc3b51d7c  /sdcard/Download/inspection-skeleton.pdf`
+
+The seven files of these rows and the folder of the row app folder were deleted by name, and `kept` is gone. The picker is enabled.
+
+### Follow-up issue
+#1007: the store of the latest attempt ignores a failed write, and the heading can call a good backup interrupted.
+
+### Selftest (A8)
+- `[GATE-RESULT] 1 PASS 112s`
+- `[GATE-RESULT] 7 PASS 27.1s`
+- `[SELFTEST-ONLY-PASS] gates=1,7`
+- `exit 0 5136c04599795a225b520129aef8c61547d40d3d 2027-01-01T16:02:38Z`
