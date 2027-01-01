@@ -20,6 +20,7 @@ As verify-main-screen, Launch: the same build command, and a new `$out` outside 
 Run the two flows one after the other, each with its own `$out` and a limit of at least 10 min:
 `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out $out -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .verification.UiVerificationActivity -Ready 'UI verification' -Flow scripts\ui-verify-schedule.ps1`
 `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out $out -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .verification.UiVerificationActivity -Ready 'UI verification' -Flow scripts\ui-verify-schedule-banners.ps1`
+The same command with `-Flow scripts\ui-verify-camera.ps1` checks the longest message of the camera page on this host: on two screens, upright and sideways, at 100, 130 and 200 percent text. Its 12 cases are one run of about 15 min, so give it a limit of at least 25 min. The limit of 120 s below is for the videos of the two Schedule flows, not for this one. Look at its pictures too: a dump does not show what the fade hides.
 Exit codes, checks, `Negative`, `Mark`, the device rules and the job: verify-main-screen, Drive. A video row of more than 120 s fails the check, like an Unverified one.
 
 ## Flows
