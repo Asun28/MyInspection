@@ -1,7 +1,7 @@
 ---
 id: T5-BACKUP-FIRST-FILE
 title: A device check makes the first backup through the production composition, in a new document of Downloads
-status: todo
+status: merged
 depends_on: [T5-BACKUP-COMPOSITION]
 parallelizable_with: []
 allow_paths:
