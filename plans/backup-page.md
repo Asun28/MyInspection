@@ -59,7 +59,7 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 | T5-BACKUP-PAGE | The page with its two rows and what a backup holds. Only a debug build has its row on Settings. The skill verify-backup with its flow | T5-BACKUP-COMPOSITION, T5-BACKUP-PAGE-FACTS, T3-REPORT-PAGE-OPEN | 120 (110) |
 | T5-BACKUP-DESTINATION | The file name with date and time, the refused folders and the three refusals of a start, without a screen | T5-BACKUP-PASSWORD, T5-BACKUP-PAGE-FACTS | 120 (89) |
 | T5-BACKUP-ENTRY-FORM | The two password fields in a secure window, the question before Back, and the place for the button of the page Restore. It starts nothing | T5-BACKUP-PAGE, T5-BACKUP-PASSWORD | 120 (86) |
-| T5-BACKUP-ACTION | The picker, the start, the phases and the result with one next step | T5-BACKUP-ENTRY-FORM, T5-BACKUP-DESTINATION | 120 (90) |
+| T5-BACKUP-ACTION | The picker, the start, the phases and the result with one next step | T5-BACKUP-ENTRY-FORM, T5-BACKUP-DESTINATION | 120 (106) |
 | T5-BACKUP-ANDROID-DOCUMENT | The Android form of the document access, with a sync before the close of a file | T5-RESTORE-SWAP | 120 (67) |
 | T5-BACKUP-COMPOSITION | `AppServices` holds the one run and the status of the last verified backup | T5-BACKUP-RUN-RECORD, T5-BACKUP-ANDROID-DOCUMENT, T5-BACKUP-SERVICE, T5-BACKUP-STATUS, T5-RESTORE-SWAP | 120 (77) |
 | T5-BACKUP-FIRST-FILE | The first backup on a device, through the production composition | T5-BACKUP-COMPOSITION | 120 (49) |
@@ -95,7 +95,7 @@ The owner answered on 2026-12-24 (New Zealand time), in the orchestrating sessio
 - A second run with an overwritten password would write a backup that nobody can open. `RunPassword` refuses it.
 - A Compose text field keeps a cleared text in its undo history. T5-BACKUP-PASSWORD deletes the history and tests it.
 - After a restore, the status shows the receipts of the restored database, so an older backup or none.
-- A process can end after a backup was verified and before the end of its attempt was stored. If the start of the attempt was stored, it then reads as interrupted, although the file is whole. So the text says only that the app could not confirm the file. No value ties a receipt to its attempt, and a guess could call a broken file verified.
+- A process can end after a backup was verified and before the end of its attempt was stored. If the start of the attempt was stored, it then reads as interrupted, although the file is whole. So the text says only that the app could not confirm the file, and from T5-BACKUP-ACTION on that the user keeps it until a new backup is verified. No value ties a receipt to its attempt, and a guess could call a broken file verified.
 - From Android 15 on, the foreground service of a backup has six hours in 24 hours. After them Android can freeze or end the process. If it ends the process, and the start of the attempt was stored, the next start of the app shows an interrupted attempt.
 
 ## Proof

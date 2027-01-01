@@ -16,7 +16,7 @@ allow_paths:
   - android/app/src/testDebug/kotlin/nz/myinspection/app/platform/StoragePlacesTest.kt
   - specs/tasks/T5-RESTORE-END.md
 plan_ref: plans/backup-restore.md
-sweep: "On c8369e17f with the prototype of T5-RESTORE-COMPOSITION, git grep finds the constructor of AppServices only in AppComposition.compose. RestoreSwap.end and RestoreSwap.filesStay have no reader outside core, and RestoreSwap.forgetEnd has no caller outside core and its tests. AppRoot has one caller, MainActivity. The callers of AppComposition.compose in tests and probes stay as they are, because the new parameter has a default. StoragePlacesTest is the only test that lists the preferences files. PhotoOrphanCleanupWiringTest of core reads the source text of AppComposition.kt and MainActivity.kt, and the prototype keeps each string that it looks for."
+sweep: "On c955be365 with the prototypes of T5-BACKUP-ENTRY-FORM, T5-RESTORE-COMPOSITION and T5-BACKUP-ACTION, git grep finds the constructor of AppServices only in AppComposition.compose. RestoreSwap.end and RestoreSwap.filesStay have no reader outside core, and RestoreSwap.forgetEnd has no caller outside core and its tests. AppRoot has one caller, MainActivity. The callers of AppComposition.compose in tests and probes stay as they are, because the new parameter has a default. StoragePlacesTest is the only test that lists the preferences files. PhotoOrphanCleanupWiringTest of core reads the source text of AppComposition.kt and MainActivity.kt, and the prototype keeps each string that it looks for."
 requirements:
   - R1. WHEN a start of the app finds the end of a restore, the app shall say which data it has now, before it shows a page. RESTORED reads "Backup restored", and NOT_RESTORED and LOW_STORAGE read "Current data restored safely".
   - R2. IF the mark says that the app ended its process for a restore, and a start finds no end, THEN the app shall say "Nothing was restored".
@@ -125,17 +125,23 @@ No row is dropped and no check is made weaker.
 
 ## Order
 It starts after T5-RESTORE-COMPOSITION, whose `RestoreComposition.kt` it changes. T5-RESTORE-FORM is merged. T5-RESTORE-PAGE-CONFIRM waits for this card.
+It also comes after T5-BACKUP-ACTION (decision D23 of 2027-01-01, section 5), because both change `StoragePlacesTest.kt`. It uses nothing of that card, so `depends_on` does not name it. IF T5-BACKUP-ACTION is parked, THEN this card can start without it, and the prototype applies there too.
 It does not run beside T5-RESTORE-PREFLIGHT (`RestoreTexts.kt`), T5-BACKUP-ACTION and T5-ERASURE-RUN (`StoragePlacesTest.kt`), or T5-ERASURE-RESUME (`AppComposition.kt`).
-It can run beside T5-BACKUP-PAGE, T5-BACKUP-ENTRY-FORM, T5-RESTORE-PAGE-CHOOSE and T3-REPORT-SHEET-SHARE, which share no file with it. The emulator takes one card at a time.
+It can run beside T5-RESTORE-FORM-PICKER, T2-CAP2-DB-BEGIN-GUARD, T5-RESTORE-PAGE-CHOOSE and T3-REPORT-SHEET-SHARE, which share no file with it. The emulator takes one card at a time.
 
 ## Drafting evidence
-Checked on c8369e17f on 2027-01-01, by reading and with `git apply`: the prototype applies on the prototype of T5-RESTORE-COMPOSITION. Gradle has not compiled or run this form of the card.
+The prototype of 2027-01-02 stands on c955be365, which holds T5-BACKUP-PAGE, with the prototypes of T5-BACKUP-ENTRY-FORM, T5-RESTORE-COMPOSITION and T5-BACKUP-ACTION. Its changed lines are the same as those of 2027-01-01 after the judge. It also applies after the prototypes of T5-RESTORE-FORM-PICKER and T2-CAP2-DB-BEGIN-GUARD, and without the one of T5-BACKUP-ACTION (`git apply`).
+Runs of 2027-01-02 on that base, each with Gradle:
+- RED, the test commit of A7, with the tests of the `dod_command`: exit code 1. Of 46 tests in 12 classes exactly two failed on an assertion: the test of A1 and the test of A3.
+- GREEN, the whole `dod_command` with lint and the debug app: exit code 0, 46 tests in 12 classes. Lint has no error. It gives three warnings for `RestoreNotice.kt`: UseKtx twice, as for the other stores of the app, and ApplySharedPref for `set`. Do not follow the last one: `apply` writes later, and the app ends its process just after `set`, so the mark could be lost.
+- Mutants: each of the 15 of the front matter failed a named test, and the unchanged control passed. `D:/k/mutants-one-run.mjs` copies one source for each mutant, and the test of A1 reaches `RestoreNotice.kt` only through `RestoreComposition.kt`. So each copy needs the four files `RestoreNotice.kt`, `RestoreTexts.kt`, `RestoreComposition.kt` and `RestoreSwapTask.kt`.
+
 The judge of this card ran `RestoreNotice.of`, `restoreNotice`, the mark and the texts with the Kotlin 2.4.10 compiler over older base classes, without Gradle. By the report of the judge, the draft deleted the end although the mark stayed, the last three lines of A1 failed on it, and they passed with the guard. The new line of A2 failed when `restoreNotice` dropped the answer of the swap. No output of these runs is on file.
 Runs of 2026-12-30 on cfd35fbc0 with the prototypes of T5-RESTORE-COMMIT, T5-RESTORE-COMPOSITION and the later restore cards:
 - Gradle, with the prototype before the judge and every test of the `dod_command`: exit code 0 after 745 s, with 110 tests in 29 classes, and the debug app was built. Lint was not in that run.
 - RED, the stub of `restoreNotice` only, with the Kotlin 2.4.10 compiler and TestNG: the test of A1 failed on an assertion.
 
-Without a run on file: the RED of A3, lint, and the mutants. The draft of 2026-12-30 said that 12 of 12 mutants fail. The stored file lists 20 mutants. It shows `failed=0` for 18 of them and no result for two. So the lane takes RED and every mutant of the front matter itself, and a mutant that survives is a finding.
+Without a run on file: the composable `AfterRestore`, the real preferences of Android and a device. The lane takes RED and every mutant of the front matter again on its own base, and a mutant that survives is a finding.
 The prototype differs from the one of 2026-12-30 in its place in `RestoreTexts.kt`, in the guard of the end, in the text about files that stay, and in the tests of both.
 
 ## Size estimate

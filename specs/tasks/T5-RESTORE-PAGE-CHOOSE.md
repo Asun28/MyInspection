@@ -35,9 +35,9 @@ non_goals:
   - "The action Restore encrypted backup of the first run, and the page in a release: T5-BACKUP-IN-RELEASE and a card after it"
 acceptance:
   - "A1 [R1] FieldLedgerNavigationBarTest, Settings opens the page Backup without a bar, and only in a debug build. It also asserts the title of the page Restore and that it has no bar (dod)."
-  - "A2 [R1][R2][R3][R4][R6][R9] Attempt evidence holds one run of the restore flow on the candidate APK, started from the lane folder: exit 0, and each row Met, with the rows leave-asked, leave-kept, leave-discarded, left, file, shown, hidden, question, kept, discarded, empty, refused, negative, again, gone, closed and video, and with its checks of the secure window. It holds the sha256 of both scripts (reviewer-verified against the diff)."
+  - "A2 [R1][R2][R3][R4][R6][R9] Attempt evidence holds one run of the restore flow on the candidate APK, started from the lane folder: exit 0, and each row Met, with the rows leave-asked, leave-kept, leave-discarded, left, file, shown, hidden, question, kept, discarded, empty, refused, negative, again, gone, closed and video, and with its checks of the secure window and of the picture of the entry: letters after Show, dots after the return. It holds the sha256 of both scripts (reviewer-verified against the diff)."
   - "A3 [R2][R4][R6][R8] Attempt evidence holds the rows by hand of section Device check, each Met, and the state before and after them (reviewer-verified against the diff)."
-  - "A4 [R1] Attempt evidence holds one run of the parts 1 to 8 of the main-screen flow and one run of the merged backup flow of verify-backup on the candidate APK, each with exit 0. AppHost.kt and AppNavigation.kt are under verify-main-screen, and the page Backup now shows one more line (reviewer-verified against the diff)."
+  - "A4 [R1] Attempt evidence holds one run of the parts 1 to 8 of the main-screen flow and one run of the merged backup flow of verify-backup with the two lines of flow-backup.diff on the candidate APK, each with exit 0 and the second one with the new row large-restore Met. It holds the sha256 of that copy and its comparison with the merged script, which shows only added lines. AppHost.kt and AppNavigation.kt are under verify-main-screen, and the page Backup now shows one more line (reviewer-verified against the diff)."
   - "A5 [R3][R5][R7][R10] The page starts a check only through RestoreForm.check, and nothing cancels it but the two Cancel buttons. RestoreScreen sends each launch and each answer of the picker through RestoreForm. The effect that reads the name has form.waiting as its key and gives the name only to form.named. After a closed picker the page closes only if form.isBlank. The read runs off the main thread. AppHost names one composable and one service of the feature (reviewer-verified against the diff)."
   - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the test, the page RESTORE_TASK with an empty title and with the bar, and an empty branch for it in AppHost.kt. The test of A1 fails on an assertion."
   - "A7 [R3][R5][R6][R7] RestoreRunTest and RestoreFormTest pass without a change (dod)."
@@ -100,7 +100,11 @@ On the emulator only. The one file is `restore-flow.mibk` in `Download`, with th
 1. Take the emulator lock `D:/k/emulator.lock`. The driver starts an adb server and an emulator of its own, and it stops while something listens on 5037, 5580 or 5581 (`Get-NetTCPConnection`). IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports. Do not run `adb devices` before the driver: it starts a server.
 2. Commit the page. This is the run commit. Build the APK with the `dod_command`.
 3. Copy `ui-verify-restore.ps1` and `ui-verify-steps.ps1` of this prototype to one folder in the lane folder. Run the first one with the driver: `pwsh -NoProfile -File scripts\ui-verify-android.ps1 -Out <new folder> -Apk android\app\build\outputs\apk\debug\app-debug.apk -Activity .MainActivity -Ready 'Properties' -Flow <the copy>`, with a limit of at least 10 min. Record the sha256 of both scripts, the serial, the API level, the APK sha256, each output row and the exit code. The pictures of the page Restore are black, because its window is secure.
-4. Run the parts 1 to 8 of the main-screen flow in order, as `.claude/skills/verify-main-screen/SKILL.md` describes, and the merged backup flow as `.claude/skills/verify-backup/SKILL.md` describes, on the same APK.
+   The dump gives the text of a password field also while the page hides it (emulator, T5-BACKUP-ENTRY-FORM, 2027-01-02). So `Drawn`, taken from the flow of that card, reads a picture from the console of the emulator and tells letters from dots.
+4. Run the parts 1 to 8 of the main-screen flow in order, as `.claude/skills/verify-main-screen/SKILL.md` describes, and the merged backup flow as `.claude/skills/verify-backup/SKILL.md` describes, on the same APK. Run the backup flow with `-Flow` on a copy of `scripts/ui-verify-backup.ps1` in the lane folder, with `flow-backup.diff` of this prototype put in. It adds two lines and changes none, and the script of the candidate stays as merged.
+   - The first line stands before the row `large-end`. It stores the same attempt without an unfinished file, opens the page again and scrolls in small steps. Without it the row fails: at font scale 2 the second button makes the page longer, so at its end the line `The backup was interrupted` is cut.
+   - The second line adds the row `large-restore`: at font scale 2 the page scrolls to `Restore encrypted backup`, and the button is not cut.
+   - **Each of the two cards brings the first line in its own copy, also the one that merges first**: this card in `flow-backup.diff`, T5-BACKUP-ACTION in its `flow.diff`. The merged script gets it with T5-BACKUP-RESTORE-FLOW. Both lines pass with and without T5-BACKUP-ACTION on master.
 5. The driver ends its emulator with each flow. Start the same emulator again on port 5580, with its window, and do the rows of the table by hand, with `-s emulator-5580` in each adb call and the captures outside every checkout.
 6. Before the first row, with the app stopped, record the font scale, `cmd uimode night`, the names in `Download`, the number of rows in `property`, `inspection` and `photo` (`run-as nz.myinspection.app sqlite3 databases/myinspection.db`), and the sha256 of each file below `files`. Make the file `restore-flow.mibk` in `Download` again for these rows. IF a file of that name is there, THEN stop and report.
 7. After the last row, also after an error, stop the app, enable the picker, put the font scale and the dark mode back, delete `restore-flow.mibk`, and record the same values again. They must be equal. Then start the app once, and look that `no_backup/staging/restore` is empty or absent.
@@ -115,9 +119,9 @@ On the emulator only. The one file is `restore-flow.mibk` in `Download`, with th
 What the lane does when a row fails:
 - The cause is in the code of this card: repair it within `allow_paths` and the budget, commit, and run the restore flow and the rows by hand again. IF `AppHost.kt` or `AppNavigation.kt` changed, THEN also the parts 1 to 8 and the backup flow.
 - A row leave-asked, leave-kept or leave-discarded fails, and the cause is in `BackupScreen.kt`: stop and report.
-- The cause is a step or a wait of the restore flow: correct it in the copy, name the change in the evidence, and run the whole flow again. No row is dropped and no check is made weaker. The flow finds the file in the picker by its name, and no run on a device has shown yet that the picker lists it on its first screen.
+- The cause is a step or a wait of the restore flow or of the two lines of `flow-backup.diff`: correct it in the copy, name the change in the evidence, and run the whole flow again. No row is dropped and no check is made weaker. The flow finds the file in the picker by its name, and no run on a device has shown yet that the picker lists it on its first screen.
 - A system dialog of the emulator lies over the app: that is no pass. Do it again.
-- A row of a merged flow fails, or the cause is in another file: stop and report.
+- Another row of a merged flow fails, or the cause is in another file: stop and report.
 - The data at the end is not the data at the start: stop and report at once.
 
 ## Not proven
@@ -133,7 +137,7 @@ What the lane does when a row fails:
 ## Order
 After T5-RESTORE-COMPOSITION, T5-RESTORE-FORM-PICKER, T5-BACKUP-PAGE and T5-BACKUP-ENTRY-FORM.
 - It can run beside T5-BACKUP-ACTION, T5-RESTORE-END and T5-RESTORE-PREFLIGHT, which share no file with it. The emulator takes one card at a time.
-- IF T5-BACKUP-ACTION merges while this card runs, THEN the lane merges master and repeats the DoD and what the loop asks for. That changes the page Backup, so the restore flow and the backup flow run again. The parts 1 to 8 do not, because their files are the same.
+- IF T5-BACKUP-ACTION merges while this card runs, THEN the lane merges master and repeats the DoD and what the loop asks for. That changes the page Backup, so the restore flow and the backup flow with `flow-backup.diff` run again. The parts 1 to 8 do not, because their files are the same.
 - It changes `AppHost.kt` and `AppNavigation.kt`, so it runs beside no other card that does: T3-REPORT-SHEET-SAVE, T3-REPORT-PAGE-ROW, T2-CAP2-UI-CAMERA-RETAKE, T2-CAP2-UI-BACK-ARROW and T5-LOCAL-DATA-ERASURE.
 
 ## Drafting evidence
@@ -145,16 +149,17 @@ Runs of 2026-12-30 on cfd35fbc0 with the prototypes of the restore and backup pa
 - Mutants: 2 of 2 failed the test of A1.
 - The flow ran with the functions of the driver on a simulated app, without the rows leave-asked, leave-kept, leave-discarded, question, kept, discarded and empty: each row was Met. The file also holds runs on wrong versions of that app, and each shown one failed.
 
-The flow of this form ran on 2027-01-01 in the same way, with all its rows: each was Met, also with a keyboard on the screen, and 8 wrong apps each failed it. The output is on file in `D:/Projects/AIDLC/_local/orch-2027-01-01/cards-MI/T5-RESTORE-PAGE-CHOOSE/ev/flow-sim.txt`. A simulated app says nothing about the real one.
+The restore flow of this form ran on 2027-01-02 in the same way, with all its rows: each was Met, also with a keyboard on the screen. 13 wrong apps and 3 apps with a cut line each failed it. The flow needs a page Restore whose texts and buttons fit on one screen at font scale 1. On a shorter screen it stops with an error.
+The backup flow with the two lines ran on a simulated app with both buttons, with and without T5-BACKUP-ACTION: each row was Met. The merged script alone failed at `large-end` with both buttons, and with the longer text of T5-BACKUP-ACTION. The output of all runs is on file in `D:/Projects/AIDLC/_local/orch-2027-01-01/cards-MI/T5-RESTORE-PAGE-CHOOSE/ev/flow-sim-3.txt`. A simulated app says nothing about the real one.
 
-Without a run on file: lint, the question before Back (R9), and the read of the name. Both scripts have no syntax error (the parser of PowerShell 7, 2027-01-01).
+Without a run on file: lint, the question before Back (R9), and the read of the name. The three scripts have no syntax error (the parser of PowerShell 7, 2027-01-02).
 
 ## Size estimate
 The prototype changes 79 lines by `git diff --numstat`, added/deleted.
 - Main source, 78: `RestoreScreen.kt` 73/0, `AppHost.kt` 3/1, `AppNavigation.kt` 1/0.
 - Tests, 1: `FieldLedgerNavigationBarTest.kt` 1/0.
 
-The flow of the lane folder has 22 lines in two files. They do not count here, because they are not in the candidate. They count in T5-BACKUP-RESTORE-FLOW.
+The restore flow of the lane folder has 30 lines in two files, and `flow-backup.diff` adds 2 lines to the copy of the backup flow. They do not count here, because they are not in the candidate. They count in T5-BACKUP-RESTORE-FLOW.
 The budget of 120 is the stop limit of the owner. The card file does not count. 41 lines are left for a review repair.
 IF a review repair takes the count above 120, THEN the lane stops before ship and reports. The split is then: `RestoreScreen.kt` goes first as a card of its own (73 lines and the repair), which no page opens and which needs no emulator. The way to it stays in this card: `AppHost.kt`, `AppNavigation.kt` and the test (6 lines, R1, R10), with all device rows.
 
