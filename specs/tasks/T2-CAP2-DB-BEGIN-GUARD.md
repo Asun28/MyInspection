@@ -128,7 +128,10 @@ What the lane does when a row is not Met:
 ## Not proven
 - One emulator with API 35. The owner runs the probe on a physical phone, and issues 907 and 947 stay open until then.
 - On Android: a first open that migrates the file, a failed open, a BEGIN that fails for another reason than a lock, and an error of the mark or of END. Only the JVM tests cover the guard there.
-- **After an END that fails**, the connection of SQLite can still be inside a transaction (by reading, no run shows it). Then each later BEGIN throws until the process ends, and the app calls no later save stored. With 2.3.2 the later writes of that thread went on without a BEGIN and an END of their own, and the app called them saved.
+- **After an END that fails**, SQLite is still inside the transaction in two cases: COMMIT fails with SQLITE_BUSY, or the statement does not run at all, for example without memory. Android then puts the connection back into its pool like that. After each other error SQLite has ended the transaction, and the next BEGIN works. This is from the source of Android 15 and of SQLite 3.44.3. A run in Node shows the steps of SQLite with BUSY, and no run shows them on Android. BUSY at COMMIT needs a second connection to the same file. By the source, the release app never has two open at the same time. In the two cases, until the process ends:
+  - Each later BEGIN throws, so the app calls no later save in a transaction stored.
+  - **A write without a transaction still succeeds. The app calls it saved, and it is lost when the process ends.** The app has two: a new property (`Properties.kt:34`) and the receipt of a report (`ReportPublisher.kt:54-55`).
+  - With 2.3.2 these two are lost in the same way. So is each later save in a transaction on a thread that keeps an old entry, and the app calls it saved too. The guard ends only that second loss. A follow-up issue covers the two writes.
 - On Android: a refused photo that takes its rating back, and a restore with the new driver. Both use the same factory.
 
 ## Order
