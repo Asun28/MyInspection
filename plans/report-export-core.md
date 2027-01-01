@@ -52,6 +52,7 @@ The owner limit of 2026-12-22 is 120 changed lines for each card. The first text
 | T3-REPORT-PAGE-OPEN | Open PDF on the report page, after the sentence that a copy leaves the app | T1-REPORT-COPY-PROVIDER, T3-REPORT-HAND-OFF-STATE, T3-REPORT-MAKING-BACK, T3-REPORT-PAGE | 95 |
 | T3-REPORT-SHEET-STATE | the finished inspections of a property for its page, and the reports that the app keeps after the user left them | T3-REPORT-PAGE-STATE, T3-REPORT-HAND-OFF-STATE | 85 |
 | T3-REPORT-SHEET | a list of the finished inspections on the page of a property, and a tap opens the sheet `REPORT_ACTION_SHEET` with the reports and Open PDF | T3-REPORT-PAGE-OPEN, T3-REPORT-SHEET-STATE | 97 |
+| T3-REPORT-SHEET-SHARE | Share PDF on the sheet | T3-REPORT-SHEET | 43 |
 
 T3-REPORT-WORDING, T3-REPORT-PHOTOS-READ, T3-REPORT-FILE-VERIFY and T3-REPORT-PDF-WRITE share no file and can run at the same time.
 A report prints English only since the owner ruling of 2026-12-24. [report-language.md](report-language.md) holds that decision and its cards.
@@ -65,7 +66,7 @@ A report prints English only since the owner ruling of 2026-12-24. [report-langu
 5. The screens of T3-REPORT-EXPORT-UI, in this order. The first is T3-REPORT-PAGE of the table above.
    - Now T3-REPORT-SHEET-STATE and T3-REPORT-SHEET of the table above. The row opens the sheet, not the page, as line 1039 of `context/DESIGN.md` says.
    - Open on the report page, with the sentence that a copy leaves the app: now T3-REPORT-HAND-OFF-STATE, T3-REPORT-MAKING-BACK and T3-REPORT-PAGE-OPEN of the table above. This is a temporary part of lines 860 and 1172 of `context/DESIGN.md`.
-   - Share, with the same sentence. The owner decides whether the report page may show Open, Save and Share together, or one action.
+   - Now T3-REPORT-SHEET-SHARE of the table above, on the sheet. Decision of 2027-01-01: the report page shows Open, Save and Share together, with Open as the primary action. T3-REPORT-PAGE-ACTIONS, not registered yet, brings this after the card for Save.
    - Save on the report page, through the document picker of Android. About 90 lines. It writes the verified bytes to the document and says only that Android took them.
    - `REPORT_REEXPORT` with a choice of the quality, and its action `Export another` on the sheet.
    - Both audiences beside each other, together with the HTML of item 6.
@@ -100,7 +101,7 @@ The revision that registers the last card of item 5 sets its `superseded_by` and
 | A1 HTML without a quality; a change of the format keeps the state of each audience | item 6 with the last card of item 5 |
 | A2 Generating, Ready or Failed for each audience, with at most one recovery action | T3-REPORT-PAGE-STATE R2 to R6, T3-REPORT-PAGE R4 |
 | A2 the privacy scope and the fingerprint on the page | not moved: the report prints both. The page of a private photo choice (item 6) shows the scope |
-| A3 Open, Save and Share | item 4 and the action cards of item 5 |
+| A3 Open, Save and Share | T1-REPORT-COPY-PROVIDER, T3-REPORT-PAGE-OPEN, T3-REPORT-SHEET-SHARE, and the card for Save of item 5 |
 | A4 no claim of delivery or backup | the forbid lists of T3-REPORT-PAGE-STATE and T3-REPORT-PAGE |
 | A5 process restoration and a repeated tap | T3-REPORT-PAGE R5 and R6, T3-REPORT-PAGE-STATE R5 |
 | A5 touch size, TalkBack, 200% text, dark and landscape | T3-FIELD-UX-ACCEPTANCE |
@@ -108,7 +109,7 @@ The revision that registers the last card of item 5 sets its `superseded_by` and
 
 ## Where each point of T1-SHARE-SCREEN-PRIVACY goes
 
-The card is superseded in the same way. The revision that registers the card for Open and Share sets its `superseded_by` and moves the depends_on of T5-DIAGNOSTIC-EXPORT and T7-REMEDIATION, the dependents that are not superseded by a plan.
+The card stays open, and T5-DIAGNOSTIC-EXPORT and T7-REMEDIATION keep it in their depends_on. One of its points has no card yet, see the table. The revision that settles this point decides how the card closes.
 
 | Old point | New place |
 |---|---|
@@ -119,6 +120,7 @@ The card is superseded in the same way. The revision that registers the card for
 | A2 an atomic copy of a PDF, compared after the close, under a random name | T1-VERIFIED-REPORT-STAGING R1, R2 and R4 |
 | A2 the same for HTML | item 6 |
 | A3 a changed source, a broken copy, a path that leads elsewhere, copies older than 24 hours | T1-VERIFIED-REPORT-STAGING R2, R3 and R4. The next copy deletes old ones, not the start of the app |
+| A2, A3 a report that is still being written is refused, with a test | no card yet. Decision of 2027-01-01: the requirement becomes that a copy has exactly the bytes of the receipt, or there is no copy |
 | A3 no file URI and no lasting grant | the forbid lists of T1-REPORT-COPY-PROVIDER and T3-REPORT-HAND-OFF |
 | doc_sync ADR-0006, SECURITY and the task board | a docs card after the card for Save |
 
