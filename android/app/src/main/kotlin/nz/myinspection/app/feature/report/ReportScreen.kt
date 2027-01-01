@@ -44,8 +44,9 @@ fun ReportScreen(kept: ReportPage, isSheet: Boolean, isOpen: () -> Boolean, read
     val top = remember { FocusRequester() }
     val page = rememberCoroutineScope() // it ends with the page, so no other app opens over another page
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var isFocused by remember(handOff) { mutableStateOf(false) } // Open PDF has the focus, or gets it
-    val otherApp = rememberLauncherForActivityResult(StartActivityForResult()) { isFocused = reports.back(audience, handOff, HandOff.OPEN) != null }
+    var last by rememberSaveable { mutableStateOf(HandOff.OPEN) } // set only when its app opens, so a second tap beside a hand-off changes nothing
+    var focused by remember(handOff) { mutableStateOf<HandOff?>(null) } // the action that has the focus, or gets it
+    val otherApp = rememberLauncherForActivityResult(StartActivityForResult()) { focused = reports.back(audience, handOff, last) }
     LaunchedEffect(tries) { inspection = read(); reads = tries }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         if (isSheet) Text("Report actions", Modifier.focusRequester(top).focusable().semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -62,9 +63,9 @@ fun ReportScreen(kept: ReportPage, isSheet: Boolean, isOpen: () -> Boolean, read
                 is ReportState.Failed -> Announced("Report not created", if (state.canRetry) MaterialTheme.colorScheme.error else LocalContentColor.current, more = state.problem)
             } }
             handOff.message?.let { Announced(it) }
-            if (reports.stateOf(audience) is ReportState.Ready) ReportActions(handOff, isFocused, { isFocused = it }) { page.launch {
+            if (reports.stateOf(audience) is ReportState.Ready) ReportActions(handOff, waysOut(isSheet), focused, { focused = it }) { way -> page.launch {
                 handOff.run { handOffInFront({ isOpen() && lifecycle.currentState.isAtLeast(RESUMED) }, { reports.forget(audience) }, { link(shown, audience) }) { copy ->
-                    try { otherApp.launch(HandOff.OPEN.intent(copy)); true } catch (_: ActivityNotFoundException) { false }
+                    try { last = way; otherApp.launch(way.intent(copy)); true } catch (_: ActivityNotFoundException) { false }
                 } }
             } }
         }
