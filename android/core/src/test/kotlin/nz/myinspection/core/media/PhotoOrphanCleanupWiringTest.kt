@@ -106,11 +106,9 @@ class PhotoOrphanCleanupWiringTest {
         assertInOrder(composition, "RestoreSwapTask {", "restoreSwap(AndroidAppStorageEnvironment(app), app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME), PhotoRuntimeStorage.from(app).mediaRoot,",
             "PhotoDirectoryDurability::sync) { file -> appDatabaseDriver(app, file.path) }", "recovery: List<StartupRecoveryTask> = startupRecovery(context.applicationContext)",
             "compose(recovery, { MyInspectionDatabase(driver()) }")
-        assertTrue(
-            Files.readString(app.resolve("platform/composition/AppDatabaseDriver.kt"))
-                .contains("AndroidSqliteDriver(MyInspectionDatabase.Schema, context, name, callback = JournalModeCallback())"),
-            "issue 710: the app driver must pass the callback that sets the journal mode",
-        )
+        // Issue 710: the callback sets the journal mode. Issue 947: BEGIN and END go to the database that the raw driver opened, and that driver stays inside.
+        assertInOrder(Files.readString(app.resolve("platform/composition/AppDatabaseDriver.kt")), "fun appDatabaseDriver(context: Context, name: String): SqlDriver {",
+            "val callback = JournalModeCallback()", "AndroidSqliteDriver(MyInspectionDatabase.Schema, context, name, callback = callback)", "return BeginFirstDriver(raw) { raw.executeQuery(", "callback.opened }", "override fun onOpen(db: SupportSQLiteDatabase) { opened = db }")
         assertFalse(worker.contains("AndroidSqliteDriver"), "the worker must open no driver of its own")
         assertFalse(worker.contains("MyInspectionDatabase"), "the worker gets the photo cleanup use case, not the database")
         assertInOrder(

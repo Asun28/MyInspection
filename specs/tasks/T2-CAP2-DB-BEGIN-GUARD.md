@@ -160,3 +160,106 @@ IF a review repair takes the count above 120, THEN the lane stops before the shi
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0, and the five named test classes pass.
+
+## Attempt evidence
+The code of the app is that of commit 1254bf0ec. Commit 512456865 merges master, which changed only this card. The commits f88efc3bd and 51bfd9f4c repair the blocks of R3 decisions 1 and 2 and change only `AppDatabaseDriverTest`. The new recording driver and database use no proxy and no reflection, and not the older recorder of this file, which has a proxy. A call that they do not expect fails. The APK of the four commits has the same sha256.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `AppDatabaseDriverTest`, `a failed open or BEGIN throws its own error without a body or an END, and the next transaction of the thread is a whole one` | Pass |
+| A2 | `AppDatabaseDriverTest`, `each outer transaction has one BEGIN and one END, its result, its hooks and its notice, and a child gives the thread back to its parent` | Pass |
+| A3 | `AppDatabaseDriverTest`, `an END runs once, its error never replaces the error of the success mark, and the thread has no transaction after it` | Pass |
+| A4 | `PhotoOrphanCleanupWiringTest`, and the other named test classes without a change | Pass |
+| A5 | The table Device run | Each row Met |
+| A6 | The `dod_command` on the test commit 68d212f6a | Exit 1. 18 tests, 3 failed: the tests of A1 and A3 and the changed one of A4, each on its assertion. The test of A2 passes |
+
+GREEN: the `dod_command` on 1254bf0ec, on 512456865, on f88efc3bd and on 51bfd9f4c ended with exit code 0. 18 tests, 0 failed, lint reports no error, and the debug app was built. Each test report was written after the start of its run, except that of `:core` on 51bfd9f4c: its inputs had not changed, so Gradle kept the earlier report.
+
+### What a failing step leaves
+"By reading" means that no test and no device row shows the point. Decision D39 checked the two rows of COMMIT in the source of Android 15 and of SQLite 3.44.3.
+
+| Failing step | On the disk afterwards | What the app says | Shown by |
+|---|---|---|---|
+| The first open | Nothing of this write. The body did not run | The call throws the error of the open. The next transaction opens the file again | A1, cases open and context. The state of the file: by reading |
+| An open that migrates | Nothing of this write. Android rolls the transaction of the migration back | As for the first open. The guard keeps only the database of an open that succeeded | By reading. The text check of A4 holds `onOpen` |
+| BEGIN | Nothing of this write. The body did not run | The call throws the error of BEGIN. The next transaction is a whole one | A1, case BEGIN. Row clean: `begin` has `inserts=0`, and the rollbacks of X and Y work |
+| A statement | Nothing of this transaction, because END runs without the mark | The call throws the error of the body | A2, case of a thrown body. Row clean: Y is not in `rows` |
+| The success mark | Nothing of this transaction, because END runs without the mark | The call throws the error of the mark | A3, case mark. The state of the file: by reading |
+| COMMIT, and SQLite rolls back, as at a full disk | Nothing of this transaction. Later transactions are whole ones | The call throws the error of END. Later results are the truth | A3, case END, for the error and the thread. The state of the file: by reading |
+| COMMIT gives SQLITE_BUSY or does not run | Nothing of this transaction, and nothing that is written after it, when the process ends | Each later save in a transaction fails. **A new property and the receipt of a report have no transaction. The app calls them saved, and they are lost** | The steps of SQLite: a run in Node. Not on Android. By the source, the release app has one connection and cannot get SQLITE_BUSY there. 2.3.2 loses these two in the same way |
+| ROLLBACK | Nothing of this transaction. If ROLLBACK does not run, the row above holds for later writes | The call throws the error of END, which replaces an error of the body (`non_goals`) | A3, case END, for the error and the thread. The rest: by reading |
+
+### Mutants
+Two Gradle runs on 51bfd9f4c, with the repaired test. Each mutant is a copy of `AppDatabaseDriver.kt` with its own copies of `AppDatabaseDriverTest` and `PhotoOrphanCleanupWiringTest`. The unchanged copies pass in both runs. Each of the 27 mutants fails a test. In M02 to M04 the case of a failed open fails first, so N02 to N04 change only what follows a failed BEGIN.
+
+| Mutant | Failed test |
+|---|---|
+| M01 entry before BEGIN | A1 |
+| M02 END after failed BEGIN | A1 |
+| M03 second BEGIN | A1 |
+| M04 other error in guard | A1 |
+| M05 other error in factory | A1 |
+| M06 factory does not open | A1 |
+| M07 failed open is kept | A1 |
+| M08 child BEGIN | A2 |
+| M09 child END | A2 |
+| M10 parent not back | A2 |
+| M11 mark without success | A2 |
+| M12 one entry for all threads | A2 |
+| M13 open at each BEGIN | A2 |
+| M14 entry never kept | A2 |
+| M15 no END after mark error | A3 |
+| M16 entry stays after END error | A3 |
+| M17 END twice | A3 |
+| M18 END error replaces mark error | A3 |
+| M19 END error not suppressed | A3 |
+| M20 only END error dropped | A3 |
+| M21 factory returns raw | A1 and A4 |
+| M22 onConfigure keeps the database | A4, the text check only |
+| M23 second callback | A4, the text check only |
+| N01 entry after open, before BEGIN | A1 |
+| N02 END after failed BEGIN only | A1 |
+| N03 second BEGIN only | A1 |
+| N04 other error of BEGIN only | A1 |
+
+### Device run
+2027-01-01, emulator-5580. The lock was held three times: from before the install to after the last row by hand, for a first run of part 2 (exit 0, at 19:09Z), and from before the second run of part 2 to after part 8. In the breaks the coordinator gave the emulator to T5-RESTORE-PAGE-CHOOSE (decisions D35 and D41). R3 decision 1 blocked the three holds. The card was amended after that (decision D46).
+The chain that counts ran in one hold, from 19:46Z to 20:41Z, and the rows by hand in one hold, from 18:58Z to 19:02Z. The three conditions for the break between them:
+1. The installed APK has the sha256 `87285a35e2e7d9ff9b461d7bf59090da2633f2f3438560fc77777b178f2a1147` in the rows by hand and in each of the parts 2 to 8. It is the sha256 of the APK of the candidate.
+2. The 122 files under `databases`, `files` and `shared_prefs` of the app have the same sha256 before and after the rows by hand.
+3. T5-RESTORE-PAGE-CHOOSE used the emulator two times, with commit 2ee8df640 and APK sha256 `3965b9089c7d6cdd4da72cf7614f52686adb33da47b39806fc1217a588086e80`. Its part 3 ran from 19:02Z to 19:04Z with exit code 1, because adb lost its server. Its parts 1 to 8 ran from 19:09Z to 19:46Z, each with exit code 0. `git diff --stat 2ee8df640 HEAD -- scripts/` prints nothing.
+
+ In each later hold the driver installed the same APK again and compared its bytes. The lane ended its own emulator with `emu kill` and its adb server by its process before the break.
+`getprop ro.build.version.sdk`: 35. APK sha256, built and installed: `87285a35e2e7d9ff9b461d7bf59090da2633f2f3438560fc77777b178f2a1147`.
+
+```text
+before value (T2-CAP2-DB-BEGIN-PROBE, 15ad64881):
+start 1: 01-01 21:09:20.504  4091  4125 I TRANSACTION-PROBE: DIRTY TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=true), x=ProbeStep(end=RollbackException, inserts=1, hooks=[], current=true), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[], current=true), z=ProbeStep(end=IllegalStateException, inserts=0, hooks=[], current=true), notices=0, rows=[B, X, Y])
+start 2: 01-01 21:09:29.588  4213  4238 I TRANSACTION-PROBE: DIRTY TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=true), x=ProbeStep(end=RollbackException, inserts=1, hooks=[], current=true), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[], current=true), z=ProbeStep(end=IllegalStateException, inserts=0, hooks=[], current=true), notices=0, rows=[B, X, Y])
+start 3: 01-01 21:09:38.608  4395  4432 I TRANSACTION-PROBE: DIRTY TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=true), x=ProbeStep(end=RollbackException, inserts=1, hooks=[], current=true), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[], current=true), z=ProbeStep(end=IllegalStateException, inserts=0, hooks=[], current=true), notices=0, rows=[B, X, Y])
+this candidate:
+start 1: 01-02 08:01:12.586  3345  3382 I TRANSACTION-PROBE: CLEAN TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=false), x=ProbeStep(end=REJECTED, inserts=1, hooks=[rollback], current=false), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[rollback], current=false), z=ProbeStep(end=DONE, inserts=1, hooks=[commit], current=false), notices=1, rows=[B, Z])
+start 2: 01-02 08:01:22.673  3453  3483 I TRANSACTION-PROBE: CLEAN TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=false), x=ProbeStep(end=REJECTED, inserts=1, hooks=[rollback], current=false), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[rollback], current=false), z=ProbeStep(end=DONE, inserts=1, hooks=[commit], current=false), notices=1, rows=[B, Z])
+start 3: 01-02 08:01:30.572  3539  3564 I TRANSACTION-PROBE: CLEAN TransactionTrace(begin=ProbeStep(end=SQLiteDatabaseLockedException, inserts=0, hooks=[], current=false), x=ProbeStep(end=REJECTED, inserts=1, hooks=[rollback], current=false), y=ProbeStep(end=SENTINEL, inserts=1, hooks=[rollback], current=false), z=ProbeStep(end=DONE, inserts=1, hooks=[commit], current=false), notices=1, rows=[B, Z])
+without the extra: 01-02 08:01:36.583  3618  3618 I TEMPLATE-PROBE: TEMPLATE-PROBE_catalog=Ready_v1Items=83_v2Items=92_phrases=66_routineStarted=true_secondRunUnchanged=true_journal=truncate_sync=2
+backup: 01-02 08:02:05.580  3675  3703 I BACKUP-PROBE: content://media/external/downloads/1000000555 VERIFIED unfinished=false filesStay=false photos=1 inspections=1
+```
+
+| Row | Output | Result |
+|---|---|---|
+| before value | The three `DIRTY` lines above. `git diff --stat 15ad64881 origin/master --` with the three paths prints nothing | Met |
+| same probe | `git diff --stat origin/master HEAD --` with the two paths prints nothing | Met |
+| clean | 3 starts, 3 complete traces, each `CLEAN` with `notices=1, rows=[B, Z])` | Met |
+| no crash | `FATAL EXCEPTION` of nz.myinspection.app in the logcat of each start: start1 0, start2 0, start3 0, template 0, backup 0 | Met |
+| own files | `ls databases` before: myinspection.db, myinspection.db-journal. After the last start: myinspection.db, myinspection.db-journal | Met |
+| template mode | The line of the start without the extra is the expected one | Met |
+| backup | The line above. After it, the document was deleted, and the probe files after `pidof` printed nothing. `myinspection.db`, the photos and the settings of the app have the same sha256 before and after the rows by hand | Met |
+| flows | part 2 exit 0 at 20:09Z; part 3 exit 0 at 20:14Z; part 4 exit 0 at 20:19Z; part 5 exit 0 at 20:23Z; part 6 exit 0 at 20:28Z; part 7 exit 0 at 20:35Z; part 8 exit 0 at 20:41Z | Met |
+
+The row flows is the second chain of the last hold, from part 2 to part 8 without a break. It is the one repeat that section Device check allows.
+The first chain of that hold stopped at part 5 with exit code 1, after the parts 2 to 4 with exit code 0. The driver did not find the note field: "the message is missing, the phrase does not stand behind the note, or the note does not have the focus". The video shows the message, the phrase behind the note and the focus. It then shows that the on-screen keyboard opened while the driver read the page, and that moved the page. The lane counts this as a fault of the environment. The cause of the keyboard is not proven.
+Renderer: the GPU of the computer (NVIDIA RTX A3000) in the rows by hand and in the chain that stopped. The first run of part 2 and the chain of the row flows used `hw.gpu.mode=auto`, which renders on the CPU. The driver in `scripts/` did not change.
+A physical phone was connected to the computer from 19:22Z. The lane did not use it: each adb call to a device names emulator-5580.
+Outside this card, the coordinator had the same APK checked on a physical phone with Android 13 at about 20:50Z and reports: 3 of 3 starts `CLEAN` with `notices=1, rows=[B, Z]`, and the backup probe `VERIFIED`. No row above rests on that run.
+
+Size by `git diff --numstat`, the card file not counted: 120 lines, 111 added and 9 deleted, budget 120.
