@@ -59,6 +59,7 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-FILES-REQUEST | Core asks for the restore of exactly the backup that the last check found good | T5-RESTORE-FILES, T5-RESTORE-QUIET-WRITES | Registered |
 | T5-RESTORE-RUN | The one restore run of the process: its state, its password and the check of a backup | T5-RESTORE-FILES-REQUEST, T5-RESTORE-TEXTS | Registered |
 | T5-RESTORE-COMMIT | The user commits or cancels a checked backup. The process ends as soon as the request can stand | T5-RESTORE-RUN, T5-RESTORE-CANCEL-READ | Registered |
+| T5-RESTORE-COMPOSITION | The app holds the one restore run on its own database and folders, and it can end its process and open again | T5-RESTORE-COMMIT, T5-BACKUP-COMPOSITION | Registered |
 | T5-RESTORE-FORM | The document that the user chose for a restore, the entry of its password, and what the page offers next | T5-RESTORE-RUN | Registered |
 
 T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
@@ -143,6 +144,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/CancellableDocument.kt (T5-RESTORE-CANCEL-READ)
 - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreFiles.kt (T5-RESTORE-FILES, T5-RESTORE-FILES-REQUEST)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreRun.kt (T5-RESTORE-RUN, T5-RESTORE-COMMIT)
+- android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppComposition.kt and RestoreComposition.kt (T5-RESTORE-COMPOSITION)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreForm.kt (T5-RESTORE-FORM)
 - android/app/src/main/AndroidManifest.xml and android/app/build.gradle.kts (T5-INSTALL-INTERNAL-ONLY)
 - android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt (T5-RECORDS-CLOSED-WARNING-2)
