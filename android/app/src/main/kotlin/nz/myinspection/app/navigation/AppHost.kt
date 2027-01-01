@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nz.myinspection.app.feature.inspection.*
@@ -34,6 +36,7 @@ import nz.myinspection.app.feature.property.PropertiesScreen
 import nz.myinspection.app.feature.property.PropertiesState
 import nz.myinspection.app.feature.property.PropertyCreateScreen
 import nz.myinspection.app.feature.property.PropertyHubScreen
+import nz.myinspection.app.feature.property.readHub
 import nz.myinspection.app.feature.property.readProperties
 import nz.myinspection.app.feature.property.readProperty
 import nz.myinspection.app.feature.report.*
@@ -71,6 +74,11 @@ fun AppHost(services: AppServices) {
     val (page, id) = navigation.top
     val context = LocalContext.current.applicationContext
     val photos = remember { PhotoRuntimeStorage.from(context).photoImport(services.photoRun, PhotoQualityPreferenceStore.from(context)) }
+    val reportPages = retain { ReportPages(CoroutineScope(Dispatchers.Main)) { inspection, audience -> withContext(Dispatchers.IO) { services.reportExports.make(inspection, audience) } } }
+    val report: @Composable (String, Boolean, () -> Boolean, () -> Unit) -> Unit = { inspection, isSheet, isOpen, onClose ->
+        ReportScreen(reportPages.of(inspection), isSheet, isOpen, { withContext(Dispatchers.IO) { readFinished(services.properties, services.history, inspection) } },
+            { shown, audience -> withContext(Dispatchers.IO) { services.reportExports.verified(inspection, audience)?.let { ReportLinks(context).link(it, reportFileName(shown.title, shown.scheduledAt, audience)) } } }, onClose)
+    }
     Column {
         pageStates.SaveableStateProvider(navigation.pageKeys(navigation.selected).last()) {
             Column(Modifier.weight(1f)) {
@@ -82,8 +90,8 @@ fun AppHost(services: AppServices) {
                         PropertiesScreen({ withContext(Dispatchers.IO) { readProperties(services.properties, services.drafts::activeDraft) } }) { go(navigation.push(RouteEntry(AppPage.PROPERTY_HUB, it))) }
                     }
                     AppPage.PROPERTY_CREATE -> PropertyCreateScreen({ withContext(Dispatchers.IO) { it.saveTo(services.properties) } }) { go(navigation.pop()) }
-                    AppPage.PROPERTY_HUB -> PropertyHubScreen({ withContext(Dispatchers.IO) { readProperty(services.properties, id, services.drafts::activeDraft) } },
-                        { go(navigation.push(RouteEntry(AppPage.INSPECTION_SETUP, id))) }) { go(navigation.push(RouteEntry(AppPage.INSPECTION_CAPTURE, it))) }
+                    AppPage.PROPERTY_HUB -> PropertyHubScreen({ withContext(Dispatchers.IO) { readHub(services.properties, services.history, id, services.drafts::activeDraft) } },
+                        { go(navigation.push(RouteEntry(AppPage.INSPECTION_SETUP, id))) }, { go(navigation.push(RouteEntry(AppPage.INSPECTION_CAPTURE, it))) }) { inspection, onClose -> ReportSheet(onClose) { isOpen -> report(inspection, true, isOpen, onClose) } }
                     AppPage.INSPECTION_SETUP -> InspectionSetupScreen({ withContext(Dispatchers.IO) { readSetup(services.properties, id, (services.templates as? TemplateCatalog.Ready)?.routineV2Id, { CaptureDefaultsStore.from(context).read() }, System.currentTimeMillis()) } },
                         { withContext(Dispatchers.IO) { it.startIn(services.drafts, tenancyId = null) } }, { go(navigation.pop()) }) { go(navigation.pop().push(RouteEntry(AppPage.INSPECTION_CAPTURE, it))) }
                     AppPage.INSPECTION_CAPTURE -> CaptureScreen({ withContext(Dispatchers.IO) { readCapture(services.captureReads, id) } }, { withContext(Dispatchers.IO) { services.roomSaver.stores(it) } },
@@ -96,9 +104,7 @@ fun AppHost(services: AppServices) {
                         pageStates.removeState(navigation.pop().pageKeys(navigation.selected).last()) // so the page opens at the kept place and not in the room that the user left
                         go(navigation.pop())
                     }) { if (navigation.top.page == page) { places(context).edit().remove(id).apply(); go(navigation.pop().pop().push(RouteEntry(AppPage.REPORT_EXPORT, id))) } } // a second tap or Back within one frame leaves the property open
-                    AppPage.REPORT_EXPORT -> ReportScreen({ withContext(Dispatchers.IO) { readFinished(services.properties, services.history, id) } },
-                        { withContext(Dispatchers.IO) { services.reportExports.make(id.orEmpty(), it) } },
-                        { shown, audience -> withContext(Dispatchers.IO) { services.reportExports.verified(id.orEmpty(), audience)?.let { ReportLinks(context).link(it, reportFileName(shown.title, shown.scheduledAt, audience)) } } }) { if (navigation.top.page == page) go(navigation.pop()) }
+                    AppPage.REPORT_EXPORT -> report(id.orEmpty(), false, { true }) { if (navigation.top.page == page) go(navigation.pop()) }
                     AppPage.SCHEDULE_ROOT -> SchedulePage(
                         read = { withContext(Dispatchers.IO) { readSchedule(services.properties, services.history) } },
                         onOpenProperty = { go(navigation.openInProperties(RouteEntry(AppPage.PROPERTY_HUB, it))) },
