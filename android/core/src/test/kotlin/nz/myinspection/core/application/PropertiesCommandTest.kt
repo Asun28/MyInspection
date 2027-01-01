@@ -49,4 +49,10 @@ class PropertiesCommandTest {
         assertEquals(PropertyCreation.Unavailable, properties.create("1 Test Street", PropertyKind.RENTAL, false))
         assertEquals(emptyList(), properties.all())
     }
+
+    @Test fun `while SQLite is still inside a transaction, a property is not created and not written`() {
+        driver.execute(null, "BEGIN IMMEDIATE", 0) // as after a COMMIT that failed: SQLite is inside, and the driver has no transaction
+        assertContains(assertFails { properties.create("1 Test Street", PropertyKind.RENTAL, false) }.message.orEmpty(), "within a transaction")
+        assertEquals(emptyList(), properties.all())
+    }
 }
