@@ -268,6 +268,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-OPEN-FAILED.md (new, follow-up of issue #773). The card changes AppRoot.kt, AppRootTest.kt, AppComposition.kt, AppDatabaseDriver.kt and AppDatabaseDriverTest.kt.
 - specs/tasks/T2-CAP2-DB-BEGIN-PROBE.md (new, issue #947). The card adds TransactionProbe.kt and TransactionProbeTest.kt for the debug build, and a mode of the debug template probe.
 - specs/tasks/T2-CAP2-DB-BEGIN-GUARD.md (new, issue #947). The card changes AppDatabaseDriver.kt, AppDatabaseDriverTest.kt, TemplateAssetProbeActivity.kt and PhotoOrphanCleanupWiringTest.kt.
+- specs/tasks/T2-CAP2-SVC-IMPORT-SCRATCH.md (new, issues #901 and #952). The card changes PhotoImport.kt, PhotoRuntimeStorage.kt, AppComposition.kt, PhotoImportTest.kt, AppCompositionTest.kt and PhotoOrphanCleanupWiringTest.kt.
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -456,6 +457,7 @@ The camera set, of 2026-12-29, lets a user take a photo for a room or an item wi
 | T2-CAP2-SVC-PHOTO-ANSWER | 3 | A photo that core recorded counts as stored, whatever its cleanup does. A save that runs out of memory ends with a problem and not with the app | T2-CAP2-UI-CAMERA-SCREEN, T5-RESTORE-QUIET-PHOTOS | 120 (114) |
 | T2-CAP2-UI-CAMERA-FIT | 3 | Close, `Try again` and the shutter stay whole at each text size, upright and sideways. A message that does not fit scrolls in its own region | T2-CAP2-UI-CAMERA-SCREEN | 120 (104) |
 | T2-CAP2-SVC-PHOTO-LEFTOVERS | 3 | The daily photo cleanup deletes the unfinished files that a save left when Android ended the app (issue #924) | T5-RESTORE-QUIET-PHOTOS | 120 (109) |
+| T2-CAP2-SVC-IMPORT-SCRATCH | 3 | The first Ready of a process deletes the copies of originals that an import left (issues #901 and #952) | T2-CAP2-SVC-PHOTO-IMPORT, T2-CAP2-SVC-CAMERA-PHOTO, T5-RESTORE-COMPOSITION | 100 (74) |
 | T2-CAP2-SVC-PHOTO-SMALL | 3 | A page gets a stored photo by its id as a small picture | T2-CAP2-SVC-PHOTO-ANSWER | 120 (38) |
 | T2-CAP2-SVC-CAMERA-REPLACE | 3 | `CameraPhotos` puts a new photo in the place of a stored one, in one step of core | T2-CAP2-SVC-PHOTO-ANSWER | 120 (58) |
 | T2-CAP2-UI-CAMERA-TAKE | 3 | `Take photo` and `Take room photo` above the import, with the permission and the message without it | T2-CAP2-UI-CAMERA-FIT, T2-CAP2-SVC-PHOTO-ANSWER | 120 (81) |
