@@ -36,9 +36,9 @@ object BackupTexts {
         BackupOutcome.FILES_MISSING, BackupOutcome.DATABASE_DAMAGED, BackupOutcome.NOT_STARTED, BackupOutcome.UNEXPECTED -> "Try again"
     }
 
-    /** For an attempt with an unfinished document. [name] is null or blank if the provider gave none. */
+    /** For an attempt with an unfinished document. [name] is null or blank if the provider gave none. After an end that nobody knows, the receipt of the backup can be stored. */
     fun unfinished(name: String?, outcome: BackupOutcome): String =
-        "The app could not confirm that ${name?.takeUnless(String::isBlank) ?: "the file you chose"} is a complete backup. It does not delete the file. Delete it yourself if you do not need it"
+        "The app could not confirm that ${name?.takeUnless(String::isBlank) ?: "the file you chose"} is a complete backup. It does not delete the file. ${if (outcome in listOf(BackupOutcome.INTERRUPTED, BackupOutcome.UNEXPECTED)) "Keep the file until a new backup is verified, because it can be your last good backup" else "Delete it yourself if you do not need it"}"
 
     /** For an attempt whose private files stay. */
     const val FILES_STAY = "A private copy of your data may still be in the app. The next backup tries to delete it"
@@ -79,11 +79,11 @@ object BackupTexts {
 
     /** For a document that no backup is known to have written to. [name] is null or blank if the provider gave none. */
     fun unused(name: String?): String =
-        "The app has no record of writing to ${name?.takeUnless(String::isBlank) ?: "the file you chose"}. If that file is empty, you can delete it"
+        "The app has no record that this attempt wrote to ${name?.takeUnless(String::isBlank) ?: "the file you chose"}. If that file is empty, you can delete it"
     fun start(problem: StartProblem): String = when (problem) {
         StartProblem.APP_FOLDER -> "No backup started. Android deletes this folder when you remove the app or delete its data. Choose another folder"
         StartProblem.NO_PASSWORD -> "No backup started. Enter the same password in both fields"
-        StartProblem.NO_PICKER -> ""
+        StartProblem.NO_PICKER -> "No backup started. Android found no app that can make a new file"
         StartProblem.BUSY -> "No backup started, because another one was not finished. Enter the password again"
     }
 

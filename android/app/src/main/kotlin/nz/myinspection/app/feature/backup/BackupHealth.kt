@@ -48,7 +48,7 @@ class BackupHealth(private val zone: ZoneId) {
     }
 
     /** The label of the one action of the page, or null while a backup runs. After a failure it is the recovery. */
-    fun action(state: BackupRun.State): String? = null
+    fun action(state: BackupRun.State): String? = if (state.phase != null) null else state.attempt?.let { BackupTexts.recovery(it.outcome) } ?: BackupTexts.BACK_UP
 
     /** The date in the one form of the app, with a clock of 24 hours. Neither asks the device for its language or its clock setting. */
     private fun time(ms: Long): String = Instant.ofEpochMilli(ms).let { SchedulePresentation.absoluteDate(it, zone) + ", " + clock.format(it.atZone(zone)) }

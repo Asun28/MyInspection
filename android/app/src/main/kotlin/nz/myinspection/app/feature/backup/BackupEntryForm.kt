@@ -16,10 +16,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import nz.myinspection.app.ui.theme.FieldLedgerAlertDialog
+import nz.myinspection.app.ui.theme.FieldLedgerPrimaryButton
 
-/** The two entries of [form]. While they show, the window is secure (SensitiveSurfacePolicy, BACKUP_PASSWORD), and when they go, the form is empty. */
+/** The two entries of [form]. [onReady] runs when they give a password. While they show, the window is secure (SensitiveSurfacePolicy, BACKUP_PASSWORD), and when they go, the form is empty. */
 @Composable
-fun BackupEntryForm(form: BackupPasswordForm) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun BackupEntryForm(form: BackupPasswordForm, onReady: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val window = LocalActivity.current?.window
     var isChecked by remember { mutableStateOf(false) }
     DisposableEffect(window, form) {
@@ -41,6 +42,7 @@ fun BackupEntryForm(form: BackupPasswordForm) = Column(verticalArrangement = Arr
     Entry(form.entered, form.revealed, BackupTexts.FIRST_ENTRY, problem.takeIf { it == PasswordProblem.EMPTY })
     Entry(form.repeated, form.revealed, BackupTexts.SECOND_ENTRY, problem.takeIf { it == PasswordProblem.DIFFERENT }, Modifier.onFocusChanged { if (!it.isFocused && form.repeated.text.isNotEmpty()) isChecked = true })
     TextButton({ form.revealed = !form.revealed }, Modifier.heightIn(min = 48.dp)) { Text(if (form.revealed) "Hide" else "Show") }
+    FieldLedgerPrimaryButton({ isChecked = true; if (form.problem == null) onReady() }) { Text(BackupTexts.CHOOSE) }
 }
 
 @Composable
