@@ -5,6 +5,7 @@ import java.io.IOException
 import java.lang.reflect.Proxy
 import kotlin.test.*
 import nz.myinspection.app.feature.backup.BackupRunRecordTest
+import nz.myinspection.app.feature.restore.RestoreRunTest
 import nz.myinspection.app.platform.composition.AppComposition
 import nz.myinspection.core.application.*
 import nz.myinspection.core.db.MyInspectionDatabase
@@ -21,7 +22,7 @@ class PhotoOrphanCleanupWorkerTest {
                 opened++
                 MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
                     fail("SQL ran: ${m.name}") } as SqlDriver)
-            }, TemplateAssetSource { null }, readable = { false }, exports = { ReportExports { _, _, _ -> fail("a report was exported") } }, backup = { BackupRunRecordTest.unused() }) },
+            }, TemplateAssetSource { null }, readable = { false }, exports = { ReportExports { _, _, _ -> fail("a report was exported") } }, backup = { BackupRunRecordTest.unused() }, restore = { RestoreRunTest.unused() }) },
             cleanup = { cleaned++; PhotoOrphanCleanupDecision.SUCCESS },
             retryable = { false },
         )

@@ -8,6 +8,7 @@ import java.lang.reflect.Proxy
 import java.nio.file.Path
 import kotlin.test.*
 import nz.myinspection.app.feature.backup.*
+import nz.myinspection.app.feature.restore.*
 import nz.myinspection.core.application.*
 import nz.myinspection.core.db.MyInspectionDatabase
 
@@ -20,7 +21,7 @@ class AppCompositionTest {
         }
         val result = AppComposition.compose(listOf(pending), { fail("the database opened during maintenance") },
             TemplateAssetSource { fail("an asset opened during maintenance") },
-            readable = { fail("a photo read during maintenance") }, exports = { fail("exports built during maintenance") }, backup = { fail("a backup run built during maintenance") })
+            readable = { fail("a photo read during maintenance") }, exports = { fail("exports built during maintenance") }, backup = { fail("a backup run built during maintenance") }, restore = { fail("a restore run built during maintenance") })
         assertEquals(CompositionResult.Maintenance("restore-journal"), result)
     }
 
@@ -41,7 +42,7 @@ class AppCompositionTest {
             Properties::class.java,
             CaptureReads::class.java,
             ReportExports::class.java,
-            BackupRun::class.java, BackupStatus::class.java,
+            BackupRun::class.java, BackupStatus::class.java, RestoreRun::class.java,
         )
         assertTrue(seen.containsAll(services + AppServices::class.java), "the walk missed the services: $seen")
         assertEquals(emptyList(), seen.filter { type -> banned.any { it.isAssignableFrom(type) } })
@@ -51,13 +52,13 @@ class AppCompositionTest {
 
     private val exports = ReportExports { _, _, _ -> fail("a report was exported") }
 
-    private val backup = BackupRunRecordTest.unused()
+    private val backup = BackupRunRecordTest.unused(); private val restore = RestoreRunTest.unused()
 
     /** Composes on a database whose driver throws [DatabaseCalled] on any call, with no template asset and a photo port that fails on any call. */
     private fun composeReady() = assertIs<CompositionResult.Ready>(AppComposition.compose(emptyList(), {
         MyInspectionDatabase(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ ->
             throw DatabaseCalled(m.name) } as SqlDriver)
-    }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }, exports = { exports }, backup = { backup }))
+    }, TemplateAssetSource { null }, readable = { fail("compose read a photo") }, exports = { exports }, backup = { backup }, restore = { restore }))
 
     @Test
     fun `compose builds Drafts, History, PhotoRun, Properties and CaptureReads without SQL, and the process keeps one Ready composition`() {
@@ -68,7 +69,7 @@ class AppCompositionTest {
         assertIs<Properties>(ready.services.properties)
         assertIs<CaptureReads>(ready.services.captureReads)
         assertSame(exports, ready.services.reportExports)
-        assertSame(backup, ready.services.backupRun)
+        assertSame(backup, ready.services.backupRun); assertSame(restore, ready.services.restoreRun)
         assertFailsWith<DatabaseCalled> { ready.services.backupStatus.lastVerified() }
         var composed = 0
         assertIs<CompositionResult.Maintenance>(AppComposition.forProcess { composed++; CompositionResult.Maintenance("journal") })

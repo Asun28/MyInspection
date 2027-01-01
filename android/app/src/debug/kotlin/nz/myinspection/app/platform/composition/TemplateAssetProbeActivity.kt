@@ -44,7 +44,7 @@ class TemplateAssetProbeActivity : Activity() {
         val open = {
             MyInspectionDatabase(appDatabaseDriver(applicationContext, PROBE_DATABASE).also { driver = it }).also { database = it }
         }
-        fun compose() = AppComposition.compose(emptyList(), open, source, { false }, { ReportExports { _, _, _ -> error("no export here") } }, { backupRun(applicationContext, it, getDatabasePath(PROBE_DATABASE)) })
+        fun compose() = AppComposition.compose(emptyList(), open, source, { false }, { ReportExports { _, _, _ -> error("no export here") } }, { backupRun(applicationContext, it, getDatabasePath(PROBE_DATABASE)) }, { restoreRun(applicationContext, it, getDatabasePath(PROBE_DATABASE)) })
         val first = when (val result = compose()) {
             is CompositionResult.Maintenance -> return "composition=Maintenance_task=${result.task}"
             is CompositionResult.Ready -> result.services.templates

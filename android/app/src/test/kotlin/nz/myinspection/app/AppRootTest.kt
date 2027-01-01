@@ -10,6 +10,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.fail
 import nz.myinspection.app.feature.backup.BackupRunRecordTest
+import nz.myinspection.app.feature.restore.RestoreRunTest
 import nz.myinspection.app.platform.composition.AppComposition
 import nz.myinspection.app.platform.composition.CompositionResult
 import nz.myinspection.core.application.ReportExports
@@ -34,7 +35,7 @@ class AppRootTest {
     private fun ready(): CompositionResult.Ready {
         val driver = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SqlDriver::class.java)) { _, m, _ -> fail("ran ${m.name}") }
         return assertIs(AppComposition.compose(emptyList(),
-            { MyInspectionDatabase(driver as SqlDriver) }, { null }, readable = { fail("a photo was read") }, exports = { ReportExports { _, _, _ -> fail("a report was exported") } }, backup = { BackupRunRecordTest.unused() }))
+            { MyInspectionDatabase(driver as SqlDriver) }, { null }, readable = { fail("a photo was read") }, exports = { ReportExports { _, _, _ -> fail("a report was exported") } }, backup = { BackupRunRecordTest.unused() }, restore = { RestoreRunTest.unused() }))
     }
 
     @Test
