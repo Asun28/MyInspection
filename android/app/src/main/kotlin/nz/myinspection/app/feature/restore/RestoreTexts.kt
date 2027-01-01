@@ -74,6 +74,10 @@ object RestoreTexts {
     const val SEEN = "OK"
 
     /** The heading and the text after the start that ended a restore. Without an [end] the start found no restore. */
-    fun end(end: RestoreEnd?): Pair<String, String> =
-        "Nothing was restored" to "The app has the same data as before. You can start the restore again"
+    fun end(end: RestoreEnd?): Pair<String, String> = when (end) {
+        RestoreEnd.RESTORED -> "Backup restored" to "The app now has the data of the backup. Settings are not in a backup, so they are as before"
+        RestoreEnd.NOT_RESTORED -> "Current data restored safely" to "The backup was not restored. The app has the same data as before. You can start the restore again"
+        RestoreEnd.LOW_STORAGE -> "Current data restored safely" to "The backup was not restored, because this device did not have enough free space. Free up space, then start the restore again"
+        null -> "Nothing was restored" to "The app has the same data as before. You can start the restore again"
+    }
 }

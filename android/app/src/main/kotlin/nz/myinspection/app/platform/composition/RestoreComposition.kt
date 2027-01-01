@@ -25,7 +25,8 @@ internal fun restoreRun(app: Context, assembly: ApplicationAssembly, database: F
 }
 
 /** What the app says about the restore that a task of [recovery] ended in this start. */
-internal fun restoreNotice(recovery: List<StartupRecoveryTask>, mark: RestoreMark, work: (() -> Unit) -> Unit = ::onThread): RestoreNotice? = null
+internal fun restoreNotice(recovery: List<StartupRecoveryTask>, mark: RestoreMark, work: (() -> Unit) -> Unit = ::onThread): RestoreNotice? =
+    recovery.filterIsInstance<RestoreSwapTask>().firstNotNullOfOrNull { it.ran }?.let { swap -> RestoreNotice.of(swap.end, swap.filesStay, mark, work) { swap.forgetEnd() } }
 
 /** A thread that is no daemon, whichever thread starts it. */
 private fun onThread(block: () -> Unit) = Thread(block, "restore").apply { isDaemon = false }.start()
