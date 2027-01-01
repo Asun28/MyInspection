@@ -89,6 +89,7 @@ class StoragePlacesTest {
             app/feature/report/ReportLinks getFilesDir: the copies of reports for other apps
             app/feature/backup/BackupDetailsStore getSharedPreferences: the name and the counts of the last backup
             app/feature/backup/BackupAttemptStore getSharedPreferences: the name, the time and the end of the latest attempt at a backup
+            app/feature/restore/RestoreMark getSharedPreferences: that the app ended its process for a restore
             app/feature/schedule/ReminderReceiptStoreKt getSharedPreferences: the reminders that were planned
             app/navigation/AppHostKt getSharedPreferences: the place of the user in each inspection
             app/feature/settings/defaults/CaptureDefaultsStore getSharedPreferences: a setting

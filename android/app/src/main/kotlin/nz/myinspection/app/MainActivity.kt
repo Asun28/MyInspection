@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import nz.myinspection.app.feature.restore.AfterRestore
 import nz.myinspection.app.media.PhotoOrphanCleanupScheduler
 import nz.myinspection.app.navigation.AppHost
 import nz.myinspection.app.platform.composition.AppComposition
@@ -36,7 +37,7 @@ private fun InspectionAppRoot(compose: () -> CompositionResult) {
             // The surface fills the window behind the system bars; the content stays clear of the status bar,
             // the navigation bar, a display cutout and the keyboard. A new root screen keeps this padding.
             Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-                AppRoot(compose) { AppHost(it) }
+                AppRoot(compose) { AfterRestore(it.restoreNotice) { AppHost(it) } }
             }
         }
     }

@@ -3,7 +3,7 @@ package nz.myinspection.app.platform.composition
 import android.content.Context
 import nz.myinspection.app.export.pdf.PdfReportWriter
 import nz.myinspection.app.feature.backup.BackupRun
-import nz.myinspection.app.feature.restore.RestoreRun
+import nz.myinspection.app.feature.restore.*
 import nz.myinspection.app.media.PhotoDirectoryDurability
 import nz.myinspection.app.media.PhotoRuntimeStorage
 import nz.myinspection.app.platform.AndroidAppStorageEnvironment
@@ -25,6 +25,8 @@ class AppServices internal constructor(
     val backupRun: BackupRun,
     val backupStatus: BackupStatus,
     val restoreRun: RestoreRun,
+    /** Null if this start ended no restore. */
+    val restoreNotice: RestoreNotice?,
 )
 
 sealed interface CompositionResult {
@@ -48,8 +50,9 @@ object AppComposition {
             compose(recovery, { MyInspectionDatabase(driver()) }, AssetTemplateSource(app.assets),
                 PhotoRuntimeStorage.from(app).photoReadable(),
                 { it.reportExports(app.filesDir, PhotoRuntimeStorage.from(app).mediaRoot, PdfReportWriter.of(app.assets)) },
-                { backupRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME)) }) {
-                restoreRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME))
+                { backupRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME)) },
+                { restoreRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME)) }) {
+                restoreNotice(recovery, RestoreMark.from(app))
             }
         }
     }
@@ -65,7 +68,7 @@ object AppComposition {
     internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
                          assets: TemplateAssetSource, readable: PhotoReadable,
                          exports: (ApplicationAssembly) -> ReportExports, backup: (ApplicationAssembly) -> BackupRun,
-                         restore: (ApplicationAssembly) -> RestoreRun): CompositionResult =
+                         restore: (ApplicationAssembly) -> RestoreRun, notice: () -> RestoreNotice? = { null }): CompositionResult =
         when (val result = ApplicationAssembly.assemble(recovery, openDatabase, SystemClockMs, Uuid7Generator())) {
             is AssemblyResult.Maintenance -> CompositionResult.Maintenance(result.task)
             is AssemblyResult.Ready -> with(result.assembly) {
@@ -78,7 +81,7 @@ object AppComposition {
                     exports(this),
                     backup(this),
                     backupStatus(),
-                    restore(this),
+                    restore(this), notice(),
                 ), photoCleanup())
             }
         }

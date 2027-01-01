@@ -100,7 +100,9 @@ At the start the lane runs `gh release list --repo sqldelight/sqldelight --limit
 - **What the JVM can test of the factory.** An open that fails: androidx asks the context for its cache folder when it opens the file, and the context of the test throws there. An open that succeeds needs Android: the wiring test reads the text of the factory, and the device check runs it.
 
 ## Device check
-On the emulator emulator-5580 (API 35) with the debug APK of the candidate, and `-s` in each adb call. Hold the emulator lock from the install to the last row.
+On the emulator emulator-5580 (API 35) with the debug APK of the candidate, and `-s` in each adb call. Hold the emulator lock `D:/k/emulator.lock` from the install to the last row.
+The row "flows" comes last. Its driver starts an adb server and an emulator of its own for each part, and it stops while something listens on 5037, 5580 or 5581 (`Get-NetTCPConnection`). So the lane starts the emulator on port 5580 itself for the other rows, and ends it and the adb server by their pids before part 2. IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports.
+The rows by hand take about 15 minutes, and the parts 2 to 8 took about 45 minutes on this computer on 2027-01-01.
 Before: record the sha256 of the APK and `getprop ro.build.version.sdk`, then start MainActivity once, and run `run-as nz.myinspection.app ls databases`.
 One start of the probe: `am force-stop nz.myinspection.app`, `logcat -c`, `am start -n nz.myinspection.app/.platform.composition.TemplateAssetProbeActivity --ez transaction true`. Wait at most 60 seconds for the TRANSACTION-PROBE line.
 Repeat the start until three runs have a complete trace, at most five starts in all. Record the line of each start.
@@ -113,7 +115,7 @@ Repeat the start until three runs have a complete trace, at most five starts in 
 | no crash | logcat of each start has no `FATAL EXCEPTION` of nz.myinspection.app |
 | own files | After the last start, `ls databases` shows no name that begins with `probe-transaction.db`, and each name from before is there |
 | template mode | A start without the extra logs `TEMPLATE-PROBE_catalog=Ready_v1Items=83_v2Items=92_phrases=66_routineStarted=true_secondRunUnchanged=true_journal=truncate_sync=2` |
-| backup | A start of `.platform.composition.BackupProbeActivity` logs a BACKUP-PROBE line with `VERIFIED unfinished=false filesStay=false photos=1 inspections=1` within two minutes. The lane then deletes the document and the probe files as section Device check of `specs/tasks/T5-BACKUP-FIRST-FILE.md` says |
+| backup | A start of `.platform.composition.BackupProbeActivity` logs a BACKUP-PROBE line with `VERIFIED unfinished=false filesStay=false photos=1 inspections=1` within two minutes. The lane then deletes the document and the probe files as section Device check of `specs/tasks/T5-BACKUP-FIRST-FILE.md` says. After the `am force-stop` it deletes a file only when `pidof nz.myinspection.app` prints nothing |
 | flows | Parts 2 to 8 of the skill verify-main-screen end with exit code 0, one after the other in one chain. Part 4 saves a rating and a note, part 6 adds a room photo and an item photo, part 7 keeps an incomplete inspection as a draft, and part 8 finishes a complete one once |
 
 What the lane does when a row is not Met:
@@ -126,13 +128,14 @@ What the lane does when a row is not Met:
 ## Not proven
 - One emulator with API 35. The owner runs the probe on a physical phone, and issues 907 and 947 stay open until then.
 - On Android: a first open that migrates the file, a failed open, a BEGIN that fails for another reason than a lock, and an error of the mark or of END. Only the JVM tests cover the guard there.
+- **After an END that fails**, the connection of SQLite can still be inside a transaction (by reading, no run shows it). Then each later BEGIN throws until the process ends, and the app calls no later save stored. With 2.3.2 the later writes of that thread went on without a BEGIN and an END of their own, and the app called them saved.
 - On Android: a refused photo that takes its rating back, and a restore with the new driver. Both use the same factory.
 
 ## Order
-After T2-CAP2-DB-BEGIN-PROBE, which is merged, and after T5-RESTORE-COMPOSITION, because both change `TemplateAssetProbeActivity.kt` and `PhotoOrphanCleanupWiringTest.kt`. No other open card names a file of this card. Seven open cards allow a whole folder that holds one, and none of them may run beside this card: T1-APP-BOUNDARY-ASSEMBLY, T2-GHOST-EDGE-OVERLAY, T2-MEDIA-ACCESS-BOUNDARY, T5-BACKUP-IO, T5-PROPERTY-RESTORE-INTEGRATION, T6-TEMPLATES-REST and T7-SMOKE-POLISH.
-- `TemplateAssetProbeActivity.kt`: T5-RESTORE-COMPOSITION changes the call of `compose` in line 47. This card changes the lines 7 and 21.
-- `PhotoOrphanCleanupWiringTest.kt`: T5-RESTORE-COMPOSITION adds line 105. This card changes the check of `AppDatabaseDriver.kt`, which moves from line 108 to 109.
-The prototype of this card applies on top of the other one without a conflict.
+After T2-CAP2-DB-BEGIN-PROBE and after T5-RESTORE-COMPOSITION. Both are merged. The second one and this card change `TemplateAssetProbeActivity.kt` and `PhotoOrphanCleanupWiringTest.kt`. No other open card names a file of this card. Seven open cards allow a whole folder that holds one, and none of them may run beside this card: T1-APP-BOUNDARY-ASSEMBLY, T2-GHOST-EDGE-OVERLAY, T2-MEDIA-ACCESS-BOUNDARY, T5-BACKUP-IO, T5-PROPERTY-RESTORE-INTEGRATION, T6-TEMPLATES-REST and T7-SMOKE-POLISH.
+- `TemplateAssetProbeActivity.kt`: T5-RESTORE-COMPOSITION changed the call of `compose` in line 47. This card changes the lines 7 and 21.
+- `PhotoOrphanCleanupWiringTest.kt`: this card changes the check of `AppDatabaseDriver.kt`, which stands in the lines 109 to 113.
+The prototype of this card applies without a conflict on 4577ecd25 with the branch of T5-RESTORE-PAGE-CHOOSE (969dfb4e9) and the prototype of T5-RESTORE-PREFLIGHT.
 The pull request says "Part of #947". It closes no issue.
 
 ## Drafting evidence
@@ -145,7 +148,7 @@ Runs of 2027-01-01 on dd7a207af with the prototype in a scratch worktree, withou
 
 ## Size estimate
 The prototype changes 115 lines by `git diff --numstat`, added/deleted: `AppDatabaseDriver.kt` 43/2, `AppDatabaseDriverTest.kt` 58/0, `PhotoOrphanCleanupWiringTest.kt` 3/5, `TemplateAssetProbeActivity.kt` 2/2.
-The budget counts the lines of numstat, so the count is 115. 17 of the new test lines join statements, as other tests here do (`CapturePageTest.kt`, `BackupDestinationTest.kt`). With one statement in each line it would be about 141.
+The budget counts the lines of numstat, so the count is 115, and 5 lines are left. That is enough for a repair of a line or a text, and not for a new test. 17 of the new test lines join statements, as other tests here do (`CapturePageTest.kt`, `BackupDestinationTest.kt`). With one statement in each line it would be about 141.
 
 The budget of 120 is the stop limit of the owner. The card file does not count.
 IF a review repair takes the count above 120, THEN the lane stops before the ship and reports. A repair joins no statements and drops no test to stay at or below 120. The split is then: first the guard with its tests, which nothing uses yet, and second the factory with the callback, the wiring test and the device check.
