@@ -25,7 +25,7 @@ class RestoreForm private constructor(saved: List<Any?>) {
     class Choice(val uri: String)
 
     /** Opens the picker with [launch], and does nothing while one is open. A [launch] that throws opened none. */
-    fun pick(launch: () -> Unit) { launch(); isPicking = true }
+    fun pick(launch: () -> Unit) { if (!isPicking) { launch(); isPicking = true } }
     /** The answer of the picker, null if the user chose nothing. A later document takes the place of one that waits. */
     fun answer(uri: String?) { isPicking = false; if (uri != null) waiting = Choice(uri) }
     /** The name of [choice] came. After a later choice it changes nothing. */
