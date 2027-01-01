@@ -36,7 +36,7 @@ acceptance:
   - "A2 [R3] AppDatabaseDriverTest, the test of each outer transaction - TransacterImpl runs over the driver. Six cases compare the list of calls with BEGIN, mark, END, notice and hooks: a commit, rollback with a value, a thrown body, a child that commits, a child whose rollback the parent catches, and a transaction of a second thread inside the first (dod)."
   - "A3 [R4] AppDatabaseDriverTest, the test of an END - three cases, where the mark, END, or both throw. Each compares the thrown object, its suppressed errors, the list of calls and the current transaction, and then runs a second transaction on the same thread (dod)."
   - "A4 [R5] PhotoOrphanCleanupWiringTest finds, in this order, the return type, the one callback, the raw driver with it, the guard on callback.opened, and the line of onOpen. The other tests of AppDatabaseDriverTest, and AppCompositionTest, TransactionProbeTest and StoragePlacesTest pass without a change (dod)."
-  - "A5 [R1][R2][R3][R5] Attempt evidence holds each row of section Device check, Met with its command output, from the candidate APK on the emulator (reviewer-verified against the diff)."
+  - "A5 [R1][R2][R3][R5] Attempt evidence holds each row of section Device check, Met with its command output, from the candidate APK on the emulator. The rows by hand share one hold of the emulator lock, and the chain of the row flows runs in one hold. IF these are two holds, THEN Attempt evidence shows the three conditions for a break in section Device check (reviewer-verified against the diff)."
   - "A6 RED first - one DoD run on the test commit exits 1, and Attempt evidence holds it. That commit holds the changed tests and a BeginFirstDriver with the order of 2.3.2, and appDatabaseDriver does not use it. The tests of A1 and A3 and the changed test of A4 fail on their assertion. The test of A2 passes there, because it holds what must not change."
 dod_command: cmd /d /c android\gradlew.bat -p android --offline --no-daemon --no-watch-fs -q --continue "-Pkotlin.compiler.execution.strategy=in-process" :core:test --tests "nz.myinspection.core.media.PhotoOrphanCleanupWiringTest" :app:testDebugUnitTest --tests "nz.myinspection.app.platform.composition.AppDatabaseDriverTest" --tests "nz.myinspection.app.platform.composition.AppCompositionTest" --tests "nz.myinspection.app.platform.composition.TransactionProbeTest" --tests "nz.myinspection.app.platform.StoragePlacesTest" :app:lintDebug :app:assembleDebug
 dod_exit: 0
@@ -100,7 +100,7 @@ At the start the lane runs `gh release list --repo sqldelight/sqldelight --limit
 - **What the JVM can test of the factory.** An open that fails: androidx asks the context for its cache folder when it opens the file, and the context of the test throws there. An open that succeeds needs Android: the wiring test reads the text of the factory, and the device check runs it.
 
 ## Device check
-On the emulator emulator-5580 (API 35) with the debug APK of the candidate, and `-s` in each adb call. Hold the emulator lock `D:/k/emulator.lock` from the install to the last row.
+On the emulator emulator-5580 (API 35) with the debug APK of the candidate, and `-s` in each adb call. Hold the emulator lock `D:/k/emulator.lock` from the install to the last row by hand, and from the start of part 2 to the end of part 8 in the chain that counts. No other card uses the emulator inside a hold. A break between these two is allowed only when Attempt evidence shows all three conditions. (1) The installed APK has the sha256 of the candidate in the rows by hand and in each part. (2) Each file under `databases`, `files` and `shared_prefs` of the app has the same sha256 before and after the rows by hand. (3) Each run of another card in the break is named with its commit, APK sha256, parts and exit codes, and `git diff` of `scripts/` between that commit and the candidate prints nothing. IF one condition is not shown, THEN all rows run again in one hold.
 The row "flows" comes last. Its driver starts an adb server and an emulator of its own for each part, and it stops while something listens on 5037, 5580 or 5581 (`Get-NetTCPConnection`). So the lane starts the emulator on port 5580 itself for the other rows, and ends it and the adb server by their pids before part 2. IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports.
 The rows by hand take about 15 minutes, and the parts 2 to 8 took about 45 minutes on this computer on 2027-01-01.
 Before: record the sha256 of the APK and `getprop ro.build.version.sdk`, then start MainActivity once, and run `run-as nz.myinspection.app ls databases`.
@@ -162,7 +162,7 @@ IF a review repair takes the count above 120, THEN the lane stops before the shi
 - Assertion: the Gradle run ends with exit code 0, and the five named test classes pass.
 
 ## Attempt evidence
-The code is that of commit 1254bf0ec. Commit 512456865 merges master, which changed only this card. The APK of both commits has the same sha256.
+The code of the app is that of commit 1254bf0ec. Commit 512456865 merges master, which changed only this card. Commit f88efc3bd repairs the block of R3 decision 1 in `AppDatabaseDriverTest` and changes nothing else: the new recording driver and database add no reflection. They delegate to the recorder that this file had before the card. The APK of the three commits has the same sha256.
 
 | Item | Proof | Result |
 |---|---|---|
@@ -173,7 +173,7 @@ The code is that of commit 1254bf0ec. Commit 512456865 merges master, which chan
 | A5 | The table Device run | Each row Met |
 | A6 | The `dod_command` on the test commit 68d212f6a | Exit 1. 18 tests, 3 failed: the tests of A1 and A3 and the changed one of A4, each on its assertion. The test of A2 passes |
 
-GREEN: the `dod_command` on 1254bf0ec and on 512456865 ended with exit code 0. 18 tests, 0 failed, lint reports no error, and the debug app was built. Each test report was written after the start of its run.
+GREEN: the `dod_command` on 1254bf0ec, on 512456865 and on f88efc3bd ended with exit code 0. 18 tests, 0 failed, lint reports no error, and the debug app was built. Each test report was written after the start of its run.
 
 ### What a failing step leaves
 "By reading" means that no test and no device row shows the point. Decision D39 checked the two rows of COMMIT in the source of Android 15 and of SQLite 3.44.3.
@@ -190,7 +190,7 @@ GREEN: the `dod_command` on 1254bf0ec and on 512456865 ended with exit code 0. 1
 | ROLLBACK | Nothing of this transaction. If ROLLBACK does not run, the row above holds for later writes | The call throws the error of END, which replaces an error of the body (`non_goals`) | A3, case END, for the error and the thread. The rest: by reading |
 
 ### Mutants
-Two Gradle runs on 1254bf0ec. Each mutant is a copy of `AppDatabaseDriver.kt` with its own copies of `AppDatabaseDriverTest` and `PhotoOrphanCleanupWiringTest`. The unchanged copies pass in both runs. Each of the 27 mutants fails a test. In M02 to M04 the case of a failed open fails first, so N02 to N04 change only what follows a failed BEGIN.
+Two Gradle runs on f88efc3bd, with the repaired test. Each mutant is a copy of `AppDatabaseDriver.kt` with its own copies of `AppDatabaseDriverTest` and `PhotoOrphanCleanupWiringTest`. The unchanged copies pass in both runs. Each of the 27 mutants fails a test. In M02 to M04 the case of a failed open fails first, so N02 to N04 change only what follows a failed BEGIN.
 
 | Mutant | Failed test |
 |---|---|
@@ -223,7 +223,13 @@ Two Gradle runs on 1254bf0ec. Each mutant is a copy of `AppDatabaseDriver.kt` wi
 | N04 other error of BEGIN only | A1 |
 
 ### Device run
-2027-01-01, emulator-5580. The lock was held three times: from before the install to after the last row by hand, for a first run of part 2 (exit 0, at 19:09Z), and from before the second run of part 2 to after part 8. In the breaks the coordinator gave the emulator to T5-RESTORE-PAGE-CHOOSE (decisions D35 and D41). So this is not the one hold that section Device check names. In each later hold the driver installed the same APK again and compared its bytes. The lane ended its own emulator with `emu kill` and its adb server by its process before the break.
+2027-01-01, emulator-5580. The lock was held three times: from before the install to after the last row by hand, for a first run of part 2 (exit 0, at 19:09Z), and from before the second run of part 2 to after part 8. In the breaks the coordinator gave the emulator to T5-RESTORE-PAGE-CHOOSE (decisions D35 and D41). R3 decision 1 blocked the three holds. The card was amended after that (decision D46).
+The chain that counts ran in one hold, from 19:46Z to 20:41Z, and the rows by hand in one hold, from 18:58Z to 19:02Z. The three conditions for the break between them:
+1. The installed APK has the sha256 `87285a35e2e7d9ff9b461d7bf59090da2633f2f3438560fc77777b178f2a1147` in the rows by hand and in each of the parts 2 to 8. It is the sha256 of the APK of the candidate.
+2. The 122 files under `databases`, `files` and `shared_prefs` of the app have the same sha256 before and after the rows by hand.
+3. T5-RESTORE-PAGE-CHOOSE used the emulator two times, with commit 2ee8df640 and APK sha256 `3965b9089c7d6cdd4da72cf7614f52686adb33da47b39806fc1217a588086e80`. Its part 3 ran from 19:02Z to 19:04Z with exit code 1, because adb lost its server. Its parts 1 to 8 ran from 19:09Z to 19:46Z, each with exit code 0. `git diff --stat 2ee8df640 HEAD -- scripts/` prints nothing.
+
+ In each later hold the driver installed the same APK again and compared its bytes. The lane ended its own emulator with `emu kill` and its adb server by its process before the break.
 `getprop ro.build.version.sdk`: 35. APK sha256, built and installed: `87285a35e2e7d9ff9b461d7bf59090da2633f2f3438560fc77777b178f2a1147`.
 
 ```text
@@ -254,5 +260,6 @@ The row flows is the second chain of the last hold, from part 2 to part 8 withou
 The first chain of that hold stopped at part 5 with exit code 1, after the parts 2 to 4 with exit code 0. The driver did not find the note field: "the message is missing, the phrase does not stand behind the note, or the note does not have the focus". The video shows the message, the phrase behind the note and the focus. It then shows that the on-screen keyboard opened while the driver read the page, and that moved the page. The lane counts this as a fault of the environment. The cause of the keyboard is not proven.
 Renderer: the GPU of the computer (NVIDIA RTX A3000) in the rows by hand and in the chain that stopped. The first run of part 2 and the chain of the row flows used `hw.gpu.mode=auto`, which renders on the CPU. The driver in `scripts/` did not change.
 A physical phone was connected to the computer from 19:22Z. The lane did not use it: each adb call to a device names emulator-5580.
+Outside this card, the coordinator had the same APK checked on a physical phone with Android 13 at about 20:50Z and reports: 3 of 3 starts `CLEAN` with `notices=1, rows=[B, Z]`, and the backup probe `VERIFIED`. No row above rests on that run.
 
-Size by `git diff --numstat`, the card file not counted: 115 lines, 106 added and 9 deleted, budget 120.
+Size by `git diff --numstat`, the card file not counted: 120 lines, 111 added and 9 deleted, budget 120.
