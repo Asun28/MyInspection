@@ -88,8 +88,13 @@ class AppDatabaseDriverTest {
 
     /** The driver under test over a raw driver and a database that record the names of their calls. A call with an entry in [errors] throws it. */
     private fun guard(errors: Map<String, Throwable> = emptyMap()): SqlDriver {
-        fun <T> recorder(type: Class<T>) = type.cast(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(type)) { _, method, _ -> calls += method.name; errors[method.name]?.let { throw it } })
-        return BeginFirstDriver(recorder(SqlDriver::class.java)) { calls += "open"; errors["open"]?.let { throw it }; recorder(SupportSQLiteDatabase::class.java) }
+        fun step(name: String) { calls += name; errors[name]?.let { throw it } }
+        val database = object : SupportSQLiteDatabase by recording<SupportSQLiteDatabase>(result = null) {
+            override fun beginTransactionNonExclusive() = step(BEGIN)
+            override fun setTransactionSuccessful() = step(MARK)
+            override fun endTransaction() = step(END)
+        }
+        return BeginFirstDriver(object : SqlDriver by recording<SqlDriver>(result = Unit) { override fun notifyListeners(vararg queryKeys: String) = step("notifyListeners") }) { step("open"); database }
     }
 
     /** Runs a transaction in which each call of [steps] throws, with the calls [expected], and then a whole one on the same thread. */
