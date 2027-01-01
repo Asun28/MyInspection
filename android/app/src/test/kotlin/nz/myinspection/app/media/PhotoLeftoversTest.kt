@@ -13,7 +13,7 @@ class PhotoLeftoversTest {
 
     @Test fun `the unfinished files of photos go, and each other file stays`() = MediaTestDirs.use { dirs ->
         val kept = listOf("$folder/a.jpg", "$folder/a.jpg.pending", "$folder/b.jpg-1x.tmp", "$folder/c.jpg-1xtmp", "$folder/d.jpg-1.tmp.pending", "$folder/e.jpg-.tmp", "photos/x/f.jpg-1.tmp", "$folder/deep/g.jpg-1.tmp", "audio/x/y/h.jpg-1.tmp", "$folder/i.jpg-1.tmp/in-a-folder")
-        (kept + "$folder/a.jpg-12.tmp" + "$folder/new.jpg-9223372036854775807.tmp").forEach { dirs.write(it, "photo") }
+        (kept + "$folder/a.jpg-12.tmp" + "$folder/new.jpg-9223372036854775807.tmp" + "photos/${MediaTestDirs.OWN_PROPERTY}/entry/j.jpg-1.tmp" + "photos/entry/entry/k.jpg-1.tmp").forEach { dirs.write(it, "photo") }
         assertTrue(storage(dirs).clearLeftovers()); assertEquals(kept.map { it.substringAfterLast('/') }.sorted(), names(dirs.root))
         assertTrue(storage(dirs).clearLeftovers(), "a second run finds nothing"); assertTrue(PhotoRuntimeStorage(File(dirs.root, "new"), "db").clearLeftovers(), "a new app has no media folder")
     }
