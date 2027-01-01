@@ -51,5 +51,5 @@ class BackupHealth(private val zone: ZoneId) {
     fun action(state: BackupRun.State): String? = if (state.phase != null) null else state.attempt?.let { BackupTexts.recovery(it.outcome) } ?: BackupTexts.BACK_UP
 
     /** The date in the one form of the app, with a clock of 24 hours. Neither asks the device for its language or its clock setting. */
-    private fun time(ms: Long): String = Instant.ofEpochMilli(ms).let { SchedulePresentation.absoluteDate(it, zone) + ", " + clock.format(it.atZone(zone)) }
+    fun time(ms: Long): String = Instant.ofEpochMilli(ms).let { SchedulePresentation.absoluteDate(it, zone) + ", " + clock.format(it.atZone(zone)) }
 }
