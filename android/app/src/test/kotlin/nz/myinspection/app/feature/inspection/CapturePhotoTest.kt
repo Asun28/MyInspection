@@ -42,4 +42,9 @@ class CapturePhotoTest {
         page.take { "slow" }; assertEquals(listOf("Saving…", "Saving…"), words())
         answer.complete(PhotoProblem.NOT_STORED); assertEquals(List(2) { "No. It is not stored on this device." }, words())
     }
+
+    @Test fun `the first tap asks Android, a tap after a refusal shows the reason once, and a permission opens the camera`() {
+        val taps = listOf(cameraTap(false, false, false), cameraTap(false, true, false), cameraTap(false, true, true), cameraTap(false, false, true), cameraTap(true, true, false))
+        assertEquals("ASK EXPLAIN ASK ASK OPEN", taps.joinToString(" "))
+    }
 }

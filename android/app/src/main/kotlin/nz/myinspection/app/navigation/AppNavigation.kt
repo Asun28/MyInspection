@@ -9,6 +9,8 @@ enum class AppPage(val title: String, val isBottomBarVisible: Boolean = false) {
     PROPERTY_HUB("Property", isBottomBarVisible = true),
     INSPECTION_SETUP("New inspection"),
     INSPECTION_CAPTURE("Inspection"),
+    /** The id is `inspection/room/item`, with an empty item for the photo of the room. The page shows its target and not this title. */
+    CAMERA_CAPTURE("Camera"),
     INSPECTION_REVIEW("Review"),
     REPORT_EXPORT("Report"),
     QUALITY_SETTINGS("Photo quality"),
