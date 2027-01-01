@@ -34,8 +34,8 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 - T5-BACKUP-PAGE-FACTS adds feature/backup/BackupHealth.kt and its test. It adds texts to BackupTexts.kt
 - T5-BACKUP-PAGE adds feature/backup/BackupScreen.kt, scripts/ui-verify-backup.ps1 and .claude/skills/verify-backup/SKILL.md. It changes BackupTexts.kt, navigation/AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt and docs/DELIVERY-CHAINS.md
 - T5-BACKUP-DESTINATION adds feature/backup/BackupDestination.kt and its test. It changes BackupHealth.kt, BackupTexts.kt and BackupHealthTest.kt
-- T5-BACKUP-ENTRY-FORM adds feature/backup/BackupEntryForm.kt. It changes BackupScreen.kt, BackupTexts.kt, BackupTextsTest.kt, scripts/ui-verify-main-screen.ps1 and .claude/skills/verify-main-screen/SKILL.md
-- T5-BACKUP-ACTION changes BackupDestination.kt, BackupEntryForm.kt, BackupHealth.kt, BackupScreen.kt, BackupTexts.kt, navigation/AppHost.kt, three tests, StoragePlacesTest.kt, scripts/ui-verify-main-screen.ps1 and .claude/skills/verify-main-screen/SKILL.md
+- T5-BACKUP-ENTRY-FORM adds feature/backup/BackupEntryForm.kt. It changes BackupPassword.kt, BackupScreen.kt, BackupTexts.kt, BackupPasswordTest.kt, BackupTextsTest.kt and .claude/skills/verify-backup/SKILL.md
+- T5-BACKUP-ACTION changes BackupDestination.kt, BackupEntryForm.kt, BackupHealth.kt, BackupScreen.kt, BackupTexts.kt, BackupDestinationTest.kt, BackupHealthTest.kt, BackupTextsTest.kt, StoragePlacesTest.kt and .claude/skills/verify-backup/SKILL.md
 - T5-BACKUP-ANDROID-DOCUMENT adds export/backup/AndroidDocuments.kt and its test. It adds one line to StoragePlacesTest.kt
 - T5-BACKUP-COMPOSITION: platform/composition/AppComposition.kt, the callers of its compose in the tests and in one debug probe, and both surface tests. It adds platform/composition/BackupComposition.kt
 - T5-BACKUP-FIRST-FILE adds the debug probe platform/composition/BackupProbeActivity.kt, with its lines in the debug manifest and in StoragePlacesTest.kt
@@ -58,8 +58,8 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 | T5-BACKUP-PAGE-FACTS | The lines of the two permanent rows of the page. The owner approves the new texts first | T5-BACKUP-RUN, T5-BACKUP-STATUS, T5-BACKUP-LAST-DETAILS, T5-BACKUP-TEXTS | 120 (100) |
 | T5-BACKUP-PAGE | The page with its two rows and what a backup holds. Only a debug build has its row on Settings. The skill verify-backup with its flow | T5-BACKUP-COMPOSITION, T5-BACKUP-PAGE-FACTS, T3-REPORT-PAGE-OPEN | 120 (110) |
 | T5-BACKUP-DESTINATION | The file name with date and time, the refused folders and the three refusals of a start, without a screen | T5-BACKUP-PASSWORD, T5-BACKUP-PAGE-FACTS | 120 (89) |
-| T5-BACKUP-ENTRY-FORM | The two password fields in a secure window. It starts nothing | T5-BACKUP-PAGE, T5-BACKUP-PASSWORD | 120 (68) |
-| T5-BACKUP-ACTION | The picker, the start, the phases and the result with one next step | T5-BACKUP-ENTRY-FORM, T5-BACKUP-DESTINATION | 120 (83) |
+| T5-BACKUP-ENTRY-FORM | The two password fields in a secure window, the question before Back, and the place for the button of the page Restore. It starts nothing | T5-BACKUP-PAGE, T5-BACKUP-PASSWORD | 120 (86) |
+| T5-BACKUP-ACTION | The picker, the start, the phases and the result with one next step | T5-BACKUP-ENTRY-FORM, T5-BACKUP-DESTINATION | 120 (90) |
 | T5-BACKUP-ANDROID-DOCUMENT | The Android form of the document access, with a sync before the close of a file | T5-RESTORE-SWAP | 120 (67) |
 | T5-BACKUP-COMPOSITION | `AppServices` holds the one run and the status of the last verified backup | T5-BACKUP-RUN-RECORD, T5-BACKUP-ANDROID-DOCUMENT, T5-BACKUP-SERVICE, T5-BACKUP-STATUS, T5-RESTORE-SWAP | 120 (77) |
 | T5-BACKUP-FIRST-FILE | The first backup on a device, through the production composition | T5-BACKUP-COMPOSITION | 120 (49) |
@@ -78,6 +78,7 @@ The first three are merged. T5-BACKUP-INSPECTION-COUNT, T5-BACKUP-PHASES and T5-
    It refuses a destination inside `Android/media/nz.myinspection.app` or `Android/data/nz.myinspection.app`, before it writes, and says why: Android empties both folders when the user deletes all local data or removes the app. Ruled on 2026-12-25 under a delegation of the owner. The card finds out for which document providers the app can see the folder, and names the others.
    After a failure before the app tries to open the document for writing, the attempt is not unfinished, and the document stays as it was: empty, or with the content that it had. T5-BACKUP-DESTINATION of the table above settles what the page says about an empty one, and it has the file name and the refusal.
    A card T5-BACKUP-DEVICE-ROUND, not drafted yet, takes the device evidence: a local folder and a USB drive in flight mode, a cloud provider that is offline, removed access, a full drive, an interrupted write, and the last verified backup after a failure.
+6. **Flow rows**: T5-BACKUP-RESTORE-FLOW, not drafted yet, brings the new rows of T5-BACKUP-ENTRY-FORM, T5-BACKUP-ACTION and the two cards of the page Restore into the flow scripts and their skills, with one full selftest. Until then each of these cards runs its rows from its lane folder, and the repository has no repeatable flow for the password form, the start of a backup and the restore. Decided on 2027-01-01 under the delegation of the owner.
 
 ## Points for the owner
 The owner answered on 2026-12-24 (New Zealand time), in the orchestrating session. Point 3 and the scope of point 6 were asked later on the same day, and the answer was "yes yes".
