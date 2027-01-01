@@ -40,4 +40,14 @@ class RestoreTextsTest {
         assertEquals(mapOf(null to STILL_WRITING, RestoreRequest.STANDS to null, RestoreRequest.EARLIER_RESTORE to null, RestoreRequest.LOW_STORAGE to LOW_STORAGE, RestoreRequest.NOT_ASKED to NOT_ASKED),
             (listOf(null) + RestoreRequest.entries).associateWith(::requestProblem))
     }
+
+    @Test fun `each end of a restore says which data the app has now`() {
+        assertEquals(mapOf(
+            RestoreEnd.RESTORED to ("Backup restored" to "The app now has the data of the backup. Settings are not in a backup, so they are as before"),
+            RestoreEnd.NOT_RESTORED to ("Current data restored safely" to "The backup was not restored. The app has the same data as before. You can start the restore again"),
+            RestoreEnd.LOW_STORAGE to ("Current data restored safely" to "The backup was not restored, because this device did not have enough free space. Free up space, then start the restore again"),
+            null to ("Nothing was restored" to "The app has the same data as before. You can start the restore again"),
+        ), (RestoreEnd.entries + null).associateWith(RestoreTexts::end))
+        assertEquals("Private files that the app no longer uses may still be in it. The app tries to delete them when it starts again", RestoreTexts.UNUSED_FILES_STAY)
+    }
 }
