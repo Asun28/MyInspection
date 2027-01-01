@@ -15,7 +15,7 @@ import nz.myinspection.core.template.TemplateStore
  * Debug-only device probe: composes through the production [AssetTemplateSource] on a probe database, starts one
  * Routine inspection for a made-up property, reads Routine v1 and v2 back, composes again, deletes the probe database
  * and logs one TEMPLATE-PROBE line, with the journal mode and synchronous level of the app driver. It never opens the
- * production database.
+ * production database. With the extra transaction=true it runs [startTransactionProbe] instead.
  */
 class TemplateAssetProbeActivity : Activity() {
     private var driver: AndroidSqliteDriver? = null
@@ -23,6 +23,7 @@ class TemplateAssetProbeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra("transaction", false)) return startTransactionProbe()
         deleteDatabase(PROBE_DATABASE)
         var result = try { probe() } catch (failure: Throwable) { "error=${failure.javaClass.name}" }
         try {
