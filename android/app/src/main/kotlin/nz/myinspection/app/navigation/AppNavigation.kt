@@ -13,14 +13,14 @@ enum class AppPage(val title: String, val isBottomBarVisible: Boolean = false) {
     CAMERA_CAPTURE("Camera"),
     INSPECTION_REVIEW("Review"),
     REPORT_EXPORT("Report"),
-    BACKUP_SETTINGS("", isBottomBarVisible = true),
+    BACKUP_SETTINGS("Backup"),
     QUALITY_SETTINGS("Photo quality"),
     /** The walking skeleton, until the item card of issue #706 replaces it. */
     SKELETON("Skeleton demo"),
 }
 
 /** The pages that Settings opens, in the order of its rows. No release shows the page Backup before a restore works in the app (plans/backup-page.md, point 1). */
-fun settingsPages(isDebugBuild: Boolean): List<AppPage> = listOf(AppPage.QUALITY_SETTINGS)
+fun settingsPages(isDebugBuild: Boolean): List<AppPage> = listOfNotNull(AppPage.BACKUP_SETTINGS.takeIf { isDebugBuild }, AppPage.QUALITY_SETTINGS)
 
 /** The three top-level destinations, each with its own stack over its root page. */
 enum class TopLevelDestination(val root: AppPage) {
