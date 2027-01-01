@@ -118,4 +118,14 @@ class RestoreRunTest {
         checks = { _, _ -> good }; check(); lateinit var later: () -> Unit; work = { later = it }
         run.cancel(); assertEquals(State.Cancelling, run.state); run.commit(); assertFalse(check()); later(); assertEquals<Any>(State.Closed(filesStay = true) to 3, run.state to calls.size)
     }
+
+    companion object {
+        /** The run of a composition that restores nothing. */
+        fun unused(): RestoreRun {
+            fun never(): Nothing = fail("a restore ran")
+            val files = object : RestoreFiles { override fun check(archive: InputStream, passphrase: CharArray) = never(); override fun request(checked: CheckedBackup.Ready) = never(); override fun clear() = never() }
+            val access = object : DocumentAccess { override fun openForWrite(uri: String) = never(); override fun openForRead(uri: String) = never() }
+            return RestoreRun(access, files, OneRun({ never() }, { never() }), { never() }) { never() }
+        }
+    }
 }
