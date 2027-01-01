@@ -71,5 +71,5 @@ fun ReportScreen(kept: ReportPage, isSheet: Boolean, isOpen: () -> Boolean, read
     }
     if (isSheet && (inspection != null || tries == 1)) LaunchedEffect(reads) { top.requestFocus() } // the last effect, so what comes with the read does not take the focus from the title
     if (inspection == null) { if (reads == tries) FieldLedgerPrimaryButton({ tries++ }) { Text("Try again") } } else reports.actionFor(audience)?.let { FieldLedgerPrimaryButton({ handOff.reset(); reports.run(audience); runs++ }) { Text(it) } }
-    FieldLedgerSecondaryButton(onClose, Modifier.padding(bottom = 8.dp)) { Text(if (isSheet) "Close" else "Open property") }
+    FieldLedgerSecondaryButton({ page.cancel(); onClose() }, Modifier.padding(bottom = 8.dp)) { Text(if (isSheet) "Close" else "Open property") } // a copy that is ready before the next frame opens no app
 }
