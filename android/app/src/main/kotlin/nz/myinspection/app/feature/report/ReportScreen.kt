@@ -44,9 +44,10 @@ fun ReportScreen(kept: ReportPage, isSheet: Boolean, isOpen: () -> Boolean, read
     val top = remember { FocusRequester() }
     val page = rememberCoroutineScope() // it ends with the page, so no other app opens over another page
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var last by rememberSaveable { mutableStateOf(HandOff.OPEN) } // set only when its app opens, so a second tap beside a hand-off changes nothing
+    var last by rememberSaveable(audience) { mutableStateOf<HandOff?>(null) } // set only when its app opens, so a second tap beside a hand-off changes nothing
     var focused by remember(handOff) { mutableStateOf<HandOff?>(null) } // the action that has the focus, or gets it
-    val otherApp = rememberLauncherForActivityResult(StartActivityForResult()) { focused = reports.back(audience, handOff, last) }
+    val otherApp = rememberLauncherForActivityResult(StartActivityForResult()) { focused = last?.let { reports.back(audience, handOff, it) } }
+    LaunchedEffect(Unit) { last?.let { reports.back(audience, handOff, it) } } // Home closes the share sheet of Android, so its return can end with the old process
     LaunchedEffect(tries) { inspection = read(); reads = tries }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         if (isSheet) Text("Report actions", Modifier.focusRequester(top).focusable().semantics { heading() }, style = MaterialTheme.typography.titleLarge)
