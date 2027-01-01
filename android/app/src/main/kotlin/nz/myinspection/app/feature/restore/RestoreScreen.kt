@@ -8,7 +8,7 @@ import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,16 +19,18 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import java.time.ZoneId
 import kotlinx.coroutines.*
-import nz.myinspection.app.feature.backup.BackupTexts
+import nz.myinspection.app.feature.backup.*
 import nz.myinspection.app.feature.restore.RestoreRun.State
 import nz.myinspection.app.ui.theme.*
 
-/** The page `RESTORE_TASK` up to a good backup. The picker of Android opens with the page, and [onClose] runs if the user cancels it before a choice.
+/** The page `RESTORE_TASK`: choose a backup, enter its password, check it, read what the restore does, and confirm with a typed word. The picker of Android opens with the page. [onClose] runs if the user cancels it before a choice, and if the user goes to make a backup first.
  *  The window is secure (SensitiveSurfacePolicy, BACKUP_PASSWORD and RESTORE_PREFLIGHT). A check goes on when the page goes, and a good backup waits for its return. */
 @Composable
-fun RestoreScreen(run: RestoreRun, onClose: () -> Unit) = Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
+fun RestoreScreen(run: RestoreRun, backup: BackupRun, scroll: ScrollState = rememberScrollState(), onClose: () -> Unit) = Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
     val form = rememberSaveable(saver = RestoreForm.Saver) { RestoreForm() }
+    val preflight = remember { RestorePreflight(ZoneId.systemDefault()) }
     var isPickerDue by rememberSaveable { mutableStateOf(run.state == State.Closed()) }
     var noPicker by remember { mutableStateOf(false) }
     val documents = LocalContext.current.contentResolver; val window = LocalActivity.current?.window
@@ -61,8 +63,19 @@ fun RestoreScreen(run: RestoreRun, onClose: () -> Unit) = Column(Modifier.vertic
         }
         State.Checking -> { Said(RestoreTexts.CHECKING); FieldLedgerSecondaryButton(run::cancel) { Text("Cancel") } }
         State.Cancelling -> Said(RestoreTexts.CANCELLING)
-        is State.Ready -> { Said(RestoreTexts.document(state.name)); FieldLedgerSecondaryButton(run::cancel) { Text("Cancel") } }
-        State.Committing -> {} // nothing on this page asks for a restore
+        is State.Ready -> {
+            var asked by remember { mutableIntStateOf(0) }
+            LaunchedEffect(asked) { if (state.problem != null) scroll.scrollTo(0) } // the reason stands at the start, and a request can be refused before the page shows that it asks
+            RestoreTexts.closed(state.problem, filesStay = false).forEach { Said(it, MaterialTheme.colorScheme.error) }
+            preflight.lines(state).forEachIndexed { at, line -> if (at == 0) Said(line) else Text(line) }
+            FieldLedgerSecondaryButton(onClose) { Text(RestorePreflight.BACK_UP_FIRST) } // the good backup waits
+            preflight.latest(backup.state)?.let { Said(it, MaterialTheme.colorScheme.error) }
+            val word = remember(state.backup, backup.state.phase == null) { TextFieldState() } // in no saved form, so that no word of an earlier process or backup confirms this one, and none from before the end of a new backup
+            OutlinedTextField(word, Modifier.fillMaxWidth(), label = { Text(RestorePreflight.TYPE_THE_WORD) }, lineLimits = TextFieldLineLimits.SingleLine)
+            FieldLedgerDestructiveButton({ if (preflight.canReplace(word.text, backup.state)) { word.clearText(); asked++; run.commit() } }, enabled = preflight.canReplace(word.text, backup.state)) { Text(RestorePreflight.REPLACE) }
+            FieldLedgerSecondaryButton(run::cancel) { Text("Cancel") }
+        }
+        State.Committing -> { BackHandler {}; Said(RestorePreflight.IN_PROGRESS) } // no way back: the process ends, or the backup is ready again with a problem
     }
 }
 

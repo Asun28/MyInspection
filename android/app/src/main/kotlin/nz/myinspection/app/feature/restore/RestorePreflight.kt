@@ -1,6 +1,7 @@
 package nz.myinspection.app.feature.restore
 
 import java.time.ZoneId
+import nz.myinspection.app.export.backup.BackupOutcome
 import nz.myinspection.app.feature.backup.*
 import nz.myinspection.core.application.*
 import nz.myinspection.core.backup.format.BackupFormat
@@ -19,13 +20,14 @@ class RestorePreflight(zone: ZoneId) {
     }
 
     /** All that the user reads before the confirmation: that the backup is good, what it is, its numbers, and what the restore does. */
-    fun lines(ready: RestoreRun.State.Ready): List<String> = emptyList()
+    fun lines(ready: RestoreRun.State.Ready): List<String> = listOf(GOOD) + backup(ready) + numbers(ready.backup) + EFFECTS
 
     /** What the user has to know about the latest [backup] before the confirmation: it runs, or the app knows of no verified backup from it. Null: there is nothing to say. */
-    fun latest(backup: BackupRun.State): String? = null
+    fun latest(backup: BackupRun.State): String? =
+        if (backup.phase != null) BACKUP_RUNS else backup.attempt?.outcome?.takeIf { it != BackupOutcome.VERIFIED }?.let { noNewBackup(BackupTexts.outcome(it)) }
 
     /** A restore never waits behind a backup, because that backup can still fail. */
-    fun canReplace(typed: CharSequence, backup: BackupRun.State): Boolean = isConfirmed(typed)
+    fun canReplace(typed: CharSequence, backup: BackupRun.State): Boolean = backup.phase == null && isConfirmed(typed)
 
     /** The user has to type this word. Spaces around it do not count, because some keyboards add one. */
     fun isConfirmed(typed: CharSequence): Boolean = typed.trim().contentEquals("RESTORE")

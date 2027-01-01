@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -40,6 +41,16 @@ fun FieldLedgerSecondaryButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) = FilledTonalButton(onClick, modifier.fillMaxWidth().heightIn(min = 56.dp), enabled, content = content)
+
+/** The size and the colours of `button-destructive` in context/DESIGN.md. Enable it only after the user has read what goes and has confirmed it. */
+@Composable
+fun FieldLedgerDestructiveButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) = Button(onClick, modifier.fillMaxWidth().heightIn(min = 56.dp), enabled,
+    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError), content = content)
 
 /** One option of a `radio-group`, at least 56dp high. The whole row takes the tap; the caller sets `selectableGroup`. */
 @Composable
