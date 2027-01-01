@@ -62,6 +62,9 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-COMPOSITION | The app holds the one restore run on its own database and folders, and it can end its process and open again | T5-RESTORE-COMMIT, T5-BACKUP-COMPOSITION | Registered |
 | T5-RESTORE-END | After a restore the app says once which data it has now, before it shows a page | T5-RESTORE-COMPOSITION | Registered |
 | T5-RESTORE-FORM | The document that the user chose for a restore, the entry of its password, and what the page offers next | T5-RESTORE-RUN | Registered |
+| T5-RESTORE-FORM-PICKER | The form opens one picker at a time, and it keeps a chosen document until its name is there | T5-RESTORE-FORM | Registered |
+| T5-RESTORE-PAGE-CHOOSE | The page Restore up to a checked backup, in a debug build: the picker, the password, the check and its refusals. It asks for no restore | T5-RESTORE-COMPOSITION, T5-RESTORE-FORM-PICKER, T5-BACKUP-PAGE, T5-BACKUP-ENTRY-FORM | Registered |
+| T5-RESTORE-PREFLIGHT | What the user reads before the confirmation: the backup, its numbers beside the live ones, and what the restore does | T5-RESTORE-FORM, T5-BACKUP-PAGE-FACTS, T5-BACKUP-ACTION, T5-RESTORE-END | Registered |
 
 T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
 
@@ -75,7 +78,7 @@ T5-BACKUP-IO names ten of these cards as its first part. This table is the full 
   It brings the Android form of `DocumentAccess`: mode `wt` and a sync before the close of a file. It needs a Settings page.
   `plans/backup-page.md` splits this item into cards. Its card Composition takes the `FullBackup` of the process and the Android form of `DocumentAccess`.
 - **Restore page**: `ACTION_OPEN_DOCUMENT`, the password, the date and the numbers of the backup beside the numbers of the live data, the advice to make a backup first, and the typed word `RESTORE`.
-  For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup. T5-RESTORE-TEXTS of the table above has these texts.
+  For `PASSWORD_NOT_ACCEPTED` it names both causes: a wrong password and a damaged file. For `filesStay` it says that private files of the backup are still in the app and that a restart retries the cleanup. T5-RESTORE-TEXTS of the table above has these texts. T5-RESTORE-PAGE-CHOOSE of the table above is the first part of this page.
   It unpacks into `staging/restore` with T5-RESTORE-FILES, which also has the numbers. Before it asks for the swap it stops new writes and waits until each write that began has ended, the photo files outside the write gate included. `ApplicationAssembly.retire()` does not wait. T5-RESTORE-QUIET-WRITES of the table above adds that for the write gate and the photo cleanup, and T5-RESTORE-QUIET-PHOTOS for the photo files. A later write would be lost.
   It ends the process after the answer STANDS and after each other end that can stand (T5-RESTORE-COMMIT). After the restart it shows the end of the swap with T5-RESTORE-END: restored, not restored, or too little space. It takes the end and `filesStay` from the swap that the recovery task made. If there is no end, nothing was restored, and it says so. Then it calls `forgetEnd`.
 - **Archived photos**: T5-BACKUP-ARCHIVED-PHOTOS leaves them out of a new backup. The Backup page names the older backup that holds them; its card brings the query. Both merge before T5-LOCAL-MEDIA-RETENTION starts.
@@ -141,13 +144,15 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/app/src/main/kotlin/nz/myinspection/app/media/CameraPhotos.kt and PhotoRuntimeStorage.kt (T5-RESTORE-QUIET-PHOTOS)
 - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/ (T5-RESTORE-SWAP)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/schedule/ReminderWorker.kt (T5-RESTORE-REMINDERS)
-- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreTexts.kt (T5-RESTORE-TEXTS, T5-RESTORE-FORM)
+- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreTexts.kt (T5-RESTORE-TEXTS, T5-RESTORE-FORM, T5-RESTORE-PREFLIGHT)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/CancellableDocument.kt (T5-RESTORE-CANCEL-READ)
 - android/core/src/main/kotlin/nz/myinspection/core/application/RestoreFiles.kt (T5-RESTORE-FILES, T5-RESTORE-FILES-REQUEST)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreRun.kt (T5-RESTORE-RUN, T5-RESTORE-COMMIT)
 - android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppComposition.kt and RestoreComposition.kt (T5-RESTORE-COMPOSITION)
 - android/app/src/main/kotlin/nz/myinspection/app/MainActivity.kt and feature/restore/RestoreNotice.kt (T5-RESTORE-END)
-- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreForm.kt (T5-RESTORE-FORM)
+- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreForm.kt (T5-RESTORE-FORM, T5-RESTORE-FORM-PICKER)
+- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreScreen.kt, and the page in navigation/AppHost.kt and AppNavigation.kt (T5-RESTORE-PAGE-CHOOSE)
+- android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestorePreflight.kt, and the function time in feature/backup/BackupHealth.kt (T5-RESTORE-PREFLIGHT)
 - android/app/src/main/AndroidManifest.xml and android/app/build.gradle.kts (T5-INSTALL-INTERNAL-ONLY)
 - android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt (T5-RECORDS-CLOSED-WARNING-2)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
