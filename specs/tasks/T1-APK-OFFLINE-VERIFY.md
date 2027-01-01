@@ -1,7 +1,7 @@
 ---
 id: T1-APK-OFFLINE-VERIFY
 title: The build refuses a merged manifest with a network permission, its own network rules or a new component that other apps can start
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -104,32 +104,3 @@ IF a review repair takes the count above 100, THEN the lane stops before ship an
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the Gradle run ends with exit code 0.
-
-## Attempt evidence
-Test commit c3c2c4b1e, candidate code 611d4959b, base ebbb97e17. All builds ran in the card worktree, without a clean, in the order of this section.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | The `dod_command` on 611d4959b | Exit 0. Both tasks pass on their merged manifest |
-| A2 | The same run. Each task checks its eight copies | No copy is missed. Groups 1, 2 and 4 below show that each copy can fail |
-| A3 | The same run, and the line `val open` of the diff | The release task refuses both activities. Group 2 shows that they can fail. Only the name `debug` opens the longer list |
-| A4 | The diff, and both merged manifests read after a last run of the `dod_command` (exit 0), which followed the mutants | The list and each manifest hold the same eight permissions. The three old names are gone. Manifest run 1 refuses READ_EXTERNAL_STORAGE, and a copy of A2 holds READ_MEDIA_IMAGES |
-| A5 | The new line of `docs/SECURITY.md` 2.1 | Holds (a) to (f) |
-| A6 | The `dod_command` on c3c2c4b1e, where `offlineProblems` returns an empty list | Exit 1. Both tasks fail with "The offline check does not refuse": 8 entries for debug, 10 for release |
-| A7 | sha256 of `app-debug.apk` after `:app:assembleDebug` | Base ebbb97e17 and candidate 611d4959b: 13fc5b8020875d26ee8849196a8a60d156dad6cd815383020431541b3b5c06c8. The candidate build did not write the file again, so Gradle found each input of the APK unchanged. No part of verify-main-screen is due |
-
-Mutants on 611d4959b. Each run ended with exit code 1 in both tasks, and the worktree was clean after the last one.
-
-| Run | Change | The message names |
-|---|---|---|
-| 1 | INTERNET on the list; only the tag uses-permission; no networkSecurityConfig line; none of the four tags | each copy of A2 and A3 |
-| 2 | only exported true counts; any permission closes; the debug list for release | alias and service; receiver; the two debug activities, in release only |
-| 3 | the strict list for debug; neither DUMP nor BIND_JOB_SERVICE | the two debug activities, in debug only; SystemJobService and the components behind DUMP |
-| 4 | only the prefix android: | networkSecurityConfig @xml/prefix alone |
-| 5 | no `isNamespaceAware` | each permission and component of the real manifest |
-| Manifest 1 | INTERNET; READ_EXTERNAL_STORAGE with maxSdkVersion; a networkSecurityConfig; an exported service | all four |
-| Manifest 2 | INTERNET, the config and the service under another prefix | all three |
-
-Runs 1 and 2 change several conditions at once. Each copy holds one entry, and one condition decides about it, so each name belongs to one change.
-No copy shows it when the line that checks the real manifest is gone. Runs 3 and 5 and the two manifest runs fail on that line.
-The prototype let an empty networkSecurityConfig pass. The candidate refuses the attribute with any value. No copy holds an empty one.
