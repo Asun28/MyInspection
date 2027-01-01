@@ -17,7 +17,7 @@ allow_paths:
   - .claude/skills/verify-backup/SKILL.md
   - specs/tasks/T5-BACKUP-ACTION.md
 plan_ref: plans/backup-page.md
-sweep: "git grep -n 'backupRun\\|BackupRun(\\|CreateDocument\\|takePersistableUriPermission\\|StartProblem' -- android/app/src on c8369e17f: AppComposition.kt:49 makes the run through BackupComposition.kt:15, and AppServices holds it. Only the debug probe BackupProbeActivity.kt calls BackupRun.start. SkeletonScreen.kt:60 has the one picker for a new document. Only the debug class SafProbe keeps the right to an address. StartProblem has three values, and only BackupDestination.kt, BackupTexts.kt and BackupDestinationTest.kt name them. Only BackupScreen of T5-BACKUP-ENTRY-FORM calls BackupEntryForm."
+sweep: "git grep -n 'backupRun\\|BackupRun(\\|CreateDocument\\|takePersistableUriPermission\\|StartProblem' -- android/app/src on c955be365: AppComposition.kt:49 makes the run through BackupComposition.kt:15, AppServices holds it, and AppHost.kt:122 gives it to BackupScreen. Only the debug probe BackupProbeActivity.kt calls BackupRun.start. SkeletonScreen.kt:60 has the one picker for a new document. Only the debug class SafProbe keeps the right to an address. StartProblem has three values, and only BackupDestination.kt, BackupTexts.kt and BackupDestinationTest.kt name them. Only BackupScreen of T5-BACKUP-ENTRY-FORM calls BackupEntryForm."
 requirements:
   - R1. WHEN the user taps Choose destination with two equal entries, the app shall open the picker of Android for one new document, with the file name of T5-BACKUP-DESTINATION. From the tap until its answer started a backup, was refused or was none, a further tap shall open no second picker.
   - R2. IF an entry is missing or the entries differ, THEN the page shall say so below that field and open no picker.
@@ -165,19 +165,24 @@ What the lane does when a row fails:
 
 ## Order
 After T5-BACKUP-ENTRY-FORM. T5-BACKUP-DESTINATION is merged. It changes no file of the navigation and none of the main-screen flow.
-- It can run beside T5-RESTORE-PAGE-CHOOSE, T5-RESTORE-COMPOSITION, T2-CAP2-DB-BEGIN-GUARD and T3-REPORT-SHEET-SHARE. The emulator takes one card at a time.
-- Not beside T5-RESTORE-END, T5-ERASURE-RUN and T3-REPORT-SHEET-SAVE: `StoragePlacesTest.kt`.
+- It can run beside T5-RESTORE-COMPOSITION, T5-RESTORE-FORM-PICKER, T2-CAP2-DB-BEGIN-GUARD, T5-RESTORE-PAGE-CHOOSE and T3-REPORT-SHEET-SHARE. The emulator takes one card at a time.
+- Not beside T5-RESTORE-END, T5-ERASURE-RUN and T3-REPORT-SHEET-SAVE: `StoragePlacesTest.kt`. T5-RESTORE-END comes after this card (decision D23 of 2027-01-01, section 5). This card uses nothing of it.
 - Not beside T5-RESTORE-PREFLIGHT: `BackupHealth.kt`. That card comes after this one.
 
 ## Drafting evidence
-Checked on 2027-01-01 by reading and with `git apply`. The prototype stands on c8369e17f with the candidate of T5-BACKUP-PAGE at 366a422ec and the prototypes of T5-BACKUP-ENTRY-FORM, T5-RESTORE-COMPOSITION and T5-RESTORE-END. Two places of `BackupScreen.kt` were put in by hand, because T5-BACKUP-ENTRY-FORM now has the place for the button of the page Restore there. Nothing of this form was compiled or run. After the judge of 2027-01-01 the prototype has `OnePicker` with its test, and the changed text.
+The prototype of 2027-01-02 stands on c955be365, which holds T5-BACKUP-PAGE, with the prototype of T5-BACKUP-ENTRY-FORM. It holds nothing of T5-RESTORE-END and of T5-RESTORE-COMPOSITION. Its changed lines are the same as those of 2027-01-01 after the second judge.
+Runs of 2027-01-02 on that base, each with Gradle:
+- RED, the test commit of A6, with the tests of the `dod_command`: exit code 1. Of 52 tests in 17 classes exactly five failed on an assertion: both tests of A1, the test of A7, the test of A10 and StoragePlacesTest.
+- GREEN, the whole `dod_command` with lint and the debug app: exit code 0, 52 tests in 17 classes. Lint has no error and no warning on a line of this card.
+- Mutants: each of the 8 of the front matter failed the test that the front matter names, and the unchanged control passed. `D:/k/mutants-one-run.mjs` cannot make them, because `BackupTexts.kt` uses the type StartProblem of `BackupDestination.kt`. Each copy needs both files.
+
 Runs of 2026-12-30 on bda6c96f6 with the prototypes of T5-BACKUP-PAGE and T5-BACKUP-ENTRY-FORM of that day. Their output is on file:
 - Gradle, with the tests of `feature.backup`, `navigation` and `platform.composition` and StoragePlacesTest: exit code 0 after 719 s, 65 tests in 17 classes, and the debug app was built. Lint was not in that run.
 - RED, the stub of A6, with the Kotlin 2.4.10 compiler and TestNG: the first test of A1 and the test of A7 failed. StoragePlacesTest failed without the new line and passed with it.
 - Mutants: 5 of 5 failed the test that the front matter names, and the unchanged control passed.
 - The flow ran with the functions of the driver on a simulated app and a simulated picker, without the rows form-question and form-kept of today. Each row was Met. In each case with a made error, also in the cleanup, the files and the font scale at the end were those at the start.
 
-Without a run on file: lint, `OnePicker` with its RED and its mutants, the changed text, and the claim of the old draft that PSScriptAnalyzer finds nothing in the flow. The flow of today has no syntax error (the parser of PowerShell 7, 2027-01-01). The lane takes RED and the mutants again on its own base.
+Without a run on file: the composables, the picker and a device. The flow of 2027-01-01 has no syntax error (the parser of PowerShell 7). The lane takes RED and the mutants again on its own base.
 
 ## Size estimate
 The prototype changes 90 lines by `git diff --numstat`, added/deleted, with the 2 lines of the Sync commit.
