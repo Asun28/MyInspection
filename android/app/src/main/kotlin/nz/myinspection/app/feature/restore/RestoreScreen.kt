@@ -65,14 +65,15 @@ fun RestoreScreen(run: RestoreRun, backup: BackupRun, scroll: ScrollState = reme
         State.Cancelling -> Said(RestoreTexts.CANCELLING)
         is State.Ready -> {
             var asked by remember { mutableIntStateOf(0) }
-            LaunchedEffect(asked) { if (state.problem != null) scroll.scrollTo(0) } // the reason stands at the start, and a request can be refused before the page shows that it asks
+            val focus = LocalFocusManager.current
+            LaunchedEffect(asked) { if (state.problem != null) scroll.scrollTo(0) } // the reason stands at the start, and a request can be refused before the page shows that it asks. An entry with the focus would pull the page back, so the tap takes the focus away
             RestoreTexts.closed(state.problem, filesStay = false).forEach { Said(it, MaterialTheme.colorScheme.error) }
             preflight.lines(state).forEachIndexed { at, line -> if (at == 0) Said(line) else Text(line) }
             FieldLedgerSecondaryButton(onClose) { Text(RestorePreflight.BACK_UP_FIRST) } // the good backup waits
             preflight.latest(backup.state)?.let { Said(it, MaterialTheme.colorScheme.error) }
             val word = remember(state.backup, backup.state.phase == null) { TextFieldState() } // in no saved form, so that no word of an earlier process or backup confirms this one, and none from before the end of a new backup
             OutlinedTextField(word, Modifier.fillMaxWidth(), label = { Text(RestorePreflight.TYPE_THE_WORD) }, lineLimits = TextFieldLineLimits.SingleLine)
-            FieldLedgerDestructiveButton({ if (preflight.canReplace(word.text, backup.state)) { word.clearText(); asked++; run.commit() } }, enabled = preflight.canReplace(word.text, backup.state)) { Text(RestorePreflight.REPLACE) }
+            FieldLedgerDestructiveButton({ if (preflight.canReplace(word.text, backup.state)) { focus.clearFocus(); word.clearText(); asked++; run.commit() } }, enabled = preflight.canReplace(word.text, backup.state)) { Text(RestorePreflight.REPLACE) }
             FieldLedgerSecondaryButton(run::cancel) { Text("Cancel") }
         }
         State.Committing -> { BackHandler {}; Said(RestorePreflight.IN_PROGRESS) } // no way back: the process ends, or the backup is ready again with a problem
