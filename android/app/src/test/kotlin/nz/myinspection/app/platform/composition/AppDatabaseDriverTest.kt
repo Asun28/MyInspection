@@ -86,15 +86,15 @@ class AppDatabaseDriverTest {
 
     private class Tables(driver: SqlDriver) : TransacterImpl(driver) { fun changed() = notifyQueries(1) { emit -> emit("photo") } }
 
-    /** The driver under test over a raw driver and a database that record the names of their calls. A call with an entry in [errors] throws it. */
+    /** The driver under test over a raw driver and a database that record the names of their calls. A call with an entry in [errors] throws it, and a call that no double expects fails on the absent object. */
     private fun guard(errors: Map<String, Throwable> = emptyMap()): SqlDriver {
         fun step(name: String) { calls += name; errors[name]?.let { throw it } }
-        val database = object : SupportSQLiteDatabase by recording<SupportSQLiteDatabase>(result = null) {
+        @Suppress("UNCHECKED_CAST") fun <T> absent(): T = null as T
+        return BeginFirstDriver(object : SqlDriver by absent() { override fun notifyListeners(vararg queryKeys: String) = step("notifyListeners") }) { step("open"); object : SupportSQLiteDatabase by absent() {
             override fun beginTransactionNonExclusive() = step(BEGIN)
             override fun setTransactionSuccessful() = step(MARK)
             override fun endTransaction() = step(END)
-        }
-        return BeginFirstDriver(object : SqlDriver by recording<SqlDriver>(result = Unit) { override fun notifyListeners(vararg queryKeys: String) = step("notifyListeners") }) { step("open"); database }
+        } }
     }
 
     /** Runs a transaction in which each call of [steps] throws, with the calls [expected], and then a whole one on the same thread. */
