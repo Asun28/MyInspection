@@ -162,7 +162,7 @@ IF a review repair takes the count above 120, THEN the lane stops before the shi
 - Assertion: the Gradle run ends with exit code 0, and the five named test classes pass.
 
 ## Attempt evidence
-The code of the app is that of commit 1254bf0ec. Commit 512456865 merges master, which changed only this card. Commit f88efc3bd repairs the block of R3 decision 1 in `AppDatabaseDriverTest` and changes nothing else: the new recording driver and database add no reflection. They delegate to the recorder that this file had before the card. The APK of the three commits has the same sha256.
+The code of the app is that of commit 1254bf0ec. Commit 512456865 merges master, which changed only this card. The commits f88efc3bd and 51bfd9f4c repair the blocks of R3 decisions 1 and 2 and change only `AppDatabaseDriverTest`. The new recording driver and database use no proxy and no reflection, and not the older recorder of this file, which has a proxy. A call that they do not expect fails. The APK of the four commits has the same sha256.
 
 | Item | Proof | Result |
 |---|---|---|
@@ -173,7 +173,7 @@ The code of the app is that of commit 1254bf0ec. Commit 512456865 merges master,
 | A5 | The table Device run | Each row Met |
 | A6 | The `dod_command` on the test commit 68d212f6a | Exit 1. 18 tests, 3 failed: the tests of A1 and A3 and the changed one of A4, each on its assertion. The test of A2 passes |
 
-GREEN: the `dod_command` on 1254bf0ec, on 512456865 and on f88efc3bd ended with exit code 0. 18 tests, 0 failed, lint reports no error, and the debug app was built. Each test report was written after the start of its run.
+GREEN: the `dod_command` on 1254bf0ec, on 512456865, on f88efc3bd and on 51bfd9f4c ended with exit code 0. 18 tests, 0 failed, lint reports no error, and the debug app was built. Each test report was written after the start of its run, except that of `:core` on 51bfd9f4c: its inputs had not changed, so Gradle kept the earlier report.
 
 ### What a failing step leaves
 "By reading" means that no test and no device row shows the point. Decision D39 checked the two rows of COMMIT in the source of Android 15 and of SQLite 3.44.3.
@@ -190,7 +190,7 @@ GREEN: the `dod_command` on 1254bf0ec, on 512456865 and on f88efc3bd ended with 
 | ROLLBACK | Nothing of this transaction. If ROLLBACK does not run, the row above holds for later writes | The call throws the error of END, which replaces an error of the body (`non_goals`) | A3, case END, for the error and the thread. The rest: by reading |
 
 ### Mutants
-Two Gradle runs on f88efc3bd, with the repaired test. Each mutant is a copy of `AppDatabaseDriver.kt` with its own copies of `AppDatabaseDriverTest` and `PhotoOrphanCleanupWiringTest`. The unchanged copies pass in both runs. Each of the 27 mutants fails a test. In M02 to M04 the case of a failed open fails first, so N02 to N04 change only what follows a failed BEGIN.
+Two Gradle runs on 51bfd9f4c, with the repaired test. Each mutant is a copy of `AppDatabaseDriver.kt` with its own copies of `AppDatabaseDriverTest` and `PhotoOrphanCleanupWiringTest`. The unchanged copies pass in both runs. Each of the 27 mutants fails a test. In M02 to M04 the case of a failed open fails first, so N02 to N04 change only what follows a failed BEGIN.
 
 | Mutant | Failed test |
 |---|---|
