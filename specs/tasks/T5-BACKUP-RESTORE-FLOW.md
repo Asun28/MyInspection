@@ -131,7 +131,7 @@ Run commit `18564ba67c5925bcfb53be1e482fb91d256f68e3`. It holds the two scripts 
 | A1 | `dod_command` on the run commit | `[DOD-PASS] 20 rows, the shared steps and both skills`, exit 0 |
 | A2 | Flow run `flow-1a` below | exit 0, each of the 20 rows, negative and video Met |
 | A3 | Section Comparison below | for the reviewer |
-| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | The run starts on the commit of this text. The next commit records its result and changes only this card |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | on `e9d9a8533e0e30680acc8eac2ac52ac835941f28`, clean before and after, with TEMP on C:, 2027-01-02T02:15:03Z to 02:40:53Z: exit 0 in 1540.1 s. The 5 shards ended with exit 0 and together ran all 17 gates. Last lines: `[SELFTEST-PARALLEL] 5 分片退出码全 0 · 并集恒等全 17 闸（本地并行=CI 分片并集同构验收）` and `selftest: PASS`. The commit after it changes only this section of this card |
 | A5 | `dod_command` on the base `915b04d12` | `[DOD-FAIL] missing scripts/ui-verify-steps.ps1`, exit 1 |
 
 ### Flow run (A2)
@@ -188,7 +188,7 @@ It is the first run of the joined flow, and no run failed. Each picture was look
 One short run of the driver before the flow and one after it listed the files of the app. Each run starts the emulator again, so the second list shows what was on the disk after the emulator went off.
 - `shared_prefs` and `databases`: each of the 4 files has the same sha256. `kept` is gone.
 - `Download`: the same one file with the same sha256. The font scale is 1.0 in both.
-- The same 13 file names. The sha256 of `files/profileInstalled` and of the `-shm` and `-wal` files of `no_backup/androidx.work.workdb` changed. AndroidX can write these files at each start of the app. The flow does not change or keep these folders.
+- **Open point.** Outside the folders that the flow keeps, the 13 file names are the same, but the sha256 of three files changed: `files/profileInstalled` and the `-shm` and `-wal` files of `no_backup/androidx.work.workdb`. The app started several times between the two lists. What wrote these files is not proven. No line of the flow names them.
 
 The run after the flow also tried the commands of the skill for a put-back by hand, in a folder `trial` that it made in the folder of the app and deleted. After the copy the comparison printed OK for each of the 4 files and ended with exit 0. With one emptied file it printed FAILED for that file and did not end with exit 0.
 
