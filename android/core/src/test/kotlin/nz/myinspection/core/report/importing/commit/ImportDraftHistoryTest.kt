@@ -64,7 +64,7 @@ class ImportDraftHistoryTest {
         val later = InspectionRepository(f.db, f.uuid) { NOW }.createInspection("ROUTINE", f.propertyId, f.tenancyId, f.templateId, NOW)
         val kitchen = f.db.roomInstanceQueries.selectByInspection(later.inspectionId).executeAsList().single { it.room_key == "KITCHEN" }.id
         val panes = ComparePanes(f.db) { true }
-        val pane = EarlierPane(PaneOutcome.READY, "photo-import-1", f.db.photoQueries.selectById("photo-import-1").executeAsOne().rel_path)
+        val pane = EarlierPane(PaneOutcome.READY, "photo-import-1", f.db.photoQueries.selectById("photo-import-1").executeAsOne().rel_path, hasTenantBelongings = true)
         assertEquals(listOf(pane, pane), listOf(panes.pane(kitchen, null, id), panes.pane(kitchen, "KIT-BENCH-01", id)), "room pane, item pane")
     }
 

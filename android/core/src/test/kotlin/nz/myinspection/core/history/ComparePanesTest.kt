@@ -110,4 +110,22 @@ class ComparePanesTest {
         val throwing = panes { error("media store unavailable") }
         assertEquals(EarlierPane(PaneOutcome.FAILED, "wall-2", "photos/wall-2.jpg"), throwing.pane(bed2, "BED-WALL-01", earlier))
     }
+
+    private fun mark(photoId: String) = driver.execute(null, "UPDATE photo SET privacy_flag = 1 WHERE id = '$photoId'", 0)
+
+    @Test fun `a pane has the tenant mark of the photo that it names, and not the mark of another photo of its target`() {
+        listOf("room-1b", "room-2", "wall-1").forEach(::mark)
+        assertEquals(ready("room-1"), panes().pane(kitchen, null, earlier))
+        assertEquals(ready("wall-1").copy(hasTenantBelongings = true), panes().pane(bed1, "BED-WALL-01", earlier))
+        assertEquals(ready("wall-2"), panes().pane(bed2, "BED-WALL-01", earlier))
+        mark("room-1")
+        assertEquals(ready("room-1").copy(hasTenantBelongings = true), panes().pane(kitchen, null, earlier))
+    }
+
+    @Test fun `a marked photo that is archived or that cannot be read keeps its mark`() {
+        listOf("room-1", "wall-2").forEach(::mark)
+        localState("room-1", "ARCHIVED")
+        assertEquals(EarlierPane(PaneOutcome.ARCHIVED, "room-1", "photos/room-1.jpg", hasTenantBelongings = true), panes().pane(kitchen, null, earlier))
+        assertEquals(EarlierPane(PaneOutcome.FAILED, "wall-2", "photos/wall-2.jpg", hasTenantBelongings = true), panes { false }.pane(bed2, "BED-WALL-01", earlier))
+    }
 }
