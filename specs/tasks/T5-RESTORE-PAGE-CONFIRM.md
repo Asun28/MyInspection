@@ -1,7 +1,7 @@
 ---
 id: T5-RESTORE-PAGE-CONFIRM
 title: In a debug build the user reads what a restore does, confirms it with a typed word, and the app ends, restores and opens with the result
-status: todo
+status: merged
 depends_on: [T5-RESTORE-PAGE-CHOOSE, T5-RESTORE-PREFLIGHT, T5-RESTORE-END, T5-BACKUP-ACTION]
 parallelizable_with: []
 allow_paths:

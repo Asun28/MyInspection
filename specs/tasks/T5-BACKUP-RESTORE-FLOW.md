@@ -14,9 +14,9 @@ plan_ref: plans/backup-page.md
 sweep: "git grep -n 'ui-verify-backup\\|ui-verify-steps\\|ui-verify-restore\\|verify-restore' -- . ':!specs/tasks' on 266e3dc5e with the prototypes of the page cards before it: only .claude/skills/verify-backup/SKILL.md and plans/backup-page.md name the flow, and nothing names the steps. git grep -n 'permission.CAMERA' -- android/app/src: the main manifest holds the permission, so a release asks for it too."
 requirements:
   - R1. The flow scripts/ui-verify-backup.ps1 shall hold each row that T5-BACKUP-ENTRY-FORM, T5-BACKUP-ACTION and T5-RESTORE-PAGE-CHOOSE ran from their lane folders, with each check of it.
-  - R2. WHEN the flow ends, also with an error, the folders shared_prefs and databases of the app, the font scale and each file in Download shall be as before its first change. IF one differs, THEN the flow shall end with an error.
+  - R2. WHEN the flow ends, also with an error, the folders shared_prefs and databases of the app, the font scale and each file in Download shall be as before its first change. IF one differs, THEN the flow shall end with an error. The flow shall run sync after it makes the folder kept and after it puts the files back, and it shall delete kept only after a comparison that follows that sync.
   - R3. The file scripts/ui-verify-steps.ps1 shall hold each step that the backup flow and the later restore flow share. The backup flow shall define none of them itself.
-  - R4. The skill verify-backup shall name both scripts, each row of the flow, and what no row covers. It shall name no row that waits for a later card.
+  - R4. The skill verify-backup shall name both scripts, each row of the flow, and what no row covers. It shall name no row that waits for a later card. For files that a person puts back by hand, the skill shall give these steps in this order - stop the app, copy from kept, sync, compare the sha256 of each file with the one in kept, delete kept only if all are equal, sync, and only then end the emulator. It shall say that after a killed run the font scale and one new backup in Download can be left too.
   - R5. The skill verify-main-screen shall not say that a release does not ask for the camera permission.
 forbid:
   - A row or a check of the lane flows that is missing or weaker, without its reason in Attempt evidence
@@ -30,7 +30,7 @@ non_goals:
 acceptance:
   - "A1 [R1][R3][R4][R5] The node check of dod_command prints [DOD-PASS]: the rows of the flow in their order, each shared step once and only in the steps, both scripts without a syntax error, each row in the skill, no row that waits, and the old sentence on the release gone (dod)."
   - "A2 [R1][R2] Attempt evidence holds one run of scripts/ui-verify-backup.ps1 from the card worktree on the APK of the run commit: exit 0, each row Met, negative and video Met, and the sha256 of both scripts. They equal the scripts of the candidate (reviewer-verified against the diff)."
-  - "A3 [R1] Attempt evidence names each line that differs from the final copies of the lanes of T5-BACKUP-ACTION and T5-RESTORE-PAGE-CHOOSE, and why. The sha256 of these copies equal those in the evidence of these cards (reviewer-verified against the diff)."
+  - "A3 [R1] Attempt evidence names each line that differs from the final copies of the lanes of T5-BACKUP-ACTION and T5-RESTORE-PAGE-CHOOSE, and why. The sha256 of these copies equal those in the evidence of these cards at f6172886a and a00335632 (reviewer-verified against the diff)."
   - "A4 The full selftest passes on the candidate. Attempt evidence holds the commit, the command, the last lines with exit 0, and the time."
   - "A5 RED first - on the base of this card the DoD exits 1 with [DOD-FAIL] missing scripts/ui-verify-steps.ps1. Attempt evidence holds the line and the exit code."
 dod_command: node -e "const fs=require('fs'),cp=require('child_process'),f=m=>{console.log('[DOD-FAIL] '+m);process.exit(1)},rd=p=>fs.existsSync(p)?fs.readFileSync(p,'utf8'):f('missing '+p),S='scripts/ui-verify-steps.ps1',B='scripts/ui-verify-backup.ps1',T=String.fromCharCode(96);const s=rd(S),b=rd(B),k=rd('.claude/skills/verify-backup/SKILL.md'),m=rd('.claude/skills/verify-main-screen/SKILL.md'),has=(t,n)=>t.split('function '+n+'(').length+t.split('function '+n+' {').length-2;const rows=[...b.matchAll(/ Row '([a-z-]+)'/g)].map(x=>x[1]),want='settings backup left-backup form form-shown form-hidden form-again form-empty form-question form-kept form-left form-asked verified interrupted interrupted-action large large-keep large-end large-restore returned';if(rows.join(' ')!==want)f('the rows are '+rows.join(' '));for(const n of 'Await Halt Whole Bring Secure Drawn Asked Ask'.split(' ')){if(has(s,n)!==1)f('the steps do not hold '+n+' once');if(has(b,n))f('the flow has its own '+n)}if(!b.includes('ui-verify-steps.ps1'))f('the flow does not read the steps');for(const p of [S,B])if(cp.spawnSync('pwsh',['-NoProfile','-Command','try { [void][scriptblock]::Create((Get-Content -Raw '+p+')); exit 0 } catch { exit 1 }']).status!==0)f('syntax error in '+p);for(const n of rows.concat(['negative','ui-verify-steps.ps1']))if(!k.includes(T+n+T))f('the skill does not name '+n);if(k.includes('wait for T5'))f('a row still waits');if(m.includes('does not ask for the permission yet'))f('verify-main-screen still has the old sentence on the release');console.log('[DOD-PASS] '+rows.length+' rows, the shared steps and both skills')"
@@ -67,8 +67,8 @@ D15 planned one card for both flows, and a split if they do not fit. They do not
 ## Device check
 On the emulator only, with its synthetic data. The flow types only `maple` and `mapel`, and it deletes the one backup that it makes.
 1. Take the emulator lock `D:/k/emulator.lock`. The driver starts an adb server and an emulator of its own, and it stops while something listens on 5037, 5580 or 5581 (`Get-NetTCPConnection`). IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports. Do not run `adb devices` before the driver: it starts a server.
-2. Take the final copies of `ui-verify-backup.ps1` of the lanes of T5-BACKUP-ACTION and T5-RESTORE-PAGE-CHOOSE, and of `ui-verify-steps.ps1` of the lane of T5-RESTORE-PAGE-CHOOSE. Compare each sha256 with the evidence of its card. IF a copy is gone, THEN take the one of the drafts in `cards-MI/`.
-3. Join them as `proto.diff` of this card does: the flow of ACTION, without the steps of the other file, with the row large-restore after large-end, and with 40 small steps before large-end in place of 25. Compare the result with `proto.diff` and explain each line that differs.
+2. Take three files of D:/Projects/MyInspection/_local/lanes: T5-BACKUP-ACTION/ui-verify-backup.ps1 (sha256 fff21ce2c98082f67f5fd63ccaccd490145b59101eb9ad918627d96862ead852), T5-RESTORE-PAGE-CHOOSE/flow/scripts/ui-verify-backup.ps1 (f8cfaee54830370d63a2583f49032bf37da791f0d66bf6387fa7dc3c301b7dfd) and T5-RESTORE-PAGE-CHOOSE/flow/ui-verify-steps.ps1 (2fd9af12cd1a4f89d44a8778265d923f94c57fecc3dc26bec9de2dd333c291e3). The evidence of both cards is in their card files at f6172886a and a00335632. IF a file is gone or differs, THEN stop and report.
+3. Join them as proto.diff of this card does: the flow of ACTION, without the steps of the other file, with the row large-restore after large-end, and with 40 small steps before large-end in place of 25. Three points differ from proto.diff. Keep the line of ACTION that opens Show roots and Downloads before Save. Put "&& sync" at the end of the shell command that makes kept. Put "Dev shell sync;" between the last Halt and the last State. Compare the result with proto.diff and explain each other line that differs.
 4. Commit the two scripts and the two skills. This is the run commit. Build the APK with `android\gradlew.bat -p android :app:assembleDebug`.
 5. Run the flow from the card worktree as `.claude/skills/verify-backup/SKILL.md` describes. Record the sha256 of both scripts, the serial, the API level, the APK sha256, each output row and the exit code. Look at each picture that is not black.
 6. In a later commit, set the Sync commit of verify-backup to the run commit. No covered file changes after it.
@@ -79,7 +79,7 @@ On the emulator only, with its synthetic data. The flow types only `maple` and `
 What the lane does when a row fails:
 - The cause is a step or a wait of the flow: repair it within the budget, name the change in the evidence, and run the whole flow again. No row is dropped and no check is made weaker.
 - The cause is in the app: stop and report. This card changes no code of the app.
-- The flow says that the files of the app or of `Download` are not as before: save the folder `kept` and the output first. Then put back what the error names, as the skill describes, and report.
+- The flow says that the files of the app or of `Download` are not as before: save the folder `kept` and the output first. Then put back what the error names, as the skill describes, with its sync and its comparison before the emulator ends, and report.
 - A system dialog of the emulator lies over the app: that is no pass. Do it again.
 - The selftest fails at a gate that this card does not change: stop and report. Do not run it again before the cause is known.
 
@@ -111,8 +111,8 @@ Decision D29 changed the limit of the small steps after these runs, and moved th
 Without a run: the emulator, each picture, and the real time of a backup.
 
 ## Size estimate
-The prototype changes 63 lines by `git diff --numstat`, added/deleted, on top of the four page cards.
-- Scripts, 43: `ui-verify-backup.ps1` 32/2, `ui-verify-steps.ps1` 9/0.
+The prototype changes 64 lines by `git diff --numstat`, added/deleted, on top of the four page cards.
+- Scripts, 44: `ui-verify-backup.ps1` 33/2, `ui-verify-steps.ps1` 9/0.
 - Skills, 20: verify-backup 9/9 with the Sync commit, verify-main-screen 1/1.
 
 Both flows in one card are about 149 lines. With one skill for both pages they are about 124. Each is above 120 or leaves no line for a repair, so D15 asks for the split.

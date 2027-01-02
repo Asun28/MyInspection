@@ -2,6 +2,8 @@ package nz.myinspection.app.feature.restore
 
 import java.time.*
 import kotlin.test.*
+import nz.myinspection.app.export.backup.*
+import nz.myinspection.app.feature.backup.*
 import nz.myinspection.core.application.*
 
 class RestorePreflightTest {
@@ -12,6 +14,18 @@ class RestorePreflightTest {
         assertEquals(listOf("File: a.mibk", "Backup made 29 December 2026, 14:05. Changes saved while that backup ran may not be in it", "All app data, format 1"), preflight.backup(RestoreRun.State.Ready(checked, "a.mibk")))
         assertEquals(listOf("Properties: 2 in the backup, 4 on this device", "Inspections: 3 in the backup, 5 on this device", "Photo files: 40 in the backup, 60 on this device",
             "The app counted the data of this device when it checked the backup"), preflight.numbers(checked))
+    }
+
+    @Test fun `the page says that the backup is good and what it is, then its numbers, then what the restore does`() {
+        val ready = RestoreRun.State.Ready(checked, "a.mibk")
+        assertEquals(listOf("Backup checked. Its files are complete, and the app can use its database") + preflight.backup(ready) + preflight.numbers(checked) + RestorePreflight.EFFECTS, preflight.lines(ready))
+    }
+
+    @Test fun `no restore waits behind a backup, and the page says when the latest one is not confirmed`() {
+        fun state(phase: BackupPhase?, outcome: BackupOutcome?) = BackupRun.State(phase, 0, outcome?.let { BackupAttempt(0, "b.mibk", it) })
+        val states = listOf(state(BackupPhase.PREPARING, BackupOutcome.INTERRUPTED), state(null, BackupOutcome.PROVIDER_UNAVAILABLE), state(null, BackupOutcome.VERIFIED), state(null, null))
+        assertEquals(listOf("A backup is running. Wait until it ends. Then type the word", "The app could not confirm that the latest backup attempt made a verified backup: Backup provider unavailable", null, null), states.map(preflight::latest))
+        assertEquals(listOf(false, true, true, true), states.map { preflight.canReplace("RESTORE", it) }); assertFalse(preflight.canReplace("restore", states.last()))
     }
 
     @Test fun `only the word RESTORE confirms, and the page says what the restore does`() {
