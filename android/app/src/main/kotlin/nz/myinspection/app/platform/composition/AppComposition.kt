@@ -59,11 +59,12 @@ object AppComposition {
 
     private var kept: CompositionResult.Ready? = null
 
-    /** The one composition of the process, so it has one Undo window. Maintenance is not kept: the next call composes again. */
-    fun forProcess(context: Context): CompositionResult = forProcess { compose(context) }
+    /** The one composition of the process, so it has one Undo window. Maintenance is not kept: the next call composes again.
+     * Before the first Ready it deletes the copies of originals that an import of an earlier process left: see [PhotoRuntimeStorage.clearImportCopies]. */
+    fun forProcess(context: Context): CompositionResult = forProcess({ PhotoRuntimeStorage.from(context).clearImportCopies() }) { compose(context) }
 
-    internal fun forProcess(compose: () -> CompositionResult): CompositionResult =
-        synchronized(this) { kept ?: compose().also { kept = it as? CompositionResult.Ready } }
+    internal fun forProcess(beforeReady: () -> Unit, compose: () -> CompositionResult): CompositionResult =
+        synchronized(this) { kept ?: compose().also { if (it is CompositionResult.Ready) { beforeReady(); kept = it } } }
 
     internal fun compose(recovery: List<StartupRecoveryTask>, openDatabase: () -> MyInspectionDatabase,
                          assets: TemplateAssetSource, readable: PhotoReadable,
