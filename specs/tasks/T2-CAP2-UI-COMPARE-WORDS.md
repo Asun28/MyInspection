@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-COMPARE-WORDS
 title: The words of compare mode for an earlier inspection and for a pane without a photo, and a pane whose read fails
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -83,16 +83,3 @@ Runs of 2027-01-02 on 132e6e18b, in one worktree with the prototypes of both com
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `CompareWordsTest`, `each label has the relation that core names and the time of its inspection` | passes, DoD exit 0, 86 tests of the package, 2027-01-02T12:24Z |
-| A2 | `CompareWordsTest`, `each pane without a photo says why for its room or its item, and a read that fails gives a failed pane`, its two lists of texts | passes, same run |
-| A3 | the same test, its loop over an item and a room | passes, same run |
-| A4 | the `dod_command` on the test commit 7f3ca3950, 2027-01-02T12:23Z | exit 1: 86 tests, 2 failed, the two of `CompareWordsTest`, each on an assertion |
-
-- Mutants, one run with a green control: each of the ten of the hygiene line fails a test of the item that it names.
-- Guard sweep, six more faulty copies in the same run, each killed: no relation reads Previous (A1), no photo reads as no match (A2), a failed pane reads as archived (A2), a room read gets an empty item id (A3), the pane of core loses its tenant mark (A3), a failed pane names a photo (A3).
-- Two additions to the prepared test serve A3: a read for a room, and a pane that carries `hasTenantBelongings`.
-- Size by `git diff --numstat origin/master`, without the card file: 61 lines, `CompareWords.kt` 31 and `CompareWordsTest.kt` 30. Budget 120.
