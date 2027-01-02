@@ -257,6 +257,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - The third screen set adds CaptureReads.kt and CaptureReadsTest.kt in `:core`, and in feature/inspection/ InspectionSetup.kt, InspectionSetupScreen.kt, CaptureState.kt, CapturePage.kt and CaptureScreen.kt, with one new test class for each file that holds no composable. It changes InspectionRepository.kt, the two AppComposition files, CommandSurfaceTest.kt and files of the first two sets.
 - specs/tasks/T2-CAP2-UI-PLACE-RULES.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-REVIEW-RULES.md and T2-CAP2-UI-FINISH-RULES.md (new, first cards of issue #771)
+- specs/tasks/T2-CAP2-UI-COMPARE-RULES.md and T2-CAP2-UI-COMPARE-WORDS.md (new, fix 6 of issue #706). They add CompareChoice.kt and CompareWords.kt in feature/inspection/, each with its test class.
 - specs/tasks/T2-CAP2-UI-PAGE-STEPS.md, T2-CAP2-UI-NOTE-RULES.md, T2-CAP2-UI-NOTE-RECOVERY.md and T2-CAP2-UI-STATUS-BUTTONS.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-NOTE-STORE.md, T2-CAP2-UI-NOTE.md, T2-CAP2-UI-NOTE-AUTOSAVE.md, T2-CAP2-UI-PHRASE-RULES.md, T2-CAP2-UI-PHRASES.md and T2-CAP2-UI-RESUME-PLACE.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-SVC-PHOTO-PORT.md, T2-CAP2-SVC-PHOTO-IMPORT.md, T2-CAP2-UI-PHOTO-SAVE.md and T2-CAP2-UI-PHOTO-ADD.md (new, the photos of issue #706)
@@ -500,6 +501,14 @@ The rules of `Discard draft` (fix 5), of 2027-01-02. They only add files, so the
 | T2-CAP2-UI-DISCARD-RULES | 5 | `DraftDiscarding`: one discard for each confirmed question, the question stays after a failure, and the undo lasts for 6 s | T2-CAP2-UI-DISCARD-CALLS | 120 (119) |
 
 The page card of fix 5, T2-CAP2-UI-DISCARD-PAGE, follows, with the action on the property page, the dialog, the message and the emulator run. It is not registered.
+The rules of compare mode (fix 6), of 2027-01-02. They only add files, so they run beside every other card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-COMPARE-RULES | 6 | `CompareChoice`: the one or two earlier inspections that compare mode shows, its first choice, its chips and its layout | - | 120 (84) |
+| T2-CAP2-UI-COMPARE-WORDS | 6 | The words for an earlier inspection and for a pane without a photo, and a failed pane when its read fails | - | 120 (49) |
+
+Two more cards follow and are not registered. A card in `:core` adds the privacy mark of the photo to `EarlierPane`, because the list holds inspections of other tenancies too. Then the page card adds the switch, the compare bar, the panes and the emulator run.
 Screen fixes 4 to 7 and the page of fix 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the four sets replace neither in full.
 
 Each screen card is at most 120 changed lines; a fix that does not fit is split by state or by control.
