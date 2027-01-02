@@ -67,6 +67,7 @@ Format v1 and its full package do not change. The cards for one property (format
 | T5-RESTORE-PAGE-CONFIRM | The page Restore from a good backup on, in a debug build: what the restore does, the typed word, the request and the end of the process. The first real restore runs in its device check | T5-RESTORE-PAGE-CHOOSE, T5-RESTORE-PREFLIGHT, T5-RESTORE-END, T5-BACKUP-ACTION | Registered |
 | T5-RESTORE-FLOW | The flow of a restore in the repository, from the choice of a backup to the text after the next start, with the skill verify-restore and one full selftest | T5-BACKUP-RESTORE-FLOW, T5-RESTORE-PAGE-CONFIRM | Registered |
 | T5-RESTORE-PREFLIGHT | What the user reads before the confirmation: the backup, its numbers beside the live ones, and what the restore does | T5-RESTORE-FORM, T5-BACKUP-PAGE-FACTS, T5-BACKUP-ACTION | Registered |
+| T5-RESTORE-FINISHED-COUNT | Before a restore the page says how many inspections are finished in the backup and on this device, and that a later finish is taken back (issue #1027) | T5-RESTORE-PREFLIGHT, T5-RESTORE-PAGE-CONFIRM, T5-RESTORE-FLOW | Registered |
 
 T5-BACKUP-IO names ten of these cards as its first part. This table is the full list.
 
@@ -157,6 +158,7 @@ The lines that name a ruling hold an answer of the owner of 2026-12-24 (New Zeal
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestoreScreen.kt, ui/theme/FieldLedgerControls.kt and one line of navigation/AppHost.kt (T5-RESTORE-PAGE-CONFIRM)
 - scripts/ui-verify-restore.ps1, scripts/ui-verify-steps.ps1, .claude/skills/verify-restore/SKILL.md, .claude/skills/verify-backup/SKILL.md and docs/DELIVERY-CHAINS.md (T5-RESTORE-FLOW)
 - android/app/src/main/kotlin/nz/myinspection/app/feature/restore/RestorePreflight.kt (T5-RESTORE-PREFLIGHT, T5-RESTORE-PAGE-CONFIRM), and the function time in feature/backup/BackupHealth.kt (T5-RESTORE-PREFLIGHT)
+- android/core/src/main/kotlin/nz/myinspection/core/application/DatabaseCheck.kt and RestoreFiles.kt, and the texts in feature/restore/RestorePreflight.kt (T5-RESTORE-FINISHED-COUNT)
 - android/app/src/main/AndroidManifest.xml and android/app/build.gradle.kts (T5-INSTALL-INTERNAL-ONLY)
 - android/app/src/main/kotlin/nz/myinspection/app/AppRoot.kt (T5-RECORDS-CLOSED-WARNING-2)
 - android/app/src/main/kotlin/nz/myinspection/app/export/backup/ (T5-BACKUP-DOCUMENT-ERRORS, T5-BACKUP-DOCUMENT-STORE, T5-BACKUP-DOCUMENT)
