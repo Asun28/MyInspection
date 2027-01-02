@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-DEFAULTS-RULES
 title: DefaultsPage holds the seven settings of the page Defaults with their words, and stores each choice at once
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -81,30 +81,3 @@ Runs of 2027-01-02 on 020d426cb, in a worktree with only this prototype.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `DefaultsPageTest`, "the page holds the settings of the registry in their groups, and shows the stored choice of each" | Pass |
-| A2 | `DefaultsPageTest`, "each choice changes its own setting and no other" | Pass, eighteen choices |
-| A3 | `DefaultsPageTest`, "a choice shows and is stored at once, one at a time, and a chosen one is not stored again" | Pass |
-| A4 | `DefaultsPageTest`, "a failed write gives the control and the store their old value, and Try again stores the choice" | Pass |
-| A5 | `DefaultsPageTest`, "a failed read shows and stores nothing, and Try again reads" | Pass |
-| A6 | `DefaultsPageTest`, "Back waits for a write, and a failed write keeps the page" | Pass. It also holds a Back during the write back, which fails too: the page stays, and the next Back closes it |
-| A7 | `dod_command` on the test commit df29e3c61, 2027-01-02T13:15Z | Exit 1. 6 of 6 tests of `DefaultsPageTest` fail, each on an assertion. The other tests of the package pass |
-
-GREEN: `dod_command` on the code commit fff883782, 2027-01-02T13:21Z: exit 0, 19 tests, none skipped. The report times are later than the start of the run.
-
-Mutants, one run on the code commit fff883782: 31 of 31 killed, the unchanged copy passes.
-| Guard | Loosened form | Failing test |
-|---|---|---|
-| The words, order, group and control of each row | Types or methods in another order; wrong control; wrong group | A1 |
-| A choice changes only its own setting | Policies, switches or layouts swapped; a second setting changes; each format stores PDF | A1; A2 |
-| A stored choice is not written | Taken out | A3 |
-| One step at a time | Two at once | A3 |
-| A choice shows and is written from the tap | Shown after the write; write one step late; work started late | A3; A6 |
-| `Try again` only after a failure | Not after a failed read; not after a failed write; also during work | A5; A4; A5 |
-| `Try again` repeats the failed step | No second read; no second write; the old failure stays | A5; A4; A4 |
-| A failed choice is not kept | Counted as stored; kept by the store; kept by the control; kept after a failed write back | A4; A4; A4; A6 |
-| Back waits for a write only | No wait; also waits for a read; never closes | A6; A5; A6 |
-| A failed write keeps the page, a stored one does not close it | Each of the two turned; a Back during the write back closes; a second Back after a failure does nothing | A6 |
