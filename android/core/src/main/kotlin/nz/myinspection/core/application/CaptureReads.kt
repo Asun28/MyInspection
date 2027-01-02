@@ -2,9 +2,9 @@ package nz.myinspection.core.application
 
 import nz.myinspection.core.capture.*
 
-/** One item of a room: its English text, its stored answer, and the evidence that core still needs for it. */
+/** One item of a room: its English text, its stored answer, and the evidence that core still needs for it. [usesRoomPhoto] says that the photo of the item is the room photo, also when the room has one. */
 data class CaptureItem(val stableId: String, val text: String, val allowedStatuses: List<String>, val status: String?, val note: String?,
-                       val gaps: List<EvidenceGap>)
+                       val gaps: List<EvidenceGap>, val usesRoomPhoto: Boolean = false)
 
 /** One room of a draft with its items in template order. */
 data class CaptureRoom(val progress: RoomProgress, val items: List<CaptureItem>)
@@ -36,7 +36,7 @@ fun ApplicationAssembly.captureReads(): CaptureReads {
                 CaptureRoom(computeRoomProgress(inspection.type, room, policy), room.items.map { item ->
                     val answer = room.recordedItems[item.stableId]
                     CaptureItem(item.stableId, texts.getValue(item.stableId), item.allowedStatuses, answer?.status, answer?.note,
-                        gaps[room.roomInstanceId to item.stableId].orEmpty())
+                        gaps[room.roomInstanceId to item.stableId].orEmpty(), item.photoRule == PHOTO_RULE_ROOM_PANORAMA)
                 })
             })
         }
