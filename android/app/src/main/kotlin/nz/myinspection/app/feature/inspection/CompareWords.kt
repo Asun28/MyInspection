@@ -7,8 +7,8 @@ import nz.myinspection.core.history.*
 /** The relation of the inspection in one word, Earlier when core names none, and its date and time. */
 val EarlierInspection.label: String get() {
     val word = when (relation) {
-        EarlierRelation.PREVIOUS -> "Earlier"
-        EarlierRelation.BASELINE -> "Earlier"
+        EarlierRelation.PREVIOUS -> "Previous"
+        EarlierRelation.BASELINE -> "Baseline"
         EarlierRelation.NONE -> "Earlier"
     }
     return "$word · ${shownTime(scheduledAt)}"
@@ -20,7 +20,7 @@ fun History.paneOrFailed(roomId: String, stableId: String?, earlierId: String): 
 
 /** What a pane says in place of a photo, for the room when [stableId] is null and else for the item. Null for a photo that can be shown. */
 fun EarlierPane.words(stableId: String?): String? {
-    val target = if (stableId == null) "item" else "room"
+    val target = if (stableId == null) "room" else "item"
     return when (outcome) {
         PaneOutcome.READY -> null
         PaneOutcome.NO_MATCH -> "No matching $target"
