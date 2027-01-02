@@ -26,7 +26,7 @@ class RoomCountsTest {
     private fun test(body: Setup.() -> Unit) = Setup().use(body)
 
     @Test fun `the next inspection gets the stored number of bedrooms, and another property keeps one`() = test {
-        assertEquals(listOf(SAVED, SAVED), listOf(3, 2).map { counts.set(home, "BEDROOM", it) })
+        assertEquals(listOf(SAVED, SAVED, SAVED), listOf(3, 2, 2).map { counts.set(home, "BEDROOM", it) })
         assertEquals(listOf(listOf(RoomCount("BEDROOM", 2)), listOf(RoomCount("BEDROOM", 1))), listOf(home, other).map { counts.of(it, template) })
         assertEquals(listOf(listOf("KITCHEN", "BEDROOM 1", "BEDROOM 2"), listOf("KITCHEN", "BEDROOM")), listOf(home, other).map { rooms(start(it)) })
     }
