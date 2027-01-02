@@ -83,7 +83,7 @@ One run on the emulator with the candidate APK and the command of `.claude/skill
 After the last restore the flow compares each row of each table but the receipts with the state directly before the backup, so it also shows that the inspection is a draft again.
 The steps of the skill for a folder `kept` and for lost data apply. Attempt evidence holds the exit code, each row, the serial, the API level, the sha256 of the APK and of both scripts, and the changed lines. Look at the pictures: the page is secure, so a picture can be black, and then the dump is the evidence.
 The changed lines have not run on a device. The lane may correct a step or a wait of them, names it in Attempt evidence and does the whole run again. It does not drop a row or weaken a check.
-Hold the emulator lock `D:/k/emulator.lock` for each run. Before a run, nothing may listen on 5037, 5580 or 5581 (`Get-NetTCPConnection`). IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports.
+Hold the emulator lock of this computer for each run. Before a run, nothing may listen on 5037, 5580 or 5581 (`Get-NetTCPConnection`). IF a server or an emulator of the orchestrating session listens there, THEN the lane checks its command line, ends it by its pid and names it in the report. IF it belongs to anything else, THEN the lane stops and reports.
 
 ## Not proven
 - An inspection that the user finishes in the app between the backup and the restore. The flow sets `status`, `finalized_at` and `data_hash` in the database, and not `updated_at`. The issue holds two runs through the app.
