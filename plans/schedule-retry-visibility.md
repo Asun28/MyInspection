@@ -94,6 +94,6 @@ The device check of T0-UI-VERIFY-HOST-THEME adds T4-SCHEDULE-LAYOUT-HOST-EDGE (#
 - T4-SCHEDULE-RETRYABLE-RETRY: ScheduleUiTest and ScheduleVerificationTest on the JVM, a source check of the row, a RED run first, and the mutants of the card.
 - T4-SCHEDULE-NO-RETRY-BANNER: the same two classes, ReminderSchedulerTest and NoticeScrollVerificationTest on the JVM, a RED run first, and the mutants of the card.
 - T4-SCHEDULE-BUTTON-SIZE: a source check with its mutants, the unchanged JVM tests, and one flow of its own at normal and at 200% text on emulator-5580.
-- T4-SCHEDULE-FIRST-INSPECTION: ScheduleUiTest on the JVM, a RED run first, the mutants of the card, and the flows of verify-main-screen and verify-schedule on emulator-5580.
+- T4-SCHEDULE-FIRST-INSPECTION: ScheduleUiTest on the JVM, a RED run first, the mutants of the card, part 2 of the flow of verify-main-screen, and the two Schedule flows of verify-schedule on emulator-5580.
 - T4-SCHEDULE-LAYOUT-HOST-EDGE: a source check with one part for each issue and its mutants, the unchanged JVM tests, and two flows on emulator-5580. They measure the gutter, the rows and the gaps, and the clock against the paper in light and in dark mode.
 - ScheduleScreen.kt stays compile-only evidence on the JVM: no test runs Compose. The page `SchedulePage` and the debug host call it, and T4-SCHEDULE-UI-VERIFY drives the host on the emulator.
