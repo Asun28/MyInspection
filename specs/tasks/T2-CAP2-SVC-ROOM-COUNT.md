@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-ROOM-COUNT
 title: Core tells how many bedrooms a property has, and stores another number for its next inspection
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -95,40 +95,3 @@ Runs of 2027-01-02 on 08e418c63 in one worktree.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `RoomCountsTest`, "the next inspection gets the stored number of bedrooms, and another property keeps one" | Pass. It stores 3, 2 and 2 again. Each answer is SAVED |
-| A2 | `RoomCountsTest`, "a draft and an open Undo of the property refuse a change, and a finished inspection does not" | Pass |
-| A3 | `DraftDiscardTest`, "the rooms of a property change only when Undo cannot restore its draft" | Pass |
-| A4 | `RoomCountsTest`, "a wrong count, room, property or template throws, and a retired assembly writes nothing" | Pass |
-| A5 | `RoomCountsCommand.set` reads the draft and writes inside the lambda of `DraftDiscard.changeRooms`, which runs under `lock`. `discard`, `restore` and `create` take the same `lock`. Every command takes the write gate first, then `lock`, then the database | For the reviewer |
-| A6 | `dod_command` on the test commit ee1d7bc95, 2027-01-02T12:48Z | Exit 1. 4 of 12 tests fail, each on an assertion: the three of `RoomCountsTest` and the new one of `DraftDiscardTest` |
-
-GREEN: `dod_command` on the code commit, 2027-01-02T12:49Z: exit 0, 12 tests, none skipped. The report times are later than the start of the run.
-
-Mutants, one run on the code commit: 18 of 18 killed, both unchanged copies pass.
-| Guard | Loosened form | Failing test |
-|---|---|---|
-| The stored count, or 1 | Always 1; 0 without a stored count | A1 |
-| Repeatable rooms only; no removed rooms | Each filter taken out | A1; A4 |
-| The property and the template exist | Each read taken out | A4 |
-| The check for a draft | Taken out | A2 |
-| The write | Taken out | A1 |
-| The answers UNDO_OPEN and UNAVAILABLE | Each replaced by another answer | A2; A4 |
-| The property of the open Undo | The room key in its place; any property | A2; A3 |
-| The count reaches the repository unchanged | Forced into 1 to 99 | A4 |
-| The window of 6,000 ms | No check; without an end; 1 ms longer; 1 ms shorter | A3 |
-| No other draft of the property | Taken out | A3 |
-
-Differences from the prototype:
-- `changeRooms` also looks for an active draft. A report import saves its draft without `DraftDiscard`, so a window can be open beside an active draft. `restore` refuses then, so the answer is ACTIVE_DRAFT (R3, R4). A3 holds the case.
-- The test of A2 moves the start of its Undo window, a private field, far ahead. So a pause of more than 6 s on a slow machine cannot end the window. The limit itself is tested in A3 on a fixed clock.
-
-Comments against the code:
-- `RoomCount`: `planRoomInstances` reads the stored count, or 1.
-- `RoomCountChange`: ACTIVE_DRAFT, UNDO_OPEN and UNAVAILABLE each return before a write. `gatedWrite` is closed for a retired assembly and for one that asks for a restore.
-- `of`: the query orders by `sort`. The two reads with `executeAsOne` throw.
-- `set`: a refusal comes before the checks of the values, so a wrong count with an active draft gives ACTIVE_DRAFT and writes nothing.
-- `changeRooms`: same lock, and no run of the change while `restore` can succeed.
