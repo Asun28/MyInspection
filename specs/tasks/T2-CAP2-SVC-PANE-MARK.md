@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-PANE-MARK
 title: An earlier pane of compare mode carries the tenant-belongings mark of its photo
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -76,37 +76,6 @@ Runs of 2027-01-02 on 2faf21359, in one worktree with the prototype.
 - RED: exit 1. The two new tests of ComparePanesTest and the changed test of ImportDraftHistoryTest failed on their assertions. All other tests of the command passed.
 - GREEN: exit 0 for the `dod_command`.
 - Mutants: each of the seven of the hygiene line fails a test of ComparePanesTest. The mutant that marks no pane also fails ImportDraftHistoryTest. The unchanged copy passes.
-
-## Attempt evidence
-Base cddd2422d. RED commit 72d204a95 (the tests and the new field, which nothing fills). Code commit e5722d02d. All runs 2027-01-02.
-- T1 `a pane has the tenant mark of the photo that it names, and not the mark of another photo of its target` (ComparePanesTest)
-- T2 `a marked photo that is archived or that cannot be read keeps its mark` (ComparePanesTest)
-- T3 `both compare panes of a later inspection name the imported photo of a ROOM_PANORAMA item` (ImportDraftHistoryTest)
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | T1 | pass |
-| A2 | T2 | pass |
-| A3 | T3 | pass |
-| A4 | The four earlier tests of ComparePanesTest and the tests of HistoryReadsTest, no line changed | pass |
-| A5 | One run of the `dod_command` on 72d204a95, 11:30:46Z to 11:32:12Z: exit 1, 19 tests, 3 failed | T1, T2 and T3 fail on their assertions, the other 16 pass |
-
-Each of the three RED assertions expected `hasTenantBelongings=true` and found `false`: T1 for `wall-1`, T2 for the archived `room-1`, T3 for the imported photo.
-GREEN on e5722d02d, 11:32:35Z to 11:32:59Z: exit 0, 19 tests, 0 failed. The oldest timestamp in the reports of both runs is after the start of its run.
-
-Guard sweep on e5722d02d, one Gradle run. The unchanged copy passes its 10 tests, and each changed copy fails:
-
-| Loosened form | Failing test |
-|---|---|
-| No pane is marked | T1, T2, T3 |
-| Each photo is marked | T1 and the four earlier tests |
-| The mark of any photo of the target counts | T1 |
-| The mark of the newest photo of the target counts | T1, T2 |
-| Only a ready photo keeps its mark | T2 |
-| An archived photo loses its mark | T2 |
-| A pane without a photo is marked | two earlier tests of ComparePanesTest |
-
-Size: 30 changed lines outside this file, budget 80.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.
