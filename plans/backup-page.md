@@ -37,6 +37,7 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 - T5-BACKUP-ENTRY-FORM adds feature/backup/BackupEntryForm.kt. It changes BackupPassword.kt, BackupScreen.kt, BackupTexts.kt, BackupPasswordTest.kt, BackupTextsTest.kt and .claude/skills/verify-backup/SKILL.md
 - T5-BACKUP-ACTION changes BackupDestination.kt, BackupEntryForm.kt, BackupHealth.kt, BackupScreen.kt, BackupTexts.kt, BackupDestinationTest.kt, BackupHealthTest.kt, BackupTextsTest.kt, StoragePlacesTest.kt and .claude/skills/verify-backup/SKILL.md
 - T5-BACKUP-RESTORE-FLOW adds scripts/ui-verify-steps.ps1. It changes scripts/ui-verify-backup.ps1, .claude/skills/verify-backup/SKILL.md and .claude/skills/verify-main-screen/SKILL.md
+- T5-BACKUP-NOT-RECORDED changes BackupRun.kt, BackupHealth.kt, BackupTexts.kt, BackupScreen.kt, BackupRunRecordTest.kt, BackupHealthTest.kt and BackupTextsTest.kt
 - T5-BACKUP-ANDROID-DOCUMENT adds export/backup/AndroidDocuments.kt and its test. It adds one line to StoragePlacesTest.kt
 - T5-BACKUP-COMPOSITION: platform/composition/AppComposition.kt, the callers of its compose in the tests and in one debug probe, and both surface tests. It adds platform/composition/BackupComposition.kt
 - T5-BACKUP-FIRST-FILE adds the debug probe platform/composition/BackupProbeActivity.kt, with its lines in the debug manifest and in StoragePlacesTest.kt
@@ -62,6 +63,7 @@ The sources are ADR-0002, ADR-0006 and the section Backup setup and health of `c
 | T5-BACKUP-ENTRY-FORM | The two password fields in a secure window, the question before Back, and the place for the button of the page Restore. It starts nothing | T5-BACKUP-PAGE, T5-BACKUP-PASSWORD | 120 (86) |
 | T5-BACKUP-ACTION | The picker, the start, the phases and the result with one next step | T5-BACKUP-ENTRY-FORM, T5-BACKUP-DESTINATION | 120 (106) |
 | T5-BACKUP-RESTORE-FLOW | The backup flow of the repository has the rows of the password form, of one real backup and of the button Restore, with its steps in a file of their own | T5-BACKUP-ENTRY-FORM, T5-BACKUP-ACTION, T5-RESTORE-PAGE-CHOOSE | 120 (63) |
+| T5-BACKUP-NOT-RECORDED | The page says when the app could not save how a backup ended, and an older record does not tell the user to delete a good backup (issue #1007) | T5-BACKUP-ACTION, T5-BACKUP-RESTORE-FLOW, T5-RESTORE-FLOW | 120 (72) |
 | T5-BACKUP-ANDROID-DOCUMENT | The Android form of the document access, with a sync before the close of a file | T5-RESTORE-SWAP | 120 (67) |
 | T5-BACKUP-COMPOSITION | `AppServices` holds the one run and the status of the last verified backup | T5-BACKUP-RUN-RECORD, T5-BACKUP-ANDROID-DOCUMENT, T5-BACKUP-SERVICE, T5-BACKUP-STATUS, T5-RESTORE-SWAP | 120 (77) |
 | T5-BACKUP-FIRST-FILE | The first backup on a device, through the production composition | T5-BACKUP-COMPOSITION | 120 (49) |
