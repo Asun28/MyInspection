@@ -8,7 +8,7 @@ description: Project verify skill for the page Backup of the Android app (featur
 Under `android/app/src/main/kotlin/nz/myinspection/app/feature/backup/`: every file. Under `scripts/`: `ui-verify-backup.ps1`, the flow, and `ui-verify-steps.ps1`, its steps, which verify-restore covers too. A change of a step needs each flow that calls it.
 `AppHost.kt` and `AppNavigation.kt`, which open the page, and the driver `scripts/ui-verify-android.ps1` stay under verify-main-screen.
 
-Sync commit: `59dd848ef1f0b59282598efd8a4fff3e1fc561ca`
+Sync commit: `8095c824cb43d7f3595a8705825e7634b14f4155`
 
 ## Launch, Drive and Cleanup
 As verify-main-screen, each under its name: the build command, a new `$out` outside every worktree, exit codes, checks, `Negative`, `Mark`, the device rules and the job. The driver boots the emulator itself.
