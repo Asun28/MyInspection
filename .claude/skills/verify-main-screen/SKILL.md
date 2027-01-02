@@ -31,7 +31,7 @@ Part 9, with `-Ready 'Dra'`, just after a new run of part 3, for the camera: tak
 ## Not covered
 A recreation of the activity during a save, a failed save, the empty property list, a failed read of the list, of one property, of the setup, of a draft, of the review or of the schedule, a failed start of an inspection, the date on a screen below 320 dp, a row with a due date, an import that ends in its middle, a photo that is too large or damaged, the photo flow (system camera), a report that fails, a new activity or a new process on the report page, a choice between two PDF apps, a device without one, a report that core refuses, Home while the app makes a copy, the PDF export of the skeleton demo (system file picker), API levels other than 35, and a physical phone. A manual adb run on a phone with API 33 is in the Attempt evidence of `specs/tasks/T0-MAIN-SCREEN-SEEN-API33.md`.
 
-Of the camera: one that another app holds or that gives no photo, a photo that core does not take, a rotation, a device that the user holds sideways, and a release build, which does not ask for the permission yet.
+Of the camera: one that another app holds or that gives no photo, a photo that core does not take, a rotation, a device that the user holds sideways, and a release build.
 
 ## Cleanup
 The driver cleans up itself, also after a failure: it stops the app and its recorder on the device, then ends each process of its job by pid, after a check that the pid is in the job, and prints its name. The last line, `job: 0 left`, is the probe: the job lists no process but the driver. If the driver is killed, Windows ends the job. The app stays installed, because an uninstall would also delete data that was there before. Keep `$out`.
