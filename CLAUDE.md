@@ -102,6 +102,7 @@ Per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lesso
 24. `docs/plans/PREREVIEW-REMOTE-ADOPTION.md` — prereview 最终契约、策略和 FACTS-LIB 的远端采纳边界与验证。
 25. `docs/PREREVIEW-PROTOCOL.md` — PR review v2 阶段 1a **建议性发现包**的人读协议：规范顺序、进包内容与两个 worker 各自可见面、worker 命令契约、记录/覆盖形状（契约本体 = `specs/prereview-record.schema.json`）、发现分类 C1–C7、20 个 `[PRE-…]` 状态码表（与 schema 枚举双向锚定）、首次真跑清单、link-r3/recall 与 1a 检查点；1b 只留状态码行 + 指针段。codex R3 仍是唯一合并闸、包不进其提示词
 26. `docs/DELIVERY-LOG.md`: per-card delivery history up to 2026-11-17 (merge commits, PRs, R3 rounds, lessons), newest first, moved verbatim out of this file.
+27. `docs/TESTING-STRATEGY.md`: which check proves which change, how to sort a failed run, and when to repeat it. It is a copy of an aidlc template, so change the template first.
 
 ## Delivery workflow (each card)
 Cards run through the aidlc loop: skill `.claude/skills/aidlc-loop/SKILL.md`, the commands of the section AI-native SDLC (aidlc) below, and the settings in `aidlc.config.json`.
