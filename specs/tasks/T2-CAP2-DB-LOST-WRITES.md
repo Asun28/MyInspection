@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-DB-LOST-WRITES
 title: A new property and the receipt of a report are not called saved when the database can no longer store them
-status: todo
+status: merged
 depends_on: [T2-CAP2-DB-BEGIN-GUARD]
 parallelizable_with: []
 allow_paths:
@@ -79,57 +79,6 @@ Runs of 2027-01-01 with Gradle on 512456865, the branch of T2-CAP2-DB-BEGIN-GUAR
 - RED, the `dod_command` on the two new tests alone: exit code 1, 19 tests, 2 failed. Both new tests failed on assertFails: create returned Created, and publish returned a report.
 - GREEN, the `dod_command` on the prototype: exit code 0, 19 tests passed.
 - Mutants: each of the 9 in `hygiene` failed the named test, and the unchanged copies passed. With both statements inside the transaction the error was "cannot rollback" in place of the full disk.
-
-## Attempt evidence
-The code and the tests are those of commit 47d3e6bde on master eee980e1f. Later commits of the candidate change only this card.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `PropertiesCommandTest`, `while SQLite is still inside a transaction, a property is not created and not written` | Pass |
-| A2 | `ReportPublisherTest`, `a receipt is not written while SQLite is still inside a transaction, and the next export adds it` | Pass |
-| A3 | The other 17 tests of the three classes, none of them changed | Pass |
-| A4 | The KDoc of `create` and the comment before the empty transaction in `publish` | In the diff |
-| A5 | The `dod_command` on the test commit ac1efa65b | Exit 1. 19 tests, 2 failed: the two new ones, each on assertFails, because create returned Created and publish returned a report |
-| A6 | The table Device run | Parts 2 to 8 exit 0 |
-
-GREEN: the `dod_command` on 47d3e6bde ended with exit code 0. 19 tests, 0 failed.
-
-### Device run
-Emulator with API 35, `emulator-5580`. Debug APK of 47d3e6bde, sha256 `89d1a3ef82ab1c7787f270ea31d1b692eb10289ad30437563619170ca82fcfee`, the same in each part. The emulator lock was taken at 23:18:05Z and kept until after part 8. Part 1 ran first in the same hold. It is not evidence for this card: the merged cards before it share that run. Times are UTC of 2027-01-01.
-
-Two runs of the chain, both in this hold and with this APK:
-- First run: part 2, `part2-1a`, 23:21:32Z to 23:22:54Z, exit code 1. The picture was black, and the tree showed the Properties page without the form. The driver stopped with "no text Save property". No property was saved.
-- Second run, the one repeat that section Device check allows: parts 2 to 8 from 23:24:11Z, in the table. Each picture shows its page, and no recording ends in black frames.
-
-| Part | Run | Start | End | Exit code | Rows Met |
-|---|---|---|---|---|---|
-| 2 | `part2-2a` | 23:24:11Z | 23:27:45Z | 0 | 13 of 13 |
-| 3 | `part3-2a` | 23:27:46Z | 23:31:42Z | 0 | 6 of 6 |
-| 4 | `part4-2a` | 23:31:43Z | 23:35:45Z | 0 | 10 of 10 |
-| 5 | `part5-2a` | 23:35:46Z | 23:39:46Z | 0 | 7 of 7 |
-| 6 | `part6-2a` | 23:39:46Z | 23:44:29Z | 0 | 8 of 8 |
-| 7 | `part7-2a` | 23:44:30Z | 23:50:47Z | 0 | 9 of 9 |
-| 8 | `part8-2a` | 23:50:48Z | 23:55:59Z | 0 | 16 of 16 |
-
-- Row `saved` of part 2: once:1 Rimu Road 348637723=True, seen:Rental=True, seen:Add property=True, no:Save property=True.
-- Row `report` of part 8: seen:Report ready=True, seen:PDF, Medium quality, =True, no:Generate PDF=True, no:Couldn=True. Directly after this row the flow reads the database. It stops unless the inspection has exactly one receipt, TENANT and MEDIUM, with a size above 0. The run went on to its last row.
-
-### Mutants
-One Gradle run on 47d3e6bde. Each mutant is a copy of the source file with a copy of its test class. Both unchanged copies pass, and each mutant fails one test.
-
-| Mutant | Failed test |
-|---|---|
-| P1 no transaction around the insert | A1, on assertFails |
-| P2 the insert, then an empty transaction | A1, on the empty list |
-| P3 the error of BEGIN swallowed in `create` | A1, on assertFails |
-| Q1 no empty transaction | A2, on assertFails |
-| Q2 the empty transaction after both statements | A2, on the list of receipts |
-| Q3 both statements inside the transaction | The full-disk test, with "cannot rollback" |
-| Q4 the empty transaction between the statements | A2, on the list of receipts |
-| Q5 the empty transaction before the PDF is written | A2, on assertFails |
-| Q6 the error of the empty transaction swallowed | A2, on assertFails |
-
-`equivalent:` an empty transaction directly before the insert of the property. It meets R1, as section Not proven says.
 
 ## Size estimate
 A prototype changes 27 lines by `git diff --numstat`, added/deleted: `Properties.kt` 5/2, `ReportPublisher.kt` 2/0, `PropertiesCommandTest.kt` 6/0, `ReportPublisherTest.kt` 12/0.
