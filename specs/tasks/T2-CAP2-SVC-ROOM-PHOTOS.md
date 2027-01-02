@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-ROOM-PHOTOS
 title: Core lists the stored photos of a room of a draft, each with its id, item, path, source, time and tenant-belongings mark
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -91,49 +91,6 @@ Runs of 2027-01-02 on 0851e403a, in one worktree with the prototype.
 - RED: exit 1. The four new tests failed on their assertions. The other named tests passed.
 - GREEN: exit 0 for the named tests, for all tests of `core.application` and of the photo classes of `core.media`, for `:app:compileDebugKotlin` and for `:app:lintDebug`.
 - Mutants: each of the hygiene line fails a test, 23 in all. The unchanged copy passes.
-
-## Attempt evidence
-Base 08e418c63. RED commit 56c23f3f0 (the test and a reader that gives null). Code commits e9ec23ae9 and bbf4713ce. All runs 2027-01-02.
-- T1 `a room gives its photos by creation time then id, each with its item, path, source, time and mark`
-- T2 `a photo of one bedroom is not in the other, and a photo that names only the row of its item has the item`
-- T3 `a retake takes the place of the old photo, and a photo whose file is gone stays`
-- T4 `only a room of an active draft gives photos`
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | T1 | pass |
-| A2 | T2 | pass |
-| A3 | T3 | pass |
-| A4 | T4 | pass |
-| A5 | Read of the diff: one `transactionWithResult` holds `recheckDraft` and both queries. The file calls only `recheckDraft`, `selectByRoomInstance` and `selectById`, and none of them writes | for the reviewer |
-| A6 | One run of the `dod_command` on 56c23f3f0, 12:05:34Z to 12:07:41Z: exit 1, 8 tests, 4 failed | T1, T2, T3 and T4 fail on their assertions, the other 4 pass |
-
-Each of the four RED assertions expected a list and found `null`. T2 expected an empty list, the other three a list with photos.
-GREEN on e9ec23ae9, 12:08:06Z to 12:08:42Z: exit 0, 8 tests, 0 failed. The timestamps in the reports of both runs are after the start of their run. bbf4713ce changes one comment.
-
-Guard sweep on bbf4713ce, one Gradle run. The unchanged copy passes its 4 tests, and each of the 25 changed copies fails:
-
-| Loosened form | Failing test |
-|---|---|
-| Order: of the database, by id alone, by creation time alone, by capture time, newest first, id descending | T1 each of the six, T3 also the first two, capture time and newest first |
-| The item row is ignored | T2 |
-| The item is lost | T1, T2, T3 |
-| The creation time, or zero, stands in for a missing capture time | T1 |
-| The source is fixed | T1, T3 |
-| The path is lost | each test |
-| No photo is marked | T1, T3 |
-| Each photo is marked | each test |
-| Only photos of items | T1, T3, T4 |
-| One photo for each item | T1 |
-| The photos of each room | T2 |
-| The first answer is kept | T2, T3 |
-| A photo without a file is left out | each test |
-| An archived photo is left out | T3 |
-| No recheck, or a recheck without the room | T4 |
-| A finished inspection is read, or a discarded draft is read | T4 |
-| A refusal reads as no photo | T4 |
-
-Size: 100 changed lines outside this file, budget 120.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.
