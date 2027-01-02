@@ -86,6 +86,68 @@ Runs of 2027-01-02 in one worktree with the prototype: RED, GREEN and thirteen m
 - GREEN: exit 0 for the `dod_command`, and for `:app:lintDebug`.
 - Mutants: each of the fourteen of the hygiene line fails the test that it names. The unchanged copy passes.
 
+## Attempt evidence
+Base acc2fc147. RED commit 23f7ccd8c (the tests and an `inRun` that changes nothing). Code commit fcbf62f08. All runs 2027-01-02.
+The tests of `PhotoRunCommandTest` run on real SQLite:
+- T1 `in a run an item photo brings the OK rating when the choice is on, and a photo of the room brings none`
+- T2 `when the rating or the photo cannot be written, neither stays, and a second try stores each once`
+- T3 `a repeated run photo adds no photo and no rating, the content of another target leaves the item unrated, and a finished inspection keeps its rows`
+- T4 `in a run an item photo with a privacy mark is not stored, and a repeat after a discard brings no rating`
+
+T5 is in `PhotoImportTest`: `in a run the record step stores a photo through the save of the run, also after an old photo that is gone`
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | T1 | pass |
+| A2 | T2: a trigger makes the insert of the rating fail, then the insert of the photo | pass |
+| A3 | T3, up to the rating POOR with the note | pass |
+| A4 | T3, the content of the room photo for an unrated item of that room | pass |
+| A5 | T4 | pass |
+| A6 | T5 | pass |
+| A7 | T3, after the finish of the inspection | pass |
+| A8 | One run of the `dod_command` on 23f7ccd8c, 11:07:24Z to 11:09:52Z: exit 1, 212 tests, 5 failed | the five new tests fail on their assertions, table below |
+
+RED assertions on 23f7ccd8c:
+
+| Test | Assertion failure |
+|---|---|
+| T1 | `expected [[(BED-WALL-01, GOOD)]] but found [[]]` |
+| T2 | `Expected an exception to be thrown, but was completed successfully` |
+| T3 | `expected [([one], [GOOD])] but found [([one], [])]` |
+| T4 | `Expected an exception of class java.lang.IllegalArgumentException to be thrown, but was completed successfully` |
+| T5 | expected the calls `pathContext` and `save`, but found another list |
+
+GREEN on fcbf62f08, 11:10:09Z to 11:12:49Z: exit 0, 212 tests, 0 failed. The oldest timestamp in the reports of both runs is after the start of its run.
+
+What happens to the data of the user:
+
+| Case | Rows after the call | Proof |
+|---|---|---|
+| The item has the rating POOR and a note | Both stay, after a repeat and after a new photo | T3 |
+| The rating or the photo cannot be written | Neither is there | T2 |
+| The same photo comes again | One photo and one rating, as before | T3 |
+| The inspection is finished | Each photo and each rating of the two rooms stays | T3 |
+
+Guard sweep on fcbf62f08, one Gradle run. The unchanged copy passes its 17 tests, and each changed copy fails:
+
+| Guard or step | Loosened form | Failing test |
+|---|---|---|
+| `rateOk` in `inRun` | always false; always true | T1, T2, T3; T1, T4 |
+| `itemStableId ?: return record` | the photo of the room is not recorded | T1 |
+| `require(!target.privacyFlag)` | removed | T4 |
+| `source`, `exifTimeMs` in `inRun` | IMPORTED; null | T1 |
+| `storedBefore` in `save` | never finds a photo | T3 |
+| A stored photo still rates its item | no rating for a stored photo | T3 |
+| `isElsewhere` in the answer | reads as refused | T3 |
+| A refusal for the content of another target | reads as recorded, so the rating stays | T3 |
+| `recheckDraft` for a repeat | removed; lets a finished inspection through | T3, T4; T3 |
+| No new rating over an old one | each new photo writes GOOD | T3 |
+| One transaction | the rating is committed before the photo | T2, T3, T4 |
+
+Not proven: no test ends the process between the two writes. One SQLite transaction holds both.
+
+Size: 88 changed lines outside this file (28, 51 and 9), budget 120.
+
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
