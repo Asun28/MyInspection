@@ -8,9 +8,9 @@ import nz.myinspection.core.capture.*
 /** The last photo on the camera page: what it offers, and how a defect is stored during a photo run. */
 class LastShotTest {
     private fun item(id: String, status: String?, allowed: List<String> = listOf("GOOD", "FAIR", "POOR", "NOT_APPLICABLE")) = CaptureItem(id, id.replaceFirstChar(Char::uppercase), allowed, status, "$id note", emptyList())
-    private fun draft(vararg items: CaptureItem, type: String = "ROUTINE") = CaptureDraft("i", "p", type, 0, ItemPhotoPolicy.EVERY_RATED_ITEM, listOf("q" to items.map { it.copy(note = "other") }, "r" to items.toList()).map { (id, list) -> CaptureRoom(RoomProgress(id, "k", "KITCHEN", 3, 0, false, true), list) })
+    private fun draft(vararg items: CaptureItem, type: String = "ROUTINE") = CaptureDraft("i", "p", type, 0, ItemPhotoPolicy.EVERY_RATED_ITEM, listOf("q" to items.map { it.copy(status = "FAIR", note = "other") }, "r" to items.toList()).map { (id, list) -> CaptureRoom(RoomProgress(id, "k", "KITCHEN", 3, 0, false, true), list) })
 
-    /** A camera in a photo run of two items. [core] is the draft that core holds, where another room has the same items with other notes. A test completes each photo and each status, and can hold the reads. */
+    /** A camera in a photo run of two items. [core] is the draft that core holds, where another room has the same items, each Fair with another note. A test completes each photo and each status, and can hold the reads. */
     private inner class Camera(var core: CaptureDraft? = draft(item("oven", "GOOD"), item("sink", "GOOD")), var reads: CompletableDeferred<Unit> = CompletableDeferred(Unit)) {
         val scope = CoroutineScope(Dispatchers.Unconfined); val saves = mutableListOf<List<Any>>(); val answers = mutableListOf<CompletableDeferred<Boolean>>(); val photos = mutableListOf<CompletableDeferred<PhotoProblem?>>()
         val shot = LastShot(scope, { reads.await(); core }) { saves += listOf(it.inspectionId, it.roomInstanceId, it.answers.single()); CompletableDeferred<Boolean>().also(answers::add).await() }
@@ -47,6 +47,7 @@ class LastShotTest {
     fun `a status that core did not confirm waits for a second try or is given up, unless core holds it`() {
         Camera().run { take(); choose("FAIR"); core = draft(item("oven", "FAIR")); answers[0].complete(false); assertEquals(listOf(null, true), listOf(shot.problem, shot.isFree(page))) }
         Camera().run { take(); choose("FAIR"); take(); core = draft(item("oven", "GOOD"), item("sink", "FAIR")); answers[0].complete(false); assertEquals("sink", shot.photo?.stableId); assertNotNull(shot.problem) } // the page did not ask isFree
+        Camera().run { take(); choose("FAIR"); runBlocking { shot.added(PhotoPick("q", "oven", "")) { null } }; answers[0].complete(false); assertEquals("FAIR", shot.item?.status); assertNotNull(shot.problem) } // the same item of another room
         for (left in listOf(draft(item("oven", "GOOD")), null)) Camera().run {
             take(); choose("FAIR"); core = left; answers[0].complete(false); assertNotNull(shot.problem); repeat(2) { shot.retry() }; shot.keepRecorded(); assertNotNull(shot.problem); answers[1].complete(false)
             assertEquals(listOf<Any?>(2, saves[0], "Couldn’t save Fair for Oven in Kitchen."), listOf(saves.size, saves[1], shot.problem))
