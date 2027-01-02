@@ -56,3 +56,88 @@ Runs that passed made the tap about 2.6 s after the last key, only a little befo
 - `dumpsys window` gives the place of the keyboard: `frame=[0,1517]` open, `[0,2274]` closed with its bar, `[0,0] visible=false` hidden. The driver reads the system bars from the same output.
 - `KeyboardGone` stands before `Tap`, and `Tap` takes its own dump, so the place comes from a page without the keyboard.
 - The full selftest is not needed: this card changes only the flow of the meta layer, and it is exempt (CLAUDE.md, CI, owner ruling 2026-12-23). So the script of R4 stays outside the repository, in the lane folder: a new script below `scripts/` is not exempt.
+
+## Attempt evidence
+The flow file is that of commit ba1a09551 on master e84f98c0d. Later commits of the candidate change only this card. The result of the `dod_command` on the candidate is in the record of the attempt.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | The ten CASE lines on the candidate and the FAIL lines on master, below | 10 PASS; master 3 FAIL |
+| A2 | The diff of the flow: three lines added, one removed, all in part 5: the comment, `KeyboardGone` and the phrase step | Pass |
+| A3 | The recorded run, below. Its flow file has the SHA-256 of the candidate | Six rows Met, no error |
+| A4 | On e84f98c0d `git grep -q "KeyboardGone; Tap" -- scripts/ui-verify-main-screen.ps1` ends with 1, so the DoD stops there | RED |
+
+### Cases
+The script stands outside the repository, in `_local/lanes/T0-UI-VERIFY-NOTE-KEYBOARD/sim/dod/`. SHA-256 with LF: `6fcd7edbf9ef1e251c9b45a2a106c5ca4c0ea2ad1d2f53bf37d9b145fd18bcb2`. It reads the phrase step and its functions from the two flow files in the folder above it. SHA-256 with LF of `ui-verify-main-screen.ps1`: candidate `055d8fd5a0e3788180c035fe87d4012cb292e520fe8382687284c1a8539f606b`, master `86895941f1d805fbac3829e7559425d00ad7cd110ceb442af1605c7fa501d60d`.
+
+Candidate, exit code 0:
+```
+CASE the page stands still | the list opens | PASS
+CASE the keyboard hides the note during the first dump | the list opens | PASS
+CASE the keyboard closes between the dump and the tap | the list opens | PASS
+CASE the note never comes back | the message is missing, the phrase does not stand behind the note, or the note does not have the focus | PASS
+CASE no message | the message is missing, the phrase does not stand behind the note, or the note does not have the focus | PASS
+CASE no phrase in the note | the message is missing, the phrase does not stand behind the note, or the note does not have the focus | PASS
+CASE no focus | the message is missing, the phrase does not stand behind the note, or the note does not have the focus | PASS
+CASE message and focus never in one dump | the message is missing, the phrase does not stand behind the note, or the note does not have the focus | PASS
+CASE a button that opens nothing | the page does not show Fair wear and tear, 1 tap | PASS
+CASE a keyboard that stays | the keyboard does not close | PASS
+[DOD-PASS] 10 cases
+```
+Master, exit code 1, the lines with FAIL:
+```
+CASE the keyboard hides the note during the first dump | the message is missing, the phrase does not stand behind the note, or the note does not have the focus | FAIL, want the list opens
+CASE the keyboard closes between the dump and the tap | the page does not show Fair wear and tear, 1 tap | FAIL, want the list opens
+CASE a keyboard that stays | the list opens | FAIL, want the keyboard does not close
+[DOD-FAIL] 3 of 10 cases
+```
+The same script with four other cases, for the two limits on both sides:
+```
+CASE the note is back in the third dump | the list opens | PASS
+CASE the note is back in the fourth dump | the message is missing, the phrase does not stand behind the note, or the note does not have the focus | PASS
+CASE the keyboard is closed at look 15 | the list opens | PASS
+CASE the keyboard is closed at look 16 | the keyboard does not close | PASS
+[DOD-PASS] 4 cases
+```
+
+### Emulator
+Run of decision D56 on 2027-01-02, API 35, `emulator-5580`. `D:/k/ui-verify/D56/loop-f/whole-2.txt`, SHA-256 `41c91182954186dca7475a25e501a5a87df00cbf5a6e3f38c2e6a323615b4f30`. D56 kept the flow file that it ran as `_local/lanes/D56/new.ps1`: SHA-256 with LF `055d8fd5...606b`, written at 01:54:26Z, run from 01:56:08Z. The APK has the SHA-256 `89d1a3ef82ab1c7787f270ea31d1b692eb10289ad30437563619170ca82fcfee`. The stored state after part 4 was put back just before. D56 had made that state from the stored data of the chain and the last steps of part 4, not with a new run of part 4. The driver was `ui-verify-android.ps1` as on master.
+
+| Time (UTC) | Row | Expected and observed | Result |
+|---|---|---|---|
+| 01:56:53 | `phrases` | `seen:Action needed`, `seen:Recommend monitoring`, `above:Close\|Recommend monitoring`, `seen:Wear`, `no:Damage` | Met |
+| 01:57:03 | `wear` | `seen:Fair wear and tear`, `no:Recommend monitoring` | Met |
+| 01:57:40 | `undone` | `seen:Crack near the door`, `no:Crack near the door.`, `no:Undo` | Met |
+| 01:58:11 | `place` | `seen:Kitchen-dining 0/14`, `seen:Fair · `, `seen:Note` | Met |
+| 01:58:37 | `restored` | `seen:Kitchen-dining 0/14`, `seen:Fair · `, `seen:Note` | Met |
+| 01:58:49 | `end` | `above:Property\|1 Rimu Road 348630636`, `seen:Continue inspection` | Met |
+
+The output ends with `bad rows: 0`. The pictures of `undone`, `place`, `restored` and `end` still have the SHA-256 of their rows. A later short run in the same folder, at 01:58:50Z, wrote `phrases.png` and `wear.png` again, so these two no longer have it.
+Before that, in the same driver run, a first form of the flow stopped with "the keyboard does not close". Its pattern read on into the next system bar. The candidate has the corrected pattern, and mutant 7 is that fault.
+
+The failed runs that led to this card, of T2-CAP2-SVC-IMPORT-SCRATCH on 2027-01-02 with the flow of master:
+
+| Run | End (UTC) | Message |
+|---|---|---|
+| `part5-1a` | 01:22:24 | the message is missing, the phrase does not stand behind the note, or the note does not have the focus (line 90) |
+| `part5-2a` | 01:32:47 | the page does not show Fair wear and tear (line 6) |
+
+### Mutants
+Each on its own copy of the flow file. The script ends with 1 for each.
+
+| Mutant | A case that fails |
+|---|---|
+| 1. One dump only | the keyboard hides the note during the first dump |
+| 2. Message or focus is enough | message and focus never in one dump |
+| 3. No stop after the third dump | the note never comes back |
+| 4. No wait for the keyboard | the keyboard closes between the dump and the tap |
+| 5. The wait ends without an error | a keyboard that stays |
+| 6. The bar of a closed keyboard counts as open | the page stands still |
+| 7. The pattern reads on into the next bar | the page stands still |
+| 8. A second tap | a button that opens nothing (2 taps) |
+| 9. The text without the phrase is accepted | no phrase in the note |
+| 10. A hidden keyboard counts as open | the page stands still |
+| 11. Two dumps, four dumps | the note is back in the third dump, in the fourth dump |
+| 12. 14 looks, 16 looks | the keyboard is closed at look 15, at look 16 |
+
+Not proven: how often part 5 passes on the emulator. One whole run with this flow file is recorded.
