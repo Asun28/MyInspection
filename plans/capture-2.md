@@ -262,6 +262,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-PAGE-STEPS.md, T2-CAP2-UI-NOTE-RULES.md, T2-CAP2-UI-NOTE-RECOVERY.md and T2-CAP2-UI-STATUS-BUTTONS.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-NOTE-STORE.md, T2-CAP2-UI-NOTE.md, T2-CAP2-UI-NOTE-AUTOSAVE.md, T2-CAP2-UI-PHRASE-RULES.md, T2-CAP2-UI-PHRASES.md and T2-CAP2-UI-RESUME-PLACE.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-SVC-PHOTO-PORT.md, T2-CAP2-SVC-PHOTO-IMPORT.md, T2-CAP2-UI-PHOTO-SAVE.md and T2-CAP2-UI-PHOTO-ADD.md (new, the photos of issue #706)
+- specs/tasks/T2-CAP2-SVC-ROOM-PHOTOS.md (new, fix 3 of issue #706). It adds RoomPhotoReads.kt and its test class in core/application/.
 - specs/tasks/T2-CAP2-UI-REVIEW-PAGE.md and T2-CAP2-UI-REVIEW-FINISH.md (new, the page Review of issue #771)
 - specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md, T2-CAP2-UI-CAMERA-RULES.md, T2-CAP2-SVC-CAMERA-CUT.md, T2-CAP2-UI-CAMERA-SCREEN.md, T2-CAP2-SVC-PHOTO-ANSWER.md, T2-CAP2-UI-CAMERA-FIT.md, T2-CAP2-SVC-PHOTO-LEFTOVERS.md, T2-CAP2-SVC-PHOTO-SMALL.md, T2-CAP2-SVC-CAMERA-REPLACE.md, T2-CAP2-UI-CAMERA-TAKE.md and T2-CAP2-APP-CAMERA-PERMISSION.md (new, the camera of issue #706)
 - The fourth screen set adds CapturePlace.kt, InspectionReview.kt and InspectionFinish.kt in feature/inspection/, each with its test class. It changes CapturePage.kt, CaptureState.kt, their test classes, CaptureScreen.kt, AppHost.kt and the verify skill with its flow.
@@ -471,6 +472,13 @@ The camera set, of 2026-12-29, lets a user take a photo for a room or an item wi
 | T2-CAP2-APP-CAMERA-PERMISSION | 3 | The manifest of a release asks for the permission `CAMERA`, and a device without a camera can still install the app | T2-CAP2-UI-CAMERA-TAKE | 60 (11) |
 
 T2-CAP2-SVC-CAMERA-PHOTO changes only files of the media package, so it runs beside each card that changes a page. T2-CAP2-UI-CAMERA-RULES only adds files, so it runs beside each other card. T2-CAP2-SVC-CAMERA-CUT changes only files of the media package. T2-CAP2-UI-CAMERA-SCREEN changes none of the four shared files above, so it runs beside T3-REPORT-PAGE. T2-CAP2-UI-CAMERA-FIT changes `CameraScreen.kt` and debug files, so it runs beside T2-CAP2-SVC-PHOTO-ANSWER. T2-CAP2-SVC-PHOTO-LEFTOVERS changes the photo cleanup and no page, and no card waits for it. T2-CAP2-SVC-PHOTO-SMALL changes no page. T2-CAP2-SVC-CAMERA-REPLACE changes no page. T2-CAP2-UI-CAMERA-TAKE changes the four shared files and runs alone among such cards. After it a user can take each photo that finalize needs, in a debug build.
+The read behind the photo tile of the capture page (fix 3), of 2027-01-02. It only adds files, so it runs beside every other card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-SVC-ROOM-PHOTOS | 3 | `RoomPhotoReads`: the stored photos of a room of a draft, each with its id, item, path, source, time and mark | - | 120 (99) |
+
+T2-CAP2-UI-PHOTO-TILE follows it and is not registered. It shows a stored photo on the capture page, with its emulator run.
 The first two cards of the photo run (fix 4), of 2027-01-02. They share no file. T2-CAP2-UI-RUN-RULES only adds files, so it runs beside every other card:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
