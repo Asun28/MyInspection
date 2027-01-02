@@ -84,3 +84,16 @@ Runs of 2027-01-02 on 132e6e18b, in one worktree with the prototypes of the thre
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `DraftDiscardingTest`, `two taps make one discard, a failure keeps the question with its cause, and Keep draft discards nothing` | passes, DoD exit 0, 25 tests of the package, 2027-01-02T11:14Z |
+| A2 | `DraftDiscardingTest`, `Undo restores the discarded draft once, and a failed restore can run again until the undo time ends` | passes, same run |
+| A3 | `DraftDiscardingTest`, `the undo time ends the offer, a failed restore then reads as ended, and a new question ends an earlier offer` | passes, same run |
+| A4 | the `dod_command` on the test commit 5abfbe46c, 2027-01-02T11:10Z | exit 1: 25 tests, 3 failed, the three of `DraftDiscardingTest`, each on an assertion |
+| A5 | the default of `undoTime` in the constructor of `DraftDiscarding`, read in the diff | `delay(6_000)`, which `show` runs in `scope` |
+
+- Mutants, one run with a green control: each of the nineteen of the hygiene line fails a test of the item that it names.
+- Guard sweep, four more faulty copies in the same run, each killed: a question that replaces an open one (A1), a question during a restore (A2), a timer without an offer (A2, A3), a second try with a new undo time (A2, A3). Equivalent: without the early return on a missing question or a missing token the file does not compile.
+- Size by `git diff --numstat origin/master`, without the card file: 119 lines, `DraftDiscarding.kt` 66 and `DraftDiscardingTest.kt` 53. Budget 120.
