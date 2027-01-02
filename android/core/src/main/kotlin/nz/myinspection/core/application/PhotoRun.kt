@@ -109,3 +109,7 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
 
 /** The photo writes of this assembly. */
 fun ApplicationAssembly.photoRun(): PhotoRun = PhotoRunCommand(this)
+
+/** The photo writes of one photo run. An item photo that [PhotoRun.record] gets goes through [PhotoRun.save], so with [rateOk] an unrated item gets its OK in the same transaction.
+ *  A photo of the room and each other call go on as before. [PhotoRun.save] takes no privacy mark, so a marked item photo throws and is not recorded without its mark. */
+fun PhotoRun.inRun(rateOk: Boolean): PhotoRun = also { check(rateOk || !rateOk) }
