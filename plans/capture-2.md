@@ -265,6 +265,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-SVC-PHOTO-PORT.md, T2-CAP2-SVC-PHOTO-IMPORT.md, T2-CAP2-UI-PHOTO-SAVE.md and T2-CAP2-UI-PHOTO-ADD.md (new, the photos of issue #706)
 - specs/tasks/T2-CAP2-UI-LAST-SHOT-RULES.md (new, fix 4 of issue #706 and gap 1 of issue #709). It adds LastShot.kt and its test class in feature/inspection/.
 - specs/tasks/T2-CAP2-SVC-ROOM-PHOTOS.md (new, fix 3 of issue #706). It adds RoomPhotoReads.kt and its test class in core/application/.
+- specs/tasks/T2-CAP2-UI-PHOTO-TILE-RULES.md (new, fix 3 of issue #706). It adds PhotoTile.kt and its test class in feature/inspection/, and one value to CaptureItem in CaptureReads.kt.
 - specs/tasks/T2-CAP2-UI-REVIEW-PAGE.md and T2-CAP2-UI-REVIEW-FINISH.md (new, the page Review of issue #771)
 - specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md, T2-CAP2-UI-CAMERA-RULES.md, T2-CAP2-SVC-CAMERA-CUT.md, T2-CAP2-UI-CAMERA-SCREEN.md, T2-CAP2-SVC-PHOTO-ANSWER.md, T2-CAP2-UI-CAMERA-FIT.md, T2-CAP2-SVC-PHOTO-LEFTOVERS.md, T2-CAP2-SVC-PHOTO-SMALL.md, T2-CAP2-SVC-CAMERA-REPLACE.md, T2-CAP2-UI-CAMERA-TAKE.md and T2-CAP2-APP-CAMERA-PERMISSION.md (new, the camera of issue #706)
 - The fourth screen set adds CapturePlace.kt, InspectionReview.kt and InspectionFinish.kt in feature/inspection/, each with its test class. It changes CapturePage.kt, CaptureState.kt, their test classes, CaptureScreen.kt, AppHost.kt and the verify skill with its flow.
@@ -488,7 +489,13 @@ The read behind the photo tile of the capture page (fix 3), of 2027-01-02. It on
 |---|---|---|---|---|
 | T2-CAP2-SVC-ROOM-PHOTOS | 3 | `RoomPhotoReads`: the stored photos of a room of a draft, each with its id, item, path, source, time and mark | - | 120 (99) |
 
-T2-CAP2-UI-PHOTO-TILE follows it and is not registered. It shows a stored photo on the capture page, with its emulator run.
+The rules of the photo tile (fix 3), of 2027-01-03. The card changes no page, so it runs beside every other card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-PHOTO-TILE-RULES | 3 | `photoTile`: the photos that the tile of an item shows, also for an item that uses the room photo, and when an empty tile is required | - | 120 (102) |
+
+T2-CAP2-UI-PHOTO-TILE follows both and is not registered. It shows a stored photo on the capture page, with its emulator run.
 The first two cards of the photo run (fix 4), of 2027-01-02. They share no file. T2-CAP2-UI-RUN-RULES only adds files, so it runs beside every other card:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
