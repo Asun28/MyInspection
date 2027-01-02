@@ -5,8 +5,12 @@ import nz.myinspection.core.db.MyInspectionDatabase
 /** The one outcome of an earlier compare pane (context/DESIGN.md, Compare mode, Outcomes). */
 enum class PaneOutcome { READY, NO_MATCH, NO_PHOTO, ARCHIVED, FAILED }
 
-/** An earlier pane: its outcome and, except for NO_MATCH and NO_PHOTO, the one photo it names. */
-data class EarlierPane(val outcome: PaneOutcome, val photoId: String?, val relPath: String?)
+/**
+ * An earlier pane: its outcome and, except for NO_MATCH and NO_PHOTO, the one photo it names.
+ * [hasTenantBelongings] is the mark of that photo (photo.privacy_flag): false when the photo is not marked, or when the pane names no photo.
+ * False does not say that the photo shows no tenant belongings.
+ */
+data class EarlierPane(val outcome: PaneOutcome, val photoId: String?, val relPath: String?, val hasTenantBelongings: Boolean = false)
 
 /** Port that `:app` answers from its media store; `:core` opens no file. */
 fun interface PhotoReadable { fun isReadable(relPath: String): Boolean }
