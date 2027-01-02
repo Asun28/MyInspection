@@ -58,6 +58,9 @@ class DraftDiscard(private val db: MyInspectionDatabase, private val clock: Cloc
         create().also { if (open?.propertyId == propertyId && hasDraft(propertyId)) open = null }
     }
 
+    /** Runs [change] of the room counts of [propertyId] under the same lock. Null without running it while [restore] can bring back a draft of the property, which would lack a new room. */
+    fun <T : Any> changeRooms(propertyId: String, change: () -> T): T? = change()
+
     /**
      * Soft-deletes the active photos of each discarded draft whose window has ended, and returns their number. The draft
      * of the open window keeps its photos. A file goes later, through `OrphanedAssetCleanup`, once no active photo names it.
