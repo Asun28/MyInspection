@@ -13,7 +13,7 @@ fun interface RoomPhotoReads {
     /**
      * The photos of room [roomInstanceId] of the draft [inspectionId] by creation time, then id, as ComparePanes orders them. A replaced or removed photo is not in the list.
      * Core opens no file, so a photo whose file is gone is in the list.
-     * An empty list: the room has no photo. Null, which does not say that: when the draft recheck of a room save refuses the inspection or the room.
+     * An empty list means that the room has no photo. Null means that the draft recheck of a room save refuses the inspection or the room.
      */
     fun of(inspectionId: String, roomInstanceId: String): List<StoredPhoto>?
 }
