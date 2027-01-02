@@ -11,6 +11,10 @@ import nz.myinspection.core.media.PhotoTarget
 /** One lock for each import and each camera photo of the process: see [PhotoImport] and [CameraPhotos]. */
 internal val onePhoto = Any()
 
+/** Not built yet: it deletes and logs nothing. */
+@Suppress("UNUSED_PARAMETER")
+internal fun deleteImportCopies(folder: File, log: SafeLog = SafeLog.android(), delete: (root: File, name: String) -> Boolean = { _, _ -> false }) = Unit
+
 /** Stores photos that the user chose, one at a time in the process, because the memory limit counts one photo. [tempDir] is for the copies of [ingest] and for nothing else. */
 class PhotoImport internal constructor(private val tempDir: File, private val ingest: (source: InputStream, tempDir: File, photoId: String, PhotoTarget) -> PhotoIngestOutcome) {
     /** Stores a copy of the photo in [source] and closes [source]. [target] names the room, and an item by its stable id. Blocking: call it off the main thread.

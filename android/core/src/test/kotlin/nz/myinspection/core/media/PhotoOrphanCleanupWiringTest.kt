@@ -103,6 +103,7 @@ class PhotoOrphanCleanupWiringTest {
         )
         assertTrue(composition.contains("backupRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME))"), "a backup must copy the database that the app opened")
         assertTrue(composition.contains("restoreRun(app, it, app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME))"), "a restore must replace the database that the app opened")
+        assertTrue(composition.contains("= forProcess({ PhotoRuntimeStorage.from(context).clearImportCopies() }) { compose(context) }"), "issue 952: the first Ready of the process deletes the copies of originals")
         assertInOrder(composition, "RestoreSwapTask {", "restoreSwap(AndroidAppStorageEnvironment(app), app.getDatabasePath(PhotoRuntimeStorage.DATABASE_NAME), PhotoRuntimeStorage.from(app).mediaRoot,",
             "PhotoDirectoryDurability::sync) { file -> appDatabaseDriver(app, file.path) }", "recovery: List<StartupRecoveryTask> = startupRecovery(context.applicationContext)",
             "compose(recovery, { MyInspectionDatabase(driver()) }")
