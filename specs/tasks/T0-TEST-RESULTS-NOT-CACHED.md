@@ -1,7 +1,7 @@
 ---
 id: T0-TEST-RESULTS-NOT-CACHED
 title: A test task runs each time it is asked for, in CI once for each job - its result never comes from the build cache, and compile tasks still use the cache
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -88,3 +88,11 @@ The two cards that start next with a Gradle test in their DoD report three numbe
 2. Old results found: reports with a start time before their run. The expected number is 0. IF there is one, THEN the rule has a gap.
 3. Seconds of the CI step E2E verify gate, against 18 to 52 s before. The expected change is 0.
 Afterwards the owner decides if the rule stays. The way back is one commit that deletes the block; nothing else depends on it. That commit changes a build file, so its CI runs are cold too.
+
+## CI times (A3, added at the close)
+The PR run is the last one before the merge. Its E2E verify gate stays below the limit of 90 s.
+
+| Run | Gradle online build | E2E verify gate | Job verify |
+|---|---|---|---|
+| PR 1025, run 53255661716 | 411 s | 31 s | 9 min 1 s |
+| push of the merge, run 53256576034 | 512 s | 40 s | 12 min 5 s |
