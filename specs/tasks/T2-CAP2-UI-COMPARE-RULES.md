@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-COMPARE-RULES
 title: CompareChoice holds which one or two earlier inspections compare mode shows, its first choice, its chips and its layout
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -82,18 +82,3 @@ Runs of 2027-01-02 on 132e6e18b, in one worktree with the prototypes of both com
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `CompareChoiceTest`, `an Exit starts on its baseline and each other inspection on the newest, with the stored mode and layout` | passes, DoD exit 0, 84 tests of the package, 2027-01-02T11:55Z |
-| A2 | `CompareChoiceTest`, `a third chip takes the place of the first chosen one, and the last chip stays` | passes, same run |
-| A3 | `CompareChoiceTest`, `a restored choice keeps what core still lists, starts anew without it, and turns off without a list` | passes, same run |
-| A4 | `CompareChoiceTest`, `side by side needs 144 dp for each pane, and stacked stays stacked` | passes, same run |
-| A5 | `CompareChoiceTest`, `the bar names a missing baseline of an Exit only` | passes, same run |
-| A6 | the `dod_command` on the test commit 1011951ff, 2027-01-02T11:52Z | exit 1: 84 tests, 5 failed, the five of `CompareChoiceTest`, each on an assertion |
-
-- Mutants, one run with a green control: each of the twenty-one of the hygiene line fails a test of the item that it names.
-- Guard sweep, five more faulty copies in the same run, each killed: a restore that chooses as for an Exit for each type (A3), a restore in the order of the list (A3), a restore that takes the newest inspection only (A3), one gap for three panes (A4), a second tap that clears both chips (A2).
-- The prepared test did not catch the first of these five. The test now also restores a Routine inspection, which gets the newest one (R3).
-- Size by `git diff --numstat origin/master`, without the card file: 85 lines, `CompareChoice.kt` 34 and `CompareChoiceTest.kt` 51. Budget 120.
