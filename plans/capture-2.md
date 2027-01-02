@@ -263,6 +263,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-PAGE-STEPS.md, T2-CAP2-UI-NOTE-RULES.md, T2-CAP2-UI-NOTE-RECOVERY.md and T2-CAP2-UI-STATUS-BUTTONS.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-NOTE-STORE.md, T2-CAP2-UI-NOTE.md, T2-CAP2-UI-NOTE-AUTOSAVE.md, T2-CAP2-UI-PHRASE-RULES.md, T2-CAP2-UI-PHRASES.md and T2-CAP2-UI-RESUME-PLACE.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-SVC-PHOTO-PORT.md, T2-CAP2-SVC-PHOTO-IMPORT.md, T2-CAP2-UI-PHOTO-SAVE.md and T2-CAP2-UI-PHOTO-ADD.md (new, the photos of issue #706)
+- specs/tasks/T2-CAP2-UI-LAST-SHOT-RULES.md (new, fix 4 of issue #706 and gap 1 of issue #709). It adds LastShot.kt and its test class in feature/inspection/.
 - specs/tasks/T2-CAP2-SVC-ROOM-PHOTOS.md (new, fix 3 of issue #706). It adds RoomPhotoReads.kt and its test class in core/application/.
 - specs/tasks/T2-CAP2-UI-REVIEW-PAGE.md and T2-CAP2-UI-REVIEW-FINISH.md (new, the page Review of issue #771)
 - specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md, T2-CAP2-UI-CAMERA-RULES.md, T2-CAP2-SVC-CAMERA-CUT.md, T2-CAP2-UI-CAMERA-SCREEN.md, T2-CAP2-SVC-PHOTO-ANSWER.md, T2-CAP2-UI-CAMERA-FIT.md, T2-CAP2-SVC-PHOTO-LEFTOVERS.md, T2-CAP2-SVC-PHOTO-SMALL.md, T2-CAP2-SVC-CAMERA-REPLACE.md, T2-CAP2-UI-CAMERA-TAKE.md and T2-CAP2-APP-CAMERA-PERMISSION.md (new, the camera of issue #706)
@@ -496,6 +497,13 @@ The first two cards of the photo run (fix 4), of 2027-01-02. They share no file.
 | T2-CAP2-SVC-CAMERA-RUN | 4 | `PhotoRun.inRun`: the camera and the import store an item photo of a run with its OK rating in one transaction, and a repeated photo adds nothing twice | - | 120 (88) |
 
 T2-CAP2-UI-RUN-PAGE follows both and is not registered. It gives the run to the camera page, with its emulator run. It offers no privacy mark for a new photo of a run until `PhotoRun.save` takes one.
+The rules of the last photo on the camera page (fix 4), of 2027-01-02. The card only adds files, so it runs beside every other card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-LAST-SHOT-RULES | 4 | `LastShot`: the last photo with the status of its item, and one tap that stores a defect while the photo run goes on | - | 120 (118) |
+
+T2-CAP2-UI-RUN-PAGE needs this card too, for the panel of the last photo.
 The order after this set, not registered:
 1. T2-CAP2-UI-GAP-JUMP adds the tap on the missing evidence. It opens the room of the first gap and puts the focus on the exact missing control. It needs only T2-CAP2-UI-PHOTO-ADD: each kind of gap then has a control on the page. The rest of the photos (fix 3) can come after Review: the choice `Contains tenant belongings` of a photo; the photo tile of an item with `MEDIA_PREVIEW`. The camera set holds the camera page with its permission, and two buttons take the place of a sheet that offers the camera and the import.
    Core orders the gaps by room and item, and within an item by rating, photo, room photo and note. So the first gap is soon a missing photo, and before the photo controls each jump would stop there.
