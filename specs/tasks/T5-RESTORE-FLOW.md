@@ -125,3 +125,226 @@ The budget of 120 is the stop limit of the owner. The card file does not count. 
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the node check ends with exit code 0 and prints [DOD-PASS].
+
+## Attempt evidence
+Run commit `368d4af88ec24adc373f67b085a70819e6cd76d1`. It holds the two scripts, both skills and the list. Later commits change only verify-restore (its Sync commit, and step 3, see State after the flow) and this card. A merge of master brought two new cards and no other file. Emulator Pixel_6, serial emulator-5580, API 35, synthetic data. Only `maple` and `mapel` were typed.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` | `[DOD-PASS] 26 rows, the steps, the skill and its entry`, exit 0 |
+| A2 | Flow run `flow-2a` below | exit 0, each of the 26 rows, negative and video Met |
+| A3 | Section Comparison with the lane copies below | for the reviewer |
+| A4 | Section What the flow does after a possible loss of data below | for the reviewer |
+| A5 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | on `08dbda9b0746c916e24c949a925dc956065d1dab`, clean before and after, with TEMP on C:, 2027-01-02T05:41:50Z to 2027-01-02T06:07:28Z: exit 0. The 5 shards ended with exit 0 and together ran all 17 gates. Gate 9j: `OK (29 skills parse, ...)`. Last lines: `[SELFTEST-PARALLEL] 5 分片退出码全 0 · 并集恒等全 17 闸（本地并行=CI 分片并集同构验收）` and `selftest: PASS`. The commit after it changes only this section of this card |
+| A6 | `dod_command` on the base `6039af2c8` | `[DOD-FAIL] missing scripts/ui-verify-restore.ps1`, exit 1 |
+| A7 | Section Checks without a device below | for the reviewer |
+
+### Flow run (A2)
+Run `flow-2a`, 2027-01-02T05:22:04Z to 2027-01-02T05:38:46Z, driver exit 0, APK of the run commit, sha256 `6cf9cc8c5fc1c96fe9254fd72f7e1d8dd492641e6c8ecff495ff8f92c03b562c`. Settle: 0 system dialogs answered with Wait. The last line of the driver is `job: 0 left`.
+- `scripts/ui-verify-restore.ps1` sha256 `c39eb0ee5991fee8d9ef209996a50a666d5c84ae0cc876b668c1606fd810b291`
+- `scripts/ui-verify-steps.ps1` sha256 `5038d354aa43438e40c5bbd4b2bf637bbb1de1be4d64a76862fdf4c9ba075c16`
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| leave-asked | above:Discard the password?|The password that you entered on this page will be lost., seen:The password that you entered on this page will be lost., seen:Cancel, seen:Discard password, no:maple | above:Discard the password?|The password that you entered on this page will be lost.=True, seen:The password that you entered on this page will be lost.=True, seen:Cancel=True, seen:Discard password=True, no:maple=True | leave-asked.png sha256 `74b00c64067dc78374f3d15e5106b4f07f26ed7d0ce0f3035f8882ea10d6da6f` | Met |
+| leave-kept | seen:maple, no:Discard | seen:maple=True, no:Discard=True | leave-kept.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| leave-discarded | no:Restore encrypted backup, no:Discard, no:Last verified backup | no:Restore encrypted backup=True, no:Discard=True, no:Last verified backup=True | leave-discarded.png sha256 `898e2bbd243ee03abd48d9e2bcf58622ad3093cb4126e1ac48b201cf1c71a8ce` | Met |
+| left | above:Backups are encrypted|Restore encrypted backup, seen:Restore encrypted backup, no:Choose a backup, no:Repeat the password, no:Schedule | above:Backups are encrypted|Restore encrypted backup=True, seen:Restore encrypted backup=True, no:Choose a backup=True, no:Repeat the password=True, no:Schedule=True | left.png sha256 `7aedbc493665ce4394359edb215391597b569e97e786c7c5abbd3d65965b9b66` | Met |
+| file | above:File: restore-flow.mibk|Backup password, above:Backup password|Show, above:Show|Check the backup, above:Check the backup|Choose another backup, seen:Choose another backup, off:Check the backup, no:Last verified backup, no:Schedule | above:File: restore-flow.mibk|Backup password=True, above:Backup password|Show=True, above:Show|Check the backup=True, above:Check the backup|Choose another backup=True, seen:Choose another backup=True, off:Check the backup=True, no:Last verified backup=True, no:Schedule=True | file.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| shown | above:maple|Hide, seen:maple, seen:Hide, seen:Check the backup, on:Check the backup | above:maple|Hide=True, seen:maple=True, seen:Hide=True, seen:Check the backup=True, on:Check the backup=True | shown.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| hidden | seen:maple, seen:Show, no:Hide, on:Check the backup | seen:maple=True, seen:Show=True, no:Hide=True, on:Check the backup=True | hidden.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| question | above:Discard the password?|The password that you entered on this page will be lost., seen:The password that you entered on this page will be lost., seen:Cancel, seen:Discard password, no:maple | above:Discard the password?|The password that you entered on this page will be lost.=True, seen:The password that you entered on this page will be lost.=True, seen:Cancel=True, seen:Discard password=True, no:maple=True | question.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| kept | seen:Show, no:Hide, seen:Check the backup, on:Check the backup, no:Discard | seen:Show=True, no:Hide=True, seen:Check the backup=True, on:Check the backup=True, no:Discard=True | kept.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| discarded | seen:Restore encrypted backup, no:Backup password | seen:Restore encrypted backup=True, no:Backup password=True | discarded.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| empty | seen:Hide, seen:Check the backup, off:Check the backup, no:maple | seen:Hide=True, seen:Check the backup=True, off:Check the backup=True, no:maple=True | empty.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| refused | above:This backup version or scope is not supported, or the file is not a backup|Your data on this device is unchanged, above:Your data on this device is unchanged|Choose another backup, seen:Choose another backup, no:Backup password | above:This backup version or scope is not supported, or the file is not a backup|Your data on this device is unchanged=True, above:Your data on this device is unchanged|Choose another backup=True, seen:Choose another backup=True, no:Backup password=True | refused.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| negative | above:Your data on this device is unchanged|This backup version must exit 1 | exit 1, ASSERT FALSE above:Your data on this device is unchanged|This backup version | negative.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| again | seen:File: restore-flow.mibk, off:Check the backup, no:This backup version | seen:File: restore-flow.mibk=True, off:Check the backup=True, no:This backup version=True | again.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| gone | above:Backup provider unavailable|Your data on this device is unchanged, above:Your data on this device is unchanged|File: restore-flow.mibk, above:File: restore-flow.mibk|Try again, off:Try again, on:Choose another backup | above:Backup provider unavailable|Your data on this device is unchanged=True, above:Your data on this device is unchanged|File: restore-flow.mibk=True, above:File: restore-flow.mibk|Try again=True, off:Try again=True, on:Choose another backup=True | gone.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| closed | seen:Restore encrypted backup, no:Backup password | seen:Restore encrypted backup=True, no:Backup password=True | closed.png sha256 `2fd44de66946728c377796a8a8be252a2eed907cb04f9ea0376e313fc49c467b` | Met |
+| wrong | above:The app could not open this backup|Your data on this device is unchanged, seen:Enter the password again, seen:Choose another backup, no:Backup checked | above:The app could not open this backup|Your data on this device is unchanged=True, seen:Enter the password again=True, seen:Choose another backup=True, no:Backup checked=True | wrong.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| good | above:Backup checked. Its files are complete|File: myinspection-backup-, above:File: myinspection-backup-|Backup made, above:Backup made|All app data, format 1, no:Data up to, no:Couldn | above:Backup checked. Its files are complete|File: myinspection-backup-=True, above:File: myinspection-backup-|Backup made=True, above:Backup made|All app data, format 1=True, no:Data up to=True, no:Couldn=True | good.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| effects | above:The restore deletes the records and photos|Records and photos that are not in the backup are lost | above:The restore deletes the records and photos|Records and photos that are not in the backup are lost=True | effects.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| cancelled | seen:File: myinspection-backup-, seen:Show, no:Backup checked, no:Private files | seen:File: myinspection-backup-=True, seen:Show=True, no:Backup checked=True, no:Private files=True | cancelled.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| ask | above:Back up current data first|Type RESTORE to confirm, above:Type RESTORE to confirm|Replace records and photos on this device, off:Replace records and photos on this device | above:Back up current data first|Type RESTORE to confirm=True, above:Type RESTORE to confirm|Replace records and photos on this device=True, off:Replace records and photos on this device=True | ask.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| later | seen:Restore encrypted backup, no:Backup checked | seen:Restore encrypted backup=True, no:Backup checked=True | later.png sha256 `5b99055cb4bc48dfddc1c80f8822b772ff7d59488e68f36e0f7e2662c35a9489` | Met |
+| word | seen:restore, seen:Replace records and photos on this device, off:Replace records and photos on this device | seen:restore=True, seen:Replace records and photos on this device=True, off:Replace records and photos on this device=True | word.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| ready | seen:RESTORE, seen:Replace records and photos on this device, on:Replace records and photos on this device | seen:RESTORE=True, seen:Replace records and photos on this device=True, on:Replace records and photos on this device=True | ready.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| kept-old | above:Current data restored safely|The backup was not restored. The app has the same data as before, seen:OK, no:Backup restored, no:Private files, no:Schedule | above:Current data restored safely|The backup was not restored. The app has the same data as before=True, seen:OK=True, no:Backup restored=True, no:Private files=True, no:Schedule=True | kept-old.png sha256 `829f40ab6c4289b930740c4fc032aa06e546f2c38a4719146eec45a0eeee53cd` | Met |
+| restored | above:Backup restored|The app now has the data of the backup, seen:OK, no:Private files, no:Schedule | above:Backup restored|The app now has the data of the backup=True, seen:OK=True, no:Private files=True, no:Schedule=True | restored.png sha256 `bf63d4d4b59202c75632cbf4f208f7a0f4d269e21a446229ac5834eca160b908` | Met |
+| list | seen:Add property, no:Backup restored | seen:Add property=True, no:Backup restored=True | list.png sha256 `064ea1653125ab05a008f1476c60f90dcff733c81514252b4894ab650577eec9` | Met |
+| video | finished file that lasts to the list tap (913.4 s) | 924.4 s, recorder at list alive, at the end gone, error:  | video.mp4 sha256 `a48cd90e8d186b1eec747acee0b173af2ea7128f1ec3548ecd761c52001361db` | Met |
+
+Checks between the rows, in their order:
+- secure windows of the app: 2 of 2
+- secure windows of the app: 2 of 2
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- the entry is drawn as letters, 44 px high, drawn-letters.png sha256 00c5ad4cd7d1ee859a1fbb3920d5ff832f926ad8344c52672b21f7367e6e6ef8
+- the entry is drawn as dots, 9 px high, drawn-dots.png sha256 c22328391b742b918cb2f5769d4ca507912eb660c9689c1085e7529d1889a3a3
+- secure windows of the app: 2 of 2
+- secure windows of the app: 2 of 2
+- secure windows of the app: 0 of 1
+- Back closed the keyboard
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- process 14121 ended; the app opened by itself: True
+- secure windows of the app: 0 of 1
+- process 20144 ended; the app opened by itself: True
+
+The pictures `left`, `closed`, `later`, `kept-old`, `restored` and `list` were looked at: no text is cut, except at an edge where the page scrolls, and `list` no longer shows `9 After Street` in the visible part. `drawn-letters.png` shows `maple`, and `drawn-dots.png` shows five dots. Each picture of the page Restore and of its questions is black, because the window is secure. For these rows the dump of the page is the proof.
+
+With exit 0 the flow found after the failed restore each row, each photo, the receipts and the setting as just before the request. After the good restore it found each row and each photo as at the time of the backup, one receipt less, and the changed setting.
+
+### State after the flow (R4)
+With exit 0 the flow found the sha256 of each file of the four folders and each name in Download as before its first change, and only then deleted `kept`.
+
+One short run of the driver before the flow and one after it listed the files too. Each run starts the emulator again, so the second list shows what was on the disk after the emulator went off.
+- The 18 file names are the same, and 15 files have the same sha256: the settings, the database, each photo and each report. `kept` is gone.
+- Download holds the same one name.
+- **Open point.** Three files differ: `files/profileInstalled`, and `androidx.work.workdb-shm` and `androidx.work.workdb-wal` in `no_backup`. The driver opens the app at the start of each run, after the comparison of the flow and before the second list. The evidence of T5-BACKUP-RESTORE-FLOW names the same files for a flow that does not touch them. What wrote them is not proven.
+
+The run after the flow also tried the commands of the skill, read from its text, in a folder `trial` in the folder of the app. It deleted that folder at its end.
+- Step 4 without the mark `.four` stopped and changed nothing. With the mark it put the files back.
+- Step 5 printed OK for each of the 18 files. With one emptied file it printed FAILED for that file and did not end with exit 0.
+- Step 6 deleted `kept`.
+- Step 3 gave a `copy.tar` whose 18 files equal those on the emulator. `tar -tf` also accepted the first half of this file with exit 0, because the cut was between two members. So step 3 now compares the sha256 of each unpacked file, and the half copy fails that. This sentence of the skill changed after the run commit.
+
+### Comparison with the lane copies (A3)
+The sha256 of both copies equal the card and the evidence of T5-RESTORE-PAGE-CONFIRM at 899a40a50:
+- `ui-verify-restore.ps1`: `a3c5d651fa967a4de88f036865cc83b8ebfd0285c27668608fe756b34f0dfde6`
+- `ui-verify-steps.ps1`: `2fd9af12cd1a4f89d44a8778265d923f94c57fecc3dc26bec9de2dd333c291e3`
+
+`scripts/ui-verify-restore.ps1` against the copy. Each other line is equal. No row and no check of a row is missing or changed.
+
+| Line | Difference | Why |
+|---|---|---|
+| The first comment | It names the line up to which the flow changes no file of the app | Device check 3 |
+| The line that reads the steps | It also stops if `kept` or `kept.part` is there, before any tap and any change | R6, change (a) |
+| The line after it | New. `Names` lists Download, hidden names too. The first list `$had` is read here, before the flow makes a file. `$trial` holds the full name `restore-flow.mibk` | R7, change (e) |
+| The line that makes `restore-flow.mibk` | It stands before the `try`, and it writes the file only if the name is free | R7: if the name is taken, the cleanup must not delete that file |
+| The row `again`, and the line that deletes `restore-flow.mibk` at the end | The flow forgets the name after it deleted the file, and the end deletes only a name that it did not forget | R7: a file that another writer makes later stays |
+| The two calls of `Drawn` | They give the number 1 | The shared step asks for the number of entries. The page has one |
+| The line with `$dirs` | `$app` is gone, because the line that reads the steps sets it. `$mine` is there in place of `$save` | R7, change (d) |
+| `End` | Its name is `Ended`, also where it is called | The lint of selftest gate 7 |
+| `Made` | It uses `Names` | R7 |
+| The line with `Halt; ... mkdir -p` | It no longer reads the list of Download, the tables and the photo. The first state is read and `kept` is made here, before the first `sqlite3` | R6, change (b): the end of `sqlite3` can change a file of the database, so the copy comes first. T5-BACKUP-RESTORE-FLOW has this order |
+| The same command | `kept.part`, `sync`, a comparison with the source, the mark `.four`, the name `kept`, `sync` | R6, change (b) |
+| The lines with `$tables` and `$lost` | The same commands, now inside the `try`. If the app holds no photo, the flow puts the files back and deletes `kept` | They come after the copy |
+| The line that makes the backup | It ends at `Files in Downloads` and no longer sets `$save` | Change (d) |
+| The two lines after it | New. The name that the picker offers must have the form of the app and be free directly before Save. After Save it must be the only new name. The flow then restores the entry of the picker whose whole text is this name. Before, it took the only new name, and an entry that starts with it | R7, change (d) |
+| The line that puts the files back | It copies only from a `kept` with the mark `.four`. It deletes only the backup in `$mine`. Before, it deleted the only new file | R6, R7 |
+| The comparison of Download | It compares the whole list of names with the first list. Before, a name that was gone was no error | R7, change (e) |
+| The last line | `sync` before the comparison. `kept` becomes `kept.part`, then `sync`, then its deletion | R6, change (c) |
+
+The three lines that `proto.diff` does not have are there without a change: Downloads at the fourth try of `Pick`, Downloads before Save, and the closed keyboard before the row `closed`.
+
+`scripts/ui-verify-steps.ps1` against the file on the base: `Top` is new, with the text of the lane copy, and the first comment names both flows. No step that the backup flow calls changes, so the backup flow did not run.
+
+**Each shared step against the lane copy**, and what a wrong page could pass now:
+
+| Step | Difference | A wrong page that passes now and did not before |
+|---|---|---|
+| `Await`, `Halt`, `Secure`, `Ask` | None, equal text | None |
+| `Whole`, `Bring` | Stricter. The lane copy accepted each text of a page that does not scroll. Here only a caller with `-fits` gets that, and this flow gives it nowhere | None |
+| `Top` | Equal text. It calls `Whole`, so it is stricter too. A text at the edge of a page that does not scroll passed in the lane copy and stops here | None |
+| `Drawn` | The number of entries is a parameter, and a wrong number stops the step | None |
+| `Asked` | It also looks for `mapel` | None |
+
+### What the flow does after a possible loss of data (A4)
+- Before the first confirmation `$want` gets `$present`, all rows and photos read just before. Before the second one it gets `$old`, those read just before the backup.
+- `$want` is emptied only after the comparison of the rows, the photos, the receipts, the setting and the unpacked files.
+- With `$want` set, the cleanup reads the log, stops the app, lists `no_backup`, writes two files on the computer and runs `sync`. No line of it changes, renames or deletes a file of the app, `kept` or a file of Download. The `else` holds each command that does.
+- The error that ended the flow stays, so the driver ends with exit 1.
+
+**Each command that deletes, moves or overwrites**, and the proof that it relies on:
+
+| Where | Command | Proof |
+|---|---|---|
+| Flow, start | Writes `restore-flow.mibk` | The same command sees that the name is free |
+| Flow, rows | Deletes `restore-flow.mibk`, once in the row `again` or once at the end of that part | This run made it, and the flow forgets the name after the deletion |
+| Flow, copy | Makes `kept.part` | No `kept` is there, and `mkdir` fails if `kept.part` is there |
+| Flow, copy | `rm -r kept.part` after a failed copy | `mkdir` of the same command made it |
+| Flow, copy | `mv kept.part kept` | The sha256 of each first file equals the copy, and `.four` is in it |
+| Flow, rows | The tap on Save | The name has the form of the app and is free directly before |
+| Flow, rows | Deletes one photo file | `kept` holds it, and `Halt` saw no process of the app |
+| Flow, rows | Writes `x.jpg` to the unpacked backup | The folder is the only one with this path, and the app deletes it with the unpacked backup |
+| Flow, rows | The two restores of the app | `kept` holds the first files, and `$want` holds the data that must be there |
+| Flow, end | `rm -rf` of the four folders, then the copy from `kept` | `$want` is empty, `kept/.four` is there, and `Halt` saw no process |
+| Flow, end | `rm` of the backup | `$want` is empty. Its full name is the one of the tap on Save, and it was not in Download at the start |
+| Flow, end | `mv kept kept.part`, then `rm -r kept.part` | `sync`, and then each file equals the first state |
+| Steps, `Drawn` | `Remove-Item` and a new picture | Only `drawn-letters.png` and `drawn-dots.png` in the output folder of this run |
+| Skill, step 4 | `rm -rf` of the four folders, then the copy from `kept` | `kept/.four`, no process in step 2, and the copies of step 3 outside the emulator |
+| Skill, step 6 | `mv kept kept.part`, then `rm -r kept.part` | Step 5 printed OK for each file |
+| Skill | Deletes `kept.part` | No `kept` is there, so the first files are in place, and step 3 copied it |
+| Skill, step 7 | Deletes a left backup in Download | Its name has the time of the killed run |
+
+### Checks without a device (A7)
+**Kills.** The real shell commands of the flow and of the skill ran in folders on a computer, with five files in the four folders. A kill ended them in the middle. The lane copy has no skill, so its own put-back and the same comparison ran.
+
+| Case | Lane copy | This flow and this skill |
+|---|---|---|
+| Kill in the first copy after 1, 2 or 3 of the 4 folders, then the steps by hand | 4, 3 or 1 of the 5 files are lost, and the comparison ends with exit 0 | `kept` is not there, so nothing is copied. All files as first |
+| Kill in the deletion of `kept`, then the steps by hand | 2 files are lost, and the comparison ends with exit 0 | The same as above |
+| Kill in the put-back by hand, then the steps by hand again | All files as first | All files as first |
+| The copy misses a folder or changes a file, but ends with exit 0 | Goes on | Stops, and no `kept` stays |
+| The copy or its `sync` fails | A failed copy stops it. A failed `sync` does not exist there | Stops, and no `kept` stays |
+| A `kept` of the backup flow, by hand and by the put-back of the flow | 3 files are lost, and the comparison ends with exit 0 | The put-back stops. All files as first |
+| A `kept` without a mark, by hand | 4 files are lost, and the comparison ends with exit 0 | The put-back stops. All files as first |
+| A `kept` of this flow, by the steps of verify-backup | The put-back stops | The put-back stops. All files as first |
+| One file is empty after the put-back | The comparison ends with exit 1 | The comparison ends with exit 1 |
+
+**The whole flow on a simulated app.** The flow ran from its first to its last line. Its shell commands ran for real in a folder. The steps that look at a page did nothing, and each check of a row was true, so this shows nothing about a page.
+
+| Case | Result |
+|---|---|
+| All right, also with an empty Download | Exit 0, app files and Download as first, no `kept` |
+| `kept` or `kept.part` is there | 0 taps, no change, error |
+| `restore-flow.mibk` or `restore-flow (1).mibk` is there | 0 taps, no change, error |
+| `restore-flow.mibk` appears between the look and the write, or after its deletion | The file stays, error. The lane copy deleted the later one and ended with exit 0 |
+| The name of the backup is taken before Save | No tap on Save, the file stays, error. The lane copy tapped Save |
+| The picker offers a name with an added number | No tap on Save, error |
+| Android saves with an added number | Not restored, not deleted, error. The lane copy deleted it |
+| Nothing is saved, and a foreign file appears | Not restored, not deleted, error. The lane copy deleted it |
+| The backup and a foreign file appear | Only the backup is deleted, error |
+| The picker shows a longer name that starts with the name of the backup | The flow taps the whole name. The lane copy tapped the longer one |
+| A name of Download is gone at the end | Error. The lane copy ended with exit 0 |
+| The app holds no photo | App files as first, no `kept`, error |
+| After one of the two restores a record, a photo or the setting changed, a photo is lost, or the number of receipts is wrong | 10 cases. Nothing is put back, renamed or deleted, and `kept` and the backup stay, error |
+| Unpacked files are left, or the process does not end | The same |
+| The put-back loses a file, `sync` fails at the end, or the app does not stop at the end | `kept` stays, error |
+
+**Guards.** Each guard of the flow was loosened on a copy, and the case that it is for ran on both:
+
+| Guard that was loosened | Case where the loosened flow gives another result |
+|---|---|
+| the look for kept before the first tap | kept is there |
+| the look for restore-flow* in Download | a longer trial name is there |
+| the trial name is free directly before | trial name taken just before |
+| the trial file is deleted only once | trial name taken after its deletion |
+| the app holds a photo | no photo |
+| the form of the name | the picker offers another form |
+| the name is free before Save | name taken before |
+| only the backup is new after Save | foreign file with the backup |
+| the picker gives the whole name | all right, with a longer name in the picker |
+| no put-back while the data is not seen | second: a photo is lost |
+| only the own name is deleted | Android adds a number |
+| all names in Download are compared | a name is gone |
+| sync before the comparison | sync fails at the end |
+| the comparison before the deletion | the put-back loses a file |
+| the app is stopped before the comparison | the app does not stop at the end |
+| no kept is there | second run while kept is there |
+| the copy is compared | the copy misses a folder but ends with exit 0 |
+| sync after the copy | sync fails in the first copy |
+| a failed copy is removed | the copy fails |
+| the mark before the put-back | a kept of the backup flow, put-back of this flow |
+| kept loses its name before its deletion | killed in the deletion, then by hand |
+| the number of entries for `Drawn` | the good case, with a step that asks for the number |
+
+- `$mine` in the deletion of the backup has no case of its own. Without it, an empty name reaches `rm` and nothing is deleted.
+
+The seven mutants of `hygiene` each make the DoD exit 1 with a `[DOD-FAIL]` line.
+
+**An earlier run.** `flow-1a` on `76d48c8f4` stopped after the row `shown`: this flow called `Drawn` without the number of entries, and the step then asks for 0. It had changed no file of the app. Cause: the simulation had a `Drawn` that took each call. It now asks for the number, and the script of `76d48c8f4` fails there.
