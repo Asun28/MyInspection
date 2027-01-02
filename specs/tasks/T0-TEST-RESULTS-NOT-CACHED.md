@@ -96,7 +96,7 @@ Change commit `1ce07f950dc3`. The base of the red run is `7d7de4b42`. All times 
 |---|---|---|
 | A1 | `dod_command` on the change commit | exit 0, `[DOD-PASS]`. Second run from 05:15:03.035Z: :core:test started at 05:15:26.971Z, :core:e2eTest at 05:15:29.617Z, :app:testDebugUnitTest at 05:15:29.500Z, each with a task line without a suffix. `> Task :core:compileE2eTestKotlin FROM-CACHE`. As in CI: `> Task :core:test UP-TO-DATE`, `> Task :app:testDebugUnitTest` |
 | A2 | `git diff --stat` against the base | `android/build.gradle.kts` with 10 added lines, one block with two settings, and this card. The comment gives the reason for both |
-| A3 | Cost table below, and the CI steps of the PR | the table is complete. The seconds of the two CI steps exist only after the CI run of the PR, so the closing commit adds them |
+| A3 | Cost table below, and the CI steps of the PR | the table is complete. The seconds of the two CI steps exist only after the CI run of the PR, so the closing commit adds them, as A3 says |
 | A4 | Run "all tests, after" of the table | 189 s of wall time, 2158 tests, limit 300 s |
 | A5 | `dod_command` on the base | exit 1, `[DOD-FAIL] 3 of 3 test tasks gave back an old result`. Second run from 05:12:27.405Z: `:core:test UP-TO-DATE` with the start time 05:12:23.426Z, `:core:e2eTest UP-TO-DATE` with 05:12:25.852Z, `:app:testDebugUnitTest FROM-CACHE` with 05:12:25.066Z |
 
@@ -113,6 +113,11 @@ One worktree on `b8e7ba69f`, fresh at the start of the first row. The reports we
 
 ### The app is the same
 `:app:assembleDebug` in one worktree, on the base and with the change. The APK was deleted before each build, and `:app:packageDebug` ran in both. SHA-256 of `app-debug.apk` both times: `6cf9cc8c5fc1c96fe9254fd72f7e1d8dd492641e6c8ecff495ff8f92c03b562c`. So no emulator run is needed.
+
+### A fresh checkout with GITHUB_ACTIONS set (R6)
+A new worktree of `50e57a38d`, which had no build folder, with the three test classes of the DoD and `GITHUB_ACTIONS=true`.
+- Run 1 from 05:36:15.648Z, exit 0: `:core:compileKotlin` and `:app:compileDebugKotlin` came `FROM-CACHE`. `:core:test`, `:core:e2eTest` and `:app:testDebugUnitTest` had no suffix, and their reports start at 05:36:49.793Z, 05:36:51.490Z and 05:37:00.290Z.
+- Run 2 from 05:37:02.600Z, exit 0: all three test tasks were `UP-TO-DATE`.
 
 ### Mutants (hygiene)
 Each mutant changed only the block, and the exact `dod_command` ran on it. Each one exits 1.
