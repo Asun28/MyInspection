@@ -122,3 +122,117 @@ The budget of 120 is the stop limit of the owner. The card file does not count. 
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: the node check ends with exit code 0 and prints [DOD-PASS].
+
+## Attempt evidence
+Run commit `18564ba67c5925bcfb53be1e482fb91d256f68e3`. It holds the two scripts and the two skills. Each commit after it changes only this card and the Sync commit of verify-backup. Emulator Pixel_6, serial emulator-5580, API 35, synthetic data. Only `maple` and `mapel` were typed.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` on the run commit | `[DOD-PASS] 20 rows, the shared steps and both skills`, exit 0 |
+| A2 | Flow run `flow-1a` below | exit 0, each of the 20 rows, negative and video Met |
+| A3 | Section Comparison below | for the reviewer |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | The run starts on the commit of this text. The next commit records its result and changes only this card |
+| A5 | `dod_command` on the base `915b04d12` | `[DOD-FAIL] missing scripts/ui-verify-steps.ps1`, exit 1 |
+
+### Flow run (A2)
+Run `flow-1a`, 2027-01-02T02:01:44Z to 2027-01-02T02:11:28Z, driver exit 0, APK of the run commit, sha256 `d8a98d5cb965b36b3fe3ab7d30166dfe2b6ccf6d55b0ad1b14fa2262a2a30ae2`. Settle: 0 system dialogs answered with Wait. The last line of the driver is `job: 0 left`.
+- `scripts/ui-verify-backup.ps1` sha256 `f798be564ae61db84918bcf6e39c6ea31c902b499ae836907aba455e974d8b3a`
+- `scripts/ui-verify-steps.ps1` sha256 `d78a026a7743f94675bddcaf57c7a2e09ece3dda190d9680252f05536f84b266`
+
+| Row | Expected | Observed | Capture | Result |
+|---|---|---|---|---|
+| settings | above:Backup|Photo quality, seen:Backup, once:Properties, once:Schedule, no:Latest attempt | above:Backup|Photo quality=True, seen:Backup=True, once:Properties=True, once:Schedule=True, no:Latest attempt=True | settings.png sha256 `4186ed85a4f0994f03e1aca3d7b74931fe3bc82b6e5302cf587f52a849244338` | Met |
+| backup | seen:Backup, above:Last verified backup|No verified backup yet, above:No verified backup yet|Latest attempt, above:Latest attempt|No record of a backup attempt, above:No record of a backup attempt|What a backup holds, seen:Includes all app data and media, seen:Settings and report PDFs are not in the backup, seen:Backups are encrypted, no:Couldn, no:Schedule, no:Photo quality | seen:Backup=True, above:Last verified backup|No verified backup yet=True, above:No verified backup yet|Latest attempt=True, above:Latest attempt|No record of a backup attempt=True, above:No record of a backup attempt|What a backup holds=True, seen:Includes all app data and media=True, seen:Settings and report PDFs are not in the backup=True, seen:Backups are encrypted=True, no:Couldn=True, no:Schedule=True, no:Photo quality=True | backup.png sha256 `9f727f34e53bf4c79fe2ac268c5a0b88245ade50fdb1243752c3de55fff6ba73` | Met |
+| negative | above:Latest attempt|Last verified backup must exit 1 | exit 1, ASSERT FALSE above:Latest attempt|Last verified backup | negative.png sha256 `9f727f34e53bf4c79fe2ac268c5a0b88245ade50fdb1243752c3de55fff6ba73` | Met |
+| left-backup | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | left-backup.png sha256 `4186ed85a4f0994f03e1aca3d7b74931fe3bc82b6e5302cf587f52a849244338` | Met |
+| form | seen:There is no password recovery, above:There is no password recovery|Backup password, above:Backup password|Repeat the password, above:Repeat the password|Show, seen:Show, no:Back up now, no:Enter a password, no:The two passwords | seen:There is no password recovery=True, above:There is no password recovery|Backup password=True, above:Backup password|Repeat the password=True, above:Repeat the password|Show=True, seen:Show=True, no:Back up now=True, no:Enter a password=True, no:The two passwords=True | form.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-shown | seen:maple, above:maple|mapel, above:Repeat the password|The two passwords are different, above:The two passwords are different|Hide, seen:Hide, no:Enter a password | seen:maple=True, above:maple|mapel=True, above:Repeat the password|The two passwords are different=True, above:The two passwords are different|Hide=True, seen:Hide=True, no:Enter a password=True | form-shown.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-hidden | above:maple|mapel, above:Repeat the password|The two passwords are different, seen:Show, no:Hide | above:maple|mapel=True, above:Repeat the password|The two passwords are different=True, seen:Show=True, no:Hide=True | form-hidden.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-again | seen:Back up now, no:Backup password, no:maple | seen:Back up now=True, no:Backup password=True, no:maple=True | form-again.png sha256 `2652db2e770ae7950a4eea90a804b29c3ef658f7449716f3131e69b360d070f2` | Met |
+| form-empty | seen:Backup password, seen:Repeat the password, seen:Hide, no:maple, no:mapel, no:The two passwords | seen:Backup password=True, seen:Repeat the password=True, seen:Hide=True, no:maple=True, no:mapel=True, no:The two passwords=True | form-empty.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-question | above:Discard the password?|The password that you entered on this page will be lost., seen:The password that you entered on this page will be lost., seen:Cancel, seen:Discard password, no:maple | above:Discard the password?|The password that you entered on this page will be lost.=True, seen:The password that you entered on this page will be lost.=True, seen:Cancel=True, seen:Discard password=True, no:maple=True | form-question.png sha256 `7007a41667430fdd1454e722a9fc7a95164bb6e26836bd8b6b3e0315890eb43c` | Met |
+| form-kept | seen:maple, seen:Show, no:Hide, no:Discard | seen:maple=True, seen:Show=True, no:Hide=True, no:Discard=True | form-kept.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-left | seen:Backup password, seen:Repeat the password, seen:Hide, no:maple, no:mapel | seen:Backup password=True, seen:Repeat the password=True, seen:Hide=True, no:maple=True, no:mapel=True | form-left.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| form-asked | above:Backup password|Enter a password, above:Enter a password|Repeat the password, above:Repeat the password|Choose destination, seen:Choose destination, no:The two passwords | above:Backup password|Enter a password=True, above:Enter a password|Repeat the password=True, above:Repeat the password|Choose destination=True, seen:Choose destination=True, no:The two passwords=True | form-asked.png sha256 `c35bacdb98b522206335afa5b9baffd2e4e3352a40749bb747e469cd403af514` | Met |
+| verified | above:Last verified backup|All app data, above:All app data|File: myinspection-backup-20270102-1507.mibk, above:File: myinspection-backup-20270102-1507.mibk|Latest attempt, above:Latest attempt|Encrypted backup verified, above:Encrypted backup verified|Back up now, seen:File: myinspection-backup-20270102-1507.mibk, seen:Back up now, no:No verified backup, no:Backup password, no:The app , no:Couldn | above:Last verified backup|All app data=True, above:All app data|File: myinspection-backup-20270102-1507.mibk=True, above:File: myinspection-backup-20270102-1507.mibk|Latest attempt=True, above:Latest attempt|Encrypted backup verified=True, above:Encrypted backup verified|Back up now=True, seen:File: myinspection-backup-20270102-1507.mibk=True, seen:Back up now=True, no:No verified backup=True, no:Backup password=True, no:The app =True, no:Couldn=True | verified.png sha256 `133f972de6f75ba9d916c0963e32b0c8e2f3a0fed80d7059ca8aad056871a812` | Met |
+| interrupted | above:Last verified backup|All app data, above:Latest attempt|The backup was interrupted, above:The backup was interrupted|Started 29 December 2026, 21:05, seen:The app could not confirm that a.mibk is a complete backup, no:No record, no:Couldn | above:Last verified backup|All app data=True, above:Latest attempt|The backup was interrupted=True, above:The backup was interrupted|Started 29 December 2026, 21:05=True, seen:The app could not confirm that a.mibk is a complete backup=True, no:No record=True, no:Couldn=True | interrupted.png sha256 `c2180f19af842e28f78707063a8216850682a95ebe3489b0fd6967e616274dea` | Met |
+| interrupted-action | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup, above:The app could not confirm|Try again, once:Try again, seen:Try again, no:Delete it yourself, no:Back up now | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup=True, above:The app could not confirm|Try again=True, once:Try again=True, seen:Try again=True, no:Delete it yourself=True, no:Back up now=True | interrupted-action.png sha256 `c2180f19af842e28f78707063a8216850682a95ebe3489b0fd6967e616274dea` | Met |
+| large | seen:Backup, above:Last verified backup|All app data | seen:Backup=True, above:Last verified backup|All app data=True | large.png sha256 `4d94d4d11d3fafbb6dfb59312eb62d7af3c5c51aabde00de9df1210d7aef2371` | Met |
+| large-keep | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup, above:The app could not confirm|Try again, seen:Try again | seen:The app could not confirm that a.mibk is a complete backup. It does not delete the file. Keep the file until a new backup is verified, because it can be your last good backup=True, above:The app could not confirm|Try again=True, seen:Try again=True | large-keep.png sha256 `e86369514e48fce9536ac760b40c6fd36b947c87d24f4fca4494717a34df50da` | Met |
+| large-end | seen:Backups are encrypted, no:Couldn | seen:Backups are encrypted=True, no:Couldn=True | large-end.png sha256 `193eeaab78bb846730c9cb9b6453fa7c5b3dcb7d52b51105d3ddf13e7d0a3de2` | Met |
+| large-restore | above:Backups are encrypted|Restore encrypted backup, seen:Restore encrypted backup | above:Backups are encrypted|Restore encrypted backup=True, seen:Restore encrypted backup=True | large-restore.png sha256 `4cec9b938df47e4b273bf3443c5e9ac3c39c73b856a51e27fee83c12b5cdef3f` | Met |
+| returned | once:Backup, once:Photo quality, once:Schedule, no:Latest attempt | once:Backup=True, once:Photo quality=True, once:Schedule=True, no:Latest attempt=True | returned.png sha256 `9285683ca6f0f16d17b8cf8cd4fcd86c44ff59992bbd6b6979ca6421a080224a` | Met |
+| video | finished file that lasts to the returned tap (499.2 s) | 504.8 s, recorder at returned alive, at the end gone, error:  | video.mp4 sha256 `0283e8cf71d2af621f9ac5e3529df883f196dcb631384fbe39c3071a2fd77735` | Met |
+
+Checks between the rows, in their order:
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- the entry is drawn as letters, 44 and 44 px high, drawn-letters.png sha256 0128bb55721f8b3467eda7127483b85a7cae606b4dbc369dcb03e53e25d13143
+- the entry is drawn as dots, 9 and 9 px high, drawn-dots.png sha256 6d60089c6f15949fd92fac7cffc8d189b181fc8a759bf24a0b456e9274285dd3
+- secure windows of the app: 0 of 1
+- secure windows of the app: 2 of 2
+- secure windows of the app: 2 of 2
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 1 of 1
+- secure windows of the app: 1 of 1
+- secure windows of the app: 0 of 1
+- secure windows of the app: 0 of 1
+
+It is the first run of the joined flow, and no run failed. Each picture was looked at. No text is cut, except at an edge where the page scrolls. The pictures of the form are black, because its window is secure. `drawn-letters.png` shows `maple` and `mapel`, and `drawn-dots.png` shows five dots in each field.
+
+### State after the flow (R2)
+One short run of the driver before the flow and one after it listed the files of the app. Each run starts the emulator again, so the second list shows what was on the disk after the emulator went off.
+- `shared_prefs` and `databases`: each of the 4 files has the same sha256. `kept` is gone.
+- `Download`: the same one file with the same sha256. The font scale is 1.0 in both.
+- The same 13 file names. The sha256 of `files/profileInstalled` and of the `-shm` and `-wal` files of `no_backup/androidx.work.workdb` changed. AndroidX can write these files at each start of the app. The flow does not change or keep these folders.
+
+The run after the flow also tried the commands of the skill for a put-back by hand, in a folder `trial` that it made in the folder of the app and deleted. After the copy the comparison printed OK for each of the 4 files and ended with exit 0. With one emptied file it printed FAILED for that file and did not end with exit 0.
+
+### Order of the cleanup (R2)
+The flow ran on a stub of the driver, without a device, and stopped at its first row.
+
+| Script | Result |
+|---|---|
+| The candidate | `sync` ends the command that makes `kept`. At the end the order is: put back, `sync`, compare, delete `kept` |
+| The candidate, and `sync` fails at the end | `kept` stays |
+| The candidate, and a file differs after the put-back | `kept` stays, and the flow ends with its error |
+| The candidate, and the first copy fails | The flow stops before its first change |
+| Mutant: no `sync` before the comparison | The order is wrong, and `kept` goes also when `sync` fails |
+| Mutant: no `sync` after the copy to `kept` | The first command does not end with `sync` |
+| Mutant: no comparison | `kept` goes although a file differs |
+| The final copy of T5-BACKUP-ACTION | Both calls of `sync` are missing |
+
+### Comparison with the lane copies (A3)
+The sha256 of the three copies equal the card and the evidence at f6172886a and a00335632:
+- `T5-BACKUP-ACTION/ui-verify-backup.ps1`: `fff21ce2c98082f67f5fd63ccaccd490145b59101eb9ad918627d96862ead852`
+- `T5-RESTORE-PAGE-CHOOSE/flow/scripts/ui-verify-backup.ps1`: `f8cfaee54830370d63a2583f49032bf37da791f0d66bf6387fa7dc3c301b7dfd`
+- `T5-RESTORE-PAGE-CHOOSE/flow/ui-verify-steps.ps1`: `2fd9af12cd1a4f89d44a8778265d923f94c57fecc3dc26bec9de2dd333c291e3`
+
+`scripts/ui-verify-backup.ps1` against the copy of T5-BACKUP-ACTION. Each other line is equal.
+
+| Line | Difference | Why |
+|---|---|---|
+| `Await`, `Halt`, `Whole`, `Bring`, `Secure`, `Drawn`, `Ask` | Gone. One line reads `ui-verify-steps.ps1` instead | R3 |
+| The line that makes `kept` | `&& sync` at the end | R2 |
+| The line before `large-end` | 40 small steps in place of 25 | Decision of this card. The loop ends at the place |
+| The line of `large-restore` | New, equal to the line of T5-RESTORE-PAGE-CHOOSE | R1 |
+| The last line | `Dev shell sync;` between `Halt` and `State` | R2 |
+
+`scripts/ui-verify-steps.ps1` against the copy of T5-RESTORE-PAGE-CHOOSE:
+- The first comment names the flow that reads the file.
+- `Top` is gone. The backup flow does not use it, and T5-RESTORE-FLOW brings it if the restore flow needs it.
+
+Steps with two forms in the lanes:
+- `Whole` also accepts a text on a page that does not scroll, because such a page has room for the whole text.
+- `Ask` calls `Asked`, which waits for the question, and then makes the same two checks.
+- `Drawn` accepts one entry. The rows `form-shown` and `form-hidden` directly before each call ask for both entries, and the lines below name two heights each time.
+
+Against `proto.diff` the flow has three differences, which step 3 of the card names: the line that opens Show roots and Downloads, and the two calls of `sync`. The skill has the put-back in the order of R4.
+
+### Mutants
+On the run commit, in the card worktree, one at a time. Each ends the DoD with exit 1 and a `[DOD-FAIL]` line: a row gone, a row with another name, a step also in the flow, a step gone from the steps, a brace missing, the skill without a row, a sentence that a row waits, the old sentence on the release, and a flow that does not read the steps. The unchanged files passed before and after.
+PSScriptAnalyzer with the rules of selftest gate 7: no finding in the two scripts.
