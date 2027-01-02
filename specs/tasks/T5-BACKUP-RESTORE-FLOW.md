@@ -124,14 +124,14 @@ The budget of 120 is the stop limit of the owner. The card file does not count. 
 - Assertion: the node check ends with exit code 0 and prints [DOD-PASS].
 
 ## Attempt evidence
-Run commit `7df186920f55417aa2eff2090b8cfcc7ea7b34f2`. It holds the two scripts and the two skills, with the repair of both findings of R3 decision 1. Each commit after it changes only this card and the Sync commit of verify-backup. Emulator Pixel_6, serial emulator-5580, API 35, synthetic data. Only `maple` and `mapel` were typed.
+Run commit `7df186920f55417aa2eff2090b8cfcc7ea7b34f2`. It holds the two scripts and the two skills, with the repair of both findings of R3 decision 1. After it came a merge of master with T0-UI-VERIFY-NOTE-KEYBOARD, which changes `scripts/ui-verify-main-screen.ps1` and its own card. Each other commit after it changes only this card and the Sync commit of verify-backup. Emulator Pixel_6, serial emulator-5580, API 35, synthetic data. Only `maple` and `mapel` were typed.
 
 | Item | Proof | Result |
 |---|---|---|
 | A1 | `dod_command` on the run commit | `[DOD-PASS] 20 rows, the shared steps and both skills`, exit 0 |
 | A2 | Flow run `flow-2a` below | exit 0, each of the 20 rows, negative and video Met |
 | A3 | Section Comparison below | for the reviewer |
-| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | The run starts on the commit of this text. The next commit records its result and changes only this section of this card. An earlier run passed on `e9d9a8533`, before the repair of F1 and F2 |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | on `df10afae70ec955c05a97719650d03b5b0786111`, clean before and after, with TEMP on C:, 2027-01-02T03:05:36Z to 2027-01-02T03:36:34Z: exit 0 in 1845.4 s. The 5 shards ended with exit 0 and together ran all 17 gates. Last lines: `[SELFTEST-PARALLEL] 5 分片退出码全 0 · 并集恒等全 17 闸（本地并行=CI 分片并集同构验收）` and `selftest: PASS`. The commit after it changes only this section of this card. An earlier run passed on `e9d9a8533`, before the repair of F1 and F2 |
 | A5 | `dod_command` on the base `915b04d12` | `[DOD-FAIL] missing scripts/ui-verify-steps.ps1`, exit 1 |
 
 ### Flow run (A2)
