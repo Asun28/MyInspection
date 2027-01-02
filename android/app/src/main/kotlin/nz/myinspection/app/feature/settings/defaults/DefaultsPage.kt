@@ -14,7 +14,7 @@ class DefaultsRow(val group: String, val title: String, val control: DefaultsCon
 /** The settings in the order of the Defaults registry (context/DESIGN.md). */
 val DEFAULTS_ROWS: List<DefaultsRow> = listOf(
     DefaultsRow("Inspection", "Inspection type", DefaultsControl.RADIO_GROUP, listOf("Routine", "Ingoing", "Exit", "Annual").map { type -> DefaultsChoice(type) { it.copy(inspectionType = type.uppercase()) } }),
-    DefaultsRow("Capture", "Photo for", DefaultsControl.SEGMENTED, listOf(DefaultsChoice("Every item") { it.copy(photoPolicy = ItemPhotoPolicy.EVERY_RATED_ITEM) }, DefaultsChoice("Issues only") { it.copy(photoPolicy = ItemPhotoPolicy.EVERY_RATED_ITEM) })),
+    DefaultsRow("Capture", "Photo for", DefaultsControl.SEGMENTED, listOf(DefaultsChoice("Every item") { it.copy(photoPolicy = ItemPhotoPolicy.EVERY_RATED_ITEM) }, DefaultsChoice("Issues only") { it.copy(photoPolicy = ItemPhotoPolicy.ADVERSE_ONLY) })),
     DefaultsRow("Capture", "Rate OK on photo", DefaultsControl.SWITCH, listOf(true, false).map { isOn -> DefaultsChoice(if (isOn) "on" else "off") { it.copy(rateOkOnPhoto = isOn) } }),
     DefaultsRow("Compare", "Start with compare", DefaultsControl.SWITCH, listOf(true, false).map { isOn -> DefaultsChoice(if (isOn) "on" else "off") { it.copy(startWithCompare = isOn) } }),
     DefaultsRow("Compare", "Layout", DefaultsControl.SEGMENTED, listOf(DefaultsChoice("Side by side") { it.copy(compareLayout = CompareLayout.SIDE_BY_SIDE) }, DefaultsChoice("Stacked") { it.copy(compareLayout = CompareLayout.STACKED) })),
@@ -29,14 +29,14 @@ class DefaultsPage(private val scope: CoroutineScope, private val read: suspend 
     private var next by mutableStateOf<CaptureDefaults?>(null) // on its way to the store
     private var failed by mutableStateOf<CaptureDefaults?>(null)
     /** What the controls show: the settings on their way to the store, else the stored ones. Null until they are read. */
-    val shown: CaptureDefaults? get() = stored
+    val shown: CaptureDefaults? get() = next ?: stored
     /** True while the page reads or writes. */
     var isBusy by mutableStateOf(false)
         private set
     /** True after a failed read or write, when the page offers `Try again`. */
-    val canRetry: Boolean get() = false
+    val canRetry: Boolean get() = !isBusy && (stored == null || failed != null)
     /** True when the page can leave. */
-    val isClosed: Boolean get() = isClosing
+    val isClosed: Boolean get() = isClosing && next == null
     private var isClosing by mutableStateOf(false)
     init { load() }
 
