@@ -92,4 +92,19 @@ class DraftDiscardTest {
         driver.execute(null, "DROP TRIGGER block", 0)
         assertEquals(RestoreResult.RESTORED, service.restore(token))
     }
+
+    @Test fun `the rooms of a property change only when Undo cannot restore its draft`() {
+        val token = service.discard(draft())!!
+        elapsed += 5_999
+        assertEquals(null, service.changeRooms(property) { "changed" })
+        assertEquals("changed", service.changeRooms("another property") { "changed" })
+        assertEquals(RestoreResult.RESTORED, service.restore(token))
+        assertEquals("changed", service.changeRooms(property) { "changed" })
+        val again = service.discard(token.inspectionId)!!
+        elapsed += 6_000
+        assertEquals("changed", service.changeRooms(property) { "changed" })
+        assertEquals(RestoreResult.WINDOW_ENDED, service.restore(again))
+        service.discard(draft()).also { draft() } // a report import saves its draft outside `create`, so the window stays open
+        assertEquals("changed", service.changeRooms(property) { "changed" })
+    }
 }
