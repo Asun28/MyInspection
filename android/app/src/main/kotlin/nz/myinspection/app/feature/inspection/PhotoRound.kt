@@ -26,7 +26,7 @@ class PhotoRound(private val roomId: String, private val items: List<String>, pr
         return problem
     }
 
-    /** Goes to the next item without a photo. Does nothing while [camera] takes or saves a photo, while a failed one waits, and after the page closed. */
+    /** Goes to the next item without a photo. Does nothing while [camera] can take no photo, as during a save or while a failed photo waits. */
     fun skip(camera: CameraPage<*>) { if (camera.canTake) index++ }
 
     /** The current item with its place, such as `Oven, 3 of 12`, and after the last item how many have a photo. [draft] gives the name of the item. */
