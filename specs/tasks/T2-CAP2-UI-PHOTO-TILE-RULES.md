@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-PHOTO-TILE-RULES
 title: The photos that the tile of an item shows, also for an item that uses the room photo, and when an empty tile says that a photo is required
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -93,20 +93,3 @@ Runs of 2027-01-02 (UTC) on 281ba58a1.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `CaptureReadsTest`, `a draft reads its rooms in walk order, and each item with its text, its answer and its gaps` | passes, DoD exit 0, 98 tests, 2027-01-02T14:10Z |
-| A2 | `PhotoTileTest`, `an item shows its own photos and an item with the room photo shows those of the room, each in the order of core` | passes, same run |
-| A3 | `PhotoTileTest`, `an empty tile is required only where core reports a missing photo` | passes, same run |
-| A4 | `PhotoTileTest`, `a failed read calls no tile empty, unless core reports the photo as missing` | passes, same run |
-| A5 | `PhotoTileTest`, `a photo says that it is one of the room, its source, its time and its mark` | passes, same run |
-| A6 | `PhotoTileTest`, `the photos of one bedroom give no tile in the other, also while its own read still runs` | passes, same run |
-| A7 | the `dod_command` on the test commit e7d023d10, 2027-01-02T14:07Z | exit 1: 98 tests, 6 failed, the five of `PhotoTileTest` and the one of `CaptureReadsTest` of A1, each on an assertion |
-
-- Mutants: each of the twenty-six of the hygiene line fails a test of the item that it names. The controls are green.
-- Guard sweep, ten more faulty copies, each fails. A3: a missing note makes a tile required, a tile without a photo is filled. A6: a failed or an empty read of another room counts. A4: a read names the draft, a read that throws is an empty room. A5: only a camera photo tells its time, only a room photo shows its mark. A2: an item with the room photo shows all photos, an item also shows the room photos.
-- After the test commit, two tests got more cases and lost none. A6: a read of bedroom 1 that failed or found no photo. A5: a marked import of an item, with its time.
-- Scratch tests on real SQLite, not committed, ran 1500 random sequences on three properties with two bedrooms each. They mixed item and room photos, retakes, marks, ratings with `Not applicable`, suppressed items, finished and discarded inspections, and refused and failed reads. Each tile of each draft read was compared with each photo read, also old ones and those of other rooms. No tile differed from a separate model of what was stored.
-- Size by `git diff --numstat origin/master`, without the card file: 104 lines, `PhotoTile.kt` 34, `PhotoTileTest.kt` 59, `CaptureReads.kt` 6 and `CaptureReadsTest.kt` 5. Budget 120.
