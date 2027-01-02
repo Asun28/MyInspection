@@ -273,6 +273,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-DB-LOST-WRITES.md (new, issue #1011). The card changes Properties.kt, ReportPublisher.kt, PropertiesCommandTest.kt and ReportPublisherTest.kt.
 - specs/tasks/T2-CAP2-SVC-IMPORT-SCRATCH.md (new, issues #901 and #952). The card changes PhotoImport.kt, PhotoRuntimeStorage.kt, AppComposition.kt, PhotoImportTest.kt, AppCompositionTest.kt and PhotoOrphanCleanupWiringTest.kt.
 - specs/tasks/T2-CAP2-UI-RUN-RULES.md (new, fix 4 of issue #706). It adds PhotoRound.kt and its test class in feature/inspection/.
+- specs/tasks/T2-CAP2-SVC-CAMERA-RUN.md (new, fix 4 of issue #706). It changes PhotoRun.kt, PhotoRunCommandTest.kt and PhotoImportTest.kt.
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -468,13 +469,14 @@ The camera set, of 2026-12-29, lets a user take a photo for a room or an item wi
 | T2-CAP2-APP-CAMERA-PERMISSION | 3 | The manifest of a release asks for the permission `CAMERA`, and a device without a camera can still install the app | T2-CAP2-UI-CAMERA-TAKE | 60 (11) |
 
 T2-CAP2-SVC-CAMERA-PHOTO changes only files of the media package, so it runs beside each card that changes a page. T2-CAP2-UI-CAMERA-RULES only adds files, so it runs beside each other card. T2-CAP2-SVC-CAMERA-CUT changes only files of the media package. T2-CAP2-UI-CAMERA-SCREEN changes none of the four shared files above, so it runs beside T3-REPORT-PAGE. T2-CAP2-UI-CAMERA-FIT changes `CameraScreen.kt` and debug files, so it runs beside T2-CAP2-SVC-PHOTO-ANSWER. T2-CAP2-SVC-PHOTO-LEFTOVERS changes the photo cleanup and no page, and no card waits for it. T2-CAP2-SVC-PHOTO-SMALL changes no page. T2-CAP2-SVC-CAMERA-REPLACE changes no page. T2-CAP2-UI-CAMERA-TAKE changes the four shared files and runs alone among such cards. After it a user can take each photo that finalize needs, in a debug build.
-The first card of the photo run (fix 4), of 2027-01-02. It only adds files, so it runs beside every other card:
+The first two cards of the photo run (fix 4), of 2027-01-02. They share no file. T2-CAP2-UI-RUN-RULES only adds files, so it runs beside every other card:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
 |---|---|---|---|---|
 | T2-CAP2-UI-RUN-RULES | 4 | `PhotoRound`: the items of a room that need a photo, one after the other, with the position, `Skip` and the count at the end | - | 120 (105) |
+| T2-CAP2-SVC-CAMERA-RUN | 4 | `PhotoRun.inRun`: the camera and the import store an item photo of a run with its OK rating in one transaction, and a repeated photo adds nothing twice | - | 120 (88) |
 
-Two more cards follow it and are not registered: T2-CAP2-SVC-CAMERA-RUN writes a photo of a run through `PhotoRun.save`, and T2-CAP2-UI-RUN-PAGE gives the run to the camera page with its emulator run.
+T2-CAP2-UI-RUN-PAGE follows both and is not registered. It gives the run to the camera page, with its emulator run. It offers no privacy mark for a new photo of a run until `PhotoRun.save` takes one.
 The order after this set, not registered:
 1. T2-CAP2-UI-GAP-JUMP adds the tap on the missing evidence. It opens the room of the first gap and puts the focus on the exact missing control. It needs only T2-CAP2-UI-PHOTO-ADD: each kind of gap then has a control on the page. The rest of the photos (fix 3) can come after Review: the choice `Contains tenant belongings` of a photo; the photo tile of an item with `MEDIA_PREVIEW`. The camera set holds the camera page with its permission, and two buttons take the place of a sheet that offers the camera and the import.
    Core orders the gaps by room and item, and within an item by rating, photo, room photo and note. So the first gap is soon a missing photo, and before the photo controls each jump would stop there.
