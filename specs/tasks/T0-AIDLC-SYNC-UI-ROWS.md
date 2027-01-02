@@ -1,7 +1,7 @@
 ---
 id: T0-AIDLC-SYNC-UI-ROWS
 title: The ui-verify skill has the aidlc rules for rows, runs and failures, and docs/TESTING-STRATEGY.md says which check proves which change
-status: todo
+status: merged
 depends_on: [T0-AIDLC-SYNC-UI-VERIFY, T0-AIDLC-SYNC-AGENTS, T0-BROWSER-SKILL-ROUTES]
 parallelizable_with: []
 allow_paths:
@@ -126,32 +126,3 @@ A base sync, or a repair that changes one of the five files, makes a new candida
 - The reference asks the verify skill of the project for the start state of each flow and for the command that ends the process as the system does. `verify-main-screen` names the part that must run before, and not yet how to restore that state. Its flow script has the command (`am kill`), and its skill text does not. Until a separate card changes this, a failed part starts the chain again.
 - The reference says to release the device after a failed run and then to diagnose. After a failed flow of `verify-restore` or `verify-backup`, the steps of that skill to save or put back the data come first, because another run opens the app.
 - The reference asks Android at the end of each run if the app crashed or hung. The driver `scripts/ui-verify-android.ps1` does not do that, so the lane asks by hand and names the command in its evidence.
-
-## Attempt evidence
-
-Base `675cd9f73`.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `dod_command` in the card worktree, run with cmd.exe and with sh | exit 0, `[DOD-PASS] the skill and the page equal their aidlc templates with one local name, and the planner and CLAUDE.md name the page` |
-| A2 | The same DoD run counts both names in `SKILL.md`; mutant M9 puts `web-devtools` back | exit 0 on the candidate, exit 1 on M9 |
-| A3 | `dod_command` on base `675cd9f73`, before any change | exit 1 with the five lines below |
-| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` from the card worktree on commit `5626d5f0c`, 09:11Z to 09:50Z on 2027-01-02 | exit 0: all 5 shards exit 0, `[GATE-TIME-TOTAL] 2312s (parallel wall)`, `selftest: PASS`. The shards cover all 17 gates. |
-| A5 | The same DoD run reads the page and the planner; mutants M3, M4, M7, M8, M11 and M12 change them | exit 0 on the candidate, exit 1 on each mutant |
-| A6 | The same DoD run reads the index; mutants M13 to M15 change it; `git diff --numstat` for `CLAUDE.md` | exit 0 on the candidate, exit 1 on each mutant; 1 line added, 0 deleted |
-
-RED on the base:
-```
-[DOD-FAIL] .claude/skills/ui-verify/SKILL.md differs from its aidlc template in more than the local name
-[DOD-FAIL] .claude/skills/ui-verify/references/rows-and-runs.md is missing
-[DOD-FAIL] docs/TESTING-STRATEGY.md is missing
-[DOD-FAIL] .claude/agents/planner.md differs from its text on base with the added line
-[DOD-FAIL] CLAUDE.md does not name docs/TESTING-STRATEGY.md once, as the next number of its index
-exit 1
-```
-
-Guard sweep: the card adds no guard to the product or to a script. The checks of the DoD are the only guards. The 15 mutants of the section Mutants ran in scratch copies: 15 of 15 exit 1 with one line, for the changed file. The unchanged copy exits 0.
-
-Diff outside the card file: skill 7 (4, 3), reference 64, page 94, planner 1, `CLAUDE.md` 1. Total 167, inside the budget of 190.
-
-The commit after `5626d5f0c` adds only the row A4 and this sentence to the card file. The five files are the same bytes as in the selftest run.
