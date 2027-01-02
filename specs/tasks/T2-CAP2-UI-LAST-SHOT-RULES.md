@@ -88,3 +88,19 @@ Runs of 2027-01-02 on 020d426cb.
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
+
+## Attempt evidence
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `LastShotTest`, `the last photo offers the adverse statuses of its own item with the status that core holds` | passes, DoD exit 0, 91 tests of the package, 2027-01-02T13:25Z |
+| A2 | `LastShotTest`, `one tap stores a defect with the stored note, and the run stays at the item it had reached` | passes, same run |
+| A3 | `LastShotTest`, `no status starts during a capture or a save or while a photo waits, and nothing starts beside a status` | passes, same run |
+| A4 | `LastShotTest`, `a status that core did not confirm waits for a second try or is given up, unless core holds it` | passes, same run |
+| A5 | `LastShotTest`, `Close waits for the status, and a failed status keeps the camera open` | passes, same run |
+| A6 | the `dod_command` on the test commit f0c34035c, 2027-01-02T13:19Z | exit 1: 91 tests, 5 failed, the five of `LastShotTest`, each on an assertion |
+
+- Mutants, one run with a green control: each of the twenty-eight of the hygiene line fails a test of the item that it names.
+- Guard sweep, seven more faulty copies in the same run. Six fail the test of A4: the room of the last photo confirms, a try forgets the failure, the newest draft names the failure, a second try sends another note, a status of any item confirms, a failed read counts as confirmed. `equivalent:` Keep recorded status also closes a camera that waits. No camera waits while no status is on its way, so no input shows it.
+- After the test commit, the test of A4 got one more case: the last photo is of the same item in another room. The test data gives that room another status.
+- A scratch test, not committed, ran 40000 random sequences of photos, imports, taps, second tries, Close, refused and late answers and a finished inspection. No status reached another item, and no note changed. In the half where the page forgets `isFree`, 9 sequences ended with an older status on the panel. The next read corrects it.
+- Size by `git diff --numstat origin/master`, without the card file: 119 lines, `LastShot.kt` 55 and `LastShotTest.kt` 64. Budget 120.
