@@ -136,6 +136,7 @@ Base `675cd9f73`.
 | A1 | `dod_command` in the card worktree, run with cmd.exe and with sh | exit 0, `[DOD-PASS] the skill and the page equal their aidlc templates with one local name, and the planner and CLAUDE.md name the page` |
 | A2 | The same DoD run counts both names in `SKILL.md`; mutant M9 puts `web-devtools` back | exit 0 on the candidate, exit 1 on M9 |
 | A3 | `dod_command` on base `675cd9f73`, before any change | exit 1 with the five lines below |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` from the card worktree on commit `5626d5f0c`, 09:11Z to 09:50Z on 2027-01-02 | exit 0: all 5 shards exit 0, `[GATE-TIME-TOTAL] 2312s (parallel wall)`, `selftest: PASS`. The shards cover all 17 gates. |
 | A5 | The same DoD run reads the page and the planner; mutants M3, M4, M7, M8, M11 and M12 change them | exit 0 on the candidate, exit 1 on each mutant |
 | A6 | The same DoD run reads the index; mutants M13 to M15 change it; `git diff --numstat` for `CLAUDE.md` | exit 0 on the candidate, exit 1 on each mutant; 1 line added, 0 deleted |
 
@@ -152,3 +153,5 @@ exit 1
 Guard sweep: the card adds no guard to the product or to a script. The checks of the DoD are the only guards. The 15 mutants of the section Mutants ran in scratch copies: 15 of 15 exit 1 with one line, for the changed file. The unchanged copy exits 0.
 
 Diff outside the card file: skill 7 (4, 3), reference 64, page 94, planner 1, `CLAUDE.md` 1. Total 167, inside the budget of 190.
+
+The commit after `5626d5f0c` adds only the row A4 and this sentence to the card file. The five files are the same bytes as in the selftest run.
