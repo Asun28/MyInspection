@@ -71,11 +71,12 @@ class AppCompositionTest {
         assertSame(exports, ready.services.reportExports)
         assertSame(backup, ready.services.backupRun); assertSame(restore, ready.services.restoreRun)
         assertFailsWith<DatabaseCalled> { ready.services.backupStatus.lastVerified() }
-        var composed = 0
-        assertIs<CompositionResult.Maintenance>(AppComposition.forProcess { composed++; CompositionResult.Maintenance("journal") })
-        assertSame(ready, AppComposition.forProcess { composed++; ready })
-        assertSame(ready, AppComposition.forProcess { composed++; composeReady() })
-        assertEquals(2, composed)
+        var composed = 0; val cleared = mutableListOf<Int>(); val clear: () -> Unit = { cleared += composed }
+        assertIs<CompositionResult.Maintenance>(AppComposition.forProcess(clear) { composed++; CompositionResult.Maintenance("journal") })
+        assertFailsWith<DatabaseCalled> { AppComposition.forProcess({ clear(); throw DatabaseCalled("none") }) { composed++; ready } }
+        assertSame(ready, AppComposition.forProcess(clear) { composed++; ready })
+        assertSame(ready, AppComposition.forProcess(clear) { composed++; composeReady() })
+        assertEquals(3 to listOf(2, 3), composed to cleared, "the copies go after each Ready that is not kept yet, and only then")
     }
 
     @Test

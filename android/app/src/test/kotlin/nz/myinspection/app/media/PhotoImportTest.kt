@@ -41,6 +41,34 @@ class PhotoImportTest {
         assertEquals(listOf(3, 0), listOf(copies.map { it.take(36) }.toSet().size, temp.list().orEmpty().size), "$copies")
     }
 
+    @Test fun `the copies that an import left go without a new import, and each other file stays`() = MediaTestDirs.use { dirs ->
+        val temp = File(dirs.container, "photo-import"); val storage = PhotoRuntimeStorage(dirs.root, "db"); val outside = File(dirs.container, "outside").also { it.mkdirs() }
+        storage.clearImportCopies(); assertFalse(temp.exists(), "a new app has no such folder, and it gets none")
+        val kept = listOf(dirs.write(path, "photo"), dirs.write("$path.pending", ""), File(outside, "a.import.tmp"), File(temp, "folder/a.import.tmp"))
+        (kept.drop(2) + listOf("a-1.import.tmp", "a-1.import.tmp-2.tmp", "left").map { File(temp, it) }).forEach { it.parentFile.mkdirs(); it.writeText("an original") }; dirs.alias(File(temp, "linked"), outside)
+        storage.clearImportCopies()
+        assertEquals(listOf("folder", "linked") to List(4) { true }, temp.list().orEmpty().sorted() to kept.map { it.isFile })
+        val link = File(dirs.container, "other"); dirs.alias(link, outside); deleteImportCopies(link); assertTrue(kept[2].isFile, "the folder itself is a link")
+    }
+
+    @Test fun `a copy that cannot be deleted stops no other one, and the log names no file`() = MediaTestDirs.use { dirs ->
+        val temp = File(dirs.container, "photo-import").also { it.mkdirs() }; val messages = mutableListOf<String>(); val log = SafeLog { messages += it }
+        listOf("a", "b", "c").forEach { File(temp, it).writeText("an original") }
+        listOf<() -> Boolean>({ false }, { throw IOException("a") }, { throw IllegalArgumentException("a") }).forEach { first -> var asked = 0; deleteImportCopies(temp, log) { _, _ -> asked++ > 0 || first() }; assertEquals(3, asked) }
+        deleteImportCopies(File(temp, "a"), log); deleteImportCopies(File(temp, "no-folder"), log)
+        assertEquals(listOf("delete", "cleanup", "cleanup", "delete").map { "operation=import-temp-delete reason=$it-failed" }, messages)
+        assertFailsWith<OutOfMemoryError> { deleteImportCopies(temp, log) { _, _ -> throw OutOfMemoryError() } }
+    }
+
+    @Test fun `the copy of a running import stays until that import ends`() = MediaTestDirs.use { dirs ->
+        val copy = File(dirs.container, "photo-import/a.import.tmp"); val clean = thread(start = false) { PhotoRuntimeStorage(dirs.root, "db").clearImportCopies() }
+        PhotoImport(copy.parentFile) { _, folder, _, _ ->
+            folder.mkdirs(); copy.writeText("a running import"); clean.start(); repeat(500) { if (clean.state != Thread.State.BLOCKED) Thread.sleep(10) }
+            PhotoIngestOutcome.Unavailable.also { assertEquals(Thread.State.BLOCKED to true, clean.state to copy.isFile) }
+        }.save("".byteInputStream(), target)
+        clean.join(10_000); assertFalse(copy.exists())
+    }
+
     @Test fun `while the app asks for a restore, no import and no photo of the camera begins`() = MediaTestDirs.use { dirs ->
         val storage = PhotoRuntimeStorage(dirs.root, "db"); val closed = run(open = false) { fail("the pipeline ran") }; val medium = PhotoQualityProfileSource { PhotoQualityProfile.MEDIUM }
         assertEquals(PhotoIngestOutcome.Unavailable, storage.photoImport(closed, medium).save("".byteInputStream(), target))

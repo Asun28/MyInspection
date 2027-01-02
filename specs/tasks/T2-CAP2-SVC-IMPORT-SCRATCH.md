@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-IMPORT-SCRATCH
 title: The app deletes the copies of original photos that an import left, at its next start and without a new import
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-PHOTO-IMPORT, T2-CAP2-SVC-CAMERA-PHOTO, T5-RESTORE-COMPOSITION]
 parallelizable_with: []
 allow_paths:
