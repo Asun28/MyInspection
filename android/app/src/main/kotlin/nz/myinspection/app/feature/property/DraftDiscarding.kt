@@ -44,17 +44,22 @@ class DraftDiscarding(private val scope: CoroutineScope, private val undoTime: s
     /** Restores the discarded draft, also as the second try. After the undo time it does nothing, and a restore that runs at that moment still counts. */
     fun undo() {
         val open = token ?: return
-        if (answers < 0) work { restore(open) }
+        work {
+            val result = restore(open)
+            if (result != RestoreResult.FAILED) token = null
+            if (token != null) offer = UndoOffer.FAILED else show(UndoOffer.ENDED.takeIf { result != RestoreResult.RESTORED })
+        }
     }
 
     /** Shows [next] for the undo time, or no offer when it is null. A restore that runs at the end of it gives the next message itself. */
     private fun show(next: UndoOffer?) {
         timer?.cancel()
         offer = next
-        if (next != null) timer = scope.launch { undoTime() }
+        if (next != null) timer = scope.launch { undoTime(); token = null; if (!isBusy) show(UndoOffer.ENDED.takeIf { offer == UndoOffer.FAILED }) }
     }
 
     private fun work(step: suspend () -> Unit) {
+        if (isBusy) return
         isBusy = true
         scope.launch { step(); answers++; isBusy = false }
     }
