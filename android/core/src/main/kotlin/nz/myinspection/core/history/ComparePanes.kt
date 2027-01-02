@@ -46,7 +46,7 @@ class ComparePanes(private val db: MyInspectionDatabase, private val readable: P
             runCatching { readable.isReadable(photo.rel_path) }.getOrDefault(false) -> PaneOutcome.READY
             else -> PaneOutcome.FAILED
         }
-        return EarlierPane(outcome, photo.id, photo.rel_path)
+        return EarlierPane(outcome, photo.id, photo.rel_path, hasTenantBelongings = photo.privacy_flag == 1L)
     }
 
     /** ROOM_PANORAMA is read from the template version of the current inspection. */
