@@ -128,6 +128,18 @@ class ReportPublisherTest {
     }
 
     @Test
+    fun `a receipt is not written while SQLite is still inside a transaction, and the next export adds it`() {
+        publish("%PDF-a")
+        val earlier = receipts().single()
+        // As after a COMMIT that failed while the report was made: SQLite is inside, and the driver has no transaction.
+        val failure = assertFails { publish("%PDF-b", privatePhotos = true) { driver.execute(null, "BEGIN IMMEDIATE", 0) } }
+        assertContains(failure.message.orEmpty(), "within a transaction")
+        assertEquals(listOf(earlier), receipts())
+        driver.execute(null, "ROLLBACK", 0) // what the end of the process does
+        assertEquals(assertIs<VerifiedReportArtifact>(publish("%PDF-b", privatePhotos = true)).relPath, receipts().single().rel_path)
+    }
+
+    @Test
     fun `a full disk at the receipt of another content is named and loses no proof, and the next export adds the receipt`() {
         val first = assertIs<VerifiedReportArtifact>(publish("%PDF-a"))
         val earlier = receipts().single()
