@@ -46,12 +46,14 @@ class PhotoTileTest {
         val wall = photo("1", "wall")
         val read = readPhotos({ _, _ -> listOf(wall) }, "i", "bedroom 1")
         assertEquals<PhotoTile?>(PhotoTile.Filled(listOf(wall)), room("bedroom 1").photoTile(item("wall"), read))
-        assertEquals(listOf(null, null), listOf(read, null).map { room("bedroom 2").photoTile(item("wall", PHOTO), it) })
+        val others = listOf(read, RoomPhotos("bedroom 1", emptyList()), RoomPhotos("bedroom 1", null), null)
+        assertEquals(others.map { null }, others.map { room("bedroom 2").photoTile(item("wall", PHOTO), it) })
     }
 
     @Test
     fun `a photo says that it is one of the room, its source, its time and its mark`() {
         assertEquals("Camera · ${shownTime(7)}", photo("1", "oven").words)
         assertEquals("Room photo · Imported · Contains tenant belongings", photo("2", null, PhotoSource.IMPORTED, at = null, marked = true).words)
+        assertEquals("Imported · ${shownTime(9)} · Contains tenant belongings", photo("3", "sink", PhotoSource.IMPORTED, at = 9, marked = true).words)
     }
 }

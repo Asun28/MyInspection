@@ -36,7 +36,7 @@ fun ApplicationAssembly.captureReads(): CaptureReads {
                 CaptureRoom(computeRoomProgress(inspection.type, room, policy), room.items.map { item ->
                     val answer = room.recordedItems[item.stableId]
                     CaptureItem(item.stableId, texts.getValue(item.stableId), item.allowedStatuses, answer?.status, answer?.note,
-                        gaps[room.roomInstanceId to item.stableId].orEmpty())
+                        gaps[room.roomInstanceId to item.stableId].orEmpty(), item.photoRule == PHOTO_RULE_ROOM_PANORAMA)
                 })
             })
         }

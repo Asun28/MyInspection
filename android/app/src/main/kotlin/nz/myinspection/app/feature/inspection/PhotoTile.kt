@@ -19,16 +19,16 @@ sealed interface PhotoTile {
 data class RoomPhotos(val roomId: String, val photos: List<StoredPhoto>?)
 
 /** Reads the photos of the room [roomId] of the draft [id]. Blocking: call it off the main thread. */
-fun readPhotos(reads: RoomPhotoReads, id: String, roomId: String): RoomPhotos = RoomPhotos(roomId, reads.of(id, roomId))
+fun readPhotos(reads: RoomPhotoReads, id: String, roomId: String): RoomPhotos = RoomPhotos(roomId, try { reads.of(id, roomId) } catch (e: Exception) { null })
 
 /** The tile of [item] of this room. Null while [read] is missing or belongs to another room, because two bedrooms have items with the same ids. */
 fun CaptureRoom.photoTile(item: CaptureItem, read: RoomPhotos?): PhotoTile? {
-    if (read == null) return null
-    val own = read.photos.orEmpty().filter { it.stableId == item.stableId }
-    val isMissing = item.gaps.isNotEmpty()
-    return if (own.isNotEmpty()) PhotoTile.Filled(own) else PhotoTile.Empty(isMissing)
+    if (read?.roomId != progress.roomInstanceId) return null
+    val own = read.photos.orEmpty().filter { it.stableId == if (item.usesRoomPhoto) null else item.stableId }
+    val isMissing = EvidenceGap.PHOTO in item.gaps || EvidenceGap.ROOM_PHOTO in item.gaps
+    return if (own.isNotEmpty()) PhotoTile.Filled(own) else if (read.photos == null && !isMissing) PhotoTile.Failed else PhotoTile.Empty(isMissing)
 }
 
 /** What a tile says about this photo: that it is one of the room, its source, the time that it tells, and its mark. */
 val StoredPhoto.words: String get() = listOfNotNull("Room photo".takeIf { stableId == null }, if (source == PhotoSource.CAMERA) "Camera" else "Imported",
-    takenAtMs?.let(::shownTime)).joinToString(" · ")
+    takenAtMs?.let(::shownTime), "Contains tenant belongings".takeIf { hasTenantBelongings }).joinToString(" · ")
