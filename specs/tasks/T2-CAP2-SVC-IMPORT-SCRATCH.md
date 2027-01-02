@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-SVC-IMPORT-SCRATCH
 title: The app deletes the copies of original photos that an import left, at its next start and without a new import
-status: todo
+status: merged
 depends_on: [T2-CAP2-SVC-PHOTO-IMPORT, T2-CAP2-SVC-CAMERA-PHOTO, T5-RESTORE-COMPOSITION]
 parallelizable_with: []
 allow_paths:
@@ -94,69 +94,6 @@ IF a part fails, THEN the lane runs the chain once more from part 3. IF it fails
 ## Not proven
 - A force-stop during a real import, during the copy and after its rename. Issues #901 and #952 ask for it, so both stay open. The pull request says "Part of #952 and #901" and closes none.
 - A phone. A session does not use one for this card.
-
-## Attempt evidence
-The code and the tests are those of commit cb31106a8. The merge e8c99f93e adds master c7bdcbfd4 and changes none of them. Later commits of the candidate change only this card.
-
-| Item | Proof | Result |
-|---|---|---|
-| A1 to A3 | The three new tests of `PhotoImportTest` | Pass |
-| A4 | `AppCompositionTest`, the test of the one Ready composition | Pass |
-| A5 | `PhotoOrphanCleanupWiringTest`, the worker and storage test | Pass |
-| A6 | The other tests of the 18 classes, none of them changed | Pass |
-| A7 | The tables of section Device run | Parts 3 to 6 and each row Met |
-| A8 | The `dod_command` on the test commit 8bd9c1a02 | Exit 1. 65 tests, 5 failed: those of A1 to A5, each on its assertion |
-
-GREEN: the `dod_command` on cb31106a8 and, with `--rerun` for both test tasks, on e8c99f93e. Each ended with exit code 0. 65 tests in 18 classes, 0 failed, and the debug app was built.
-
-### Device run
-Emulator with API 35, `emulator-5580`. Debug APK of e8c99f93e, sha256 `0a5a459824712d556bd0ac0af139145dbe39500b40f0a797c0c3eebdf5795749`, the same in each run. One hold of the emulator lock, taken at 03:36:35Z and kept until after the last row. Times are UTC of 2027-01-02.
-
-This is the third chain. The first two stopped in part 5 with exit code 1, so the card stopped the lane. They used the APK of cb31106a8, sha256 `367b09bc5efd806fc21a93787435b0dbb1eed274d4e1a0ef2c7fc594e7b8412b`.
-
-| Chain | Parts with exit code 0 | Part 5 | Error of the flow | Cause |
-|---|---|---|---|---|
-| 1 | 3 and 4 | `part5-1a`, 01:20:10Z to 01:22:24Z, exit 1 | The message is missing, the phrase does not stand behind the note, or the note does not have the focus | The one dump fell into the moment in which the keyboard opened and the note was not in view. The recording shows all three |
-| 2 | 3 and 4 | `part5-2a`, 01:29:27Z to 01:32:47Z, exit 1 | The page does not show Fair wear and tear | The keyboard closed and the page moved by 78 px before the tap, so the list of phrases did not open. That this tap itself missed is likely and not proven |
-
-Both errors also came on apps without this change (T2-CAP2-DB-BEGIN-GUARD and T3-REPORT-SHEET-SHARE). Under the owner's delegation of 2027-01-01T19:25Z, decision D56 had the flow repaired first, as the card T0-UI-VERIFY-NOTE-KEYBOARD (PR 1022), and then allowed exactly one more chain with the merged flow.
-
-| Run | Folder | Start | End | Exit code | Rows Met |
-|---|---|---|---|---|---|
-| Part 3 | `part3-3a` | 03:36:36Z | 03:41:09Z | 0 | 6 of 6 |
-| Part 4 | `part4-3a` | 03:41:10Z | 03:44:45Z | 0 | 10 of 10 |
-| Part 5 | `part5-3a` | 03:44:45Z | 03:48:42Z | 0 | 7 of 7 |
-| Part 6 | `part6-3a` | 03:48:42Z | 03:53:07Z | 0 | 8 of 8 |
-| Rows | `rows-2a` | 03:53:34Z | 03:55:44Z | 0 | 10 of 10 |
-
-The rows of section Device check, from `rows-2a`. The driver installed the APK with `install -r`. An earlier start, `rows-1a`, is no result: a script of the lane ended it by mistake before the emulator had booted, so no row ran and nothing was written. In the same hold, with the data of part 6, the rows then ran once.
-
-A short check script of another agent ran on the PC from 03:36:42Z to 03:37:43Z, during the boot for part 3.
-
-| Expected | Observed | Result |
-|---|---|---|
-| two or more photos, a.import.tmp and folder/b.import.tmp written | 4 photos, files files/photo-import/a.import.tmp files/photo-import/folder/b.import.tmp | Met |
-| a.import.tmp gone within 60 s, folder/b.import.tmp there, one log line with delete-failed | gone after 4.9 s, b there True, 1 lines: W/MyInspectionSafeLog( 3456): operation=import-temp-delete reason=delete-failed | Met |
-| c.import.tmp gone within 60 s, no import ran | written True, gone after 4.8 s, photos 4 of 4 | Met |
-| the folder is not there after the start, no log line | before the start False, after it False, 0 lines | Met |
-| each photo is there with the same sha256 | 4 before, 4 after, same True | Met |
-| files/photo-import is not there at the end | there False | Met |
-
-After each start the first page showed its title and the draft inspection (`page-2`, `page-3`, `page-4`).
-
-### Mutants
-Two Gradle runs, on cb31106a8 and on e8c99f93e, where the sources are the same. Each mutant is a copy of the source file with a copy of its test class. The unchanged copies pass. Each of the 18 mutants of `hygiene` fails the test that it names, and the 4 of `PhotoRuntimeStorage` fail too.
-
-| Test | Mutants |
-|---|---|
-| A1 | The subfolder is emptied; the folder behind a link is emptied; a delete that follows a folder that is a link; the folder is created; only names with .import.tmp go |
-| A2 | The first failed file stops the others; only an IOException is caught; only an IllegalArgumentException is caught; an Error is caught; a refused delete gives no entry; an unreadable folder gives no entry; a missing folder gives one; the entry holds a count |
-| A3 | Another lock |
-| A4 | The delete runs for Maintenance; it runs for a kept Ready; the Ready is kept before the delete |
-| A6 | `save` does not call the delete |
-| A1, more | In `PhotoRuntimeStorage`: no delete; the delete gets the media folder; it gets a folder in the media folder; import and delete both use a folder in the media folder |
-
-The mutant of A5 is the test commit of A8, where `forProcess(context)` passes an empty delete.
 
 ## Size estimate
 A prototype changes 74 lines: `PhotoImport.kt` 17, `PhotoRuntimeStorage.kt` 8, `AppComposition.kt` 9, tests 40.
