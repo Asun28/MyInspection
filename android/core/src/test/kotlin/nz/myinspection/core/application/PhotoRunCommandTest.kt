@@ -21,7 +21,9 @@ import nz.myinspection.core.media.PhotoTarget
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -188,6 +190,55 @@ class PhotoRunCommandTest {
         assembly.retire()
         assertEquals(PhotoWrite.Unavailable, record("a", target(null)))
         assertEquals(emptyList<String>() to listOf(old), discarded to activePhotos().map { it.id })
+    }
+
+    private fun inRun(photoId: String, stableId: String? = "BED-WALL-01", rateOk: Boolean = true, plan: PhotoIngestPlan = PhotoIngestPlan.WriteNewAsset(path(photoId), "hash-$photoId")) =
+        assembly.photoRun().inRun(rateOk).record(plan, photoId, target(stableId, room = 1).copy(privacyFlag = false), PhotoSource.CAMERA, NOW - 7) { discarded.add(it) }
+
+    @Test fun `in a run an item photo brings the OK rating when the choice is on, and a photo of the room brings none`() {
+        assertEquals(listOf(recorded("room"), recorded("plain")), listOf(inRun("room", stableId = null), inRun("plain", rateOk = false)))
+        assertEquals(emptyList(), itemRows())
+        assertEquals(recorded("rated"), inRun("rated"))
+        assertEquals(listOf("BED-WALL-01" to "GOOD"), itemRows().map { it.stable_id to it.status })
+        assertEquals(setOf("room" to null, "plain" to "BED-WALL-01", "rated" to "BED-WALL-01"), activePhotos(1).map { it.id to it.item_stable_id }.toSet())
+        assertEquals(List(3) { "CAMERA" to NOW - 7 }, activePhotos(1).map { it.source to it.exif_time_ms })
+    }
+
+    @Test fun `a repeated run photo adds no photo and no rating, the content of another target leaves the item unrated, and a finished inspection keeps its rows`() {
+        assertEquals(recorded("one"), inRun("one", rateOk = false))
+        assertEquals(recorded("one", stored = "one"), inRun("two", plan = stored("one"))) // the item has the photo and no rating yet
+        val once = activePhotos(1) to itemRows(); assertEquals(listOf("one") to listOf("GOOD"), once.first.map { it.id } to once.second.map { it.status })
+        assertEquals(recorded("one", stored = "one"), inRun("three", plan = stored("one")))
+        assertEquals(once, activePhotos(1) to itemRows())
+        assembly.roomSaver().save(RoomSave(created.inspectionId, created.roomInstanceIds[1], listOf(ItemAnswer("BED-WALL-01", "POOR", "Worn"))))
+        assertEquals(listOf(recorded("one", stored = "one"), recorded("more")), listOf(inRun("four", plan = stored("one")), inRun("more")))
+        val plan = activePhotos().single().let { PhotoIngestPlan.ReuseExistingAsset(it.rel_path, it.content_hash) } // the photo of the room
+        assertEquals(PhotoWrite.AlreadyInRoom, assembly.photoRun().save(created.inspectionId, created.roomInstanceIds[0], "KIT-BENCH-01", true, plan, "five", PhotoSource.CAMERA, null) { discarded.add(it) })
+        assertEquals(listOf(Triple("BED-WALL-01", "POOR", "Worn")), itemRows().map { Triple(it.stable_id, it.status, it.note) })
+        assertEquals(listOf(listOf(old), listOf("more", "one"), emptyList()), listOf(activePhotos().map { it.id }, activePhotos(1).map { it.id }.sorted(), discarded))
+        CaptureTestFixtures.finalize(assembly.database, created.inspectionId); val finished = listOf(activePhotos(), activePhotos(1), itemRows())
+        assertEquals(listOf("late", "one").map { PhotoWrite.Done(PhotoAssociationResult.RejectedByGuard(path(it), false)) }, listOf(inRun("late"), inRun("late", plan = stored("one"))))
+        assertContains(assertFails { save("KIT-BENCH-01", room = 0) }.toString(), "finalize guard") // an unrated item
+        assertEquals(finished to listOf(path("late")), listOf(activePhotos(), activePhotos(1), itemRows()) to discarded)
+    }
+
+    @Test fun `when the rating or the photo cannot be written, neither stays, and a second try stores each once`() {
+        for ((table, gone) in listOf("inspection_item" to emptyList(), "photo" to listOf(path("one")))) {
+            driver.execute(null, "CREATE TRIGGER broken BEFORE INSERT ON $table BEGIN SELECT RAISE(ABORT, 'disk full'); END", 0)
+            assertContains(assertFails { inRun("one") }.toString(), "disk full")
+            assertEquals(Triple(emptyList(), emptyList(), gone), Triple(itemRows(), activePhotos(1), discarded), table)
+            driver.execute(null, "DROP TRIGGER broken", 0)
+        }
+        assertEquals(recorded("two"), inRun("two"))
+        assertEquals(listOf("GOOD") to listOf("two"), itemRows().map { it.status } to activePhotos(1).map { it.id })
+    }
+
+    @Test fun `in a run an item photo with a privacy mark is not stored, and a repeat after a discard brings no rating`() {
+        assertFailsWith<IllegalArgumentException> { assembly.photoRun().inRun(false).record(stored("a"), "a", target("BED-WALL-01", room = 1), PhotoSource.CAMERA, null) { discarded.add(it) } }
+        assertEquals(emptyList(), activePhotos(1)); inRun("one", rateOk = false)
+        assertIs<DiscardOutcome.Discarded>(assembly.drafts().discard(created.inspectionId))
+        assertEquals(PhotoWrite.Done(PhotoAssociationResult.RejectedByGuard(path("one"), false)), inRun("two", plan = stored("one")))
+        assertEquals(emptyList(), itemRows())
     }
 
     private companion object { const val NOW = CaptureTestFixtures.NOW }

@@ -117,6 +117,15 @@ class PhotoImportTest {
         assertEquals<Any>(PhotoIngestOutcome.Recorded("photo-1", path, false, 7) to listOf<Any?>(listOf<Any?>("replace", "old"), listOf<Any?>("record", plan)), outcome(PhotoWrite.Done(PhotoReplaceResult.OldPhotoNotActive)) to asked)
     }
 
+    @Test fun `in a run the record step stores a photo through the save of the run, also after an old photo that is gone`() = MediaTestDirs.use { dirs ->
+        val plan = PhotoIngestPlan.WriteNewAsset(path, "hash"); val stored = PhotoAssociationResult.Recorded("photo-1", path, false)
+        fun outcome(rateOk: Boolean, replaces: String?) = run { when (it[0]) { "pathContext" -> PhotoPathContext(MediaTestDirs.OWN_PROPERTY, "inspection-1"); "replace" -> PhotoWrite.Done(PhotoReplaceResult.OldPhotoNotActive); else -> PhotoWrite.Done(stored) } }
+            .inRun(rateOk).recordLanded(plan, "photo-1", target, PhotoSource.CAMERA, 7, dirs.root, replaces).also { assertEquals(PhotoIngestOutcome.Recorded("photo-1", path, false, 7), it) }
+        fun asked(rateOk: Boolean) = listOf(listOf("pathContext", "room-1"), listOf("save", "inspection-1", "room-1", "KIT-BENCH-01", rateOk, plan, "photo-1", PhotoSource.CAMERA, 7L))
+        for (rateOk in listOf(true, false)) { calls.clear(); outcome(rateOk, replaces = null); assertEquals(asked(rateOk), calls.map { it.take(9) }) }
+        calls.clear(); outcome(true, replaces = "old"); assertEquals(listOf("replace", "old") to asked(true), calls[0].take(2) to calls.drop(1).map { it.take(9) })
+    }
+
     @Test fun `a retake that fails before its record or in it keeps the old photo, and one that fails after it stored the new photo once, also after a second try`() = MediaTestDirs.use { dirs ->
         val plan = PhotoIngestPlan.WriteNewAsset(path, "hash")
         /** The number of the stored photo for each save, null after an error, and the photos that core holds at the end. */

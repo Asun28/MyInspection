@@ -17,7 +17,7 @@ sealed interface PhotoWrite<out T> {
     data class Done<T>(val result: T) : PhotoWrite<T>
     /** The assembly is retired; nothing was written, and the publication lease of the ingest owns a new file. */
     data object Unavailable : PhotoWrite<Nothing>
-    /** The room has this photo already, for another target or in another file. Nothing was written. Only [PhotoRun.record] gives it. */
+    /** The room has this photo already, for another target or in another file. Nothing was written. Only [PhotoRun.record] and [PhotoRun.save] give it. */
     data object AlreadyInRoom : PhotoWrite<Nothing>
 }
 
@@ -29,7 +29,8 @@ interface PhotoRun {
     /** The items of the room that a photo run visits (InspectionRepository.photoRunItems). */
     fun items(inspectionId: String, roomInstanceId: String): List<PhotoRunItem>
 
-    /** Records the landed photo of [plan] for item [stableId]; [rateOk] also rates an unrated item OK, in the same transaction (PhotoRunSave). */
+    /** Records the landed photo of [plan] for item [stableId]; [rateOk] also rates an unrated item OK, in the same transaction (PhotoRunSave).
+     *  In an active draft, a photo that the item already has gives Recorded with the id of that photo, and the item is rated by the same rule. */
     fun save(inspectionId: String, roomInstanceId: String, stableId: String, rateOk: Boolean, plan: PhotoIngestPlan, photoId: String,
              source: PhotoSource, exifTimeMs: Long?, discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult>
 
@@ -65,8 +66,17 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
         repository.photoRunItems(inspectionId, roomInstanceId)
 
     override fun save(inspectionId: String, roomInstanceId: String, stableId: String, rateOk: Boolean, plan: PhotoIngestPlan, photoId: String,
-                      source: PhotoSource, exifTimeMs: Long?, discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult> = write {
-        runSave.save(inspectionId, roomInstanceId, stableId, rateOk) { recorder.record(plan, photoId, it, source, exifTimeMs, discard) }
+                      source: PhotoSource, exifTimeMs: Long?, discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult> {
+        var isElsewhere = false
+        val write = write { runSave.save(inspectionId, roomInstanceId, stableId, rateOk) { target ->
+            when (val before = storedBefore(plan, target)) {
+                null -> recorder.record(plan, photoId, target, source, exifTimeMs, discard)
+                is PhotoWrite.Done -> if (recheckDraft(db, inspectionId, roomInstanceId = null) == null) before.result // The insert of a rating does not see that the draft was discarded.
+                    else PhotoAssociationResult.RejectedByGuard(plan.relPath, orphanedFileRemains = false)
+                else -> PhotoAssociationResult.RejectedByGuard(plan.relPath, orphanedFileRemains = false).also { isElsewhere = true } // rolls the rating back
+            }
+        } }
+        return if (isElsewhere) PhotoWrite.AlreadyInRoom else write
     }
 
     override fun replace(oldPhotoId: String, plan: PhotoIngestPlan, photoId: String, source: PhotoSource, exifTimeMs: Long?,
@@ -109,3 +119,13 @@ internal class PhotoRunCommand(private val assembly: ApplicationAssembly) : Phot
 
 /** The photo writes of this assembly. */
 fun ApplicationAssembly.photoRun(): PhotoRun = PhotoRunCommand(this)
+
+/** The photo writes of one photo run. An item photo that [PhotoRun.record] gets goes through [PhotoRun.save], so with [rateOk] an unrated item gets its OK in the same transaction.
+ *  A photo of the room and each other call go on as before. [PhotoRun.save] takes no privacy mark, so a marked item photo throws and is not recorded without its mark. */
+fun PhotoRun.inRun(rateOk: Boolean): PhotoRun = object : PhotoRun by this {
+    override fun record(plan: PhotoIngestPlan, photoId: String, target: PhotoTarget, source: PhotoSource, exifTimeMs: Long?, discard: NewAssetDiscard): PhotoWrite<PhotoAssociationResult> {
+        val stableId = target.itemStableId ?: return this@inRun.record(plan, photoId, target, source, exifTimeMs, discard)
+        require(!target.privacyFlag) { "a photo run stores no privacy mark" }
+        return save(pathContext(target.roomInstanceId).inspectionId, target.roomInstanceId, stableId, rateOk, plan, photoId, source, exifTimeMs, discard)
+    }
+}
