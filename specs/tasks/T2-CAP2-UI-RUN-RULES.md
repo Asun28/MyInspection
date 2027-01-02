@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-RUN-RULES
 title: PhotoRound leads the camera through the items of a room that need a photo, one confirmed photo or one skip at a time
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -78,44 +78,6 @@ Runs of 2027-01-02 on 132e6e18b, in one worktree with the prototypes of the thre
 - RED: exit 1. The five tests of PhotoRoundTest failed on their assertions. All other tests of the two packages passed.
 - GREEN: exit 0 for `feature.property`, `feature.inspection` and `:app:lintDebug`. The five tests pass.
 - Mutants: each of the eighteen of the hygiene line fails the test that it names, and the unchanged copy passes.
-
-## Attempt evidence
-Base 11d27ad0f. RED commit 7025384de (the test and stubs). All runs 2027-01-02.
-
-| Item | Proof in `PhotoRoundTest` | Result |
-|---|---|---|
-| A1 | `a run starts with the items of core in their order, and without an item or after a failed read there is none` | pass |
-| A2 | `only a photo that core has moves the run, and a second try is for the same item with the same rating choice` | pass |
-| A3 | `Skip moves on without a save, and not during a save, while a failed photo waits or after the last item` | pass |
-| A4 | `the end counts each photo once, and a photo after it goes to no item` | pass |
-| A5 | `two saves for one item move the run once` | pass |
-| A6 | One run of the `dod_command` on 7025384de: exit 1, 79 tests, 5 failed. The report has the timestamps 10:41:01Z to 10:41:03Z | the five tests fail on their assertions, table below |
-
-RED assertions on 7025384de:
-
-| Item | Assertion failure |
-|---|---|
-| A1 | expected the picks for `sink` and `oven` in this order, but found another list |
-| A2 | `expected [Sink, 2 of 2] but found [Oven, 1 of 2]` |
-| A3 | `expected [[Tap, 3 of 3, 2]] but found [[Oven, 1 of 3, 2]]` |
-| A4 | `expected [[All 2 items photographed, 1 item photographed]] but found [[Oven, 1 of 2, Oven, 1 of 1]]` |
-| A5 | `expected [Sink, 2 of 3] but found [Oven, 1 of 3]` |
-
-Guard sweep on 77c760943, one Gradle run, the unchanged copy passes. After it only one comment in `PhotoRound.kt` changed. Each of the 18 mutants of the hygiene line fails the test that the line names:
-
-| Guard | Loosened form | Failing item |
-|---|---|---|
-| `problem == null` in `save` | removed | A2 |
-| `index == at` in `save` | removed | A5 |
-| `camera.canTake` in `skip` | removed; `!camera.isBusy` | A3 |
-| `pick ?: return NOT_STORED` | returns null | A4 |
-| `isNotEmpty` in `round` | removed | A1 |
-| `catch (e: Exception)` in `round` | catches `IOException` only | A1 |
-| `photographed < items.size` | never true | A3 |
-| `items.size == 1` in `words`, `count == 1` in the label | never true | A4, A1 |
-| No stop of `skip` after the last item | equivalent: the index only grows past the end, where `pick`, `save` and `words` give the same answers | none |
-
-Size: 105 added lines outside this file (41 and 64), budget 120.
 
 ## Acceptance (DoD = command + exit code + assertion; paired with the closed `acceptance:` list)
 - Command: the `dod_command` of the front matter, run from the card worktree root.
