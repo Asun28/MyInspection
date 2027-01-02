@@ -267,6 +267,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-SVC-CAMERA-PHOTO.md, T2-CAP2-UI-CAMERA-RULES.md, T2-CAP2-SVC-CAMERA-CUT.md, T2-CAP2-UI-CAMERA-SCREEN.md, T2-CAP2-SVC-PHOTO-ANSWER.md, T2-CAP2-UI-CAMERA-FIT.md, T2-CAP2-SVC-PHOTO-LEFTOVERS.md, T2-CAP2-SVC-PHOTO-SMALL.md, T2-CAP2-SVC-CAMERA-REPLACE.md, T2-CAP2-UI-CAMERA-TAKE.md and T2-CAP2-APP-CAMERA-PERMISSION.md (new, the camera of issue #706)
 - The fourth screen set adds CapturePlace.kt, InspectionReview.kt and InspectionFinish.kt in feature/inspection/, each with its test class. It changes CapturePage.kt, CaptureState.kt, their test classes, CaptureScreen.kt, AppHost.kt and the verify skill with its flow.
 - android/core/src/main/kotlin/nz/myinspection/core/application/Properties.kt (new) and PropertiesCommandTest.kt (new)
+- specs/tasks/T2-CAP2-SVC-ROOM-COUNT.md (new, fix 2 of issue #706). It adds RoomCounts.kt and its test class in core/application/, and changes DraftDiscard.kt and DraftDiscardTest.kt.
 - .claude/skills/verify-main-screen/SKILL.md and scripts/ui-verify-main-screen.ps1
 - specs/tasks/T2-CAP2-DB-JOURNAL-MODE.md (new, issue #710), android/app/src/main/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriver.kt (new) and android/app/src/test/kotlin/nz/myinspection/app/platform/composition/AppDatabaseDriverTest.kt (new). The card also changes AppComposition.kt, the debug template probe, the wiring test, android/core/build.gradle.kts and docs/DATABASE-DESIGN.md.
 - specs/tasks/T2-CAP2-DB-KEEP-DAMAGED-FILE.md (new, issue #773). The card changes AppDatabaseDriver.kt, AppDatabaseDriverTest.kt and docs/DATABASE-DESIGN.md.
@@ -416,6 +417,13 @@ T2-CAP2-SVC-CAPTURE-READ and T2-CAP2-UI-SETUP-FORM can start at once. T2-CAP2-UI
 T2-CAP2-UI-CAPTURE-ROOMS shares `AppComposition.kt` with T2-CAP2-DB-JOURNAL-MODE and `CommandSurfaceTest.kt` with T2-CAP2-SVC-DRAFT-CLEANUP. It runs in parallel with neither, in either order.
 T2-CAP2-UI-SETUP starts after the owner has answered whether a rental may start an inspection without a recorded tenancy (W2).
 The page `INSPECTION_REVIEW` (issue #771) comes with the photo set of 2026-12-28 below. Until T2-CAP2-UI-REVIEW-FINISH no screen can finish an inspection.
+The number of bedrooms of a property (fix 2), of 2027-01-02. Until now only tests store it, so each property has one bedroom:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-SVC-ROOM-COUNT | 2 | `RoomCounts`: how many of each repeatable room the next inspection of a property gets. An active draft and an open Undo refuse a change | - | 120 (114) |
+
+It changes `DraftDiscard.kt` and no page, so it runs beside every other card. A page card with the control follows and is not registered. It needs a text in `context/DESIGN.md` and an emulator run.
 The fourth set, of 2026-12-24, continues screen fix 3 and starts fix 8. Its cards are registered one part after the other:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
