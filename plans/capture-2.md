@@ -251,6 +251,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - The second screen set adds PropertySave.kt, PropertyExit.kt, PropertyCreateScreen.kt and PropertyHubScreen.kt in feature/property/, ui/theme/FieldLedgerAlertDialog.kt, PropertySaveTest.kt and PropertyExitTest.kt. It changes AppRoot.kt, ui/theme/FieldLedgerControls.kt and files of the first set.
 - specs/tasks/T2-CAP2-SVC-CAPTURE-READ.md, T2-CAP2-UI-SETUP-FORM.md, T2-CAP2-UI-SETUP.md, T2-CAP2-UI-CAPTURE-STATE.md, T2-CAP2-UI-STATUS-SAVE.md, T2-CAP2-UI-CAPTURE-ROOMS.md (new, third screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-BACK-ARROW.md (new). It adds FieldLedgerTopAppBar.kt and changes AppHost.kt, AppNavigation.kt, PhotoQualitySettings.kt, AppNavigationTest.kt and the flow and skill verify-main-screen.
+- specs/tasks/T2-CAP2-UI-SETUP-TIME.md (new, issue #1028). The card changes InspectionSetup.kt, InspectionSetupScreen.kt, InspectionSetupTest.kt, context/DESIGN.md and the flow and skill verify-main-screen.
 - specs/tasks/T2-CAP2-UI-SETTINGS.md (new). It changes AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt and the flow and skill verify-main-screen.
 - The third screen set adds CaptureReads.kt and CaptureReadsTest.kt in `:core`, and in feature/inspection/ InspectionSetup.kt, InspectionSetupScreen.kt, CaptureState.kt, CapturePage.kt and CaptureScreen.kt, with one new test class for each file that holds no composable. It changes InspectionRepository.kt, the two AppComposition files, CommandSurfaceTest.kt and files of the first two sets.
 - specs/tasks/T2-CAP2-UI-PLACE-RULES.md (new, fourth screen set of issue #706)
@@ -470,14 +471,15 @@ The order after this set, not registered:
    Core orders the gaps by room and item, and within an item by rating, photo, room photo and note. So the first gap is soon a missing photo, and before the photo controls each jump would stop there.
 2. A read in `:core` that gives the same answer as finalize (issue #771). A draft without a gap can still be refused. Finalize also checks for a room without its record and for a status that the type or the item does not allow, and it does not count a photo that names only the id of its item. No page of the app writes such a draft. Finalize stays the authority, and Review shows its refusal after the confirmation. The new read uses `CompletenessPort`, and Review then takes its missing items from it.
 3. The photo run (fix 4), `Past inspections` and `Discard draft` (fix 5), and compare (fix 6). The Defaults page (fix 7) can come at any time.
-Two cards beside the sets, of 2026-12-24:
+Three cards beside the sets, the first two of 2026-12-24 and the third of 2027-01-02:
 
 | Card | Fix | Output | depends_on | Budget (prototype) |
 |---|---|---|---|---|
 | T2-CAP2-UI-SETTINGS | - | Settings with its first row, `Photo quality`, and the page behind it. The row and the page say `Photo and PDF quality` when a PDF choice exists (ruling of the owner, 2026-12-24) | T2-CAP2-UI-BAR | 120 (39) |
 | T2-CAP2-UI-BACK-ARROW | - | A Back arrow with the name of the page below on three pages, and one title on `Photo quality` | T4-SCHEDULE-FIRST-INSPECTION | 120 (104) |
+| T2-CAP2-UI-SETUP-TIME | 2 | A new inspection gets the time of the tap on `Start inspection`, and the page `New inspection` shows the current time when it comes back (issue #1028) | T2-CAP2-UI-SETUP | 80 (39) |
 
-T2-CAP2-UI-SETTINGS has merged. Both change `AppHost.kt` and `AppNavigation.kt`, so each runs beside no card of the sets that changes one of them. The Defaults page (fix 7) and the Backup page each add their own row to Settings.
+T2-CAP2-UI-SETTINGS has merged. The first two change `AppHost.kt` and `AppNavigation.kt`, so each runs beside no card of the sets that changes one of them. The Defaults page (fix 7) and the Backup page each add their own row to Settings.
 The Schedule page is in `plans/schedule-notice-ui-verification.md` (T4-SCHEDULE-PAGE).
 Screen fixes 4 to 7 and the page of fix 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the four sets replace neither in full.
 
