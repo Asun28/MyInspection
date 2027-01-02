@@ -226,6 +226,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - context/DESIGN.md
 - specs/tasks/T2-CAP2-SCHEMA-V7.md, T2-CAP2-POLICY-STORE.md, T2-CAP2-ITEM-PHOTO-SQL.md, T2-CAP2-ITEM-PHOTO.md, T2-CAP2-RUN-ITEMS.md, T2-CAP2-RUN-SAVE.md, T2-CAP2-PHOTO-REPLACE.md (new, wave 3)
 - specs/tasks/T2-CAP2-COMPARE-EARLIER.md, T2-CAP2-COMPARE-PANES.md, T2-CAP2-DRAFT-DISCARD-SQL.md, T2-CAP2-DRAFT-DISCARD.md, T2-CAP2-DRAFT-CREATE.md, T2-CAP2-DRAFT-CLEANUP.md, T2-CAP2-DEFAULTS-STORE.md (new, wave 3)
+- specs/tasks/T2-CAP2-SVC-PANE-MARK.md (new, fix 6 of issue #706). It changes ComparePanes.kt, ComparePanesTest.kt and ImportDraftHistoryTest.kt.
 - android/core/src/main/sqldelight/nz/myinspection/core/db/6.sqm (new), InspectionPhotoPolicy.sq (new), Photo.sq, Inspection.sq, Tenancy.sq
 - android/core/src/main/sqldelight/databases/6.db (new), configs/secrets/tracked-sensitive-allowlist.json
 - android/core/src/main/kotlin/nz/myinspection/core/capture/InspectionRepository.kt, PhotoPolicyStore.kt (new), PhotoRun.kt (new)
@@ -527,6 +528,12 @@ Issue #706 sets the checks. Each screen card starts with a failing test and ends
 | 6 | Compare: one toggle, date chips, side-by-side or stacked panes, the five outcomes; the production ghost overlay | T2-CAP2-SVC-HISTORY-PORT, T2-CAP2-SVC-DEFAULTS | fix 3; fix 4 for the camera route of the overlay; T2-CAP2-PAGE-RUN-FLOW (#709, gap 5); T2-GHOST-EDGE-OVERLAY |
 | 7 | Defaults page: the seven settings in five groups | T2-CAP2-SVC-DEFAULTS | fix 1 |
 | 8 | Review: the review route of the primary journey, with the gaps of the inspection and finalize through `AppServices.finalizer` | none new | the status buttons, the note and the room photo of fix 3; before fix 4; issue #771 |
+
+One service card for fix 6, of 2027-01-02. It changes one file of `:core` and its tests, so it runs beside each screen card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-SVC-PANE-MARK | 6 | An earlier pane carries the mark `Contains tenant belongings` of its photo | - | 80 (29) |
 
 ### T2-CAPTURE-UI and T3-HISTORY-COMPARE
 Both are superseded, not rewritten. In this revision both keep `status: todo` and change no line. Neither can run: T2-CAPTURE-UI waits on T1-SHARE-SCREEN-PRIVACY and T2-MEDIA-SYMLINK-PROOF, and T3-HISTORY-COMPARE waits on T2-CAPTURE-UI.

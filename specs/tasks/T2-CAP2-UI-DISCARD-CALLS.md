@@ -1,7 +1,7 @@
 ---
 id: T2-CAP2-UI-DISCARD-CALLS
 title: The words of the question Discard draft with the counts of the draft, and the answers of core to a discard and its undo in words
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
@@ -86,16 +86,3 @@ Runs of 2027-01-02 on 132e6e18b, in one worktree with the prototypes of the thre
 - Command: the `dod_command` of the front matter, run from the card worktree root.
 - Expected exit code: 0
 - Assertion: see `dod_assert`.
-
-## Attempt evidence
-| Item | Proof | Result |
-|---|---|---|
-| A1 | `DraftCallsTest`, `the question names type, time and counts, and a draft that is gone or cannot be read has none` | passes, DoD exit 0, 22 tests of the package, 2027-01-02T10:43Z |
-| A2 | `DraftCallsTest`, `a discard and a restore that throw have failed, and each answer of core comes through` | passes, same run |
-| A3 | `DraftCallsTest`, `each answer that leaves the draft has its cause, and each message after a discard has its action` | passes, same run |
-| A4 | the `dod_command` on the test commit dc9aaceae, 2027-01-02T10:39Z | exit 1: 22 tests, 3 failed, the three of `DraftCallsTest`, each on an assertion |
-
-- `readLoss` catches `Throwable` like the two calls, because a read in core also runs in a transaction and R2 names each failed read. The test throws an `Error` from the read of the counts.
-- Mutants, one run with a green control: each of the eleven of the hygiene line fails a test of the item that it names.
-- Guard sweep: the plural test, the three catches and the two causes are in those mutants. Equivalent: without the null check of the draft, the failure is caught and the answer is also null.
-- Size by `git diff --numstat origin/master`, without the card file: 68 lines, `DraftCalls.kt` 31 and `DraftCallsTest.kt` 37. Budget 120.
