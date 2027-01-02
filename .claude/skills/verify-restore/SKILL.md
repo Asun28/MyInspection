@@ -8,7 +8,7 @@ description: Project verify skill for the page Restore of the Android app (featu
 Under `android/app/src/main/kotlin/nz/myinspection/app/`: every file in `feature/restore/`, and `platform/composition/RestoreComposition.kt` and `RestoreSwapTask.kt`. Under `scripts/`: `ui-verify-restore.ps1`, the flow, and `ui-verify-steps.ps1`, its steps, which verify-backup covers too. A change of a step needs each flow that calls it.
 `AppHost.kt`, `AppNavigation.kt`, `MainActivity.kt` and the driver `scripts/ui-verify-android.ps1` stay under verify-main-screen, and `feature/backup/` under verify-backup.
 
-Sync commit: `<the run commit>`
+Sync commit: `368d4af88ec24adc373f67b085a70819e6cd76d1`
 
 ## Launch, Drive and Cleanup
 As verify-main-screen, each under its name: the build command, a new `$out` outside every worktree, exit codes, checks, `Negative`, `Mark`, the device rules and the job. The driver boots the emulator itself.
@@ -20,7 +20,7 @@ IF the app has a folder `kept` or `kept.part`, or `Download` has a file `restore
 `kept` is always whole. `kept.part` can be half a copy and is never a source. IF `kept` is not there, THEN put nothing back: the first files are in place, and after step 3 `kept.part` can be deleted. A `kept` with the mark `.whole` belongs to verify-backup: use the steps of that skill. A `kept` with neither mark: copy nothing back, delete nothing, and report. To put files back by hand, do each step only if the one before it passed:
 1. Start the emulator without the driver: `emulator -avd Pixel_6 -no-window -no-snapshot -no-boot-anim -no-audio -port 5580`, until `adb -s emulator-5580 shell getprop sys.boot_completed` prints 1. Each adb call names this serial.
 2. Stop the app: `am force-stop nz.myinspection.app`, until `pidof nz.myinspection.app` prints nothing.
-3. Copy the four folders and `kept` out of the emulator, into a new folder outside every worktree: `cmd /c "adb -s emulator-5580 exec-out run-as nz.myinspection.app tar -cf - shared_prefs databases files no_backup kept > copy.tar"`. `tar -tf copy.tar` must end with exit 0 and list them. After a killed run one of the four can be missing. Copy `kept.part` in the same way if it is there.
+3. Copy the four folders and `kept` out of the emulator, into a new folder outside every worktree: `cmd /c "adb -s emulator-5580 exec-out run-as nz.myinspection.app tar -cf - shared_prefs databases files no_backup kept > copy.tar"`. Write the sha256 of each file on the emulator to `sums.txt` there: `run-as nz.myinspection.app sh -c 'find shared_prefs databases files no_backup kept -type f -exec sha256sum {} +'`. Unpack `copy.tar` in that folder and run `sha256sum -c sums.txt` of Git Bash: it must print OK for each file, because `tar` can accept a copy that is cut. After a killed run one of the four can be missing. Copy `kept.part` in the same way if it is there.
 4. Copy from `kept`: `run-as nz.myinspection.app sh -c '[ -e kept/.four ] && rm -rf shared_prefs databases files no_backup && cp -a kept/* .'`, then `sync`.
 5. Compare the sha256 of each file with the one in `kept`: `run-as nz.myinspection.app sh -c 'cd kept && find * -type f -exec sha256sum {} + | (cd .. && sha256sum -c -)'` prints OK for each file and exits 0.
 6. Only if all are equal: `run-as nz.myinspection.app sh -c 'mv kept kept.part && sync && rm -r kept.part'`, then `sync`.
