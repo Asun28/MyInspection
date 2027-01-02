@@ -45,10 +45,13 @@ class CaptureReadsTest {
         assertEquals(rooms.zip(listOf("KITCHEN", "BEDROOM 1", "BEDROOM 2")), read.rooms.map { it.progress.roomInstanceId to it.progress.displayLabel })
         assertEquals(repository.walkProgress(draft).rooms, read.rooms.map { it.progress })
         assertEquals(listOf(
-            CaptureItem("KIT-ROOM-01", "Text of KIT-ROOM-01", RENTAL_STATUSES, null, null, listOf(STATUS, ROOM_PHOTO)),
+            CaptureItem("KIT-ROOM-01", "Text of KIT-ROOM-01", RENTAL_STATUSES, null, null, listOf(STATUS, ROOM_PHOTO), usesRoomPhoto = true),
             CaptureItem("KIT-BENCH-01", "Text of KIT-BENCH-01", RENTAL_STATUSES, "FAIR", null, listOf(PHOTO, NOTE)),
             CaptureItem("BED-WALL-01", "Text of BED-WALL-01", RENTAL_STATUSES, null, null, listOf(STATUS)),
             CaptureItem("BED-WALL-01", "Text of BED-WALL-01", RENTAL_STATUSES, "POOR", "A crack", listOf(PHOTO))), read.rooms.flatMap { it.items })
+        CaptureTestFixtures.insertRoomPhoto(assembly.database, ids, rooms[0])
+        val after = assertNotNull(assembly.captureReads().draft(draft)).rooms[0].items
+        assertEquals(listOf(listOf(STATUS) to true, listOf(PHOTO, NOTE) to false), after.map { it.gaps to it.usesRoomPhoto })
     }
 
     @Test fun `an unknown, a finished and a discarded inspection give no draft`() {
