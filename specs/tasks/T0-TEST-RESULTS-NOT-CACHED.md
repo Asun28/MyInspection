@@ -88,3 +88,40 @@ The two cards that start next with a Gradle test in their DoD report three numbe
 2. Old results found: reports with a start time before their run. The expected number is 0. IF there is one, THEN the rule has a gap.
 3. Seconds of the CI step E2E verify gate, against 18 to 52 s before. The expected change is 0.
 Afterwards the owner decides if the rule stays. The way back is one commit that deletes the block; nothing else depends on it. That commit changes a build file, so its CI runs are cold too.
+
+## Attempt evidence
+Change commit `1ce07f950dc3`. The base of the red run is `7d7de4b42`. All times are UTC on 2027-01-02, on Windows.
+
+| Item | Proof | Result |
+|---|---|---|
+| A1 | `dod_command` on the change commit | exit 0, `[DOD-PASS]`. Second run from 05:15:03.035Z: :core:test started at 05:15:26.971Z, :core:e2eTest at 05:15:29.617Z, :app:testDebugUnitTest at 05:15:29.500Z, each with a task line without a suffix. `> Task :core:compileE2eTestKotlin FROM-CACHE`. As in CI: `> Task :core:test UP-TO-DATE`, `> Task :app:testDebugUnitTest` |
+| A2 | `git diff --stat` against the base | `android/build.gradle.kts` with 10 added lines, one block with two settings, and this card. The comment gives the reason for both |
+| A3 | Cost table below, and the CI steps of the PR | the table is complete. The seconds of the two CI steps exist only after the CI run of the PR, so the closing commit adds them |
+| A4 | Run "all tests, after" of the table | 189 s of wall time, 2158 tests, limit 300 s |
+| A5 | `dod_command` on the base | exit 1, `[DOD-FAIL] 3 of 3 test tasks gave back an old result`. Second run from 05:12:27.405Z: `:core:test UP-TO-DATE` with the start time 05:12:23.426Z, `:core:e2eTest UP-TO-DATE` with 05:12:25.852Z, `:app:testDebugUnitTest FROM-CACHE` with 05:12:25.066Z |
+
+### Cost (A3, A4)
+One worktree on `b8e7ba69f`, fresh at the start of the first row. The reports were deleted before each of the four test runs. "After" has the block of this card. No other Gradle build ran at the start of any run. The two runs "after" had low process priority while an emulator worked on the same PC, which can make them slower. The measurement before the registration, without that load, gave 32 s and 128 s.
+
+| Run | Wall time | Seconds of tests | Tests | Result | Other builds |
+|---|---|---|---|---|---|
+| compile only | 89 s | 0 | 0 | none | 0 |
+| tests of one card, before | 16 s | 2 | 65 | old | 0 |
+| all tests, before | 24 s | 119 | 2158 | old | 0 |
+| tests of one card, after | 29 s | 3 | 65 | new | 0 |
+| all tests, after | 189 s | 174 | 2158 | new | 0 |
+
+### The app is the same
+`:app:assembleDebug` in one worktree, on the base and with the change. The APK was deleted before each build, and `:app:packageDebug` ran in both. SHA-256 of `app-debug.apk` both times: `6cf9cc8c5fc1c96fe9254fd72f7e1d8dd492641e6c8ecff495ff8f92c03b562c`. So no emulator run is needed.
+
+### Mutants (hygiene)
+Each mutant changed only the block, and the exact `dod_command` ran on it. Each one exits 1.
+
+| Mutant | Message of the DoD |
+|---|---|
+| without the line `upToDateWhen` | `[DOD-FAIL] 2 of 3 test tasks gave back an old result` |
+| without the line `doNotCacheIf` | `[DOD-FAIL] in CI a test result came from the build cache` |
+| `upToDateWhen { false }` without the condition | `[DOD-FAIL] in CI the second call in one checkout runs the :core tests again` |
+| only for `project(":core")` | `[DOD-FAIL] 1 of 3 test tasks gave back an old result` |
+| only for the task named `test` | `[DOD-FAIL] 2 of 3 test tasks gave back an old result` |
+| for every task | `[DOD-FAIL] the compile task did not come from the build cache` |
