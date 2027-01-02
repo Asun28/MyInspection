@@ -253,6 +253,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-SVC-CAPTURE-READ.md, T2-CAP2-UI-SETUP-FORM.md, T2-CAP2-UI-SETUP.md, T2-CAP2-UI-CAPTURE-STATE.md, T2-CAP2-UI-STATUS-SAVE.md, T2-CAP2-UI-CAPTURE-ROOMS.md (new, third screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-BACK-ARROW.md (new). It adds FieldLedgerTopAppBar.kt and changes AppHost.kt, AppNavigation.kt, PhotoQualitySettings.kt, AppNavigationTest.kt and the flow and skill verify-main-screen.
 - specs/tasks/T2-CAP2-UI-SETUP-TIME.md (new, issue #1028). The card changes InspectionSetup.kt, InspectionSetupScreen.kt, InspectionSetupTest.kt, context/DESIGN.md and the flow and skill verify-main-screen.
+- specs/tasks/T2-CAP2-UI-DEFAULTS-RULES.md (new, fix 7 of issue #706). It adds DefaultsPage.kt and its test class in feature/settings/defaults/.
 - specs/tasks/T2-CAP2-UI-SETTINGS.md (new). It changes AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt and the flow and skill verify-main-screen.
 - specs/tasks/T2-CAP2-UI-DISCARD-CALLS.md and T2-CAP2-UI-DISCARD-RULES.md (new, fix 5 of issue #706). They add DraftCalls.kt and DraftDiscarding.kt in feature/property/, each with its test class.
 - The third screen set adds CaptureReads.kt and CaptureReadsTest.kt in `:core`, and in feature/inspection/ InspectionSetup.kt, InspectionSetupScreen.kt, CaptureState.kt, CapturePage.kt and CaptureScreen.kt, with one new test class for each file that holds no composable. It changes InspectionRepository.kt, the two AppComposition files, CommandSurfaceTest.kt and files of the first two sets.
@@ -526,6 +527,13 @@ The rules of compare mode (fix 6), of 2027-01-02. They only add files, so they r
 | T2-CAP2-UI-COMPARE-WORDS | 6 | The words for an earlier inspection and for a pane without a photo, and a failed pane when its read fails | - | 120 (49) |
 
 Two more cards follow and are not registered. A card in `:core` adds the privacy mark of the photo to `EarlierPane`, because the list holds inspections of other tenancies too. Then the page card adds the switch, the compare bar, the panes and the emulator run.
+The rules of the Defaults page (fix 7), of 2027-01-02. The card only adds files, so it runs beside every other card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-DEFAULTS-RULES | 7 | `DefaultsPage`: the seven settings with their words, one write for each choice, and what stays after a failed read or write | - | 120 (118) |
+
+The page card adds the row in Settings, the page with its controls and the emulator run. It is not registered.
 Screen fixes 4 to 7 and the page of fix 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the four sets replace neither in full.
 
 Each screen card is at most 120 changed lines; a fix that does not fit is split by state or by control.
