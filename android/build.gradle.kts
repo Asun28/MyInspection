@@ -8,3 +8,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.sqldelight) apply false
 }
+
+// T0-TEST-RESULTS-NOT-CACHED: a test task runs each time a build asks for it. All worktrees share the build cache, so a
+// result from it can be the old report of another worktree with exit code 0. In CI the checkout is new, so the first
+// Gradle step of a job runs the tests, and verify.ps1 later in that job may find them up to date.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        outputs.doNotCacheIf("a test result never comes from the build cache") { true }
+        outputs.upToDateWhen { System.getenv("GITHUB_ACTIONS") != null }
+    }
+}
