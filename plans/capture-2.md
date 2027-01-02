@@ -253,6 +253,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-UI-BACK-ARROW.md (new). It adds FieldLedgerTopAppBar.kt and changes AppHost.kt, AppNavigation.kt, PhotoQualitySettings.kt, AppNavigationTest.kt and the flow and skill verify-main-screen.
 - specs/tasks/T2-CAP2-UI-SETUP-TIME.md (new, issue #1028). The card changes InspectionSetup.kt, InspectionSetupScreen.kt, InspectionSetupTest.kt, context/DESIGN.md and the flow and skill verify-main-screen.
 - specs/tasks/T2-CAP2-UI-SETTINGS.md (new). It changes AppHost.kt, AppNavigation.kt, FieldLedgerNavigationBarTest.kt and the flow and skill verify-main-screen.
+- specs/tasks/T2-CAP2-UI-DISCARD-CALLS.md and T2-CAP2-UI-DISCARD-RULES.md (new, fix 5 of issue #706). They add DraftCalls.kt and DraftDiscarding.kt in feature/property/, each with its test class.
 - The third screen set adds CaptureReads.kt and CaptureReadsTest.kt in `:core`, and in feature/inspection/ InspectionSetup.kt, InspectionSetupScreen.kt, CaptureState.kt, CapturePage.kt and CaptureScreen.kt, with one new test class for each file that holds no composable. It changes InspectionRepository.kt, the two AppComposition files, CommandSurfaceTest.kt and files of the first two sets.
 - specs/tasks/T2-CAP2-UI-PLACE-RULES.md (new, fourth screen set of issue #706)
 - specs/tasks/T2-CAP2-UI-REVIEW-RULES.md and T2-CAP2-UI-FINISH-RULES.md (new, first cards of issue #771)
@@ -271,6 +272,7 @@ Wave 2b services, one line each; each card names its members, and the prototype 
 - specs/tasks/T2-CAP2-DB-BEGIN-GUARD.md (new, issue #947). The card changes AppDatabaseDriver.kt, AppDatabaseDriverTest.kt, TemplateAssetProbeActivity.kt and PhotoOrphanCleanupWiringTest.kt.
 - specs/tasks/T2-CAP2-DB-LOST-WRITES.md (new, issue #1011). The card changes Properties.kt, ReportPublisher.kt, PropertiesCommandTest.kt and ReportPublisherTest.kt.
 - specs/tasks/T2-CAP2-SVC-IMPORT-SCRATCH.md (new, issues #901 and #952). The card changes PhotoImport.kt, PhotoRuntimeStorage.kt, AppComposition.kt, PhotoImportTest.kt, AppCompositionTest.kt and PhotoOrphanCleanupWiringTest.kt.
+- specs/tasks/T2-CAP2-UI-RUN-RULES.md (new, fix 4 of issue #706). It adds PhotoRound.kt and its test class in feature/inspection/.
 
 ## Order of work
 The numbered order is a suggested schedule; depends_on in section 7 is binding.
@@ -466,6 +468,13 @@ The camera set, of 2026-12-29, lets a user take a photo for a room or an item wi
 | T2-CAP2-APP-CAMERA-PERMISSION | 3 | The manifest of a release asks for the permission `CAMERA`, and a device without a camera can still install the app | T2-CAP2-UI-CAMERA-TAKE | 60 (11) |
 
 T2-CAP2-SVC-CAMERA-PHOTO changes only files of the media package, so it runs beside each card that changes a page. T2-CAP2-UI-CAMERA-RULES only adds files, so it runs beside each other card. T2-CAP2-SVC-CAMERA-CUT changes only files of the media package. T2-CAP2-UI-CAMERA-SCREEN changes none of the four shared files above, so it runs beside T3-REPORT-PAGE. T2-CAP2-UI-CAMERA-FIT changes `CameraScreen.kt` and debug files, so it runs beside T2-CAP2-SVC-PHOTO-ANSWER. T2-CAP2-SVC-PHOTO-LEFTOVERS changes the photo cleanup and no page, and no card waits for it. T2-CAP2-SVC-PHOTO-SMALL changes no page. T2-CAP2-SVC-CAMERA-REPLACE changes no page. T2-CAP2-UI-CAMERA-TAKE changes the four shared files and runs alone among such cards. After it a user can take each photo that finalize needs, in a debug build.
+The first card of the photo run (fix 4), of 2027-01-02. It only adds files, so it runs beside every other card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-RUN-RULES | 4 | `PhotoRound`: the items of a room that need a photo, one after the other, with the position, `Skip` and the count at the end | - | 120 (105) |
+
+Two more cards follow it and are not registered: T2-CAP2-SVC-CAMERA-RUN writes a photo of a run through `PhotoRun.save`, and T2-CAP2-UI-RUN-PAGE gives the run to the camera page with its emulator run.
 The order after this set, not registered:
 1. T2-CAP2-UI-GAP-JUMP adds the tap on the missing evidence. It opens the room of the first gap and puts the focus on the exact missing control. It needs only T2-CAP2-UI-PHOTO-ADD: each kind of gap then has a control on the page. The rest of the photos (fix 3) can come after Review: the choice `Contains tenant belongings` of a photo; the photo tile of an item with `MEDIA_PREVIEW`. The camera set holds the camera page with its permission, and two buttons take the place of a sheet that offers the camera and the import.
    Core orders the gaps by room and item, and within an item by rating, photo, room photo and note. So the first gap is soon a missing photo, and before the photo controls each jump would stop there.
@@ -481,6 +490,14 @@ Three cards beside the sets, the first two of 2026-12-24 and the third of 2027-0
 
 T2-CAP2-UI-SETTINGS has merged. The first two change `AppHost.kt` and `AppNavigation.kt`, so each runs beside no card of the sets that changes one of them. The Defaults page (fix 7) and the Backup page each add their own row to Settings.
 The Schedule page is in `plans/schedule-notice-ui-verification.md` (T4-SCHEDULE-PAGE).
+The rules of `Discard draft` (fix 5), of 2027-01-02. They only add files, so they run beside every other card:
+
+| Card | Fix | Output | depends_on | Budget (prototype) |
+|---|---|---|---|---|
+| T2-CAP2-UI-DISCARD-CALLS | 5 | The words of the question `Discard draft` with the counts of the draft, and the answers of core to a discard and its undo in words | - | 120 (67) |
+| T2-CAP2-UI-DISCARD-RULES | 5 | `DraftDiscarding`: one discard for each confirmed question, the question stays after a failure, and the undo lasts for 6 s | T2-CAP2-UI-DISCARD-CALLS | 120 (119) |
+
+The page card of fix 5, T2-CAP2-UI-DISCARD-PAGE, follows, with the action on the property page, the dialog, the message and the emulator run. It is not registered.
 Screen fixes 4 to 7 and the page of fix 8 are named below and not registered. T2-CAPTURE-UI and T3-HISTORY-COMPARE stay as they are, because the four sets replace neither in full.
 
 Each screen card is at most 120 changed lines; a fix that does not fit is split by state or by control.
