@@ -95,7 +95,7 @@ RED assertions on 7025384de:
 
 | Item | Assertion failure |
 |---|---|
-| A1 | expected the picks for `sink` and `oven`, but found `sink` twice |
+| A1 | expected the picks for `sink` and `oven` in this order, but found another list |
 | A2 | `expected [Sink, 2 of 2] but found [Oven, 1 of 2]` |
 | A3 | `expected [[Tap, 3 of 3, 2]] but found [[Oven, 1 of 3, 2]]` |
 | A4 | `expected [[All 2 items photographed, 1 item photographed]] but found [[Oven, 1 of 2, Oven, 1 of 1]]` |
