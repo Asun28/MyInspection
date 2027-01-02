@@ -124,14 +124,14 @@ The budget of 120 is the stop limit of the owner. The card file does not count. 
 - Assertion: the node check ends with exit code 0 and prints [DOD-PASS].
 
 ## Attempt evidence
-Run commit `5c8f1834afdc4cb5980d8fcf3319c39d990963c0`. It holds the two scripts and the two skills, with the repair of the findings of R3 decisions 1 and 2. After it came a merge of master with T0-UI-VERIFY-NOTE-KEYBOARD, which changes `scripts/ui-verify-main-screen.ps1` and its own card. Each other commit after it changes only this card and the Sync commit of verify-backup. Emulator Pixel_6, serial emulator-5580, API 35, synthetic data. Only `maple` and `mapel` were typed.
+Run commit `5c8f1834afdc4cb5980d8fcf3319c39d990963c0`. It holds the two scripts and the two skills, with the repair of the findings of R3 decisions 1 and 2. After it came a merge of master with T2-CAP2-SVC-IMPORT-SCRATCH, which changes the import of photos in the app. No file of the page Backup and no script of the flow changes with it, and the flow did not run again on the merged app. Each other commit after it changes only this card and the Sync commit of verify-backup. Emulator Pixel_6, serial emulator-5580, API 35, synthetic data. Only `maple` and `mapel` were typed.
 
 | Item | Proof | Result |
 |---|---|---|
 | A1 | `dod_command` on the run commit | `[DOD-PASS] 20 rows, the shared steps and both skills`, exit 0 |
 | A2 | Flow run `flow-3a` below | exit 0, each of the 20 rows, negative and video Met |
 | A3 | Section Comparison below | for the reviewer |
-| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | The run starts after a merge of master on the commit of this text. The next commit records its result and changes only this section of this card. Earlier runs passed on `e9d9a8533` and `df10afae7`, before the last repair |
+| A4 | `pwsh -NoProfile -File scripts/selftest.ps1 -Parallel` | on `65a3d9730a8ed84ec93b1015c42950ed61f98849`, clean before and after, with TEMP on C:, 2027-01-02T04:18:44Z to 2027-01-02T04:46:03Z: exit 0 in 1629.4 s. The 5 shards ended with exit 0 and together ran all 17 gates. Last lines: `[SELFTEST-PARALLEL] 5 分片退出码全 0 · 并集恒等全 17 闸（本地并行=CI 分片并集同构验收）` and `selftest: PASS`. The commit after it changes only this section of this card. Earlier runs passed on `e9d9a8533` and `df10afae7`, before the last repair |
 | A5 | `dod_command` on the base `915b04d12` | `[DOD-FAIL] missing scripts/ui-verify-steps.ps1`, exit 1 |
 
 ### Flow run (A2)
