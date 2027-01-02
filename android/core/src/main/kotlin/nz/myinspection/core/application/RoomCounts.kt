@@ -1,5 +1,7 @@
 package nz.myinspection.core.application
 
+import nz.myinspection.core.capture.InspectionRepository
+
 /** A room that a property can have more than once, and how many of it the next inspection gets. */
 data class RoomCount(val roomKey: String, val count: Int)
 
@@ -16,8 +18,25 @@ interface RoomCounts {
     fun set(propertyId: String, roomKey: String, count: Int): RoomCountChange
 }
 
-/** The room counts of this assembly. */
-fun ApplicationAssembly.roomCounts(): RoomCounts = object : RoomCounts {
-    override fun of(propertyId: String, templateVersionId: String) = listOf(RoomCount("BEDROOM", 1))
-    override fun set(propertyId: String, roomKey: String, count: Int) = RoomCountChange.SAVED
+private class RoomCountsCommand(private val assembly: ApplicationAssembly) : RoomCounts {
+    private val db = assembly.database
+
+    override fun of(propertyId: String, templateVersionId: String): List<RoomCount> = db.transactionWithResult {
+        db.propertyQueries.selectActiveById(propertyId).executeAsOne()
+        db.templateVersionQueries.selectActiveById(templateVersionId).executeAsOne()
+        val stored = db.propertyRoomConfigQueries.selectActiveByProperty(propertyId).executeAsList().associate { it.room_key to it.instance_count.toInt() }
+        db.templateRoomDefQueries.selectByTemplateVersionIncludingDeleted(templateVersionId).executeAsList()
+            .filter { it.repeatable == 1L && it.deleted_at == null }.map { RoomCount(it.room_key, stored[it.room_key] ?: 1) }
+    }
+
+    override fun set(propertyId: String, roomKey: String, count: Int): RoomCountChange = (assembly.gatedWrite {
+        assembly.draftDiscard.changeRooms(propertyId) {
+            if (db.inspectionQueries.selectDraftByProperty(propertyId).executeAsList().isNotEmpty()) return@changeRooms RoomCountChange.ACTIVE_DRAFT
+            InspectionRepository(db, assembly.ids, assembly.clock).setRepeatableRoomCount(propertyId, roomKey, count)
+            RoomCountChange.SAVED
+        } ?: RoomCountChange.UNDO_OPEN
+    } as? GatedWrite.Done)?.value ?: RoomCountChange.UNAVAILABLE
 }
+
+/** The room counts of this assembly. */
+fun ApplicationAssembly.roomCounts(): RoomCounts = RoomCountsCommand(this)
