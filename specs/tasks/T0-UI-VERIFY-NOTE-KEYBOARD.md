@@ -1,7 +1,7 @@
 ---
 id: T0-UI-VERIFY-NOTE-KEYBOARD
 title: Part 5 of the main screen check waits for the on-screen keyboard - it reads the note when the page has moved, and taps when the keyboard is closed
-status: todo
+status: merged
 depends_on: []
 parallelizable_with: []
 allow_paths:
